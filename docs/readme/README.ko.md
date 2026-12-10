@@ -74,7 +74,7 @@ pnpm desktop:dev    # 개발 서버를 감싸는 데스크톱 셸, 핫 리로드
 
 Node 어댑터 서버는 단독으로도 실행됩니다: `node dist/server/entry.mjs`.
 
-구조는 LintelJS 레이아웃이며 `plugins/linteljs/skills/linteljs/SKILL.md`가
+구조는 LintelJS 레이아웃이며 [`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md)가
 그 규약입니다:
 
 ```

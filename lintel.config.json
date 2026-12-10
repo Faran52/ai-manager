@@ -12,8 +12,7 @@
   "store": false,
   "typeSafety": "strict",
   "agents": [
-    "claude-code",
-    "codex"
+    "claude-code"
   ],
   "plugins": [
     "ponytail",

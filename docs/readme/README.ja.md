@@ -76,7 +76,7 @@ pnpm desktop:dev    # 開発サーバーを包むデスクトップシェル、�
 
 Node アダプターのサーバーは単体でも動きます: `node dist/server/entry.mjs`。
 
-構成は LintelJS レイアウトで、`plugins/linteljs/skills/linteljs/SKILL.md` が
+構成は LintelJS レイアウトで、[`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md) が
 その規約です:
 
 ```

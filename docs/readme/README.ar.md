@@ -73,7 +73,7 @@ pnpm desktop:dev    # غلاف سطح مكتب حول خادم التطوير، 
 
 خادم محوّل Node يعمل مستقلًا أيضًا: `node dist/server/entry.mjs`.
 
-البنية هي تخطيط LintelJS، وعقده في `plugins/linteljs/skills/linteljs/SKILL.md`:
+البنية هي تخطيط LintelJS، وعقده في [`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md):
 
 ```
 src/

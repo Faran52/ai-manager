@@ -82,7 +82,7 @@ pnpm desktop:dev    # desktop shell around the dev server, hot reload
 The Node-adapter server also runs standalone: `node dist/server/entry.mjs`.
 
 Structure is the LintelJS layout, with
-`plugins/linteljs/skills/linteljs/SKILL.md` as the contract:
+[`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md) as the contract:
 
 ```
 src/

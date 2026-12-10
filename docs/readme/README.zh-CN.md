@@ -71,7 +71,7 @@ pnpm desktop:dev    # 包裹开发服务器的桌面外壳，热重载
 
 Node 适配器服务器也可单独运行：`node dist/server/entry.mjs`。
 
-结构采用 LintelJS 布局，`plugins/linteljs/skills/linteljs/SKILL.md` 是其约定：
+结构采用 LintelJS 布局，[`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md) 是其约定：
 
 ```
 src/
