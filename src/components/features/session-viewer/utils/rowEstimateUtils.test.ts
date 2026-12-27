@@ -24,6 +24,7 @@ const rowOf = (entry: HistoryEntry): TimelineRow => {
     key: 'k',
     dimmed: false,
     continues: false,
+    timestamps: [],
   };
 };
 
@@ -70,7 +71,7 @@ test('estimates prose by the lines it wraps to, not the block it sits in', () =>
   expect(oneLine).toBeLessThan(threeHardLines);
 });
 
-test('estimates an assistant turn by its blocks, text by length and the rest flat', () => {
+test('estimates an assistant turn by its blocks, text by length and a run of calls as one line', () => {
   expect(estimateRow(rowOf({
     kind: 'assistant',
     uuid: 'a',
@@ -87,6 +88,16 @@ test('estimates an assistant turn by its blocks, text by length and the rest fla
         input: {
           kind: 'bash',
           command: 'ls',
+        },
+      },
+    }, {
+      blockType: 'tool-use',
+      call: {
+        id: 'd',
+        name: 'Bash',
+        input: {
+          kind: 'bash',
+          command: 'pwd',
         },
       },
     }],

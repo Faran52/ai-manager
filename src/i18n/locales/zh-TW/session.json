@@ -57,7 +57,6 @@
   "inTokens": "輸入 {{count}}",
   "outTokens": "輸出 {{count}}",
   "cachedTokens": "快取 {{count}}",
-  "statusOk": "完成",
   "statusPending": "待處理",
   "statusError": "錯誤",
   "statusInterrupted": "已中斷",
@@ -75,5 +74,7 @@
   "firstSnapshot": "此變更之前的內容未被保存。",
   "noSnapshots": "該工作階段沒有保留檔案快照。",
   "noChangeRecorded": "此變更前後的快照完全相同。",
-  "diffFailed": "無法讀取已儲存的變更。"
+  "diffFailed": "無法讀取已儲存的變更。",
+  "toolCalls_one": "{{count}} 次工具呼叫",
+  "toolCalls_other": "{{count}} 次工具呼叫"
 }

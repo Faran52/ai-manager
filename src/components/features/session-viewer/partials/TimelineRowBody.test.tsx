@@ -34,6 +34,7 @@ const entryRow = (entry: HistoryEntry): TimelineRow => {
     key: entry.kind,
     dimmed: false,
     continues: false,
+    timestamps: [],
   };
 };
 

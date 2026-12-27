@@ -61,8 +61,11 @@ export const estimateRow = (row: TimelineRow | undefined): number => {
     case 'user':
       return USER_ROW_PX + estimateText(row.entry.text);
     case 'assistant':
-      return ASSISTANT_BASE_PX + row.entry.blocks.reduce((total, block) => {
-        return total + estimateBlock(block);
+      return ASSISTANT_BASE_PX + row.entry.blocks.reduce((total, block, index, blocks) => {
+        // Calls in a row fold into one line, so only the first takes any height.
+        const folded = block.blockType === 'tool-use' && blocks[index - 1]?.blockType === 'tool-use';
+
+        return folded ? total : total + estimateBlock(block);
       }, 0);
     case 'system':
       return SYSTEM_ROW_PX;

@@ -6,9 +6,11 @@ import { agentBadgeLabel } from '@config/agents';
 
 import { MarkdownView } from '@ui/index';
 
+import { turnPartsOf } from '../utils/toolRunUtils';
+
 import { MessageHeader } from './MessageHeader';
 import { ThinkingCard } from './ThinkingCard';
-import { ToolExecutionCard } from './ToolExecutionCard';
+import { ToolRun } from './ToolRun';
 import { TurnFrame } from './TurnFrame';
 
 import type { AgentId } from '@config/agents';
@@ -56,26 +58,23 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
               costUsd={entry.costUsd}
             />
           )}
-          {visibleBlocks.map((block, index) => {
-            if (block.blockType === 'text') {
-              return <MarkdownView key={`${entry.uuid}-${String(index)}`} text={block.text} trusted />;
+          {turnPartsOf(visibleBlocks, outcomeFor).map((part, index) => {
+            const key = `${entry.uuid}-${String(index)}`;
+
+            if (part.kind === 'calls') {
+              return <ToolRun key={key} calls={part.calls} outcomeFor={outcomeFor} />;
             }
 
-            if (block.blockType === 'thinking') {
-              return <ThinkingCard key={`${entry.uuid}-${String(index)}`} thinking={block.thinking} />;
-            }
+            const { block } = part;
 
-            if (block.blockType === 'redacted') {
-              return <ThinkingCard key={`${entry.uuid}-${String(index)}`} thinking="[redacted]" />;
+            switch (block.blockType) {
+              case 'text':
+                return <MarkdownView key={key} text={block.text} trusted />;
+              case 'thinking':
+                return <ThinkingCard key={key} thinking={block.thinking} />;
+              case 'redacted':
+                return <ThinkingCard key={key} thinking="[redacted]" />;
             }
-
-            return (
-              <ToolExecutionCard
-                key={`${entry.uuid}-${String(index)}`}
-                call={block.call}
-                outcome={outcomeFor(block.call.id)}
-              />
-            );
           })}
           {hiddenCount > 0 && (
             <p

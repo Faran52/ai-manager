@@ -1,17 +1,15 @@
 import { useTranslation } from 'react-i18next';
 
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
 
-import { projectKeyOf } from '@services/history/historyService';
+import { agentBadgeLabel } from '@config/agents';
+
+import { projectKeyOf, sessionLabel } from '@services/history/historyService';
 import { cn } from '@utils/cnUtils';
 import { formatTimeAgo } from '@utils/formatUtils';
 
 import { arriveInSequence, Tooltip } from '@ui/index';
-
-import { previewOf, titleOf } from '../utils/sessionRowUtils';
-
-import { LeadMark } from './LeadMark';
 
 import type { SessionSummary } from '@services/history/historyService';
 import type { FC, MouseEvent } from 'react';
@@ -29,7 +27,6 @@ export interface SessionRowContext {
   // Shown only once rows can span more than one project (a report agent's own).
   readonly projectNames: ReadonlyMap<string, string> | null;
   readonly nowMs: number;
-  readonly reduceMotion: boolean;
   readonly onToggleThread: (key: string) => void;
   readonly onSelect: (session: SessionSummary) => void;
   readonly onToggleSelection: (session: SessionSummary) => void;
@@ -57,7 +54,7 @@ export const SessionListRow: FC<SessionListRowProps> = ({
   const session = row.session;
   const active = session.filePath === context.selectedFilePath;
   const selectedForDelete = context.selectedPaths.includes(session.filePath);
-  const preview = previewOf(session);
+  const agentName = agentBadgeLabel(session.agent, session.profile);
   const threaded = row.partCount > 1;
   const open = context.expandedThreads.includes(row.threadKey);
   const highlighted = selectedForDelete || (!context.selecting && active);
@@ -69,34 +66,15 @@ export const SessionListRow: FC<SessionListRowProps> = ({
       `)}
       {...arriveInSequence(index)}
     >
-      <LeadMark
-        agent={session.agent}
-        selecting={context.selecting}
-        checked={selectedForDelete}
-        reduceMotion={context.reduceMotion}
-      />
-      {/*
-        Reserved on every row: a chevron that only sometimes exists shifts the
-        title only sometimes. Same size as .sidebar-thread-toggle, empty when unused.
-      */}
-      <div className="flex size-4 shrink-0 items-center justify-center">
-        {threaded && (
-          <Tooltip content={t('threadParts', { count: row.partCount })}>
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-label={t('threadParts', { count: row.partCount })}
-              data-thread-toggle={row.threadKey}
-              onClick={() => {
-                context.onToggleThread(row.threadKey);
-              }}
-              className="sidebar-thread-toggle"
-            >
-              <ChevronDown className="size-3" />
-            </button>
-          </Tooltip>
-        )}
-      </div>
+      {context.selecting && (
+        <span
+          className="sidebar-check shrink-0"
+          data-checked={selectedForDelete}
+          aria-hidden="true"
+        >
+          <Check className="size-3" strokeWidth={3} />
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <button
           type="button"
@@ -126,35 +104,45 @@ export const SessionListRow: FC<SessionListRowProps> = ({
               min-w-0 flex-1 truncate text-sm font-medium text-foreground
             "
             >
-              {titleOf(session)}
+              {sessionLabel(session)}
             </span>
             <span className="shrink-0 font-mono text-figure text-faint">
               {formatTimeAgo(session.lastTimestampMs, context.nowMs, i18n.language)}
             </span>
           </span>
-          {preview != null && (
-            <span className="w-full truncate text-body text-muted-foreground">
-              {preview}
-            </span>
-          )}
         </button>
-        <span className="flex min-w-0 items-center gap-1">
+        <span className="
+          flex min-w-0 items-center gap-2 text-body text-muted-foreground
+        "
+        >
+          <span
+            className="agent-dot size-1.5 shrink-0 rounded-full"
+            data-agent={session.agent}
+            title={agentName}
+          />
+          <span className="sr-only">{agentName}</span>
+          <span className="shrink-0">{t('messageCount', { count: row.messageCount })}</span>
           {context.projectNames != null && (
-            <span className="
-              min-w-0 truncate rounded-xs border border-border px-1 font-mono
-              text-figure text-faint
-            "
-            >
+            <span className="min-w-0 truncate">
               {context.projectNames.get(projectKeyOf(session.agent, session.projectId)) ?? session.projectId}
             </span>
           )}
-          <span className="
-            shrink-0 rounded-xs border border-border px-1 font-mono text-figure
-            text-faint
-          "
-          >
-            {t('messageCount', { count: row.messageCount })}
-          </span>
+          {threaded && (
+            <Tooltip content={t('threadParts', { count: row.partCount })}>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-label={t('threadParts', { count: row.partCount })}
+                data-thread-toggle={row.threadKey}
+                onClick={() => {
+                  context.onToggleThread(row.threadKey);
+                }}
+                className="sidebar-thread-toggle ms-auto"
+              >
+                <ChevronDown className="size-3" />
+              </button>
+            </Tooltip>
+          )}
         </span>
       </div>
     </motion.li>

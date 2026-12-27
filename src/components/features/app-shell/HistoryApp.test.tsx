@@ -1173,8 +1173,7 @@ describe('HistoryApp settings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
-    expect(screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed'))
-      .toBe('false');
+    expect(screen.queryByRole('button', { name: /^alpha, Claude Code/u })).toBeNull();
   });
 
   test('deselects the previous project once a report agent chip is chosen', async () => {
@@ -1200,8 +1199,7 @@ describe('HistoryApp settings', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Claude Code, 2 sessions' }));
 
-    expect(screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed'))
-      .toBe('false');
+    expect(screen.queryByRole('button', { name: /^alpha, Claude Code/u })).toBeNull();
   });
 
   test('reaches about from the title bar menu, where there is no menu bar to hold it', async () => {

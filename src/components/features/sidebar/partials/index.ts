@@ -3,7 +3,6 @@ export * from './ConfirmDeleteDialog';
 export * from './ConfirmDeleteProjectDialog';
 export * from './FoldingColumn';
 export * from './FunnelMenu';
-export * from './LeadMark';
 export * from './ProjectsColumn';
 export * from './ProjectTree';
 export * from './RenameSessionDialog';

@@ -312,3 +312,53 @@ describe('speaker runs', () => {
     expect(continuations(model.rows)).toEqual([false, false, false]);
   });
 });
+
+describe('runs of tool calls', () => {
+  const callTurn = (uuid: string, timestamp: string, text?: string): HistoryEntry => {
+    return {
+      kind: 'assistant',
+      uuid,
+      timestamp,
+      sidechain: false,
+      model: 'opus',
+      blocks: [
+        ...text == null
+          ? []
+          : [{
+              blockType: 'text' as const,
+              text,
+            }],
+        {
+          blockType: 'tool-use',
+          call: {
+            id: uuid,
+            name: 'Bash',
+            input: {
+              kind: 'bash',
+              command: uuid,
+            },
+          },
+        },
+      ],
+    };
+  };
+
+  test('share one row, which a jump to any of them finds', () => {
+    const model = buildTimelineModel(
+      [callTurn('a', 't1', 'first'), callTurn('b', 't2'), callTurn('c', 't3')],
+      defaultMessageFilters(),
+    );
+
+    expect(model.rows).toHaveLength(1);
+    expect(rowIndexForTimestamp(model.rows, 't3')).toBe(0);
+  });
+
+  test('end where the agent speaks again', () => {
+    const model = buildTimelineModel(
+      [callTurn('a', 't1'), callTurn('b', 't2', 'next'), userTurn('u', 't3'), callTurn('c', 't4')],
+      defaultMessageFilters(),
+    );
+
+    expect(kindsOf(model.rows)).toEqual(['assistant', 'assistant', 'user', 'assistant']);
+  });
+});

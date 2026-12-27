@@ -49,6 +49,13 @@ version is missing here rather than shipping empty notes.
 - Plugins are a plain list with a version and a switch. The estimated token and
   cost columns, and the wait for them, are gone
 
+### Quieter Sessions
+
+- A run of tool calls folds into one line that opens. Failed, interrupted and
+  waiting calls stay visible, and a call that worked carries no badge
+- A session row is its title, time, agent dot and message count
+- Agent chips show on the selected project only
+
 ### Clearer Health
 
 - Each problem comes first, with its reason in words and a button to the

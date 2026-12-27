@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 
 import {
   AlertTriangle,
-  CheckCircle2,
   CircleSlash,
   Clock3,
 } from 'lucide-react';
@@ -23,16 +22,11 @@ interface StatusLook {
   readonly className: string;
 }
 
-const LOOKS: Record<ToolStatus | 'pending', StatusLook> = {
+const LOOKS: Record<Exclude<ToolStatus, 'ok'> | 'pending', StatusLook> = {
   pending: {
     icon: <Clock3 className="size-3" />,
     labelKey: 'statusPending',
     className: 'bg-warn/15 text-warn',
-  },
-  ok: {
-    icon: <CheckCircle2 className="size-3" />,
-    labelKey: 'statusOk',
-    className: 'bg-ok/15 text-ok',
   },
   error: {
     icon: <AlertTriangle className="size-3" />,
@@ -48,7 +42,13 @@ const LOOKS: Record<ToolStatus | 'pending', StatusLook> = {
 
 export const StatusBadge: FC<StatusBadgeProps> = ({ status, pending }) => {
   const { t } = useTranslation('session');
-  const look = LOOKS[pending ? 'pending' : status];
+  const state = pending ? 'pending' : status;
+
+  if (state === 'ok') {
+    return null;
+  }
+
+  const look = LOOKS[state];
 
   return (
     <span
@@ -56,7 +56,7 @@ export const StatusBadge: FC<StatusBadgeProps> = ({ status, pending }) => {
         inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5
         text-figure font-medium
       `, look.className)}
-      data-status-badge={pending ? 'pending' : status}
+      data-status-badge={state}
     >
       {look.icon}
       {t(look.labelKey)}

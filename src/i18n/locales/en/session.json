@@ -57,7 +57,6 @@
   "inTokens": "{{count}} in",
   "outTokens": "{{count}} out",
   "cachedTokens": "{{count}} cached",
-  "statusOk": "OK",
   "statusPending": "Pending",
   "statusError": "Error",
   "statusInterrupted": "Interrupted",
@@ -75,5 +74,7 @@
   "firstSnapshot": "Nothing is stored from before this change.",
   "noSnapshots": "No file snapshots were kept for this session.",
   "noChangeRecorded": "The snapshots either side of this change are identical.",
-  "diffFailed": "The stored changes could not be read."
+  "diffFailed": "The stored changes could not be read.",
+  "toolCalls_one": "{{count}} tool call",
+  "toolCalls_other": "{{count}} tool calls"
 }

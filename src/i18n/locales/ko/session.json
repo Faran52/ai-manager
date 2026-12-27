@@ -57,7 +57,6 @@
   "inTokens": "입력 {{count}}",
   "outTokens": "출력 {{count}}",
   "cachedTokens": "캐시 {{count}}",
-  "statusOk": "완료",
   "statusPending": "대기 중",
   "statusError": "오류",
   "statusInterrupted": "중단됨",
@@ -75,5 +74,7 @@
   "firstSnapshot": "이 변경 이전 상태는 저장되어 있지 않습니다.",
   "noSnapshots": "이 세션에 대한 파일 스냅샷이 없습니다.",
   "noChangeRecorded": "이 변경 전후의 스냅샷이 동일합니다.",
-  "diffFailed": "저장된 변경 사항을 읽지 못했습니다."
+  "diffFailed": "저장된 변경 사항을 읽지 못했습니다.",
+  "toolCalls_one": "도구 호출 {{count}}개",
+  "toolCalls_other": "도구 호출 {{count}}개"
 }

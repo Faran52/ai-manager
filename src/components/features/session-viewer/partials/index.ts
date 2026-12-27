@@ -24,5 +24,6 @@ export * from './TimelineRowBody';
 export * from './TodoList';
 export * from './ToolExecutionCard';
 export * from './ToolInputBody';
+export * from './ToolRun';
 export * from './TurnFrame';
 export * from './UserTurn';

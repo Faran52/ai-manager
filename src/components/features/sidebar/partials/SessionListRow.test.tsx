@@ -79,7 +79,7 @@ describe('SessionListRow', () => {
     expect(onOpenMenu).not.toHaveBeenCalled();
   });
 
-  test('carries a thread toggle, a preview line and a project badge when it has them', async () => {
+  test('carries a thread toggle, its agent and its project, and no preview line', async () => {
     const onToggleThread = vi.fn();
     const row = fixtureRow('a', {
       partCount: 3,
@@ -102,7 +102,9 @@ describe('SessionListRow', () => {
     await userEvent.click(screen.getByRole('button', { name: '3 parts' }));
 
     expect(onToggleThread).toHaveBeenCalledWith('thread-a');
-    expect(screen.getByText('first words')).toBeDefined();
+    expect(screen.queryByText('first words')).toBeNull();
+    expect(screen.getByText('Claude Code')).toBeDefined();
+    expect(screen.getByText('3 messages')).toBeDefined();
     expect(screen.getByText('webapp')).toBeDefined();
   });
 });

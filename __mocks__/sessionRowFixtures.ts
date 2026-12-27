@@ -43,7 +43,6 @@ export const fixtureContext = (overrides: Partial<SessionRowContext> = {}): Sess
     expandedThreads: [],
     projectNames: null,
     nowMs: Date.UTC(2026, 0, 3),
-    reduceMotion: true,
     onToggleThread: noop,
     onSelect: noop,
     onToggleSelection: noop,

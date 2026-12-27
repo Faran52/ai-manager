@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
+import { sessionLabel } from '@services/history/historyService';
 import { toggleInArray } from '@utils/arrayUtils';
 
 import {
@@ -21,7 +22,6 @@ import {
 
 import { useBulkActions } from '../hooks/useBulkActions';
 import { groupSessionsByRecency } from '../utils/sessionGroupUtils';
-import { titleOf } from '../utils/sessionRowUtils';
 import { buildSessionThreads } from '../utils/sessionThreadUtils';
 
 import { CollapsedStrip } from './CollapsedStrip';
@@ -143,7 +143,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
     return rows.map((row) => {
       return {
         id: row.session.filePath,
-        label: titleOf(row.session),
+        label: sessionLabel(row.session),
         agent: row.session.agent,
         selected: row.session.filePath === selectedFilePath,
         onSelect: (): void => {
@@ -278,7 +278,6 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
           expandedThreads,
           projectNames,
           nowMs,
-          reduceMotion,
           onToggleThread: toggleThread,
           onSelect: onSelectSession,
           onToggleSelection: selection.toggle,

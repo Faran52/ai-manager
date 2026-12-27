@@ -57,7 +57,6 @@
   "inTokens": "输入 {{count}}",
   "outTokens": "输出 {{count}}",
   "cachedTokens": "缓存 {{count}}",
-  "statusOk": "完成",
   "statusPending": "待处理",
   "statusError": "错误",
   "statusInterrupted": "已中断",
@@ -75,5 +74,7 @@
   "firstSnapshot": "此更改之前的内容未被保存。",
   "noSnapshots": "该会话没有保留文件快照。",
   "noChangeRecorded": "此更改前后的快照完全相同。",
-  "diffFailed": "无法读取已保存的更改。"
+  "diffFailed": "无法读取已保存的更改。",
+  "toolCalls_one": "{{count}} 次工具调用",
+  "toolCalls_other": "{{count}} 次工具调用"
 }

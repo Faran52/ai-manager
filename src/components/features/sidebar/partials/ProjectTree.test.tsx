@@ -116,9 +116,19 @@ describe('ProjectTree', () => {
       profile: 'Personal',
     };
 
-    render(<ProjectTree {...base} projects={[personalProject]} />);
+    render(<ProjectTree {...base} projects={[personalProject]} selectedProject={personalProject} />);
 
     expect(screen.getByRole('button', { name: 'Side Project, Claude Code Personal, 1 session' })).toBeDefined();
+  });
+
+  test('shows the agents of the selected project only', () => {
+    const { rerender } = render(<ProjectTree {...base} />);
+
+    expect(document.querySelector('.project-provider')).toBeNull();
+
+    rerender(<ProjectTree {...base} selectedProject={PROJECT} />);
+
+    expect(document.querySelectorAll('.project-provider')).toHaveLength(1);
   });
 
   test('shows the empty state when navigation filters have no match', () => {
@@ -142,6 +152,7 @@ describe('ProjectTree', () => {
       <ProjectTree
         {...base}
         projects={[PROJECT, worktree]}
+        selectedProject={PROJECT}
         onSelectProject={onSelectProject}
       />,
     );

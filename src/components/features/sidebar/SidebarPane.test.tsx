@@ -325,14 +325,14 @@ describe('SidebarPane context actions', () => {
     expect(screen.queryByText('Copy project path')).toBeNull();
     await userEvent.click(screen.getByText('Copy project ID'));
 
-    await openProject('webapp');
+    await userEvent.click(screen.getByText('webapp'));
     fireEvent.contextMenu(screen.getByText('Login fix'));
     await userEvent.click(screen.getByText('Copy session ID'));
     fireEvent.contextMenu(screen.getByText('Login fix'));
     await userEvent.click(screen.getByText('Copy resume command'));
     fireEvent.contextMenu(screen.getByText('Login fix'));
     await userEvent.click(screen.getByText('Copy session file path'));
-    await openProject('pathless');
+    await userEvent.click(screen.getByText('pathless'));
     fireEvent.contextMenu(screen.getByText('No cwd'));
     await userEvent.click(screen.getByText('Copy resume command'));
 

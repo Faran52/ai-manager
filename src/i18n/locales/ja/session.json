@@ -57,7 +57,6 @@
   "inTokens": "入力 {{count}}",
   "outTokens": "出力 {{count}}",
   "cachedTokens": "キャッシュ {{count}}",
-  "statusOk": "完了",
   "statusPending": "保留中",
   "statusError": "エラー",
   "statusInterrupted": "中断",
@@ -75,5 +74,7 @@
   "firstSnapshot": "この変更より前の状態は保存されていません。",
   "noSnapshots": "このセッションのファイルスナップショットはありません。",
   "noChangeRecorded": "この変更の前後のスナップショットは同一です。",
-  "diffFailed": "保存された変更を読み取れませんでした。"
+  "diffFailed": "保存された変更を読み取れませんでした。",
+  "toolCalls_one": "ツール呼び出し {{count}} 件",
+  "toolCalls_other": "ツール呼び出し {{count}} 件"
 }

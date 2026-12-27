@@ -1,9 +1,13 @@
 import { pairToolOutcomes } from '@services/history/historyService';
 import { uniqueKeys } from '@utils/reactKeyUtils';
 
-import { entryIsVisible } from './messageFilterUtils';
+import { entryIsVisible, visibleAssistantBlocks } from './messageFilterUtils';
 
-import type { HistoryEntry, ToolOutcome } from '@services/history/historyService';
+import type {
+  AssistantTurnEntry,
+  HistoryEntry,
+  ToolOutcome,
+} from '@services/history/historyService';
 import type { MessageFilters } from './messageFilterUtils';
 
 export interface TimelineEntryRow {
@@ -13,6 +17,8 @@ export interface TimelineEntryRow {
   readonly dimmed: boolean;
   // True when the row before it was the same speaker, so it needs no header of its own.
   readonly continues: boolean;
+  // Every entry drawn in this row, so a jump to a folded call still lands on it.
+  readonly timestamps: readonly string[];
 }
 
 export interface TimelineDateRow {
@@ -68,6 +74,29 @@ const speaksAgain = (previous: HistoryEntry | undefined, entry: HistoryEntry): b
   return entry.kind === 'user' && previous.kind === 'user' && previous.sidechain === entry.sidechain;
 };
 
+// Agents write one entry per call, so a run only folds once its entries share a row.
+const joinCalls = (
+  row: TimelineRow | undefined,
+  entry: HistoryEntry,
+  filters: MessageFilters,
+): AssistantTurnEntry | null => {
+  if (row?.kind !== 'entry' || row.entry.kind !== 'assistant' || entry.kind !== 'assistant') {
+    return null;
+  }
+
+  const endsInCall = visibleAssistantBlocks(row.entry.blocks, filters).blocks.at(-1)?.blockType === 'tool-use';
+  const onlyCalls = visibleAssistantBlocks(entry.blocks, filters).blocks.every((block) => {
+    return block.blockType === 'tool-use';
+  });
+
+  return endsInCall && onlyCalls
+    ? {
+        ...row.entry,
+        blocks: [...row.entry.blocks, ...entry.blocks],
+      }
+    : null;
+};
+
 const orphansOf = (
   entries: readonly HistoryEntry[],
   pairs: ReadonlyMap<string, ToolOutcome>,
@@ -119,15 +148,31 @@ export const buildTimelineModel = (
       });
     }
 
+    const continues = !openedDay && speaksAgain(previous, entry);
+    const last = rows.at(-1);
+    const joined = continues ? joinCalls(last, entry, filters) : null;
+    const timestamps = entry.kind === 'summary' ? [] : [entry.timestamp];
+
+    previous = entry;
+
+    if (joined != null && last?.kind === 'entry') {
+      rows[rows.length - 1] = {
+        ...last,
+        entry: joined,
+        timestamps: [...last.timestamps, ...timestamps],
+      };
+      continue;
+    }
+
     rows.push({
       kind: 'entry',
       entry,
       /* v8 ignore next -- keys is built from the same array, so the index always hits */
       key: keys[index] ?? entryIdentity(entry),
       dimmed: entry.kind !== 'summary' && entry.sidechain,
-      continues: !openedDay && speaksAgain(previous, entry),
+      continues,
+      timestamps,
     });
-    previous = entry;
   }
 
   return {
@@ -148,7 +193,7 @@ export const rowIndexForTimestamp = (
   }
 
   return rows.findIndex((row) => {
-    return row.kind === 'entry' && row.entry.kind !== 'summary' && row.entry.timestamp === timestamp;
+    return row.kind === 'entry' && row.timestamps.includes(timestamp);
   });
 };
 

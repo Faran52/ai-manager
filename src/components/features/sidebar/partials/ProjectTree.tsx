@@ -133,7 +133,7 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
             {group.actualPath != null && (
               <p className="project-card-path" title={group.actualPath}>{tildePath(group.actualPath)}</p>
             )}
-            {showActivity && (
+            {showActivity && active && (
               <div className="project-providers">
                 {group.agents.map((branch) => {
                   const selected = selectedProject?.agent === branch.agent

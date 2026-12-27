@@ -69,7 +69,6 @@
   "messageCount_few": "{{count}} رسائل",
   "messageCount_many": "{{count}} رسالة",
   "messageCount_other": "{{count}} رسالة",
-  "statusOk": "تم",
   "statusPending": "قيد الانتظار",
   "statusError": "خطأ",
   "statusInterrupted": "مقاطَع",
@@ -91,5 +90,11 @@
   "firstSnapshot": "لم يُحفظ شيء من قبل هذا التغيير.",
   "noSnapshots": "لم تُحفظ أي لقطات للملفات في هذه الجلسة.",
   "noChangeRecorded": "اللقطتان على جانبي هذا التغيير متطابقتان.",
-  "diffFailed": "تعذّرت قراءة التغييرات المحفوظة."
+  "diffFailed": "تعذّرت قراءة التغييرات المحفوظة.",
+  "toolCalls_zero": "لا استدعاءات أدوات",
+  "toolCalls_one": "استدعاء أداة واحد",
+  "toolCalls_two": "استدعاءا أدوات",
+  "toolCalls_few": "{{count}} استدعاءات أدوات",
+  "toolCalls_many": "{{count}} استدعاء أدوات",
+  "toolCalls_other": "{{count}} استدعاء أدوات"
 }
