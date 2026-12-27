@@ -8,7 +8,6 @@ import { formatTokens } from '@utils/formatUtils';
 
 import {
   MOTION_STAGGER,
-  Panel,
   riseTransition,
   Tooltip,
 } from '@ui/index';
@@ -44,8 +43,6 @@ const ROW_LABEL: Partial<Record<(typeof ROW_KEYS)[number], string>> = {
   fri: 'weekdayFri',
 };
 
-// A fixed height, not the whole card: a panel is sized by its tallest sibling,
-// so flex-1 drew tall cells beside one agent and flat pills beside another.
 export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
   const { t } = useTranslation('analytics');
   const [todayMs] = useState(() => {
@@ -73,8 +70,8 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
   };
 
   return (
-    <Panel title={t('activity')} className="flex h-full flex-col">
-      <div className="mt-3 flex h-52 gap-2" data-activity-heatmap>
+    <div>
+      <div className="flex h-52 gap-2" data-activity-heatmap>
         <div className="grid shrink-0 grid-rows-7 gap-1 pt-4">
           {ROW_KEYS.map((weekday) => {
             const label = ROW_LABEL[weekday];
@@ -195,6 +192,6 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
         })}
         <span>{t('heatmapMore')}</span>
       </div>
-    </Panel>
+    </div>
   );
 };

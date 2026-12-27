@@ -14,11 +14,8 @@ import {
 
 import { writeSession } from '@mocks/claudeSessionFixtures';
 
-import { resolveAgentPaths } from '../agents/agentsService';
+import { computeProjectStats } from './statsService';
 
-import { computeGlobalStats, computeProjectStats } from './statsService';
-
-import type { AgentRoots } from '../agents/agentsService';
 import type { RawHistoryLine } from '../history/utils/claudeRawUtils';
 
 const newDir = async (): Promise<string> => {
@@ -31,7 +28,6 @@ const assistantTurn = (model: string, tokens: number, cost?: number): RawHistory
     uuid: `a-${String(tokens)}-${String(cost ?? 'missing')}`,
     timestamp: '2026-07-01T09:00:00Z',
     ...(cost == null ? {} : { costUSD: cost }),
-    durationMs: 100,
     message: {
       role: 'assistant',
       model,
@@ -84,14 +80,12 @@ describe('computeProjectStats', () => {
       inputTokens: 240,
       outputTokens: 60,
       costUsd: 1.5,
-      basis: 'estimated',
     },
     {
       model: 'gpt-5.5',
       requests: 1,
       inputTokens: 40,
       outputTokens: 10,
-      basis: 'unpriced',
     },
   ];
 
@@ -103,12 +97,8 @@ describe('computeProjectStats', () => {
     outputTokens: 70,
     cacheCreationTokens: 105,
     cacheReadTokens: 140,
-    conversationTokens: 105,
-    nonConversationTokens: 245,
     billingTokens: 350,
-    splitUnavailable: false,
     costUsd: 1.5,
-    durationMs: 300,
   };
 
   test('aggregates totals, models, tools, activity and top sessions', async () => {
@@ -179,8 +169,6 @@ describe('computeProjectStats', () => {
       sessions: 1,
       messages: 0,
       inputTokens: 0,
-      conversationTokens: 0,
-      nonConversationTokens: 0,
       billingTokens: 0,
     });
     expect(stats?.activity).toEqual([{
@@ -416,153 +404,7 @@ describe('statistics of an agent without a token split', () => {
 
     expect(copilotStats?.totals).toMatchObject({
       sessions: 1,
-      conversationTokens: 30,
-      nonConversationTokens: 0,
       billingTokens: 30,
-      splitUnavailable: true,
     });
-  });
-});
-
-describe('global statistics', () => {
-  const EXPECTED_AGENTS = [
-    {
-      agent: 'codebuddy',
-      tokens: 30,
-      sessions: 1,
-      projects: 1,
-    },
-    {
-      agent: 'claude',
-      tokens: 20,
-      sessions: 1,
-      projects: 1,
-    },
-  ];
-
-  test('aggregates every agent and project into matching agent totals', async () => {
-    const home = await newDir();
-    const claude = await newDir();
-    const codebuddy = await newDir();
-
-    await writeSession(claude, 'alpha', 'a.jsonl', [assistantTurn('shared', 2, 0.2)]);
-    await writeSession(codebuddy, 'beta', 'b.jsonl', [assistantTurn('shared', 3)]);
-
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-      }),
-      claude: [claude],
-      codebuddy: [codebuddy],
-    };
-    const stats = await computeGlobalStats(roots);
-    const agentTokens = stats.agents.reduce((total, agent) => {
-      return total + agent.tokens;
-    }, 0);
-
-    expect(stats.totals.sessions).toBe(2);
-    expect(stats.totals.billingTokens).toBe(50);
-    expect(stats.totals.conversationTokens + stats.totals.nonConversationTokens)
-      .toBe(stats.totals.billingTokens);
-    expect(agentTokens).toBe(stats.totals.billingTokens);
-    expect(stats.agents).toEqual(EXPECTED_AGENTS);
-    expect(stats.models[0]?.basis).toBe('estimated');
-
-    const claudeReport = stats.perAgentProfile.find((entry) => {
-      return entry.agent === 'claude';
-    });
-    const codebuddyReport = stats.perAgentProfile.find((entry) => {
-      return entry.agent === 'codebuddy';
-    });
-
-    expect(claudeReport?.profile).toBeUndefined();
-    expect(claudeReport?.totals.billingTokens).toBe(20);
-    expect(claudeReport?.topSessions).toEqual([
-      expect.objectContaining({
-        agent: 'claude',
-        projectId: 'alpha',
-        tokens: 20,
-      }),
-    ]);
-    expect(codebuddyReport?.totals.billingTokens).toBe(30);
-  });
-
-  test('keeps a sibling profile as its own report, not folded into the default', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'stats-profile-'));
-    const primary = join(home, '.claude');
-    const personal = join(home, '.claude-personal');
-
-    await writeSession(primary, 'alpha', 'a.jsonl', [assistantTurn('shared', 2, 0.2)]);
-    await writeSession(personal, 'beta', 'b.jsonl', [assistantTurn('shared', 3, 0.3)]);
-
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-      }),
-      claude: [primary, personal],
-    };
-    const stats = await computeGlobalStats(roots);
-
-    expect(stats.agents).toEqual([{
-      agent: 'claude',
-      tokens: 50,
-      sessions: 2,
-      projects: 2,
-    }]);
-
-    expect(stats.perAgentProfile).toHaveLength(2);
-
-    const defaultReport = stats.perAgentProfile.find((entry) => {
-      return entry.profile == null;
-    });
-    const personalReport = stats.perAgentProfile.find((entry) => {
-      return entry.profile === 'Personal';
-    });
-
-    expect(defaultReport?.totals.sessions).toBe(1);
-    expect(defaultReport?.totals.billingTokens).toBe(20);
-    expect(personalReport?.totals.sessions).toBe(1);
-    expect(personalReport?.totals.billingTokens).toBe(30);
-  });
-
-  test('does not double-count when two profiles share a literal project id', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'stats-collision-'));
-    const primary = join(home, '.claude');
-    const personal = join(home, '.claude-personal');
-
-    await writeSession(primary, 'alpha', 'a.jsonl', [assistantTurn('shared', 2, 0.2)]);
-    await writeSession(personal, 'alpha', 'b.jsonl', [assistantTurn('shared', 3, 0.3)]);
-
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-      }),
-      claude: [primary, personal],
-    };
-    const stats = await computeGlobalStats(roots);
-
-    expect(stats.totals.sessions).toBe(2);
-    expect(stats.totals.billingTokens).toBe(50);
-    expect(stats.agents).toEqual([{
-      agent: 'claude',
-      tokens: 50,
-      sessions: 2,
-      projects: 2,
-    }]);
-
-    const defaultReport = stats.perAgentProfile.find((entry) => {
-      return entry.profile == null;
-    });
-    const personalReport = stats.perAgentProfile.find((entry) => {
-      return entry.profile === 'Personal';
-    });
-
-    expect(defaultReport?.totals.sessions).toBe(1);
-    expect(defaultReport?.totals.billingTokens).toBe(20);
-    expect(personalReport?.totals.sessions).toBe(1);
-    expect(personalReport?.totals.billingTokens).toBe(30);
   });
 });

@@ -30,6 +30,14 @@ goes through it.
 right-aligned as one string lines up only its second half. Each figure gets a column and lines up
 down it.
 
+**A report is figures and hairlines, not a wall of cards.** Analytics once put every number in a card
+and every card in a grid. It is one column now: headline figures, then sections divided by a rule, each
+with what it counts on the trailing edge. A ranked list stops at five.
+
+**A report belongs to one project.** Summed over every agent and project, the figures describe nothing in
+particular, so there is no all-projects report. An estimated cost is labelled as one. Disk space is a fact
+about the machine, so it lives in Settings.
+
 **Label and figure take only the width they need. The bar takes the rest.** Fixed side columns sized
 for the longest content anywhere leave dead strips in every card that does not have it. The bar
 track must still be identical on every row of a card, or the bars stop being comparable.
@@ -316,8 +324,8 @@ here, which goes stale the first time one lands.
 
 What a kit does not cover is the point. These are bespoke and no headless library ships them: the
 icon rail, the collapsible drawer and its collapsed strip, the project card with agent branches, the
-session row, the tool-call card, the transcript turn, the ranked-row card, the activity heatmap, the
-by-hour chart, the agent health card, the plugin inventory row, the settings
+session row, the tool-call card, the transcript turn, the ranked-row card, the activity heatmap,
+the agent health card, the plugin inventory row, the settings
 scope column and the accent swatch. A component kit covers the generic third of this interface and
 none of its identity.
 

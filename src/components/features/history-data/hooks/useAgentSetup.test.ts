@@ -46,7 +46,6 @@ describe('useAgentSetup', () => {
   const EXPECTED_DATA = {
     setups: [],
     findings: [],
-    usage: null,
     plugins: [],
     trust: {
       known: false,

@@ -13,10 +13,7 @@ import type { AppHeaderProps } from './AppHeader';
 
 const mount = (overrides: Partial<AppHeaderProps> = {}): AppHeaderProps => {
   const props: AppHeaderProps = {
-    view: 'sessions',
     projectName: 'alpha',
-    scope: 'project',
-    onScopeChange: vi.fn(),
     onOpenSearch: vi.fn(),
     ...overrides,
   };
@@ -45,28 +42,6 @@ describe('AppHeader', () => {
     mount({ projectName: null });
 
     expect(screen.getByText('All projects')).toBeDefined();
-  });
-
-  test('reads Global on the chip when analytics is scoped to the whole machine', () => {
-    mount({
-      view: 'analytics',
-      projectName: null,
-      scope: 'global',
-    });
-
-    expect(screen.getByText('Global')).toBeDefined();
-  });
-
-  test('switches analytics between the project and the whole machine', async () => {
-    const { onScopeChange } = mount({
-      view: 'analytics',
-      projectName: 'alpha',
-      scope: 'project',
-    });
-
-    await userEvent.click(screen.getByRole('radio', { name: 'Global' }));
-
-    expect(onScopeChange).toHaveBeenCalledWith('global');
   });
 
   test('reads the promoted action, then the overflow', () => {

@@ -73,8 +73,6 @@
   "accentCustom": "カスタムカラー",
   "textSizeHint": "トランスクリプトとリスト。ウィンドウ枠は変わりません。",
   "languageHint": "6 つのロケールを同梱しています。アラビア語は右から左に読み、シェル全体が反転します。",
-  "analyticsScope": "分析範囲",
-  "scopeGlobal": "全体",
   "allProjects": "すべてのプロジェクト",
   "charCount": "{{count}} 文字",
   "viewToggle": "表示形式",
@@ -87,5 +85,7 @@
   "menuView": "表示",
   "menuWindow": "ウインドウ",
   "menuHelp": "ヘルプ",
-  "scrollToEnd": "最新へスクロール"
+  "scrollToEnd": "最新へスクロール",
+  "settingsStorage": "ディスク容量",
+  "settingsStorageIntro": "エージェントがこのコンピューターに保存しているもの。"
 }

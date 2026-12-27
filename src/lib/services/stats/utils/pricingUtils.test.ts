@@ -33,7 +33,6 @@ test('prices missing costs from the median observed rate for the same model', ()
     inputTokens: 350,
     outputTokens: 50,
     costUsd: 103,
-    basis: 'estimated',
   });
 });
 
@@ -51,12 +50,11 @@ test('keeps a model without an observed rate unpriced and omits its cost', () =>
     requests: 1,
     inputTokens: 20,
     outputTokens: 10,
-    basis: 'unpriced',
   });
   expect(summary.costUsd).toBe(0);
 });
 
-test('reports exact pricing when every token-bearing entry reports cost', () => {
+test('sums the costs a transcript reported itself', () => {
   const summary = summarizePricing([
     {
       model: 'exact',
@@ -66,9 +64,7 @@ test('reports exact pricing when every token-bearing entry reports cost', () => 
     },
   ]);
 
-  expect(summary.models[0]?.basis).toBe('exact');
   expect(summary.models[0]?.costUsd).toBe(0.5);
-  expect(summary.coveragePercent).toBe(100);
 });
 
 test('guards invalid tokens and costs without producing invalid arithmetic', () => {
@@ -87,42 +83,9 @@ test('guards invalid tokens and costs without producing invalid arithmetic', () 
     },
   ]);
 
-  expect(summary.models[0]?.basis).toBe('unpriced');
   expect(summary.models[0]?.costUsd).toBeUndefined();
-  expect(summary.coveragePercent).toBe(0);
   expect(Number.isFinite(summary.costUsd)).toBe(true);
   expect(summary.costUsd).toBeGreaterThanOrEqual(0);
-});
-
-test('reports priced token coverage at zero, a partial share, and one hundred percent', () => {
-  expect(summarizePricing([
-    {
-      model: 'none',
-      inputTokens: 10,
-      outputTokens: 0,
-    },
-  ]).coveragePercent).toBe(0);
-  expect(summarizePricing([
-    {
-      model: 'priced',
-      inputTokens: 30,
-      outputTokens: 0,
-      costUsd: 3,
-    },
-    {
-      model: 'none',
-      inputTokens: 70,
-      outputTokens: 0,
-    },
-  ]).coveragePercent).toBe(30);
-  expect(summarizePricing([
-    {
-      model: 'all',
-      inputTokens: 10,
-      outputTokens: 0,
-      costUsd: 1,
-    },
-  ]).coveragePercent).toBe(100);
 });
 
 test('takes the midpoint for an even sample and ignores invalid values', () => {
@@ -142,10 +105,7 @@ test('prices a model Claude Code billed but the transcript never costed', () => 
     billedTokens: 1000,
   }]]));
 
-  expect(summary.models[0]?.basis).toBe('estimated');
   expect(summary.models[0]?.costUsd).toBeCloseTo(5);
-  expect(summary.unpricedModelCount).toBe(0);
-  expect(summary.coveragePercent).toBe(100);
 });
 
 test('folds context tiers of one model into a single rate', () => {
@@ -181,8 +141,7 @@ test('leaves a model unpriced when the billed record carries no cost', () => {
     billedTokens: 100,
   }]]));
 
-  expect(summary.models[0]?.basis).toBe('unpriced');
-  expect(summary.unpricedModelCount).toBe(1);
+  expect(summary.models[0]?.costUsd).toBeUndefined();
 });
 
 test('prefers a cost the transcript reported over the billed record', () => {
@@ -198,6 +157,26 @@ test('prefers a cost the transcript reported over the billed record', () => {
     billedTokens: 100,
   }]]));
 
-  expect(summary.models[0]?.basis).toBe('exact');
   expect(summary.models[0]?.costUsd).toBeCloseTo(1);
+});
+
+test('orders models by the tokens they used, not by what they cost', () => {
+  const summary = summarizePricing([
+    {
+      model: 'dear',
+      inputTokens: 1,
+      outputTokens: 1,
+      costUsd: 9,
+    },
+    {
+      model: 'busy',
+      inputTokens: 50,
+      outputTokens: 50,
+      costUsd: 1,
+    },
+  ]);
+
+  expect(summary.models.map((entry) => {
+    return entry.model;
+  })).toEqual(['busy', 'dear']);
 });

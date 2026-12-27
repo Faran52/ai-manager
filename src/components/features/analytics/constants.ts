@@ -16,3 +16,6 @@ export const WEEKS_SHOWN = 9;
 export const DAYS_IN_WEEK = 7;
 
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// How deep a ranked list goes before it stops telling the reader anything.
+export const ROWS_SHOWN = 5;

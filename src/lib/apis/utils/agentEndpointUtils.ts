@@ -1,14 +1,10 @@
 import { managedAgents } from '@config/agents';
 
 import {
-  attributePluginCosts,
   pathsFor,
   readAgentSetup,
-  readBlendedRate,
   readClaudePlugins,
-  readPluginCosts,
   readProjectTrust,
-  readProjectUsage,
   runPluginAction,
   validateAgentSetup,
 } from '@services/agents/agentsService';
@@ -46,8 +42,7 @@ const UNSCOPED_TRUST = {
   onboarded: false,
 };
 
-// An empty path is the whole machine to the setup read, and nothing to anything
-// else: a cost is attributed against one project's usage or not at all.
+// An empty path is the whole machine.
 const isAgentSetupBody = (body: object): body is AgentSetupBody => {
   return 'projectPath' in body && typeof body.projectPath === 'string';
 };
@@ -94,7 +89,7 @@ export const handleAgentSetup = async (request: Request, deps?: EndpointDeps): P
       return agent === 'claude' ? pathsFor(resolveEndpointRoots(deps), agent) : [undefined];
     };
     const scoped = body.projectPath.length > 0;
-    const [setups, findings, usage, plugins, trust] = await Promise.all([
+    const [setups, findings, plugins, trust] = await Promise.all([
       Promise.all(managedAgents.flatMap((agent) => {
         return perDir(agent).map((claudeDir) => {
           return readAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
@@ -105,7 +100,6 @@ export const handleAgentSetup = async (request: Request, deps?: EndpointDeps): P
           return validateAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
         });
       })),
-      scoped ? readProjectUsage(body.projectPath, deps?.home) : undefined,
       readClaudePlugins(body.projectPath, deps?.home),
       scoped ? readProjectTrust(body.projectPath, deps?.home) : UNSCOPED_TRUST,
     ]);
@@ -113,7 +107,6 @@ export const handleAgentSetup = async (request: Request, deps?: EndpointDeps): P
     return jsonOk({
       setups,
       findings: findings.flat(),
-      usage: usage ?? null,
       plugins,
       trust,
     });
@@ -140,29 +133,5 @@ export const handlePluginAction = async (request: Request, deps?: EndpointDeps):
     }
 
     return jsonOk({ ok: true });
-  });
-};
-
-export const handlePluginCosts = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
-
-    if (body == null || !isAgentSetupBody(body) || body.projectPath.length === 0) {
-      return jsonError(BAD_REQUEST, 'A non-empty projectPath is required.');
-    }
-
-    const claudeDir = claudeDirFor({ profile: profileOf(body) }, deps);
-    const [plugins, usage, blendedRate] = await Promise.all([
-      readClaudePlugins(body.projectPath, deps?.home, claudeDir),
-      readProjectUsage(body.projectPath, deps?.home),
-      readBlendedRate(deps?.home),
-    ]);
-    const estimates = await readPluginCosts({
-      plugins,
-      home: deps?.home,
-      claudeDir,
-    }, deps?.pluginDetails);
-
-    return jsonOk({ costs: attributePluginCosts(usage, estimates, blendedRate) });
   });
 };

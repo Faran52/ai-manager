@@ -149,8 +149,13 @@ export const shortPath = (path: string, projectPath: string): string => {
 
 const KILOBYTE = 1024;
 const MEGABYTE = KILOBYTE * 1024;
+const GIGABYTE = MEGABYTE * 1024;
 
 export const sizeLabel = (bytes: number): string => {
+  if (bytes >= GIGABYTE) {
+    return `${(bytes / GIGABYTE).toFixed(1)}GB`;
+  }
+
   if (bytes >= MEGABYTE) {
     return `${String(Math.round(bytes / MEGABYTE))}MB`;
   }

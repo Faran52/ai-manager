@@ -1,5 +1,5 @@
 import { pathsFor } from '@services/agents/agentsService';
-import { computeGlobalStats, computeProjectStats } from '@services/stats/statsService';
+import { computeProjectStats } from '@services/stats/statsService';
 
 import {
   jsonError,
@@ -25,11 +25,5 @@ export const handleProjectStats = async (request: Request, deps?: EndpointDeps):
     const stats = await computeProjectStats(pathsFor(roots, body.agent), body.projectId, body.agent);
 
     return jsonOk({ stats: stats ?? null });
-  });
-};
-
-export const handleGlobalStats = (deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    return jsonOk({ stats: await computeGlobalStats(resolveEndpointRoots(deps)) });
   });
 };

@@ -65,7 +65,6 @@ test('lists every configured agent with its servers and rules', async () => {
       sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       setups={[
@@ -103,16 +102,6 @@ test('lists every configured agent with its servers and rules', async () => {
   expect(screen.getByText('CLAUDE.md')).toBeDefined();
 });
 
-const USAGE = {
-  costUsd: 42,
-  inputTokens: 10,
-  outputTokens: 20,
-  cacheReadTokens: 30,
-  durationMs: 1000,
-  lastActiveMs: 0,
-  models: [],
-};
-
 const SETUP_COUNTS = [
   {
     configured: true,
@@ -125,7 +114,7 @@ const SETUP_COUNTS = [
 ];
 
 test.each(SETUP_COUNTS)(
-  'counts setup here and leaves recorded spend to the analytics tab (configured: $configured)',
+  'counts what is set up here (configured: $configured)',
   ({ configured, count }) => {
     render(
       <AgentSetupPanel
@@ -139,7 +128,6 @@ test.each(SETUP_COUNTS)(
         sessionCounts={{}}
         projectPath={PROJECT}
         findings={[]}
-        usage={USAGE}
         nowMs={1000}
         onPluginToggle={noToggle}
         setups={[configured
@@ -148,7 +136,6 @@ test.each(SETUP_COUNTS)(
       />,
     );
 
-    expect(screen.queryByText('Recorded usage')).toBeNull();
     expect(screen.getByText(count)).toBeDefined();
   },
 );
@@ -167,7 +154,6 @@ test('reports every project with none selected, and claims no trust for them', (
       projectPath=""
       setups={[setup('claude', { rules: [rule('/Users/dev/.claude/CLAUDE.md')] })]}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
     />,
@@ -175,9 +161,7 @@ test('reports every project with none selected, and claims no trust for them', (
 
   expect(screen.queryByText('No project selected')).toBeNull();
   expect(screen.queryByText('Project location unknown')).toBeNull();
-  // Trust and spend are facts about one project, so neither is claimed here.
   expect(screen.queryByText('Trust unknown')).toBeNull();
-  expect(screen.queryByText(/No spend recorded/u)).toBeNull();
 });
 
 test('says the location is unknown when the project has no folder', () => {
@@ -194,7 +178,6 @@ test('says the location is unknown when the project has no folder', () => {
       projectPath=""
       setups={[setup('claude')]}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
     />,
@@ -218,7 +201,6 @@ test('waits on the read behind the panel', () => {
       projectPath={PROJECT}
       setups={[setup('claude')]}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
     />,
@@ -242,7 +224,6 @@ test('names every agent, set up or not', () => {
       projectPath={PROJECT}
       setups={[setup('claude'), setup('codex')]}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
     />,
@@ -275,7 +256,6 @@ test('orders flagged agents first, then healthy, then unused', () => {
         summary: 'Hook script is missing or not executable',
         detail: '/gone.sh',
       }]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
     />,
@@ -309,7 +289,6 @@ test('flags an agent that a setup finding names', () => {
         summary: 'Server was never approved',
         detail: 'pending',
       }]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
     />,
@@ -330,7 +309,6 @@ test('leads with setup problems when there are any', () => {
       }}
       sessionCounts={{}}
       projectPath={PROJECT}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       findings={[{
@@ -360,7 +338,6 @@ test('counts multiple setup problems', () => {
       }}
       sessionCounts={{}}
       projectPath={PROJECT}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       findings={[
@@ -400,7 +377,6 @@ test('opens the plugin table in a dialog and closes it again', async () => {
       sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       setups={[setup('claude', {
@@ -444,7 +420,6 @@ test('opens an agent\'s configuration in a dialog and closes it again', async ()
       sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       setups={[setup('claude', { rules: [rule(`${PROJECT}/CLAUDE.md`)] })]}
@@ -476,7 +451,6 @@ test('shuts a card that is already open instead of leaving it stuck', async () =
       sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       setups={[setup('codex', { rules: [rule(`${PROJECT}/AGENTS.md`, 4)] })]}
@@ -519,7 +493,6 @@ test('shows one card per Claude profile, each with its own findings and count', 
         summary: 'Hook script missing',
         detail: '/gone.sh',
       }]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       setups={[
@@ -554,7 +527,6 @@ test('opens a profile card\'s own plugins, not the default root\'s', async () =>
       sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
-      usage={null}
       nowMs={0}
       onPluginToggle={noToggle}
       setups={[

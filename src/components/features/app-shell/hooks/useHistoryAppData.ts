@@ -11,7 +11,6 @@ import {
   useRecentEdits,
   useSearch,
   useSessions,
-  useStorage,
 } from '@features/history-data';
 
 import type { AppView } from '@features/app-header';
@@ -21,6 +20,8 @@ import type { WorkspaceSelection } from './useWorkspaceSelection';
 export interface HistoryAppData {
   readonly projects: ReturnType<typeof useProjects>;
   readonly visibleProjects: readonly ProjectSummary[];
+  // The open view's project: Analytics falls back to the latest when none is picked.
+  readonly shownProject: ProjectSummary | null;
   readonly sessions: ReturnType<typeof useSessions>;
   readonly sessionList: readonly SessionSummary[];
   readonly selectedSession: SessionSummary | null;
@@ -29,13 +30,18 @@ export interface HistoryAppData {
   readonly stats: ReturnType<typeof useProjectStats>;
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly togglePlugin: ReturnType<typeof usePluginToggle>;
-  readonly storage: ReturnType<typeof useStorage>;
   readonly edits: ReturnType<typeof useRecentEdits>;
   readonly search: ReturnType<typeof useSearch>;
   readonly findingCount: number;
 }
 
 const EMPTY_PROJECTS: readonly ProjectSummary[] = [];
+
+const latestOf = (projects: readonly ProjectSummary[]): ProjectSummary | null => {
+  return projects.reduce<ProjectSummary | null>((latest, project) => {
+    return latest == null || project.lastActivityMs > latest.lastActivityMs ? project : latest;
+  }, null);
+};
 
 export const useHistoryAppData = (
   view: AppView,
@@ -48,6 +54,9 @@ export const useHistoryAppData = (
     reportScope,
   } = workspace;
   const visibleProjects = projects.data ?? EMPTY_PROJECTS;
+  const shownProject = view === 'analytics'
+    ? selectedProject ?? latestOf(visibleProjects)
+    : selectedProject;
 
   /*
    * Only the one the pane is about reads. Both are live and the agent list fans
@@ -61,9 +70,8 @@ export const useHistoryAppData = (
   const agentSetup = useAgentSetup(projectPath);
 
   const data = {
-    stats: useProjectStats(view === 'analytics' ? selectedProject : null),
+    stats: useProjectStats(view === 'analytics' ? shownProject : null),
     togglePlugin: usePluginToggle(projectPath, agentSetup.reload),
-    storage: useStorage(view === 'analytics'),
     // The transcript's edits panel reads this list, narrowed to the open session.
     edits: useRecentEdits(selectedProject, view === 'sessions'),
     search: useSearch(),
@@ -100,6 +108,7 @@ export const useHistoryAppData = (
     ...data,
     projects,
     visibleProjects,
+    shownProject,
     sessions,
     sessionList: sessions.data ?? [],
     selectedSession,

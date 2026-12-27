@@ -3,19 +3,7 @@ import { expect, test } from 'vitest';
 
 import { HealthHeader } from './HealthHeader';
 
-import type { ProjectUsage } from '@services/agents/agentsService';
-
-const USAGE: ProjectUsage = {
-  costUsd: 12.5,
-  inputTokens: 10,
-  outputTokens: 20,
-  cacheReadTokens: 30,
-  durationMs: 1000,
-  lastActiveMs: 0,
-  models: [],
-};
-
-test('leads with the verdict, the counts and the spend on one line', () => {
+test('leads with the verdict, and the counts', () => {
   render(
     <HealthHeader
       configured={7}
@@ -27,12 +15,11 @@ test('leads with the verdict, the counts and the spend on one line', () => {
         trusted: true,
         onboarded: true,
       }}
-      usage={USAGE}
     />,
   );
 
   expect(screen.getByRole('heading', { name: 'Configured agents look healthy' })).toBeDefined();
-  expect(screen.getByText('7 of 9 set up · $12.50 recorded')).toBeDefined();
+  expect(screen.getByText('7 of 9 set up')).toBeDefined();
   expect(screen.getByText('Trusted')).toBeDefined();
   expect(screen.queryByText(/setup problem/u)).toBeNull();
 });
@@ -49,7 +36,6 @@ test('turns the verdict and the findings chip over to the warning', () => {
         trusted: true,
         onboarded: true,
       }}
-      usage={USAGE}
     />,
   );
 
@@ -69,14 +55,13 @@ test('calls a known but untrusted project restricted', () => {
         trusted: false,
         onboarded: true,
       }}
-      usage={USAGE}
     />,
   );
 
   expect(screen.getByText('Restricted')).toBeDefined();
 });
 
-test('says the spend is unrecorded rather than calling it nothing', () => {
+test('calls trust unknown for a project never opened', () => {
   render(
     <HealthHeader
       configured={0}
@@ -88,10 +73,9 @@ test('says the spend is unrecorded rather than calling it nothing', () => {
         trusted: false,
         onboarded: false,
       }}
-      usage={null}
     />,
   );
 
-  expect(screen.getByText('0 of 4 set up · spend not recorded')).toBeDefined();
+  expect(screen.getByText('0 of 4 set up')).toBeDefined();
   expect(screen.getByText('Unknown')).toBeDefined();
 });

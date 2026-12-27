@@ -127,6 +127,10 @@ describe('sizeLabel', () => {
     expect(sizeLabel(1024 * 1024)).toBe('1MB');
     expect(sizeLabel(5 * 1024 * 1024 + 400_000)).toBe('5MB');
   });
+
+  test('labels anything past a gigabyte to one decimal', () => {
+    expect(sizeLabel(1268 * 1024 * 1024)).toBe('1.2GB');
+  });
 });
 
 describe('truncate boundaries', () => {

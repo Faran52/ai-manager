@@ -21,11 +21,7 @@ import {
 
 import { isAgentSetupResponse } from '../constants';
 
-import {
-  handleAgentSetup,
-  handlePluginAction,
-  handlePluginCosts,
-} from './agentEndpointUtils';
+import { handleAgentSetup, handlePluginAction } from './agentEndpointUtils';
 
 stubAgentEnv();
 
@@ -97,14 +93,13 @@ describe('handleAgentSetup', () => {
     const body = await jsonOf(response);
 
     expect(response.status).toBe(200);
-    // Trust and spend belong to one project, so the whole-machine read has neither.
+    // Trust belongs to one project, so the whole-machine read has none.
     expect(body).toMatchObject({
       trust: {
         known: false,
         trusted: false,
         onboarded: false,
       },
-      usage: null,
     });
     // The user half is read and not one project-scoped location is looked for.
     expect(JSON.stringify(body)).toContain('"scope":"user"');
@@ -227,58 +222,6 @@ describe('handlePluginAction', () => {
   });
 });
 
-describe('handlePluginCosts', () => {
-  test('attributes projected context cost to enabled plugins', async () => {
-    const project = await mkdtemp(join(tmpdir(), 'plugin-cost-'));
-    const home = await mkdtemp(join(tmpdir(), 'plugin-cost-home-'));
-
-    await mkdir(join(home, '.claude', 'plugins'), { recursive: true });
-    await writeFile(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({
-      version: 2,
-      plugins: {
-        'x@m': [{
-          scope: 'user',
-          version: '1',
-        }],
-      },
-    }));
-    await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
-      enabledPlugins: {
-        'x@m': true,
-      },
-    }));
-
-    const run = vi.fn(() => {
-      return Promise.resolve({
-        ok: true,
-        output: 'Always-on:   ~449 tok   added to every session',
-      });
-    });
-
-    const response = await handlePluginCosts(post({ projectPath: project }), {
-      home,
-      pluginDetails: run,
-    });
-    const body = await jsonOf(response);
-
-    expect(response.status).toBe(200);
-    expect(body).toEqual({
-      costs: [{
-        plugin: 'x@m',
-        alwaysOnTokens: 449,
-        onInvokeTokens: 0,
-        estimatedCostUsd: 0,
-      }],
-    });
-    expect(run).toHaveBeenCalledWith(['plugin', 'details', 'x@m'], { cwd: home });
-  });
-
-  test('rejects a request without a project path', async () => {
-    expect((await handlePluginCosts(post({}))).status).toBe(400);
-    expect((await handlePluginCosts(post({ projectPath: '' }))).status).toBe(400);
-  });
-});
-
 describe('Claude profiles on the health endpoint', () => {
   test('reports one Claude setup per config dir', async () => {
     const project = await mkdtemp(join(tmpdir(), 'profile-project-'));
@@ -309,7 +252,7 @@ describe('Claude profiles on the health endpoint', () => {
 });
 
 describe('plugin endpoints for a Claude profile', () => {
-  test('resolves the profile to its config dir for actions and costs', async () => {
+  test('resolves the profile to its config dir for actions', async () => {
     const home = await mkdtemp(join(tmpdir(), 'plugin-profile-'));
     const personal = join(home, '.claude-personal');
 
@@ -344,25 +287,5 @@ describe('plugin endpoints for a Claude profile', () => {
       pluginAction: run,
     })).status).toBe(200);
     expect(run).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ claudeDir: personal }));
-
-    const details = vi.fn(() => {
-      return Promise.resolve({
-        ok: true,
-        output: 'Always-on context: ~1k tokens',
-      });
-    });
-    const costs = await jsonOf(await handlePluginCosts(post({
-      projectPath: '/projects/demo',
-      profile: 'Personal',
-    }), {
-      home,
-      pluginDetails: details,
-    }));
-
-    expect(costs).toMatchObject({ costs: [{ plugin: 'mine@own' }] });
-    expect(details).toHaveBeenCalledWith(
-      ['plugin', 'details', 'mine@own'],
-      expect.objectContaining({ claudeDir: personal }),
-    );
   });
 });

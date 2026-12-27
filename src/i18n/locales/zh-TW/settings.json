@@ -28,7 +28,6 @@
   "envValuePlaceholder": "值",
   "addEnv": "新增",
   "removeEnv": "移除 {{name}}",
-  "preserved": "儲存時保持不變",
   "save": "儲存設定",
   "saved": "已儲存",
   "agents": "代理",
@@ -47,5 +46,18 @@
   "groupEnvironment": "環境",
   "preservedCount_one": "另有 {{count}} 個鍵在儲存時保持不變",
   "preservedCount_other": "另有 {{count}} 個鍵在儲存時保持不變",
-  "addEnvAction": "新增環境變數"
+  "addEnvAction": "新增環境變數",
+  "storagePartial": "至少這麼多；掃描已達上限停止",
+  "storageNone": "未找到代理儲存空間",
+  "reclaimAvailable": "其中 {{size}} 是快取、記錄和暫存檔案",
+  "reclaimAction": "釋放 {{size}}",
+  "reclaimHeading": "刪除可重新產生的工作檔案？",
+  "reclaimExplain": "這些是快取、記錄與暫存檔。不會動到任何記錄或產生的檔案，代理會重新產生所需內容。",
+  "reclaimConfirm": "刪除",
+  "reclaimBusy": "正在刪除…",
+  "reclaimFreed_one": "已刪除 {{count}} 項，釋放 {{size}}。",
+  "reclaimFreed_other": "已刪除 {{count}} 項，釋放 {{size}}。",
+  "reclaimFailed": "未能刪除，沒有做任何變更。",
+  "storageHeld_one": "{{count}} 個代理占用 {{size}}",
+  "storageHeld_other": "{{count}} 個代理占用 {{size}}"
 }

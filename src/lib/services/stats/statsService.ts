@@ -1,11 +1,4 @@
-import { usesClaudeStore } from '@config/agents';
-
-import {
-  listAgentProjects,
-  listSessionsUnder,
-  pathsForProfile,
-  readModelCosts,
-} from '../agents/agentsService';
+import { listSessionsUnder, readModelCosts } from '../agents/agentsService';
 import { loadSessionEntriesOrEmpty } from '../session/utils/loaderUtils';
 
 import {
@@ -15,11 +8,10 @@ import {
   foldAggregate,
 } from './utils/aggregateUtils';
 import { summarizePricing } from './utils/pricingUtils';
-import { effortFrom, rhythmFrom } from './utils/rhythmUtils';
 
 import type { AgentId } from '@config/agents';
-import type { AgentRoots, ModelCost } from '../agents/agentsService';
-import type { ProjectSummary, SessionSummary } from '../history/types';
+import type { ModelCost } from '../agents/agentsService';
+import type { SessionSummary } from '../history/types';
 import type {
   Accumulator,
   DayActivity,
@@ -28,7 +20,6 @@ import type {
   ToolUsage,
 } from './utils/aggregateUtils';
 import type { PricedModelUsage } from './utils/pricingUtils';
-import type { StatsEffort, StatsRhythm } from './utils/rhythmUtils';
 
 export type StatsModelUsage = PricedModelUsage;
 
@@ -40,14 +31,8 @@ export interface StatsTotals {
   readonly outputTokens: number;
   readonly cacheCreationTokens: number;
   readonly cacheReadTokens: number;
-  readonly conversationTokens?: number | undefined;
-  readonly nonConversationTokens?: number | undefined;
-  readonly billingTokens?: number | undefined;
-  readonly splitUnavailable?: boolean | undefined;
-  readonly pricingCoveragePercent?: number | undefined;
-  readonly unpricedModelCount?: number | undefined;
+  readonly billingTokens: number;
   readonly costUsd: number;
-  readonly durationMs: number;
 }
 
 export interface ProjectStats {
@@ -55,77 +40,15 @@ export interface ProjectStats {
   readonly totals: StatsTotals;
   readonly models: readonly StatsModelUsage[];
   readonly tools: readonly ToolUsage[];
-  readonly skills: readonly ToolUsage[];
-  readonly subagents: readonly ToolUsage[];
   readonly activity: readonly DayActivity[];
   readonly topSessions: readonly SessionTokenTotals[];
-  readonly rhythm: StatsRhythm;
-  readonly effort: StatsEffort;
 }
-
-export interface CompleteStatsTotals extends StatsTotals {
-  readonly conversationTokens: number;
-  readonly nonConversationTokens: number;
-  readonly billingTokens: number;
-  readonly splitUnavailable: boolean;
-  readonly pricingCoveragePercent: number;
-  readonly unpricedModelCount: number;
-}
-
-interface CompleteProjectStats extends ProjectStats {
-  readonly totals: CompleteStatsTotals;
-}
-
-export interface AgentStatsUsage {
-  readonly agent: AgentId;
-  readonly tokens: number;
-  readonly sessions: number;
-  readonly projects: number;
-}
-
-// One agent's report, narrowed to one of its profiles when it has more than one.
-// `profile` is undefined for the default root, matching `ProjectSummary.profile`.
-export interface AgentProfileStats extends ProjectStats {
-  readonly agent: AgentId;
-  readonly profile?: string | undefined;
-}
-
-export interface GlobalStats extends ProjectStats {
-  readonly totals: CompleteStatsTotals;
-  readonly agents: readonly AgentStatsUsage[];
-  /*
-   * The full per-agent report, keyed for one agent and profile across every project.
-   * `agents` above stays every profile combined, which a provider distribution wants.
-   */
-  readonly perAgentProfile: readonly AgentProfileStats[];
-}
-
-interface AgentProfileAccumulator {
-  readonly accumulator: Accumulator;
-  projects: number;
-  readonly agent: AgentId;
-  readonly profile?: string | undefined;
-}
-
-interface CountedSession {
-  readonly session: SessionSummary;
-  readonly aggregate: SessionAggregate;
-}
-
-const agentProfileKey = (agent: AgentId, profile?: string): string => {
-  return `${agent}:${profile ?? ''}`;
-};
 
 export type {
   DayActivity,
   SessionTokenTotals,
   ToolUsage,
 } from './utils/aggregateUtils';
-export type {
-  StatsEffort,
-  StatsRhythm,
-} from './utils/rhythmUtils';
-
 // Counters keyed by name, heaviest first, which is the shape every usage list
 // in the report reads from.
 const rankedUsage = (counts: ReadonlyMap<string, number>): readonly ToolUsage[] => {
@@ -141,63 +64,32 @@ const rankedUsage = (counts: ReadonlyMap<string, number>): readonly ToolUsage[] 
     });
 };
 
-const splitAvailableFor = (agent: AgentId): boolean => {
-  return usesClaudeStore(agent) || agent === 'codex';
-};
-
 const aggregateFor = async (
   session: SessionSummary,
   agent: AgentId,
   agentDirs: readonly string[],
 ): Promise<SessionAggregate> => {
   return cachedAggregate(session, async () => {
-    return aggregateSession(
-      await loadSessionEntriesOrEmpty(session.filePath, agent, agentDirs),
-      splitAvailableFor(agent),
-    );
+    return aggregateSession(await loadSessionEntriesOrEmpty(session.filePath, agent, agentDirs));
   });
 };
 
 const addSession = async (
-  accumulators: readonly Accumulator[],
+  accumulator: Accumulator,
   session: SessionSummary,
   agent: AgentId,
   agentDirs: readonly string[],
 ): Promise<void> => {
   const aggregate = await aggregateFor(session, agent, agentDirs);
 
-  for (const accumulator of accumulators) {
-    foldAggregate(accumulator, aggregate, session);
-  }
-};
-
-/*
- * Projects are read together because each waits mostly on the disk; their sessions
- * go one after another so a large history cannot open every transcript at once.
- */
-const countProject = async (
-  project: ProjectSummary,
-  roots: AgentRoots,
-): Promise<readonly CountedSession[]> => {
-  const agentDirs = pathsForProfile(roots, project.agent, project.profile);
-  const sessions = await listSessionsUnder(project.agent, agentDirs, project.id);
-  const counted: CountedSession[] = [];
-
-  for (const session of sessions) {
-    counted.push({
-      session,
-      aggregate: await aggregateFor(session, project.agent, agentDirs),
-    });
-  }
-
-  return counted;
+  foldAggregate(accumulator, aggregate, session);
 };
 
 const projectStatsFrom = (
   projectId: string,
   accumulator: Accumulator,
   costs: ReadonlyMap<string, ModelCost>,
-): CompleteProjectStats => {
+): ProjectStats => {
   const pricing = summarizePricing(accumulator.pricingEntries, costs);
   const topSessions = [...accumulator.perSession].sort((left, right) => {
     return right.tokens - left.tokens || right.messages - left.messages;
@@ -216,23 +108,13 @@ const projectStatsFrom = (
       outputTokens: accumulator.outputTokens,
       cacheCreationTokens: accumulator.cacheCreationTokens,
       cacheReadTokens: accumulator.cacheReadTokens,
-      conversationTokens: accumulator.conversationTokens,
-      nonConversationTokens: accumulator.nonConversationTokens,
       billingTokens: accumulator.billingTokens,
-      splitUnavailable: accumulator.splitUnavailable,
-      pricingCoveragePercent: pricing.coveragePercent,
-      unpricedModelCount: pricing.unpricedModelCount,
       costUsd: pricing.costUsd,
-      durationMs: accumulator.durationMs,
     },
     models: pricing.models,
     tools: rankedUsage(accumulator.tools),
-    skills: rankedUsage(accumulator.skills),
-    subagents: rankedUsage(accumulator.subagents),
     activity,
     topSessions,
-    rhythm: rhythmFrom(activity, accumulator.hours, accumulator.weekdays, Date.now()),
-    effort: effortFrom(accumulator.tools, accumulator.userMessages, accumulator.userChars),
   };
 };
 
@@ -251,72 +133,8 @@ export const computeProjectStats = async (
   const accumulator = createAccumulator();
 
   for (const session of sessions) {
-    await addSession([accumulator], session, agent, agentDirs);
+    await addSession(accumulator, session, agent, agentDirs);
   }
 
   return projectStatsFrom(projectId, accumulator, await readModelCosts());
-};
-
-export const computeGlobalStats = async (roots: AgentRoots): Promise<GlobalStats> => {
-  const projects = await listAgentProjects(roots);
-  const counted = await Promise.all(projects.map(async (project) => {
-    return {
-      project,
-      sessions: await countProject(project, roots),
-    };
-  }));
-  const globalAccumulator = createAccumulator();
-  const byAgentProfile = new Map<string, AgentProfileAccumulator>();
-
-  for (const { project, sessions } of counted) {
-    const profileKey = agentProfileKey(project.agent, project.profile);
-    const profileAccumulator = byAgentProfile.get(profileKey) ?? {
-      accumulator: createAccumulator(),
-      projects: 0,
-      agent: project.agent,
-      profile: project.profile,
-    };
-
-    profileAccumulator.projects += 1;
-    byAgentProfile.set(profileKey, profileAccumulator);
-
-    for (const entry of sessions) {
-      foldAggregate(globalAccumulator, entry.aggregate, entry.session);
-      foldAggregate(profileAccumulator.accumulator, entry.aggregate, entry.session);
-    }
-  }
-
-  const costs = await readModelCosts();
-  // The per-agent line is its profiles summed: one fold, not a second one.
-  const byAgent = new Map<AgentId, AgentStatsUsage>();
-
-  for (const value of byAgentProfile.values()) {
-    const usage = byAgent.get(value.agent) ?? {
-      agent: value.agent,
-      tokens: 0,
-      sessions: 0,
-      projects: 0,
-    };
-
-    byAgent.set(value.agent, {
-      agent: value.agent,
-      tokens: usage.tokens + value.accumulator.billingTokens,
-      sessions: usage.sessions + value.accumulator.sessions,
-      projects: usage.projects + value.projects,
-    });
-  }
-
-  return {
-    ...projectStatsFrom('global', globalAccumulator, costs),
-    agents: [...byAgent.values()].sort((left, right) => {
-      return right.tokens - left.tokens;
-    }),
-    perAgentProfile: [...byAgentProfile.values()].map((value) => {
-      return {
-        ...projectStatsFrom(agentProfileKey(value.agent, value.profile), value.accumulator, costs),
-        agent: value.agent,
-        profile: value.profile,
-      };
-    }),
-  };
 };

@@ -8,10 +8,8 @@ import {
   deleteSession,
   renameSession,
 } from '@lib/apis/apiClient';
-import { projectKeyOf } from '@services/history/historyService';
 
 import { fadeTransition } from '@ui/index';
-import { useAnalyticsScope } from '@features/analytics';
 import { AppHeader } from '@features/app-header';
 import { useProjects } from '@features/history-data';
 import { CopyTranscriptButton, ExportMenu } from '@features/session-viewer';
@@ -37,7 +35,6 @@ import { HistoryAppDialogs } from './HistoryAppDialogs';
 import { HistoryAppPane } from './HistoryAppPane';
 import { NavRail } from './NavRail';
 
-import type { AgentId } from '@config/agents';
 import type { AppView } from '@features/app-header';
 import type {
   HistoryEntry,
@@ -87,20 +84,6 @@ export const HistoryAppView: FC = () => {
     reportScope,
     highlightTimestamp,
   } = workspace;
-  const projectKey = selectedProject == null ? '' : projectKeyOf(selectedProject.agent, selectedProject.id);
-  const { scope: analyticsScope, setScope: setAnalyticsScope } = useAnalyticsScope(projectKey);
-
-  // Widening to the whole machine, by either route, also resets the report scope.
-  const selectAllProjects = useCallback(() => {
-    workspace.selectAllProjects();
-    setAnalyticsScope('global');
-  }, [setAnalyticsScope, workspace]);
-
-  const selectReportAgent = useCallback((agent: AgentId, profile?: string) => {
-    workspace.selectReportAgent(agent, profile);
-    setAnalyticsScope('global');
-  }, [setAnalyticsScope, workspace]);
-
   // The transcript the viewer has loaded, lifted here so the titlebar's
   // export menu can sit there rather than inside the viewer's header.
   const [openEntries, setOpenEntries] = useState<readonly HistoryEntry[]>([]);
@@ -108,13 +91,13 @@ export const HistoryAppView: FC = () => {
     visibleProjects,
     sessions,
     sessionList,
+    shownProject,
     selectedSession,
     projectNames,
     sessionCounts,
     stats,
     agentSetup,
     togglePlugin,
-    storage,
     edits,
     search,
     findingCount,
@@ -201,13 +184,10 @@ export const HistoryAppView: FC = () => {
             frames the window, the rail is a control inside it. */}
         <AppHeader
           menu={systemMenu ? null : <AppMenu onCommand={runCommand} />}
-          view={view}
           onOpenSearch={() => {
             dialogs.setSearchOpen(true);
           }}
-          projectName={selectedProject?.name ?? null}
-          scope={analyticsScope}
-          onScopeChange={setAnalyticsScope}
+          projectName={shownProject?.name ?? null}
           actions={transcriptActions}
           overflow={transcriptOverflow}
         />
@@ -233,17 +213,17 @@ export const HistoryAppView: FC = () => {
             */}
           <div className="flex min-h-0 min-w-0 flex-1 p-2">
             <SidebarPane
-              wholeMachine={analyticsScope === 'global'}
-              onSelectAllProjects={selectAllProjects}
+              wholeMachine={selectedProject == null}
+              onSelectAllProjects={workspace.selectAllProjects}
               reportScope={reportScope}
-              onSelectReportAgent={selectReportAgent}
+              onSelectReportAgent={workspace.selectReportAgent}
               showSessions={view === 'sessions'}
-              showAllProjects={view === 'sessions' || view === 'analytics'}
+              showAllProjects={view === 'sessions'}
               showAgentChips={view !== 'health'}
               projects={visibleProjects}
               projectsStatus={projects.status}
               projectNames={projectNames}
-              selectedProject={selectedProject}
+              selectedProject={shownProject}
               sessions={sessionList}
               sessionsStatus={sessions.status}
               selectedFilePath={selectedFilePath}
@@ -273,20 +253,16 @@ export const HistoryAppView: FC = () => {
               <HistoryAppPane
                 view={view}
                 nowMs={nowMs}
-                selectedProject={selectedProject}
+                selectedProject={shownProject}
                 selectedSession={selectedSession}
                 selectedFilePath={selectedFilePath}
-                sessions={sessionList}
-                reportScope={reportScope}
                 highlightTimestamp={highlightTimestamp}
                 openAgent={open.agent}
                 openProfile={open.profile}
                 openTitle={open.title}
-                analyticsScope={analyticsScope}
                 sessionCounts={sessionCounts}
                 agentSetup={agentSetup}
                 stats={stats}
-                storage={storage}
                 edits={edits}
                 onEntriesLoaded={setOpenEntries}
                 onOpenEdit={workspace.openEditedSession}

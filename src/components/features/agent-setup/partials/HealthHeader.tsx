@@ -6,11 +6,9 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 
-import { formatCost } from '@utils/formatUtils';
-
 import { Badge } from '@ui/index';
 
-import type { ProjectTrust, ProjectUsage } from '@services/agents/agentsService';
+import type { ProjectTrust } from '@services/agents/agentsService';
 import type { FC } from 'react';
 
 export interface HealthHeaderProps {
@@ -18,9 +16,8 @@ export interface HealthHeaderProps {
   readonly total: number;
   readonly flagged: number;
   readonly findingCount: number;
-  // Absent with no project in scope: trust and spend are facts about one project.
+  // Absent with no project in scope: trust is a fact about one project.
   readonly trust?: ProjectTrust | undefined;
-  readonly usage: ProjectUsage | null;
 }
 
 // Trust and findings are conditions, not figures, so they read as chips. As
@@ -31,7 +28,6 @@ export const HealthHeader: FC<HealthHeaderProps> = ({
   flagged,
   findingCount,
   trust,
-  usage,
 }) => {
   const { t } = useTranslation('setup');
   const trusted = trust?.known === true && trust.trusted;
@@ -40,20 +36,6 @@ export const HealthHeader: FC<HealthHeaderProps> = ({
 
   if (trust?.known === true) {
     trustLabel = trust.trusted ? t('trustTrusted') : t('trustRestricted');
-  }
-
-  const setUp = t('setUpCount', {
-    configured,
-    total,
-  });
-  let summary = setUp;
-
-  if (trust != null) {
-    const spend = usage == null
-      ? t('spendNotRecorded')
-      : t('spendRecorded', { cost: formatCost(usage.costUsd) });
-
-    summary = `${setUp} · ${spend}`;
   }
 
   return (
@@ -66,7 +48,10 @@ export const HealthHeader: FC<HealthHeaderProps> = ({
           {flagged === 0 ? t('healthy') : t('needsAttentionCount', { count: flagged })}
         </h2>
         <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-          {summary}
+          {t('setUpCount', {
+            configured,
+            total,
+          })}
         </p>
       </div>
       <span className="flex shrink-0 items-center gap-1.5">

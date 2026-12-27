@@ -26,16 +26,6 @@ export interface ProjectTrust {
   readonly known: boolean;
 }
 
-export interface ProjectUsage {
-  readonly costUsd: number;
-  readonly inputTokens: number;
-  readonly outputTokens: number;
-  readonly cacheReadTokens: number;
-  readonly durationMs: number;
-  readonly lastActiveMs: number;
-  readonly models: readonly ModelUsage[];
-}
-
 const numberAt = (record: JsonObject, key: string): number => {
   const value = record[key];
 
@@ -49,7 +39,7 @@ const modelsFrom = (entry: JsonObject): readonly ModelUsage[] => {
     return [];
   }
 
-  const models = Object.entries(usage).flatMap(([model, value]) => {
+  return Object.entries(usage).flatMap(([model, value]) => {
     if (!isJsonObject(value)) {
       return [];
     }
@@ -62,10 +52,6 @@ const modelsFrom = (entry: JsonObject): readonly ModelUsage[] => {
       cacheCreationTokens: numberAt(value, 'cacheCreationInputTokens'),
       costUsd: numberAt(value, 'costUSD'),
     }];
-  });
-
-  return models.sort((left, right) => {
-    return right.costUsd - left.costUsd;
   });
 };
 
@@ -81,7 +67,6 @@ const projects = async (home: string): Promise<JsonObject | undefined> => {
   }
 };
 
-// Running totals flushed at session end, so an open session is not counted yet.
 const projectEntry = async (projectPath: string, home: string): Promise<JsonObject | undefined> => {
   const entry = (await projects(home))?.[projectPath];
 
@@ -119,20 +104,6 @@ export const readModelCosts = async (
   return costs;
 };
 
-// A single project lastCost is zero while its newest session is open, so a
-// per-project rate drops to zero exactly when someone is using the app.
-export const readBlendedRate = async (home = homedir()): Promise<number> => {
-  let costUsd = 0;
-  let billedTokens = 0;
-
-  for (const cost of (await readModelCosts(home)).values()) {
-    costUsd += cost.costUsd;
-    billedTokens += cost.billedTokens;
-  }
-
-  return billedTokens === 0 ? 0 : costUsd / billedTokens;
-};
-
 // Whether Claude Code has seen this project, and whether it was ever trusted.
 export const readProjectTrust = async (
   projectPath: string,
@@ -145,27 +116,4 @@ export const readProjectTrust = async (
     trusted: entry?.hasTrustDialogAccepted === true,
     onboarded: entry?.hasCompletedProjectOnboarding === true,
   };
-};
-
-export const readProjectUsage = async (
-  projectPath: string,
-  home = homedir(),
-): Promise<ProjectUsage | undefined> => {
-  const entry = await projectEntry(projectPath, home);
-
-  if (entry == null) {
-    return undefined;
-  }
-
-  const usage: ProjectUsage = {
-    costUsd: numberAt(entry, 'lastCost'),
-    inputTokens: numberAt(entry, 'lastTotalInputTokens'),
-    outputTokens: numberAt(entry, 'lastTotalOutputTokens'),
-    cacheReadTokens: numberAt(entry, 'lastTotalCacheReadInputTokens'),
-    durationMs: numberAt(entry, 'lastDuration'),
-    lastActiveMs: numberAt(entry, 'lastStartTime'),
-    models: modelsFrom(entry),
-  };
-
-  return usage.costUsd === 0 && usage.models.length === 0 ? undefined : usage;
 };

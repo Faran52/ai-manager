@@ -73,8 +73,6 @@
   "accentCustom": "사용자 지정 색상",
   "textSizeHint": "대화 기록과 목록. 창 크롬은 그대로입니다.",
   "languageHint": "여섯 개 로케일을 제공합니다. 아랍어는 오른쪽에서 왼쪽으로 읽으며 전체 셸이 함께 반전됩니다.",
-  "analyticsScope": "분석 범위",
-  "scopeGlobal": "전체",
   "allProjects": "모든 프로젝트",
   "charCount": "{{count}}자",
   "viewToggle": "표시 방식",
@@ -87,5 +85,7 @@
   "menuView": "보기",
   "menuWindow": "윈도우",
   "menuHelp": "도움말",
-  "scrollToEnd": "최신으로 스크롤"
+  "scrollToEnd": "최신으로 스크롤",
+  "settingsStorage": "디스크 공간",
+  "settingsStorageIntro": "에이전트가 이 컴퓨터에 보관하는 항목입니다."
 }

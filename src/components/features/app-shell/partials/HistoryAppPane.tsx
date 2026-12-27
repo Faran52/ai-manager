@@ -7,11 +7,9 @@ import { editsInSession, SessionViewer } from '@features/session-viewer';
 import type { AgentId } from '@config/agents';
 import type { AppView } from '@features/app-header';
 import type {
-  ReportScope,
   useAgentSetup,
   useProjectStats,
   useRecentEdits,
-  useStorage,
 } from '@features/history-data';
 import type {
   HistoryEntry,
@@ -26,17 +24,13 @@ export interface HistoryAppPaneProps {
   readonly selectedProject: ProjectSummary | null;
   readonly selectedSession: SessionSummary | null;
   readonly selectedFilePath: string | null;
-  readonly sessions: readonly SessionSummary[];
-  readonly reportScope: ReportScope | null;
   readonly highlightTimestamp: ComponentProps<typeof SessionViewer>['highlightTimestamp'];
   readonly openAgent: AgentId;
   readonly openProfile: string | undefined;
   readonly openTitle: string | undefined;
-  readonly analyticsScope: ComponentProps<typeof AnalyticsView>['scope'];
   readonly sessionCounts: Record<string, number>;
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly stats: ReturnType<typeof useProjectStats>;
-  readonly storage: ReturnType<typeof useStorage>;
   readonly edits: ReturnType<typeof useRecentEdits>;
   readonly onEntriesLoaded: (entries: readonly HistoryEntry[]) => void;
   readonly onOpenEdit: NonNullable<ComponentProps<typeof SessionViewer>['onOpenEdit']>;
@@ -56,17 +50,13 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   selectedProject,
   selectedSession,
   selectedFilePath,
-  sessions,
-  reportScope,
   highlightTimestamp,
   openAgent,
   openProfile,
   openTitle,
-  analyticsScope,
   sessionCounts,
   agentSetup,
   stats,
-  storage,
   edits,
   onEntriesLoaded,
   onOpenEdit,
@@ -102,15 +92,8 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
     return (
       <AnalyticsView
         stats={stats.data}
-        storage={storage}
         status={stats.status}
         projectName={selectedProject?.name ?? t('noProject')}
-        scope={analyticsScope}
-        projectAgent={selectedProject?.agent}
-        sessions={sessions}
-        reportScope={reportScope}
-        usage={agentSetup.data?.usage ?? null}
-        nowMs={nowMs}
         onOpenSession={onOpenStatsSession}
       />
     );
@@ -124,7 +107,6 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
         status={agentSetup.status}
         setups={agentSetup.data?.setups ?? []}
         findings={agentSetup.data?.findings ?? []}
-        usage={agentSetup.data?.usage ?? null}
         trust={agentSetup.data?.trust ?? NO_TRUST}
         sessionCounts={sessionCounts}
         nowMs={nowMs}

@@ -12,7 +12,7 @@ import type { SessionTokenTotals } from '@services/stats/statsService';
 export interface WorkspaceSelection {
   readonly selectedProject: ProjectSummary | null;
   readonly selectedFilePath: string | null;
-  // The one agent (and profile) a global report is scoped to; see ReportScope.
+  // The one agent (and profile) the session list is scoped to; see ReportScope.
   readonly reportScope: ReportScope | null;
   readonly highlightTimestamp: string | undefined;
   readonly setSelectedProject: (project: ProjectSummary | null) => void;
@@ -61,8 +61,8 @@ export const useWorkspaceSelection = (
   }, [clearOpenSession]);
 
   /*
-   * Picking an agent means the whole machine: there is no per-project, per-agent
-   * report. profile is part of the toggle identity, so a sibling switches.
+   * Picking an agent means its sessions in every project. profile is part of the
+   * toggle identity, so a sibling switches.
    */
   const selectReportAgent = useCallback((agent: AgentId, profile?: string) => {
     setSelectedProject(null);
@@ -99,8 +99,7 @@ export const useWorkspaceSelection = (
 
   const openStatsSession = useCallback((session: SessionTokenTotals) => {
     showSession();
-    // A top session can come from a per-agent global rollup, so it is not
-    // necessarily under the project already selected.
+    // Analytics may be showing the latest project without it being picked.
     setSelectedProject(findAgentProject(projects, session.projectId, session.agent, session.profile));
     setSelectedFilePath(session.filePath);
     setHighlightTimestamp(new Date(session.lastTimestampMs).toISOString());

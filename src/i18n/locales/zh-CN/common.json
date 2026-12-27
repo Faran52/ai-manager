@@ -73,8 +73,6 @@
   "accentCustom": "自定义颜色",
   "textSizeHint": "对话记录与列表。窗口边框保持不变。",
   "languageHint": "内置六种语言。阿拉伯语从右向左阅读，整个界面会随之镜像。",
-  "analyticsScope": "分析范围",
-  "scopeGlobal": "全局",
   "allProjects": "所有项目",
   "charCount": "{{count}} 个字符",
   "viewToggle": "显示为",
@@ -87,5 +85,7 @@
   "menuView": "视图",
   "menuWindow": "窗口",
   "menuHelp": "帮助",
-  "scrollToEnd": "滚动到最新"
+  "scrollToEnd": "滚动到最新",
+  "settingsStorage": "磁盘空间",
+  "settingsStorageIntro": "各代理在这台电脑上保存的内容。"
 }

@@ -37,6 +37,18 @@ version is missing here rather than shipping empty notes.
 - A menu icon at the top left holds what the macOS menu bar holds. The gear in
   the rail is gone
 
+### Simpler analytics
+
+- One column of figures and lists in place of the grid of cards: activity,
+  models, tools and biggest sessions. Models and tools show the top five
+- Analytics is about one project. The all-projects report is gone, and with no
+  project picked the most recently used one shows
+- Disk space, and freeing it, moved to its own pane in Settings
+- Billing breakdown, pricing coverage, provider distribution, recorded usage,
+  work rhythm, compute time, skills and subagents are gone
+- Plugins are a plain list with a version and a switch. The estimated token and
+  cost columns, and the wait for them, are gone
+
 ### Renamed to AI Manager
 
 - The scope is moving from reading history to managing agent setup, and the name

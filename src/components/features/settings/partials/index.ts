@@ -6,3 +6,4 @@ export * from './RuleListEditor';
 export * from './ScopeTabs';
 export * from './SettingRow';
 export * from './SettingsFilePath';
+export * from './StoragePanel';

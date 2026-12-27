@@ -10,7 +10,6 @@ import {
   deleteProject,
   deleteSession,
   fetchMessages,
-  fetchPluginCosts,
   fetchProjects,
   fetchRecentEdits,
   fetchSearch,
@@ -365,27 +364,5 @@ describe('plugin endpoints', () => {
       scope: 'user',
       action: 'enable',
     })).resolves.toEqual({ ok: true });
-  });
-
-  test('reads projected plugin context costs', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return jsonResponse({
-        costs: [{
-          plugin: 'review@official',
-          alwaysOnTokens: 449,
-          onInvokeTokens: 2500,
-          estimatedCostUsd: 0.02,
-        }],
-      });
-    }));
-
-    await expect(fetchPluginCosts({
-      projectPath: '/repo',
-    })).resolves.toMatchObject({
-      costs: [{
-        plugin: 'review@official',
-        alwaysOnTokens: 449,
-      }],
-    });
   });
 });

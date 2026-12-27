@@ -26,7 +26,6 @@ export * from './menu/MenuLabel';
 export * from './menu/MenuRadioItem';
 export * from './menu/MenuSeparator';
 export * from './menu/MenuSub';
-export * from './metric-card/MetricCard';
 export * from './modal/Modal';
 export * from './notice/Notice';
 export * from './output-block/OutputBlock';

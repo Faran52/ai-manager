@@ -28,7 +28,6 @@
   "envValuePlaceholder": "Value",
   "addEnv": "Add",
   "removeEnv": "Remove {{name}}",
-  "preserved": "Kept untouched on save",
   "save": "Save settings",
   "saved": "Saved",
   "agents": "Agents",
@@ -47,5 +46,18 @@
   "groupEnvironment": "Environment",
   "preservedCount_one": "{{count}} other key kept untouched on save",
   "preservedCount_other": "{{count}} other keys kept untouched on save",
-  "addEnvAction": "Add an environment variable"
+  "addEnvAction": "Add an environment variable",
+  "storagePartial": "At least this much; the scan stopped at its limit",
+  "storageNone": "No agent storage found",
+  "reclaimAvailable": "{{size}} is caches, logs and temporary files",
+  "reclaimAction": "Free up {{size}}",
+  "reclaimHeading": "Delete rebuildable working files?",
+  "reclaimExplain": "These are caches, logs and temporary files. No transcript or generated file is touched, and the agents will rebuild what they need.",
+  "reclaimConfirm": "Delete them",
+  "reclaimBusy": "Deleting…",
+  "reclaimFreed_one": "Removed {{count}} item, freeing {{size}}.",
+  "reclaimFreed_other": "Removed {{count}} items, freeing {{size}}.",
+  "reclaimFailed": "Nothing was deleted: the files could not be removed.",
+  "storageHeld_one": "{{size}} held by {{count}} agent",
+  "storageHeld_other": "{{size}} held by {{count}} agents"
 }

@@ -35,7 +35,7 @@ whichever tool produced the session.
 
 | Analytics | Agent health |
 |---|---|
-| ![Token and tool analytics](docs/screenshots/en/analytics.jpg) | ![Per-agent setup and spend](docs/screenshots/en/health.jpg) |
+| ![Token and tool analytics](docs/screenshots/en/analytics.jpg) | ![Per-agent setup](docs/screenshots/en/health.jpg) |
 
 ## Install
 
@@ -105,8 +105,10 @@ Services never touch HTTP; a domain is reached only through its
   thinking, per-tool cards with unified diffs, todo lists, images, stdout/stderr
 - Agent-sidechain toggle, incremental paging
 - Cross-project full-text search with jump-to-message
-- Token and cost analytics: models, tools, activity heatmap, top sessions
-- Agent health: hooks, plugins, MCP servers, and per-project spend
+- Token analytics per project: activity heatmap, models, tools, biggest sessions
+  and an estimated cost
+- See the disk space agents hold, and free what they can rebuild
+- Agent health: hooks, plugins, MCP servers, rules and trust
 - Export sessions as Markdown or JSON
 - Six UI languages including right-to-left Arabic with a mirrored layout
 - Dark / light / system theme, keyboard search (`/`, ⌘K)

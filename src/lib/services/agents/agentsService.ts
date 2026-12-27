@@ -71,11 +71,6 @@ export type {
   PluginActionRequest,
 } from './utils/pluginActionsUtils';
 export { runPluginAction } from './utils/pluginActionsUtils';
-export type { PluginCostAttribution } from './utils/pluginCostUtils';
-export {
-  attributePluginCosts,
-  readPluginCosts,
-} from './utils/pluginCostUtils';
 export type { InstalledPlugin } from './utils/pluginsUtils';
 export { readClaudePlugins } from './utils/pluginsUtils';
 export type {
@@ -91,13 +86,10 @@ export { readAgentSetup } from './utils/setupUtils';
 export type {
   ModelCost,
   ProjectTrust,
-  ProjectUsage,
 } from './utils/usageUtils';
 export {
-  readBlendedRate,
   readModelCosts,
   readProjectTrust,
-  readProjectUsage,
 } from './utils/usageUtils';
 export type { SetupFinding } from './utils/validationUtils';
 export { validateAgentSetup } from './utils/validationUtils';
@@ -111,21 +103,13 @@ const PROFILE_HOME_NAME: Partial<Record<AgentId, string>> = {
   codex: CODEX_HOME_NAME,
 };
 
-// A caller holding one project or session own .profile wants just the root it
-// came from, or a project id colliding across two profiles is counted twice.
-export const pathsForProfile = (
+// One Claude profile's own root, since its siblings share every project id.
+export const claudePathsFor = (
   roots: AgentRoots,
-  agent: AgentId,
   profile: string | undefined,
 ): readonly string[] => {
-  const homeName = PROFILE_HOME_NAME[agent];
-
-  if (homeName == null) {
-    return pathsFor(roots, agent);
-  }
-
-  return pathsFor(roots, agent).filter((root) => {
-    return rootProfileLabel(root, homeName) === profile;
+  return pathsFor(roots, 'claude').filter((root) => {
+    return rootProfileLabel(root, CLAUDE_HOME_NAME) === profile;
   });
 };
 

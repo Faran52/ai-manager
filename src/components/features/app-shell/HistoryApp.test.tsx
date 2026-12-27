@@ -31,11 +31,6 @@ interface ProjectPayload {
   readonly projects: readonly ProjectSummary[];
 }
 
-interface ToolTally {
-  tool: string;
-  count: number;
-}
-
 const toPath = (url: RequestInfo | URL): string => {
   if (typeof url === 'string') {
     return url;
@@ -594,13 +589,11 @@ describe('HistoryApp cross-view flows', () => {
               outputTokens: 0,
               cacheCreationTokens: 0,
               cacheReadTokens: 0,
+              billingTokens: 0,
               costUsd: 0,
-              durationMs: 0,
             },
             models: [],
             tools: [],
-            skills: [],
-            subagents: [],
             activity: [],
             topSessions: [{
               filePath: '/r/b/s9.jsonl',
@@ -612,23 +605,6 @@ describe('HistoryApp cross-view flows', () => {
               projectId: 'proj-b',
               agent: 'claude',
             }],
-            rhythm: {
-              hours: [],
-              weekdays: [],
-              activeDays: 0,
-              spanDays: 0,
-              currentStreak: 0,
-              longestStreak: 0,
-            },
-            effort: {
-              userMessages: 0,
-              userChars: 0,
-              userWords: 0,
-              codeEdits: 0,
-              commandsRun: 0,
-              searches: 0,
-              webActions: 0,
-            },
           },
         });
       }
@@ -647,9 +623,6 @@ describe('HistoryApp cross-view flows', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<HistoryApp />);
 
-    await screen.findByText('beta');
-    await openProject('beta');
-
     const betaHit = await screen.findByText('Beta hit');
 
     await userEvent.click(betaHit);
@@ -657,104 +630,50 @@ describe('HistoryApp cross-view flows', () => {
     expect(await screen.findByText('the question')).toBeDefined();
   });
 
-  test('scopes the global report to one agent, and clears it on toggle-off or a project pick', async () => {
-    const projectStats = (tools: readonly ToolTally[] = []) => {
-      return {
-        projectId: 'global',
-        totals: {
-          usageRecorded: true,
-          sessions: 2,
-          messages: 4,
-          inputTokens: 10,
-          outputTokens: 10,
-          cacheCreationTokens: 0,
-          cacheReadTokens: 0,
-          costUsd: 0,
-          durationMs: 0,
-        },
-        models: [],
-        tools,
-        skills: [],
-        subagents: [],
-        activity: [],
-        topSessions: [],
-        rhythm: {
-          hours: [],
-          weekdays: [],
-          activeDays: 0,
-          spanDays: 0,
-          currentStreak: 0,
-          longestStreak: 0,
-        },
-        effort: {
-          userMessages: 0,
-          userChars: 0,
-          userWords: 0,
-          codeEdits: 0,
-          commandsRun: 0,
-          searches: 0,
-          webActions: 0,
-        },
-      };
-    };
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
+  test('reports on the latest project until another is picked', async () => {
+    const asked: RequestInit['body'][] = [];
+
+    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
       const path = toPath(url);
 
       if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
-      }
-      if (path.endsWith('/global-stats')) {
         return Response.json({
-          stats: {
-            ...projectStats(),
-            agents: [{
-              agent: 'claude',
-              tokens: 20,
-              sessions: 2,
-              projects: 2,
-            }],
-            perAgentProfile: [{
-              ...projectStats([{
-                tool: 'AgentOnlyTool',
-                count: 1,
-              }]),
-              agent: 'claude',
-            }],
-          },
+          projects: [
+            {
+              ...projectPayload.projects[0],
+              lastActivityMs: 1,
+            },
+            {
+              ...projectPayload.projects[0],
+              id: 'proj-latest',
+              name: 'latest',
+              actualPath: '/repo/latest',
+              lastActivityMs: 2,
+            },
+            {
+              ...projectPayload.projects[1],
+              lastActivityMs: 0,
+            },
+          ],
         });
       }
       if (path.endsWith('/stats')) {
-        return Response.json({ stats: null });
+        asked.push(init?.body);
       }
       return Response.json({
         sessions: [],
-        hits: [],
-        truncated: false,
+        stats: null,
       });
-    });
-
-    vi.stubGlobal('fetch', fetchMock);
+    }));
     render(<HistoryApp />);
 
-    await screen.findByText('alpha');
-    expect(screen.queryByText('AgentOnlyTool')).toBeNull();
+    expect(await screen.findByText(/No analytics for latest/u)).toBeDefined();
+    expect(screen.queryByRole('button', { name: /All projects/u })).toBeNull();
+    expect(asked.at(-1)).toContain('proj-latest');
 
-    const chip = await screen.findByRole('button', { name: 'Claude Code, 2 sessions' });
-
-    await userEvent.click(chip);
-    expect(await screen.findByText('AgentOnlyTool')).toBeDefined();
-
-    await userEvent.click(chip);
-    await waitFor(() => {
-      expect(screen.queryByText('AgentOnlyTool')).toBeNull();
-    });
-
-    await userEvent.click(chip);
-    expect(await screen.findByText('AgentOnlyTool')).toBeDefined();
     await openProject('alpha');
-    await waitFor(() => {
-      expect(screen.queryByText('AgentOnlyTool')).toBeNull();
-    });
+
+    expect(await screen.findByText(/No analytics for alpha/u)).toBeDefined();
   });
 
   test("shows a report agent's sessions across every project on the Sessions tab", async () => {
@@ -780,11 +699,11 @@ describe('HistoryApp cross-view flows', () => {
     render(<HistoryApp />);
 
     await screen.findByText('alpha');
+    await userEvent.keyboard('1');
 
     const chip = await screen.findByRole('button', { name: 'Claude Code, 2 sessions' });
 
     await userEvent.click(chip);
-    await userEvent.click(screen.getByRole('button', { name: /^Sessions/u }));
 
     const rows = await screen.findAllByText('The chosen one');
 
@@ -935,6 +854,7 @@ describe('HistoryApp project and session mutations', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
+    await userEvent.keyboard('1');
     await openProject('alpha');
 
     fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: alpha' }));
@@ -968,7 +888,7 @@ describe('HistoryApp project and session mutations', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
-    fireEvent.contextMenu(screen.getByText('beta'));
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: beta' }));
     await userEvent.click(screen.getByText('Delete project history'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     await waitFor(() => {
@@ -979,7 +899,7 @@ describe('HistoryApp project and session mutations', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    fireEvent.contextMenu(screen.getByText('beta'));
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: beta' }));
     await userEvent.click(screen.getByText('Delete project history'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     await waitFor(() => {
@@ -1089,7 +1009,6 @@ describe('HistoryApp keyboard shortcuts', () => {
           return Response.json({
             setups: [],
             findings: [],
-            usage: null,
             plugins: [],
             trust: {
               known: false,
@@ -1223,6 +1142,7 @@ describe('HistoryApp settings', () => {
 
     render(<HistoryApp />);
     await screen.findByText('alpha');
+    await userEvent.keyboard('1');
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
@@ -1245,6 +1165,7 @@ describe('HistoryApp settings', () => {
 
     render(<HistoryApp />);
     await screen.findByText('alpha');
+    await userEvent.keyboard('1');
     await openProject('alpha');
 
     expect(screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed'))
@@ -1271,6 +1192,7 @@ describe('HistoryApp settings', () => {
 
     render(<HistoryApp />);
     await screen.findByText('alpha');
+    await userEvent.keyboard('1');
     await openProject('alpha');
 
     expect(screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed'))

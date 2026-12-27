@@ -2,8 +2,6 @@ import { sumBy } from 'es-toolkit';
 
 import type { ModelCost } from '../../agents/agentsService';
 
-export type PricingBasis = 'exact' | 'estimated' | 'unpriced';
-
 export interface PricingEntry {
   readonly model: string;
   readonly inputTokens: number;
@@ -17,13 +15,10 @@ export interface PricedModelUsage {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly costUsd?: number | undefined;
-  readonly basis: PricingBasis;
 }
 
 export interface PricingSummary {
   readonly models: readonly PricedModelUsage[];
-  readonly coveragePercent: number;
-  readonly unpricedModelCount: number;
   readonly costUsd: number;
 }
 
@@ -138,14 +133,9 @@ const summarizeModel = (
       requests: entries.length,
       inputTokens,
       outputTokens,
-      basis: 'unpriced',
     };
   }
 
-  const estimated = entries.some((entry) => {
-    return safeCost(entry.costUsd) == null
-      && safeTokens(entry.inputTokens) + safeTokens(entry.outputTokens) > 0;
-  });
   const costUsd = entries.reduce((total, entry) => {
     const entryInput = safeTokens(entry.inputTokens);
     const entryOutput = safeTokens(entry.outputTokens);
@@ -166,7 +156,6 @@ const summarizeModel = (
     inputTokens,
     outputTokens,
     costUsd,
-    basis: estimated ? 'estimated' : 'exact',
   };
 };
 
@@ -187,22 +176,11 @@ export const summarizePricing = (
   const models = [...byModel.entries()].map(([model, modelEntries]) => {
     return summarizeModel(model, modelEntries, billed);
   }).sort((left, right) => {
-    return (right.costUsd ?? -1) - (left.costUsd ?? -1)
-      || right.inputTokens + right.outputTokens - left.inputTokens - left.outputTokens;
-  });
-  const billedTokens = sumBy(models, (model) => {
-    return model.inputTokens + model.outputTokens;
-  });
-  const pricedTokens = sumBy(models, (model) => {
-    return (model.basis === 'unpriced' ? 0 : model.inputTokens + model.outputTokens);
+    return right.inputTokens + right.outputTokens - left.inputTokens - left.outputTokens;
   });
 
   return {
     models,
-    coveragePercent: billedTokens === 0 ? 0 : (pricedTokens / billedTokens) * 100,
-    unpricedModelCount: models.filter((model) => {
-      return model.basis === 'unpriced';
-    }).length,
     costUsd: sumBy(models, (model) => {
       return (model.costUsd ?? 0);
     }),

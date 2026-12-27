@@ -21,18 +21,37 @@ const mount = (): ReturnType<typeof render> => {
 };
 
 describe('SettingsPanes', () => {
-  test('opens on Appearance, which is what every visit is for today', async () => {
+  test('opens on Appearance and turns to disk space, read only once asked for', async () => {
+    const fetched = vi.fn(() => {
+      return Promise.resolve(Response.json({
+        agents: [{
+          agent: 'claude',
+          label: 'Claude Code',
+          bytes: 2_048,
+          entries: [],
+          reclaimableBytes: 0,
+        }],
+        totalBytes: 2_048,
+        reclaimableBytes: 0,
+        partial: false,
+      }));
+    });
+
+    vi.stubGlobal('fetch', fetched);
     mount();
 
-    const entry = screen.getByRole('button', { name: 'Appearance' });
+    const appearance = screen.getByRole('button', { name: 'Appearance' });
 
-    expect(entry.getAttribute('aria-current')).toBe('page');
+    expect(appearance.getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('heading', { name: 'Appearance' })).toBeDefined();
+    expect(fetched).not.toHaveBeenCalled();
 
-    // The rail stays for the panes to come, and choosing the open one is a no-op.
-    await user.click(entry);
+    await user.click(screen.getByRole('button', { name: 'Disk space' }));
 
-    expect(screen.getByRole('heading', { name: 'Appearance' })).toBeDefined();
+    expect(appearance.getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Disk space' })).toBeDefined();
+    expect(await screen.findByText('2KB held by 1 agent')).toBeDefined();
+    vi.unstubAllGlobals();
   });
 
   test('holds the look of the app rather than the header', () => {

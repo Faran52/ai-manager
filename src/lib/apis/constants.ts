@@ -3,7 +3,6 @@ import type {
   FileHistoryResponse,
   MessagesResponse,
   MutationResponse,
-  PluginCostsResponse,
   ProjectsResponse,
   RecentEditsResponse,
   ReclaimResponse,
@@ -27,10 +26,6 @@ export interface EndpointDefinition<T extends object> {
 
 export const isAgentSetupResponse = (value: object): value is AgentSetupResponse => {
   return 'setups' in value && Array.isArray(value.setups);
-};
-
-const hasCosts = (value: object): value is PluginCostsResponse => {
-  return 'costs' in value && Array.isArray(value.costs);
 };
 
 const hasProjects = (value: object): value is ProjectsResponse => {
@@ -133,11 +128,6 @@ export const PLUGIN_ACTION: EndpointDefinition<MutationResponse> = {
   path: '/api/plugin-action',
   accepts: isMutationResponse,
   label: 'plugin action',
-};
-export const PLUGIN_COSTS: EndpointDefinition<PluginCostsResponse> = {
-  path: '/api/plugin-costs',
-  accepts: hasCosts,
-  label: 'plugin cost attribution',
 };
 export const STORAGE: EndpointDefinition<StorageResponse> = {
   path: '/api/storage',

@@ -1,8 +1,7 @@
 import { isAgentId } from '@config/agents';
 
 import {
-  pathsForProfile,
-  readPluginCosts,
+  claudePathsFor,
   resolveAgentPaths,
   runPluginAction,
 } from '@services/agents/agentsService';
@@ -20,7 +19,6 @@ export interface EndpointDeps {
   readonly codexDir?: string;
   readonly home?: string;
   readonly pluginAction?: Parameters<typeof runPluginAction>[1];
-  readonly pluginDetails?: Parameters<typeof readPluginCosts>[1];
 }
 
 export interface ProfileScoped {
@@ -39,7 +37,7 @@ export const claudeDirFor = (
 ): string | undefined => {
   return body.profile == null
     ? undefined
-    : pathsForProfile(resolveEndpointRoots(deps), 'claude', body.profile)[0];
+    : claudePathsFor(resolveEndpointRoots(deps), body.profile)[0];
 };
 
 // Parsed JSON never yields undefined, so a present profile must be a string.

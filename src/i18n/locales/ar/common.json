@@ -73,8 +73,6 @@
   "accentCustom": "لون مخصص",
   "textSizeHint": "النصوص والقوائم. إطار النافذة لا يتغير.",
   "languageHint": "ست لغات متاحة. العربية تُقرأ من اليمين إلى اليسار وتنعكس معها الواجهة كاملة.",
-  "analyticsScope": "نطاق التحليلات",
-  "scopeGlobal": "الكل",
   "allProjects": "كل المشاريع",
   "charCount": "{{count}} حرف",
   "viewToggle": "طريقة العرض",
@@ -87,5 +85,7 @@
   "menuView": "عرض",
   "menuWindow": "نافذة",
   "menuHelp": "مساعدة",
-  "scrollToEnd": "التمرير إلى الأحدث"
+  "scrollToEnd": "التمرير إلى الأحدث",
+  "settingsStorage": "مساحة القرص",
+  "settingsStorageIntro": "ما تحتفظ به الوكلاء على هذا الحاسوب."
 }

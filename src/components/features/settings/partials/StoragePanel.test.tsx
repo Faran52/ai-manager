@@ -57,23 +57,11 @@ const report: StorageReport = {
   partial: false,
 };
 
-test('names each agent, its total and what is largest inside', () => {
+test('sums what the agents hold and what of it can go', () => {
   render(<StoragePanel storage={resource('ready', report)} />);
 
-  expect(screen.getByText('Codex CLI')).toBeDefined();
-  expect(screen.getByText('cache')).toBeDefined();
-  expect(screen.getByText('plugins')).toBeDefined();
-  expect(screen.getByText('1')).toBeDefined();
-});
-
-test('never puts a list item straight inside another, which breaks hydration', () => {
-  const { container } = render(<StoragePanel storage={resource('ready', report)} />);
-
-  const misnested = [...container.querySelectorAll('li')].filter((item) => {
-    return item.parentElement?.tagName === 'LI';
-  });
-
-  expect(misnested).toHaveLength(0);
+  expect(screen.getByText('4MB held by 1 agent')).toBeDefined();
+  expect(screen.getByText('3MB is caches, logs and temporary files')).toBeDefined();
 });
 
 test('says the total is a floor when the scan was cut short', () => {
@@ -86,13 +74,6 @@ test('says the total is a floor when the scan was cut short', () => {
   );
 
   expect(screen.getByText(/stopped at its limit/)).toBeDefined();
-});
-
-test('says what it will and will not remove', () => {
-  render(<StoragePanel storage={resource('ready', report)} />);
-
-  expect(screen.getByText(/Transcripts and generated files are never touched/))
-    .toBeDefined();
 });
 
 test('says so when no agent holds anything', () => {
@@ -112,7 +93,7 @@ test('says so when no agent holds anything', () => {
 test('waits while measuring and reports a failure', () => {
   const { unmount } = render(<StoragePanel storage={resource('loading', undefined)} />);
 
-  expect(screen.queryByText('Codex CLI')).toBeNull();
+  expect(document.querySelector('[data-storage-loading]')).not.toBeNull();
   unmount();
 
   render(<StoragePanel storage={resource('error', undefined, 'denied')} />);
@@ -150,7 +131,7 @@ test('offers to free only what the agents can rebuild, once confirmed', async ()
     />,
   );
 
-  await userEvent.click(screen.getByRole('button', { name: 'Free it up' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Free up 3MB' }));
 
   expect(screen.getByText('/home/.codex/cache')).toBeDefined();
   expect(screen.queryByText('/home/.codex/plugins')).toBeNull();
@@ -168,7 +149,7 @@ test('deletes nothing when the offer is dismissed', async () => {
   vi.stubGlobal('fetch', fetchMock);
   render(<StoragePanel storage={resource('ready', report)} />);
 
-  await userEvent.click(screen.getByRole('button', { name: 'Free it up' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Free up 3MB' }));
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
   expect(fetchMock).not.toHaveBeenCalled();
@@ -182,7 +163,7 @@ test('says nothing was deleted when the removal failed', async () => {
 
   render(<StoragePanel storage={resource('ready', report)} />);
 
-  await userEvent.click(screen.getByRole('button', { name: 'Free it up' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Free up 3MB' }));
   await userEvent.click(screen.getByRole('button', { name: 'Delete them' }));
 
   expect(await screen.findByText('Nothing was deleted: the files could not be removed.'))
@@ -211,13 +192,5 @@ test('offers nothing to free when everything held is worth keeping', () => {
     />,
   );
 
-  expect(screen.queryByRole('button', { name: 'Free it up' })).toBeNull();
-});
-
-test('narrows every figure to one agent when one is named', () => {
-  render(<StoragePanel storage={resource('ready', report)} agent="claude" />);
-
-  expect(screen.queryByText('Codex CLI')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Free it up' })).toBeNull();
-  expect(screen.getByText('No agent storage found')).toBeDefined();
+  expect(screen.queryByRole('button', { name: 'Free up 3MB' })).toBeNull();
 });

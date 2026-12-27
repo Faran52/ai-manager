@@ -1,70 +1,45 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test } from 'vitest';
 
 import { ModelDistribution } from './ModelDistribution';
 
-test('shows exact and estimated model costs', () => {
-  render(
-    <ModelDistribution models={[
-      {
-        model: 'exact-model',
-        requests: 1,
-        inputTokens: 10,
-        outputTokens: 5,
-        costUsd: 1,
-        basis: 'exact',
-      },
-      {
-        model: 'estimated-model',
-        requests: 1,
-        inputTokens: 5,
-        outputTokens: 5,
-        costUsd: 0.5,
-        basis: 'estimated',
-      },
-    ]}
-    />,
-  );
+import type { StatsModelUsage } from '@services/stats/statsService';
+
+const model = (name: string, tokens: number, costUsd?: number): StatsModelUsage => {
+  return {
+    model: name,
+    requests: 1,
+    inputTokens: tokens,
+    outputTokens: 0,
+    costUsd,
+  };
+};
+
+test('shows a cost where one is known and none for the rest', () => {
+  render(<ModelDistribution models={[model('priced', 10, 1), model('unpriced', 5)]} />);
 
   expect(screen.getByText('$1.00')).toBeDefined();
-  expect(screen.getByText('$0.50')).toBeDefined();
+  expect(screen.getAllByText(/\$/u)).toHaveLength(1);
 });
 
-test('shows an empty model state', () => {
-  render(<ModelDistribution models={[]} />);
+test('stops at five models until asked for the rest', async () => {
+  const models = Array.from({ length: 7 }, (_unused, index) => {
+    return model(`model-${String(index)}`, 10 - index);
+  });
+
+  render(<ModelDistribution models={models} />);
+  expect(screen.queryByText('model-5')).toBeNull();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Show all 7' }));
+  expect(screen.getByText('model-6')).toBeDefined();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
+  expect(screen.queryByText('model-5')).toBeNull();
+});
+
+test('says so when no model has any tokens', () => {
+  render(<ModelDistribution models={[model('<synthetic>', 0)]} />);
 
   expect(screen.getByText('No model usage recorded.')).toBeDefined();
-});
-
-test('never displays an invented cost for unpriced models', () => {
-  render(
-    <ModelDistribution models={[
-      {
-        model: 'unknown-model',
-        requests: 1,
-        inputTokens: 10,
-        outputTokens: 0,
-        basis: 'unpriced',
-      },
-      {
-        model: 'another-model',
-        requests: 1,
-        inputTokens: 5,
-        outputTokens: 0,
-        basis: 'unpriced',
-      },
-      {
-        model: '<synthetic>',
-        requests: 1,
-        inputTokens: 0,
-        outputTokens: 0,
-        basis: 'unpriced',
-      },
-    ]}
-    />,
-  );
-
-  expect(screen.getAllByText('unknown')).toHaveLength(2);
-  // The badge is the only thing saying so, and no figure is invented beside it.
-  expect(screen.queryByText(/\$/)).toBeNull();
-  expect(screen.queryByText('<synthetic>')).toBeNull();
 });

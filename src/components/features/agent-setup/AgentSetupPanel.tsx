@@ -36,7 +36,6 @@ import type {
   AgentSetup,
   InstalledPlugin,
   ProjectTrust,
-  ProjectUsage,
   SetupFinding,
 } from '@services/agents/agentsService';
 import type { FC } from 'react';
@@ -48,7 +47,6 @@ export interface AgentSetupPanelProps {
   readonly status: AsyncStatus;
   readonly setups: readonly AgentSetup[];
   readonly findings: readonly SetupFinding[];
-  readonly usage: ProjectUsage | null;
   readonly trust: ProjectTrust;
   // Keyed by setupKey, so each Claude profile card counts its own sessions.
   readonly sessionCounts: Readonly<Record<string, number>>;
@@ -62,7 +60,6 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
   status,
   setups,
   findings,
-  usage,
   trust,
   sessionCounts,
   nowMs,
@@ -143,7 +140,6 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
         flagged={flagged.length}
         findingCount={findings.length}
         trust={projectSelected ? trust : undefined}
-        usage={usage}
       />
       {projectSelected && <ProjectTrustCard trust={trust} />}
       {/* A card per agent, because most of the table was dashes. Cards let a
@@ -253,8 +249,6 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
             <PluginInventory
               plugins={openPlugins}
-              projectPath={projectPath}
-              profile={pluginsFor?.profile}
               onToggle={(plugin) => {
                 return onPluginToggle(plugin, pluginsFor?.profile);
               }}

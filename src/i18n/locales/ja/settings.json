@@ -28,7 +28,6 @@
   "envValuePlaceholder": "値",
   "addEnv": "追加",
   "removeEnv": "{{name}} を削除",
-  "preserved": "保存時に変更しません",
   "save": "設定を保存",
   "saved": "保存しました",
   "agents": "エージェント",
@@ -47,5 +46,18 @@
   "groupEnvironment": "環境",
   "preservedCount_one": "保存時に変更しない他のキー {{count}} 件",
   "preservedCount_other": "保存時に変更しない他のキー {{count}} 件",
-  "addEnvAction": "環境変数を追加"
+  "addEnvAction": "環境変数を追加",
+  "storagePartial": "少なくともこの量です。走査は上限で停止しました",
+  "storageNone": "エージェントのストレージは見つかりません",
+  "reclaimAvailable": "そのうち {{size}} はキャッシュ、ログ、一時ファイルです",
+  "reclaimAction": "{{size}} を解放",
+  "reclaimHeading": "再生成可能な作業ファイルを削除しますか？",
+  "reclaimExplain": "キャッシュ、ログ、一時ファイルです。記録や生成ファイルには触れず、必要なものはエージェントが作り直します。",
+  "reclaimConfirm": "削除する",
+  "reclaimBusy": "削除中…",
+  "reclaimFreed_one": "{{count}} 件を削除し、{{size}} を解放しました。",
+  "reclaimFreed_other": "{{count}} 件を削除し、{{size}} を解放しました。",
+  "reclaimFailed": "削除できなかったため、何も変更されていません。",
+  "storageHeld_one": "{{count}} 個のエージェントが {{size}} を使用",
+  "storageHeld_other": "{{count}} 個のエージェントが {{size}} を使用"
 }

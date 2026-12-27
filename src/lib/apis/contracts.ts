@@ -3,9 +3,7 @@ import type {
   AgentSetup,
   InstalledPlugin,
   PluginActionName,
-  PluginCostAttribution,
   ProjectTrust,
-  ProjectUsage,
   SetupFinding,
   SetupScope,
 } from '@services/agents/agentsService';
@@ -138,7 +136,6 @@ export interface AgentSetupBody {
 export interface AgentSetupResponse {
   readonly setups: readonly AgentSetup[];
   readonly findings: readonly SetupFinding[];
-  readonly usage: ProjectUsage | null;
   readonly plugins: readonly InstalledPlugin[];
   readonly trust: ProjectTrust;
 }
@@ -150,13 +147,4 @@ export interface PluginActionBody {
   readonly action: PluginActionName;
   // The Claude profile whose plugins these are; absent means the default root.
   readonly profile?: string | undefined;
-}
-
-export interface PluginCostsBody {
-  readonly projectPath: string;
-  readonly profile?: string | undefined;
-}
-
-export interface PluginCostsResponse {
-  readonly costs: readonly PluginCostAttribution[];
 }

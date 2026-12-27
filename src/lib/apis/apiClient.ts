@@ -5,7 +5,6 @@ import {
   FILE_HISTORY,
   MESSAGES,
   PLUGIN_ACTION,
-  PLUGIN_COSTS,
   PROJECTS,
   RECENT_EDITS,
   RECLAIM,
@@ -29,8 +28,6 @@ import type {
   MessagesResponse,
   MutationResponse,
   PluginActionBody,
-  PluginCostsBody,
-  PluginCostsResponse,
   ProjectMutationBody,
   ProjectsResponse,
   ProjectStatsBody,
@@ -172,8 +169,4 @@ export const fetchAgentSetup = (body: AgentSetupBody): Promise<AgentSetupRespons
 
 export const postPluginAction = (body: PluginActionBody): Promise<MutationResponse> => {
   return requestEndpoint(PLUGIN_ACTION, body);
-};
-
-export const fetchPluginCosts = (body: PluginCostsBody): Promise<PluginCostsResponse> => {
-  return requestEndpoint(PLUGIN_COSTS, body);
 };
