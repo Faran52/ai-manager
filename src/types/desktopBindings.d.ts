@@ -45,6 +45,11 @@ type AppMenuItem
     | AppMenuItemRole
     | AppMenuItemSubmenu;
 
+interface TitleBarColors {
+  readonly color: string;
+  readonly symbolColor: string;
+}
+
 interface DesktopUpdate {
   readonly available: boolean;
   // The version waiting, once the updater has found one.
@@ -63,11 +68,11 @@ interface DesktopBindings {
   readonly setApplicationMenu: (items: readonly AppMenuItem[]) => Promise<void>;
   // Opens the OS file manager on a path, selecting it.
   readonly revealInFolder: (target: string) => Promise<void>;
-  // Present only where these have a window of their own to be raised into.
-  readonly openAbout?: (() => Promise<void>)
+  // Present only where the window buttons are painted in colours the app picks.
+  readonly setTitleBarColors?: ((colors: TitleBarColors) => Promise<void>)
     | undefined;
-  readonly openSettings?: (() => Promise<void>)
-    | undefined;
+  readonly openAbout: () => Promise<void>;
+  readonly openSettings: () => Promise<void>;
   // Present only where there is an installed build an updater can replace.
   readonly checkForUpdate?: (() => Promise<DesktopUpdate>)
     | undefined;

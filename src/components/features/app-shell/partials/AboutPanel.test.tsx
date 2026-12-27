@@ -8,7 +8,7 @@ import {
 
 import { appConfig } from '@config/appConfig';
 
-import { AboutDialog } from './AboutDialog';
+import { AboutPanel } from './AboutPanel';
 
 import type { ProbeStage } from '@features/updates';
 
@@ -16,14 +16,12 @@ const noop = (): void => {
   return undefined;
 };
 
-const renderDialog = (stage: ProbeStage, version?: string): void => {
+const renderPanel = (stage: ProbeStage, version?: string): void => {
   render(
-    <AboutDialog
-      open
+    <AboutPanel
       stage={stage}
       version={version}
       onCheck={noop}
-      onClose={noop}
     />,
   );
 };
@@ -33,7 +31,7 @@ const report = (): string => {
 };
 
 test('names the build it is running', () => {
-  renderDialog('idle');
+  renderPanel('idle');
 
   expect(screen.getByText('AI Manager')).toBeDefined();
   expect(screen.getByText((text) => {
@@ -42,31 +40,31 @@ test('names the build it is running', () => {
 });
 
 test('keeps the line empty until there is something to report', () => {
-  renderDialog('idle');
+  renderPanel('idle');
 
   expect(report()).toBe('');
 });
 
 test('says what the check found', () => {
-  renderDialog('upToDate');
+  renderPanel('upToDate');
 
   expect(report()).toBe('You are up to date');
 });
 
 test('names the version waiting when there is one', () => {
-  renderDialog('available', '9.9.9');
+  renderPanel('available', '9.9.9');
 
   expect(report()).toContain('9.9.9');
 });
 
 test('says so rather than going quiet when the check failed', () => {
-  renderDialog('failed');
+  renderPanel('failed');
 
   expect(report()).toBe('Could not check for updates');
 });
 
 test('will not ask again while it is still asking', () => {
-  renderDialog('checking');
+  renderPanel('checking');
 
   expect(report()).toBe('Checking…');
   expect(screen.getByText(/Check for Updates/).closest('button')?.disabled).toBe(true);
@@ -76,12 +74,10 @@ test('asks again when the button is pressed', async () => {
   const onCheck = vi.fn();
 
   render(
-    <AboutDialog
-      open
+    <AboutPanel
       stage="upToDate"
       version={undefined}
       onCheck={onCheck}
-      onClose={noop}
     />,
   );
 

@@ -156,7 +156,7 @@ describe('HistoryApp menu commands', () => {
     await screen.findByText('alpha');
   };
 
-  test('raises the windows the platform draws, rather than its own dialogs', async () => {
+  test('raises the windows About and Settings live in', async () => {
     Object.defineProperty(window, 'bindings', {
       configurable: true,
       value: {
@@ -181,27 +181,17 @@ describe('HistoryApp menu commands', () => {
 
     expect(window.bindings?.openAbout).toHaveBeenCalledTimes(1);
     expect(window.bindings?.openSettings).toHaveBeenCalledTimes(1);
-    expect(document.querySelector('[data-about-dialog]')).toBeNull();
-    expect(document.querySelector('[data-settings-rail]')).toBeNull();
 
     Reflect.deleteProperty(window, 'bindings');
   });
 
-  test('opens each of the dialogs the menu names', async () => {
+  test('leaves the menu to the system bar on macOS', async () => {
+    document.documentElement.dataset.desktop = 'darwin';
     await renderShell();
 
-    command('about');
-    expect(document.querySelector('[data-about-dialog]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
 
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => {
-      expect(document.querySelector('[data-about-dialog]')).toBeNull();
-    });
-
-    command('settings');
-    await waitFor(() => {
-      expect(document.querySelector('[data-settings-pane]')).not.toBeNull();
-    });
+    delete document.documentElement.dataset.desktop;
   });
 
   test('switches to each view the menu names', async () => {
@@ -238,9 +228,10 @@ describe('HistoryApp menu commands', () => {
 
     command('viewHealth');
     command('viewAnalytics');
-    command('about');
-
-    expect(document.querySelector('[data-about-dialog]')).not.toBeNull();
+    expect(screen.getByRole('button', {
+      name: 'Analytics',
+      hidden: true,
+    }).getAttribute('aria-current')).toBe('page');
   });
 });
 
@@ -811,28 +802,6 @@ describe('HistoryApp cross-view flows', () => {
     })).toBe(true);
   });
 
-  test('sets the chosen theme in one step and persists it', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        return toPath(url).endsWith('/projects') ? Response.json(projectPayload) : Response.json({ sessions: [] });
-      },
-      ),
-    );
-    render(<HistoryApp />);
-    await screen.findByText('alpha');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
-    await userEvent.click(await screen.findByRole('radio', { name: 'Dark' }));
-
-    expect(localStorage.getItem('acm-theme')).toBe('dark');
-
-    await userEvent.click(screen.getByRole('radio', { name: 'Light' }));
-
-    expect(localStorage.getItem('acm-theme')).toBe('light');
-  });
-
   test('does not hijack slash while typing in a filter field', async () => {
     vi.stubGlobal(
       'fetch',
@@ -1150,10 +1119,6 @@ describe('HistoryApp keyboard shortcuts', () => {
     await userEvent.keyboard('3');
     expect(await screen.findByRole('button', { name: /Health/ })).toBeDefined();
 
-    await userEvent.keyboard('4');
-    expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeDefined();
-    await userEvent.keyboard('{Escape}');
-
     await userEvent.keyboard('2');
     expect(await screen.findByText(/No analytics for/)).toBeDefined();
 
@@ -1317,34 +1282,9 @@ describe('HistoryApp settings', () => {
       .toBe('false');
   });
 
-  test('opens settings as a sheet and closes it again', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        return toPath(url).endsWith('/projects')
-          ? Response.json(projectPayload)
-          : Response.json({ sessions: [] });
-      }),
-    );
+  test('reaches about from the title bar menu, where there is no menu bar to hold it', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
 
-    render(<HistoryApp />);
-    await screen.findByText('alpha');
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
-
-    expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeDefined();
-
-    await userEvent.keyboard('{Escape}');
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
-    });
-  });
-
-  test('reaches about from the gear, where there is no menu bar to hold it', async () => {
     vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
       return toPath(url).endsWith('/projects')
         ? Response.json(projectPayload)
@@ -1354,9 +1294,9 @@ describe('HistoryApp settings', () => {
     render(<HistoryApp />);
     await screen.findByText('alpha');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'About' }));
 
-    expect(document.querySelector('[data-about-dialog]')).not.toBeNull();
+    expect(open).toHaveBeenCalledWith('/about', 'ai-manager-about', expect.any(String));
   });
 });

@@ -230,6 +230,7 @@ const openPanel = async (path: string, options: BrowserWindowConstructorOptions)
 
   const opened = new BrowserWindow({
     ...options,
+    autoHideMenuBar: true,
     show: false,
     webPreferences: { preload },
   });
@@ -322,6 +323,10 @@ ipcMain.handle('desktop:menu', (_event, items: readonly AppMenuItem[]) => {
   Menu.setApplicationMenu(Menu.buildFromTemplate(items.map(toMenuItem)));
 });
 
+ipcMain.handle('desktop:titlebar', (_event, colors: TitleBarColors) => {
+  mainWindow?.setTitleBarOverlay(colors);
+});
+
 ipcMain.handle('desktop:reveal', (_event, target: string) => {
   shell.showItemInFolder(target);
 });
@@ -355,22 +360,31 @@ ipcMain.handle('desktop:install', async () => {
 });
 
 /*
- * hiddenInset keeps the traffic lights and drops the bar they sit in, so the
- * app's own first row runs to the top of the window. The lights are then placed
- * on the centre line of that row, which AppHeader.css sets to 42px tall, and
- * the row reserves the width they need on its leading edge.
+ * Every platform drops the system bar, so the app's own first row runs to the top
+ * of the window. The system still draws its buttons over that row, which
+ * AppHeader.css sets to 42px tall and pads clear of them.
  */
+const TITLE_BAR: BrowserWindowConstructorOptions = process.platform === 'darwin'
+  ? {
+      titleBarStyle: 'hiddenInset',
+      trafficLightPosition: {
+        x: 13,
+        y: 15,
+      },
+    }
+  : {
+      titleBarStyle: 'hidden',
+      // One short of the row, so its bottom border runs under the buttons.
+      titleBarOverlay: { height: 41 },
+    };
+
 const openMain = async (): Promise<void> => {
   const window = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 960,
     minHeight: 600,
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: {
-      x: 13,
-      y: 15,
-    },
+    ...TITLE_BAR,
     show: false,
     webPreferences: { preload },
   });

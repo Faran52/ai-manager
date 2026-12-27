@@ -1,59 +1,25 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+
+import { openAbout, openSettings } from '../utils/appWindowUtils';
 
 import type { AppCommand } from '@config/appCommands';
 import type { AppView } from '@features/app-header';
-import type { Dispatch, SetStateAction } from 'react';
 
 export interface AppCommandOptions {
-  readonly setView: Dispatch<SetStateAction<AppView>>;
+  readonly setView: (view: AppView) => void;
   readonly reloadProjects: () => void;
-  readonly setSettingsOpen: (open: boolean) => void;
   readonly setShortcutsOpen: (open: boolean) => void;
 }
 
-export interface AppCommands {
-  readonly runCommand: (command: AppCommand) => void;
-  readonly aboutOpen: boolean;
-  readonly closeAbout: () => void;
-}
-
-export const useAppCommands = (options: AppCommandOptions): AppCommands => {
-  const {
-    setView,
-    reloadProjects,
-    setSettingsOpen,
-    setShortcutsOpen,
-  } = options;
-  const [aboutOpen, setAboutOpen] = useState(false);
-
-  /*
-   * A window where the platform draws one, the dialog or sheet everywhere else.
-   * That window outlives this one, so nothing here waits on it.
-   */
-  const runCommand = useCallback((command: AppCommand): void => {
+export const useAppCommands = ({
+  setView,
+  reloadProjects,
+  setShortcutsOpen,
+}: AppCommandOptions): (command: AppCommand) => void => {
+  return useCallback((command: AppCommand): void => {
     const actions: Record<AppCommand, () => void> = {
-      about: () => {
-        const openAbout = window.bindings?.openAbout;
-
-        if (openAbout == null) {
-          setAboutOpen(true);
-
-          return;
-        }
-
-        void openAbout();
-      },
-      settings: () => {
-        const openSettings = window.bindings?.openSettings;
-
-        if (openSettings == null) {
-          setSettingsOpen(true);
-
-          return;
-        }
-
-        void openSettings();
-      },
+      about: openAbout,
+      settings: openSettings,
       viewSessions: () => {
         setView('sessions');
       },
@@ -70,15 +36,5 @@ export const useAppCommands = (options: AppCommandOptions): AppCommands => {
     };
 
     actions[command]();
-  }, [reloadProjects, setSettingsOpen, setShortcutsOpen, setView]);
-
-  const closeAbout = useCallback(() => {
-    setAboutOpen(false);
-  }, []);
-
-  return {
-    runCommand,
-    aboutOpen,
-    closeAbout,
-  };
+  }, [reloadProjects, setShortcutsOpen, setView]);
 };

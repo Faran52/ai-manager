@@ -4,20 +4,20 @@ import { appShortcuts } from '@config/shortcuts';
 
 import { isTypingTarget, matchesShortcut } from '@utils/shortcutUtils';
 
+import { openSettings } from '../utils/appWindowUtils';
+
 import type { ShortcutSpec } from '@config/shortcuts';
 import type { AppView } from '@features/app-header';
 
 export interface AppShortcuts {
   readonly searchOpen: boolean;
   readonly setSearchOpen: (open: boolean) => void;
-  readonly settingsOpen: boolean;
-  readonly setSettingsOpen: (open: boolean) => void;
   readonly shortcutsOpen: boolean;
   readonly setShortcutsOpen: (open: boolean) => void;
 }
 
 /*
- * The global keys and the three dialogs they open. One listener for every binding,
+ * The global keys and the dialogs they open. One listener for every binding,
  * so a shortcut is a row here and in `appShortcuts`, not another effect.
  */
 export const useAppShortcuts = (
@@ -25,7 +25,6 @@ export const useAppShortcuts = (
   reload: () => void,
 ): AppShortcuts => {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
@@ -45,9 +44,7 @@ export const useAppShortcuts = (
       [appShortcuts.viewHealth, () => {
         setView('health');
       }],
-      [appShortcuts.viewSettings, () => {
-        setSettingsOpen(true);
-      }],
+      [appShortcuts.viewSettings, openSettings],
       [appShortcuts.reload, reload],
     ];
 
@@ -76,8 +73,6 @@ export const useAppShortcuts = (
   return {
     searchOpen,
     setSearchOpen,
-    settingsOpen,
-    setSettingsOpen,
     shortcutsOpen,
     setShortcutsOpen,
   };

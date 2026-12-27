@@ -7,30 +7,22 @@ import {
   vi,
 } from 'vitest';
 
-import { SettingsSheet } from './SettingsSheet';
+import { SettingsPanes } from './SettingsPanes';
 
 const user = userEvent.setup({ pointerEventsCheck: 0 });
 
-const sheet = (open = true): ReturnType<typeof render> => {
+const mount = (): ReturnType<typeof render> => {
   return render(
-    <SettingsSheet
-      open={open}
+    <SettingsPanes
       themeMode="dark"
-      onClose={vi.fn()}
       onThemeChange={vi.fn()}
     />,
   );
 };
 
-describe('SettingsSheet', () => {
-  test('stays shut until it is opened', () => {
-    sheet(false);
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
+describe('SettingsPanes', () => {
   test('opens on Appearance, which is what every visit is for today', async () => {
-    sheet();
+    mount();
 
     const entry = screen.getByRole('button', { name: 'Appearance' });
 
@@ -44,7 +36,7 @@ describe('SettingsSheet', () => {
   });
 
   test('holds the look of the app rather than the header', () => {
-    sheet();
+    mount();
 
     expect(screen.getByRole('radio', { name: 'Dark' })).toHaveProperty('checked', true);
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeDefined();
@@ -53,26 +45,10 @@ describe('SettingsSheet', () => {
   });
 
   test('leaves the build and its updates to the about window that carries them', () => {
-    sheet();
+    mount();
 
     expect(screen.queryByText('Version')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'About' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'On launch' })).toBeNull();
-  });
-
-  test('closes on Escape, like every other sheet', async () => {
-    const onClose = vi.fn();
-
-    render(
-      <SettingsSheet
-        open
-        themeMode="dark"
-        onClose={onClose}
-        onThemeChange={vi.fn()}
-      />,
-    );
-    await user.keyboard('{Escape}');
-
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -24,6 +24,19 @@ version is missing here rather than shipping empty notes.
   `~/.ai-manager/archives`
 - Settings moves from `5` to `4`
 
+### One About, one Settings
+
+- Both open in a window of their own on every platform, Windows included. The
+  in-app dialog and sheet that repeated them are gone
+- In a browser the same pages open as popups
+
+### A title bar on Windows and Linux
+
+- The app's own header is the title bar there too, with the system's window
+  buttons drawn over it
+- A menu icon at the top left holds what the macOS menu bar holds. The gear in
+  the rail is gone
+
 ### Renamed to AI Manager
 
 - The scope is moving from reading history to managing agent setup, and the name

@@ -19,10 +19,6 @@ export interface AboutPanelProps {
     | undefined;
 }
 
-/*
- * What the app says about itself: a dialog where the app draws its own chrome, a
- * window where the platform does, so it carries neither surface nor padding.
- */
 export const AboutPanel: FC<AboutPanelProps> = ({
   stage,
   version,
@@ -44,7 +40,7 @@ export const AboutPanel: FC<AboutPanelProps> = ({
   const built = versionLine(t('version', { version: appConfig.version }), appConfig.buildCommit);
 
   return (
-    <div className="mx-auto grid w-full max-w-60 justify-items-center gap-4" data-about-dialog>
+    <div className="mx-auto grid w-full max-w-60 justify-items-center gap-4" data-about-panel>
       {/* Decorative: the name below says the same thing, in words. */}
       <img
         alt=""

@@ -9,7 +9,7 @@ const APP_NAME = 'AI Manager';
 
 // The rail and the shortcut sheet already name these things; the menu says the
 // same words rather than a second set that could drift from them.
-const MENU_KEYS: Record<AppCommand, string> = {
+export const menuKeys: Record<AppCommand, string> = {
   about: 'settingsAbout',
   settings: 'navSettings',
   viewSessions: 'navSessions',
@@ -19,9 +19,17 @@ const MENU_KEYS: Record<AppCommand, string> = {
   showShortcuts: 'shortcuts',
 };
 
+// The same commands for the title bar menu. The editing and window roles are left
+// out: Chromium answers those keys, and the window buttons do the rest.
+export const menuSections: readonly (readonly AppCommand[])[] = [
+  ['about', 'settings'],
+  ['viewSessions', 'viewAnalytics', 'viewHealth', 'reload'],
+  ['showShortcuts'],
+];
+
 const entry = (label: Label, id: AppCommand, accelerator?: string): AppMenuItem => {
   const item = {
-    label: label(MENU_KEYS[id]),
+    label: label(menuKeys[id]),
     id,
     enabled: true,
   };

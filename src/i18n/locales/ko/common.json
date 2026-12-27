@@ -82,6 +82,7 @@
   "viewRaw": "원문",
   "checkUpdates": "업데이트 확인…",
   "version": "버전 {{version}}",
+  "appMenu": "메뉴",
   "menuEdit": "편집",
   "menuView": "보기",
   "menuWindow": "윈도우",

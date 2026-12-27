@@ -30,8 +30,6 @@ const mount = (overrides: Partial<NavRailProps> = {}): NavRailProps => {
     view: 'sessions',
     onViewChange: vi.fn(),
     onReload: vi.fn(),
-    onOpenSettings: vi.fn(),
-    onOpenAbout: vi.fn(),
     ...overrides,
   };
 
@@ -45,7 +43,7 @@ const mount = (overrides: Partial<NavRailProps> = {}): NavRailProps => {
 };
 
 describe('NavRail', () => {
-  test('offers the three places you work, then refresh and settings', () => {
+  test('offers the three places you work, then refresh', () => {
     mount();
 
     expect(screen.getAllByRole('button').map((node) => {
@@ -55,7 +53,6 @@ describe('NavRail', () => {
       'Analytics',
       'Health',
       'Refresh conversation history',
-      'Settings',
     ]);
   });
 
@@ -108,27 +105,6 @@ describe('NavRail', () => {
     await userEvent.tab();
 
     expect(await screen.findByRole('tooltip')).toBeDefined();
-  });
-
-  test('offers the same two things the menu bar carries elsewhere', async () => {
-    const { onOpenSettings, onOpenAbout } = mount();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'About' }));
-
-    expect(onOpenAbout).toHaveBeenCalledOnce();
-    expect(onOpenSettings).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }));
-
-    expect(onOpenSettings).toHaveBeenCalledOnce();
-  });
-
-  test('leaves the gear out where a native menu carries it', () => {
-    mount({ showSettings: false });
-
-    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
   });
 
   test('reloads, and shows refresh progress for three seconds', async () => {

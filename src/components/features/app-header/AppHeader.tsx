@@ -11,6 +11,8 @@ export type AppView = 'sessions' | 'analytics' | 'health';
 
 export interface AppHeaderProps {
   readonly view: AppView;
+  // The app menu, where the system draws no menu bar.
+  readonly menu?: ReactNode;
   // The project the columns are scoped to, or null for the whole machine.
   readonly projectName: string | null;
   readonly scope: Scope;
@@ -26,6 +28,7 @@ export interface AppHeaderProps {
 // the browser there is none to draw.
 export const AppHeader: FC<AppHeaderProps> = ({
   view,
+  menu,
   projectName,
   scope,
   onScopeChange,
@@ -37,6 +40,7 @@ export const AppHeader: FC<AppHeaderProps> = ({
 
   return (
     <header className="titlebar" data-app-header>
+      {menu}
       {view === 'analytics' && projectName != null
         ? (
             <SegmentedControl

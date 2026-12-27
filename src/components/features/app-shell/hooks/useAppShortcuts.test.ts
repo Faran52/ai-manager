@@ -9,6 +9,7 @@ import {
 import { useAppShortcuts } from './useAppShortcuts';
 
 test('routes each global key to a view or a dialog, except while typing', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null);
   const setView = vi.fn();
   const reload = vi.fn();
   const { result } = renderHook(() => {
@@ -27,13 +28,12 @@ test('routes each global key to a view or a dialog, except while typing', async 
   await userEvent.keyboard('/');
   expect(result.current.searchOpen).toBe(true);
   await userEvent.keyboard('4');
-  expect(result.current.settingsOpen).toBe(true);
+  expect(open).toHaveBeenCalledWith('/settings', 'ai-manager-settings', expect.any(String));
   await userEvent.keyboard('{Shift>}?{/Shift}');
   expect(result.current.shortcutsOpen).toBe(true);
 
   act(() => {
     result.current.setSearchOpen(false);
-    result.current.setSettingsOpen(false);
     result.current.setShortcutsOpen(false);
   });
 

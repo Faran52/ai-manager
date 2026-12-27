@@ -82,6 +82,7 @@
   "viewRaw": "خام",
   "checkUpdates": "التحقق من التحديثات…",
   "version": "الإصدار {{version}}",
+  "appMenu": "القائمة",
   "menuEdit": "تحرير",
   "menuView": "عرض",
   "menuWindow": "نافذة",

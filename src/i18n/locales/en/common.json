@@ -82,6 +82,7 @@
   "viewRaw": "Raw",
   "checkUpdates": "Check for Updates…",
   "version": "Version {{version}}",
+  "appMenu": "Menu",
   "menuEdit": "Edit",
   "menuView": "View",
   "menuWindow": "Window",

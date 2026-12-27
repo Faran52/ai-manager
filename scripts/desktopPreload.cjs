@@ -15,17 +15,12 @@ contextBridge.exposeInMainWorld('bindings', {
   revealInFolder: (target) => {
     return ipcRenderer.invoke('desktop:reveal', target);
   },
-  // Windows keeps About and Settings in the app, so it is offered neither.
-  ...process.platform === 'win32'
-    ? {}
-    : {
-        openAbout: () => {
-          return ipcRenderer.invoke('desktop:about');
-        },
-        openSettings: () => {
-          return ipcRenderer.invoke('desktop:settings');
-        },
-      },
+  openAbout: () => {
+    return ipcRenderer.invoke('desktop:about');
+  },
+  openSettings: () => {
+    return ipcRenderer.invoke('desktop:settings');
+  },
   checkForUpdate: () => {
     return ipcRenderer.invoke('desktop:update');
   },
@@ -36,7 +31,11 @@ contextBridge.exposeInMainWorld('bindings', {
           return ipcRenderer.invoke('desktop:install');
         },
       }
-    : {},
+    : {
+        setTitleBarColors: (colors) => {
+          return ipcRenderer.invoke('desktop:titlebar', colors);
+        },
+      },
 });
 
 // A menu click lands in the main process, so it is handed back to the page as

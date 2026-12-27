@@ -14,7 +14,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test('fills its own window with the panes the sheet shows', () => {
+test('fills its own window with the panes', () => {
   render(<SettingsApp />);
 
   expect(document.querySelector('[data-settings-window]')).not.toBeNull();

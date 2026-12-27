@@ -82,6 +82,7 @@
   "viewRaw": "原文",
   "checkUpdates": "アップデートを確認…",
   "version": "バージョン {{version}}",
+  "appMenu": "メニュー",
   "menuEdit": "編集",
   "menuView": "表示",
   "menuWindow": "ウインドウ",

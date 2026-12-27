@@ -31,7 +31,7 @@ interface Destination {
 }
 
 /* One entry today. The rail stays because the next pane should be a row here
-   rather than a re-layout of the sheet. */
+   rather than a re-layout of the window. */
 const PANES: readonly Destination[] = [
   {
     id: 'appearance',
@@ -47,10 +47,6 @@ const ROW = `
   focus-visible:ring-2 focus-visible:ring-ring
 `;
 
-/*
- * Settings without the surface around it: a sheet where the platform draws no
- * window and a window where it does, so it carries the rail, the panes, no frame.
- */
 export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange }) => {
   const { t } = useTranslation('common');
   /* Held by name rather than by the union, which has one member today: the

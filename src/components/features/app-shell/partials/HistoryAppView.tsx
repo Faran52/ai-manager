@@ -28,9 +28,11 @@ import { useAppShortcuts } from '../hooks/useAppShortcuts';
 import { useDesktop } from '../hooks/useDesktop';
 import { useHistoryAppData } from '../hooks/useHistoryAppData';
 import { useNativeMenu } from '../hooks/useNativeMenu';
+import { useTitleBarColors } from '../hooks/useTitleBarColors';
 import { useWorkspaceSelection } from '../hooks/useWorkspaceSelection';
 import { openSessionFacts } from '../utils/openSessionUtils';
 
+import { AppMenu } from './AppMenu';
 import { HistoryAppDialogs } from './HistoryAppDialogs';
 import { HistoryAppPane } from './HistoryAppPane';
 import { NavRail } from './NavRail';
@@ -48,6 +50,11 @@ import type { FC } from 'react';
 // plus the dialogs that float over all of them.
 export const HistoryAppView: FC = () => {
   const { t } = useTranslation('sidebar');
+  // Settings writes the theme from its own window; this keeps this one in step.
+  const { isDark } = useTheme();
+
+  useTitleBarColors(isDark);
+
   const projects = useProjects();
   const [view, setView] = useState<AppView>('analytics');
   // Every way of opening a transcript lands on the Sessions view.
@@ -59,21 +66,17 @@ export const HistoryAppView: FC = () => {
   });
   const dialogs = useAppShortcuts(setView, projects.reload);
   const updateProbe = useUpdateProbe();
-  const { setSettingsOpen, setShortcutsOpen } = dialogs;
+  const { setShortcutsOpen } = dialogs;
 
-  const {
-    runCommand,
-    aboutOpen,
-    closeAbout,
-  } = useAppCommands({
+  const runCommand = useAppCommands({
     setView,
     reloadProjects: projects.reload,
-    setSettingsOpen,
     setShortcutsOpen,
   });
 
-  // True once the window is carrying the menu, which owns Settings there.
-  const nativeMenu = useNativeMenu(runCommand);
+  useNativeMenu(runCommand);
+  // The preload marks the platform before the page mounts.
+  const systemMenu = document.documentElement.dataset.desktop === 'darwin';
   // Only an installed build can replace itself, so only it offers the check.
   const desktop = useDesktop();
 
@@ -101,7 +104,6 @@ export const HistoryAppView: FC = () => {
   // The transcript the viewer has loaded, lifted here so the titlebar's
   // export menu can sit there rather than inside the viewer's header.
   const [openEntries, setOpenEntries] = useState<readonly HistoryEntry[]>([]);
-  const theme = useTheme();
   const {
     visibleProjects,
     sessions,
@@ -198,6 +200,7 @@ export const HistoryAppView: FC = () => {
         {/* The titlebar runs the full width, above the rail: the chrome
             frames the window, the rail is a control inside it. */}
         <AppHeader
+          menu={systemMenu ? null : <AppMenu onCommand={runCommand} />}
           view={view}
           onOpenSearch={() => {
             dialogs.setSearchOpen(true);
@@ -222,14 +225,7 @@ export const HistoryAppView: FC = () => {
             view={view}
             onViewChange={setView}
             onReload={projects.reload}
-            showSettings={!nativeMenu}
             versionMark={versionMark}
-            onOpenSettings={() => {
-              runCommand('settings');
-            }}
-            onOpenAbout={() => {
-              runCommand('about');
-            }}
           />
           {/*
             * The sidebar sizes itself from the columns it holds open, so folding
@@ -303,12 +299,6 @@ export const HistoryAppView: FC = () => {
 
         <HistoryAppDialogs
           dialogs={dialogs}
-          aboutOpen={aboutOpen}
-          onCloseAbout={closeAbout}
-          updateProbe={updateProbe}
-          onCheckUpdate={desktop ? updateProbe.check : undefined}
-          themeMode={theme.mode}
-          onThemeChange={theme.setMode}
           search={search}
           projectNames={projectNames}
           onJump={workspace.jumpToHit}

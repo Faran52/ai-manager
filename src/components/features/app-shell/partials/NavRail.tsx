@@ -4,10 +4,8 @@ import { useTranslation } from 'react-i18next';
 import {
   BarChart3,
   HeartPulse,
-  Info,
   MessageSquare,
   RefreshCw,
-  Settings,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -15,8 +13,6 @@ import { cn } from '@utils/cnUtils';
 
 import {
   controlTransition,
-  Menu,
-  MenuItem,
   Tooltip,
   useReducedMotion,
   useToast,
@@ -31,10 +27,6 @@ export interface NavRailProps {
   // Findings waiting in Health, shown as a count on its icon.
   readonly flagged: number;
   readonly onReload: () => void;
-  readonly onOpenSettings: () => void;
-  readonly onOpenAbout: () => void;
-  // False where a native menu carries these, so the rail does not repeat them.
-  readonly showSettings?: boolean | undefined;
   readonly versionMark?: ReactNode | undefined;
 }
 
@@ -46,7 +38,7 @@ interface Destination {
 
 /*
  * Health sits last: it is where you go when something is wrong, not where you
- * work. Refresh and Settings sit apart, acting on the app rather than moving in it.
+ * work. Refresh sits apart, acting on the app rather than moving in it.
  */
 const DESTINATIONS: readonly Destination[] = [
   {
@@ -82,9 +74,6 @@ export const NavRail: FC<NavRailProps> = ({
   onViewChange,
   flagged,
   onReload,
-  onOpenSettings,
-  onOpenAbout,
-  showSettings = true,
   versionMark,
 }) => {
   const { t } = useTranslation('common');
@@ -175,29 +164,6 @@ export const NavRail: FC<NavRailProps> = ({
       </Tooltip>
       {versionMark != null && (
         <span className="flex h-6 items-center justify-center">{versionMark}</span>
-      )}
-      {showSettings && (
-        <Menu
-          align="end"
-          label={t('navSettings')}
-          trigger={(
-            <button
-              type="button"
-              aria-label={t('navSettings')}
-              className={RAIL_BUTTON}
-              data-rail-settings
-            >
-              <Settings className="size-4" />
-            </button>
-          )}
-        >
-          <MenuItem icon={<Info className="size-3.5" />} onSelect={onOpenAbout}>
-            {t('settingsAbout')}
-          </MenuItem>
-          <MenuItem icon={<Settings className="size-3.5" />} onSelect={onOpenSettings}>
-            {t('navSettings')}
-          </MenuItem>
-        </Menu>
       )}
     </nav>
   );

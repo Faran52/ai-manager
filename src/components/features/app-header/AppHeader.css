@@ -30,6 +30,13 @@
     padding-left: 80px;
   }
 
+  /* Windows and Linux draw the window buttons over this row too, on whichever
+     side the system keeps them, and report the space they leave. */
+  :is([data-desktop="win32"], [data-desktop="linux"]) .titlebar {
+    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.75rem);
+    padding-left: calc(env(titlebar-area-x, 0px) + 0.75rem);
+  }
+
   .titlebar-search {
     position: absolute;
     left: 50%;
