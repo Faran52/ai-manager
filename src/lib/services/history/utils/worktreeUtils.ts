@@ -16,6 +16,9 @@ interface ResolvedRoot {
 const GITDIR_PREFIX = 'gitdir:';
 const WORKTREE_SEGMENT = '/worktrees/';
 
+// Where Claude Code puts its own worktrees. Once one is removed, the path is all that names the repo.
+const CLAUDE_WORKTREES = '/.claude/worktrees/';
+
 // Undefined for the main tree, a folder that is no repository, and anything
 // unreadable: all three mean the project groups under its own path.
 export const repoRootOf = async (projectPath: string): Promise<string | undefined> => {
@@ -42,7 +45,9 @@ export const repoRootOf = async (projectPath: string): Promise<string | undefine
     return text;
   }
   catch {
-    return undefined;
+    const at = projectPath.indexOf(CLAUDE_WORKTREES);
+
+    return at === -1 ? undefined : projectPath.slice(0, at);
   }
 };
 

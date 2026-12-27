@@ -16,7 +16,6 @@ import {
 import { projectScopedSettingsAgents, settingsAgents } from '@config/agents';
 
 import {
-  hasAgentSettings,
   isSettingsScope,
   projectScopedAgents,
   readAgentSettings,
@@ -130,10 +129,6 @@ describe('settingsSurfacesFor', () => {
   });
 
   test('offers nothing for an agent with no settings file of its own', () => {
-    const agentSettings = hasAgentSettings('claude');
-    expect(agentSettings).toBe(true);
-    const copilotAgentSettings = hasAgentSettings('copilot');
-    expect(copilotAgentSettings).toBe(false);
     const settingsSurfaces = settingsSurfacesFor('copilot', '/repo', '/home');
     expect(settingsSurfaces).toEqual([]);
     expect(surfacedAgents).toContain('claude');

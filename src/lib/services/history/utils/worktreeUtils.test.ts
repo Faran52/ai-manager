@@ -66,6 +66,11 @@ describe('repoRootOf', () => {
     expect(repoRoot).toBeUndefined();
   });
 
+  test('names the repository of a Claude Code worktree that is gone', async () => {
+    const repoRoot = await repoRootOf('/missing/app/.claude/worktrees/agent-1');
+    expect(repoRoot).toBe('/missing/app');
+  });
+
   test('says nothing for a main tree, whose .git is a directory', async () => {
     await writeFile(join(root, 'other'), 'x', 'utf8');
 

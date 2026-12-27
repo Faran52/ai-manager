@@ -24,6 +24,12 @@ version is missing here rather than shipping empty notes.
   `~/.ai-manager/archives`
 - Settings moves from `5` to `4`
 
+### The project list counts projects
+
+- A worktree Claude Code has already removed stays under its repository instead
+  of becoming a project of its own
+- All projects counts a folder once, however many agents worked in it
+
 ### Flat or glass
 
 - Settings has a Look: flat keeps every surface solid, glass lets the accent

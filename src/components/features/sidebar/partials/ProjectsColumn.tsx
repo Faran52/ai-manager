@@ -20,7 +20,7 @@ import {
   TextInput,
 } from '@ui/index';
 
-import { buildProjectTree } from '../utils/projectTreeUtils';
+import { buildProjectTree, countProjects } from '../utils/projectTreeUtils';
 
 import { AllProjectsCard } from './AllProjectsCard';
 import { CollapsedStrip, type StripItem } from './CollapsedStrip';
@@ -88,11 +88,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
   }, [projects]);
 
   const projectCount = useMemo(() => {
-    const mapped = projects
-      .map((project) => {
-        return project.actualPath ?? `name:${project.name}`;
-      });
-    return new Set(mapped).size;
+    return countProjects(projects);
   }, [projects]);
 
   /*

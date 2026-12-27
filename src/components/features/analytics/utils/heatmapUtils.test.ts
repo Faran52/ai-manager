@@ -4,7 +4,7 @@ import {
   test,
 } from 'vitest';
 
-import { IDLE_CLASS, WEEKS_SHOWN } from '../constants';
+import { WASH_SCALE, WEEKS_SHOWN } from '../constants';
 
 import {
   levelClass,
@@ -35,7 +35,7 @@ describe('levelFor', () => {
 describe('levelClass', () => {
   test('maps each level to its wash', () => {
     const secondLevelClass = levelClass(0, 100);
-    expect(secondLevelClass).toBe(IDLE_CLASS);
+    expect(secondLevelClass).toBe(WASH_SCALE[0]);
     const thirdLevelClass = levelClass(10, 100);
     expect(thirdLevelClass).toBe('bg-primary/40');
     const fourthLevelClass = levelClass(30, 100);

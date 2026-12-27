@@ -9,7 +9,6 @@ import {
   formatCost,
   formatDateTime,
   formatDayLabel,
-  formatDurationMs,
   formatTimeAgo,
   formatTokens,
   shortPath,
@@ -53,17 +52,6 @@ describe('formatCost', () => {
     expect(secondCost).toBe('$0.50');
     const thirdCost = formatCost(0);
     expect(thirdCost).toBe('$0.00');
-  });
-});
-
-describe('formatDurationMs', () => {
-  test('picks the friendliest unit', () => {
-    const durationMs = formatDurationMs(30_000);
-    expect(durationMs).toBe('30s');
-    const secondDurationMs = formatDurationMs(120_000);
-    expect(secondDurationMs).toBe('2m');
-    const thirdDurationMs = formatDurationMs(5_400_000);
-    expect(thirdDurationMs).toBe('1.5h');
   });
 });
 

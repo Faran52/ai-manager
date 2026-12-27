@@ -120,10 +120,6 @@ export const projectScopedAgents: readonly AgentId[] = surfacedAgentsWith((specs
     });
 });
 
-export const hasAgentSettings = (agent: AgentId): boolean => {
-  return SURFACES[agent] != null;
-};
-
 // The files an agent merges, in the order it merges them. Every scope but the
 // user's needs a project path, so without one only that scope resolves.
 export const settingsSurfacesFor = (

@@ -42,6 +42,10 @@ const groupKeyOf = (project: ProjectSummary): string => {
   return project.repoPath ?? project.actualPath ?? `name:${project.name}`;
 };
 
+export const countProjects = (projects: readonly ProjectSummary[]): number => {
+  return Map.groupBy(projects, groupKeyOf).size;
+};
+
 const baseNameOf = (path: string): string => {
   const segments = path
     .split('/')

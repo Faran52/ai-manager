@@ -1,5 +1,5 @@
 @layer components {
-  /* The pair of hues lives on [data-agent] in AgentTag.css, so a mark that
+  /* The pair of hues lives on [data-agent] in AgentPalette.css, so a mark that
      stands in for a session sets only the roles it fills them into. */
   .agent-mark {
     color: var(--agent-light, var(--muted-foreground));

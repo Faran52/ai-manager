@@ -37,8 +37,6 @@ export * from './section-header/SectionHeader';
 export * from './segmented-control/SegmentedControl';
 export * from './spinner/Spinner';
 export * from './switch/Switch';
-export * from './tabs/Tabs';
-export * from './tabs/TabsPanel';
 export * from './text-input/TextInput';
 export * from './toast/Toast';
 export * from './toast/ToastProvider';

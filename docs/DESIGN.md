@@ -95,7 +95,7 @@ in-app version.
 
 Tokens live in `src/styles/tokens.css`, role-named and deliberately shadcn-compatible so a headless
 kit drops in without a re-theme. **No raw hex outside that file.** The one carve-out is
-`AgentTag.css`, which holds a `--agent-light` and `--agent-dark` pair per agent: those are identity,
+`AgentPalette.css`, which holds a `--agent-light` and `--agent-dark` pair per agent: those are identity,
 not theme, and the rule below explains why they do not move.
 
 The dark ramp is a blue-black, sampled from a reference screenshot rather than mixed by hand, so
@@ -159,7 +159,7 @@ A reader who asks the system for less transparency gets solid surfaces in either
 
 ### Agent colours already exist. Use them.
 
-`AgentTag.css` holds the palette, keyed on `[data-agent]` so navigation reuses it, with a neutral
+`AgentPalette.css` holds the palette, keyed on `[data-agent]` so navigation reuses it, with a neutral
 default for an agent with no hue of its own. Agent colour is identity, never status, and eight
 agents on one screen means a hue cannot be the only thing telling two apart: the mark always sits beside the name
 and never replaces it.
@@ -319,7 +319,6 @@ a `<span data-agent>` out is not the domain knowledge this rule guards against.
 | Primitive | Role                     | Keys it must answer                                      |
 |-----------|--------------------------|----------------------------------------------------------|
 | Switch    | `switch`                 | Space, Enter                                              |
-| Tabs      | `tablist` / `tab`        | Arrow start/end, Home, End, and Tab moves out not across  |
 | Tooltip   | `tooltip` on describedby | Shows on focus, Escape dismisses                          |
 | Menu      | `menu` / `menuitem`      | Up, Down, Home, End, typeahead, Escape                    |
 | Submenu   | `menuitem` + `menu`      | Arrow toward it opens, arrow away closes                  |

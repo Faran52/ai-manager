@@ -13,7 +13,7 @@ export interface AgentMarkProps {
 }
 
 // The circle a session carries wherever it appears: its agent's initials on the
-// agent's own hue, keyed on `[data-agent]` in AgentTag.css.
+// agent's own hue, keyed on `[data-agent]` in AgentPalette.css.
 export const AgentMark: FC<AgentMarkProps> = ({ agent, className }) => {
   return (
     <span

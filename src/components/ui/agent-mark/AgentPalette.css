@@ -1,22 +1,4 @@
 @layer components {
-  .agent-tag {
-    --agent-light: #52525b;
-    --agent-dark: #d4d4d8;
-
-    display: inline-block;
-    max-width: 7.5rem;
-    padding: 0.2rem 0.4rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 0.625rem;
-    font-weight: 600;
-    line-height: 1;
-    color: var(--agent-light);
-    white-space: nowrap;
-    background: color-mix(in srgb, currentcolor 14%, transparent);
-    border-radius: 999px;
-  }
-
   /* A bare dot in the agent's hue, for a meta line beside a name. The defaults
      sit before the [data-agent] rules so a keyed agent still wins them. */
   .agent-dot {
@@ -72,7 +54,6 @@
     color: var(--agent-light);
   }
 
-  .dark .agent-tag,
   .dark .agent-dot,
   .dark .project-provider-dot {
     color: var(--agent-dark);

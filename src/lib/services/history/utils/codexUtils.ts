@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { sumBy } from 'es-toolkit';
@@ -717,14 +717,4 @@ export const listCodexProjects = async (codexDir: string): Promise<readonly Proj
       return right.lastActivityMs - left.lastActivityMs;
     });
   return projectSummaries;
-};
-
-export const loadCodexEntries = async (filePath: string): Promise<readonly HistoryEntry[] | undefined> => {
-  try {
-    const file = await readFile(filePath, 'utf8');
-    return parseCodexHistory(file).entries;
-  }
-  catch {
-    return undefined;
-  }
 };

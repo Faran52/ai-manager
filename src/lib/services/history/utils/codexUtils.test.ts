@@ -16,7 +16,6 @@ import {
 import {
   listCodexProjects,
   listCodexSessions,
-  loadCodexEntries,
   parseCodexHistory,
 } from './codexUtils';
 
@@ -359,10 +358,6 @@ describe('Codex history discovery', () => {
       title: 'Build it',
     }));
 
-    const codexEntries = await loadCodexEntries(sessions[0]?.filePath ?? '');
-    expect(codexEntries).toHaveLength(2);
-    const missingJsonlCodexEntries = await loadCodexEntries('/missing.jsonl');
-    expect(missingJsonlCodexEntries).toBeUndefined();
     const codexSessions = await listCodexSessions(root, '/missing');
     expect(codexSessions).toEqual([]);
 

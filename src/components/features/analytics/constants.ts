@@ -10,8 +10,6 @@ export const WASH_SCALE = [
   'bg-primary',
 ] as const;
 
-export const IDLE_CLASS = WASH_SCALE[0];
-
 /*
  * About two months. The grid stretches to whatever card it is given, so the span
  * decides how coarse the picture is, not how much of the card goes unused.

@@ -121,8 +121,4 @@ export const initI18n = (): typeof i18next => {
   return i18next;
 };
 
-export {
-  directionOf,
-  fallbackLanguage,
-  languages,
-} from './config';
+export { languages } from './config';

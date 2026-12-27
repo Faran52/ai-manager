@@ -6,6 +6,7 @@ import { Layers } from 'lucide-react';
 import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { talliedBy } from '../utils/agentTallyUtils';
+import { countProjects } from '../utils/projectTreeUtils';
 
 import type { ProjectSummary } from '@services/history/historyService';
 import type { FC } from 'react';
@@ -55,7 +56,7 @@ export const AllProjectsCard: FC<AllProjectsCardProps> = ({
           </span>
         </button>
         <p className="project-card-path">
-          {t('projectTally', { count: projects.length })}
+          {t('projectTally', { count: countProjects(projects) })}
         </p>
         {tallies.length > 0 && (
           <div className="project-providers">

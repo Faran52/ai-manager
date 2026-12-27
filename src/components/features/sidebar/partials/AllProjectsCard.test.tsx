@@ -66,6 +66,21 @@ describe('AllProjectsCard', () => {
     expect(projectsText).toBeDefined();
   });
 
+  test('counts a project two agents share once', () => {
+    const projects = PROJECTS
+      .map((project): ProjectSummary => {
+        const shared: ProjectSummary = {
+          ...project,
+          actualPath: '/work/app',
+        };
+        return shared;
+      });
+    renderCard({ projects });
+
+    const projectsText = screen.getByText('1 project');
+    expect(projectsText).toBeDefined();
+  });
+
   test('tallies each agent across all of them, heaviest first', () => {
     renderCard();
 

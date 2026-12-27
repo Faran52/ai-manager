@@ -39,20 +39,6 @@ const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 const DAYS_SHOWN_AS_AGO = 30;
 
-export const formatDurationMs = (ms: number): string => {
-  if (ms < MINUTE_MS) {
-    const rounded = Math.round(ms / SECOND_MS);
-    return `${String(rounded)}s`;
-  }
-
-  if (ms < HOUR_MS) {
-    const rounded = Math.round(ms / MINUTE_MS);
-    return `${String(rounded)}m`;
-  }
-
-  return `${(ms / HOUR_MS).toFixed(1)}h`;
-};
-
 export const formatDateTime = (timestampMs: number): string => {
   return new Date(timestampMs).toLocaleString('en-GB', {
     day: 'numeric',
