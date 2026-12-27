@@ -3,7 +3,6 @@ import {
   listAgentSessions,
   pathsFor,
 } from '@services/agents/agentsService';
-import { archiveRoot } from '@services/archive/archiveService';
 import { listRecentEdits } from '@services/edits/editsService';
 import { readFileHistory, readVersionDiff } from '@services/file-history/fileHistoryService';
 import { searchAgentHistory } from '@services/search/searchService';
@@ -145,16 +144,11 @@ export const handleLoadSession = async (request: Request, deps?: EndpointDeps): 
       return jsonError(BAD_REQUEST, 'A non-empty filePath is required.');
     }
 
-    // The archive root joins the agent's own roots so a transcript the agent has
-    // since deleted still opens in the viewer from its backup.
     const page = await loadSessionPage(parsed.filePath, {
       offset: clampOffset(parsed.offset),
       limit: clampLimit(parsed.limit),
       includeSidechain: parsed.includeSidechain === true,
-    }, parsed.agent, [
-      ...pathsFor(resolveEndpointRoots(deps), parsed.agent),
-      archiveRoot(deps?.home),
-    ]);
+    }, parsed.agent, pathsFor(resolveEndpointRoots(deps), parsed.agent));
 
     if (page == null) {
       return jsonError(NOT_FOUND, 'Session file not found.');

@@ -1,6 +1,5 @@
 export * from './hooks/useAgentSessions';
 export * from './hooks/useAgentSetup';
-export * from './hooks/useArchives';
 export * from './hooks/useAsyncResource';
 export * from './hooks/useFileHistory';
 export * from './hooks/useLiveList';
@@ -8,7 +7,6 @@ export * from './hooks/useMessages';
 export * from './hooks/useProjects';
 export * from './hooks/useProjectStats';
 export * from './hooks/useRecentEdits';
-export * from './hooks/useRetention';
 export * from './hooks/useSearch';
 export * from './hooks/useSessions';
 export * from './hooks/useSettings';

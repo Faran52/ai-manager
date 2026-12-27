@@ -33,9 +33,9 @@
 
 ## 螢幕擷圖
 
-| 分析 | 代理健康度 | 封存 |
-|---|---|---|
-| ![權杖與工具分析](../screenshots/zh-TW/analytics.jpg) | ![各代理的設定與花費](../screenshots/zh-TW/health.jpg) | ![封存管理器與保留](../screenshots/zh-TW/archive.jpg) |
+| 分析 | 代理健康度 |
+|---|---|
+| ![權杖與工具分析](../screenshots/zh-TW/analytics.jpg) | ![各代理的設定與花費](../screenshots/zh-TW/health.jpg) |
 
 ## 安裝
 
@@ -95,7 +95,6 @@ HTTP，存取某個領域只能透過它的 `@services/<domain>` 門面，這一
 - 跨專案全文搜尋並可跳至特定訊息
 - 權杖與成本分析：模型、工具、活動熱圖、熱門工作階段
 - 代理健康度：掛鉤、外掛、MCP 伺服器，以及各專案的花費
-- 帶保留策略的封存管理器，會在代理清理之前先執行
 - 將工作階段匯出為 Markdown 或 JSON
 - 六種介面語言，包含版面鏡像的阿拉伯文
 - 深色 / 淺色 / 跟隨系統佈景主題，鍵盤搜尋（`/`、⌘K）

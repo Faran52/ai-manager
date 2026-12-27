@@ -134,24 +134,6 @@ describe('useWorkspaceSelection', () => {
     });
     expect(result.current.selectedProject).toBeNull();
     expect(result.current.selectedFilePath).toBe('/r/t.jsonl');
-
-    act(() => {
-      result.current.openArchivedSession({
-        agent: 'claude',
-        projectId: 'p',
-        projectName: 'webapp',
-        actualSessionId: 's',
-        title: 'Old',
-        messageCount: 1,
-        lastTimestampMs: 0,
-        sizeBytes: 1,
-        sourcePath: '/r/s.jsonl',
-        archivePath: '/a/s.jsonl',
-      });
-    });
-    expect(result.current.archivedSession?.title).toBe('Old');
-    expect(result.current.selectedFilePath).toBe('/a/s.jsonl');
-    expect(result.current.highlightTimestamp).toBeUndefined();
-    expect(showSession).toHaveBeenCalledTimes(4);
+    expect(showSession).toHaveBeenCalledTimes(3);
   });
 });

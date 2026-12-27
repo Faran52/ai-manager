@@ -18,17 +18,15 @@ test('routes each global key to a view or a dialog, except while typing', async 
   await userEvent.keyboard('1');
   await userEvent.keyboard('2');
   await userEvent.keyboard('3');
-  await userEvent.keyboard('4');
   await userEvent.keyboard('r');
   expect(setView).toHaveBeenNthCalledWith(1, 'sessions');
   expect(setView).toHaveBeenNthCalledWith(2, 'analytics');
   expect(setView).toHaveBeenNthCalledWith(3, 'health');
-  expect(setView).toHaveBeenNthCalledWith(4, 'archive');
   expect(reload).toHaveBeenCalledTimes(1);
 
   await userEvent.keyboard('/');
   expect(result.current.searchOpen).toBe(true);
-  await userEvent.keyboard('5');
+  await userEvent.keyboard('4');
   expect(result.current.settingsOpen).toBe(true);
   await userEvent.keyboard('{Shift>}?{/Shift}');
   expect(result.current.shortcutsOpen).toBe(true);

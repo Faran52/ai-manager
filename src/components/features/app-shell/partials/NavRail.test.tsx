@@ -45,7 +45,7 @@ const mount = (overrides: Partial<NavRailProps> = {}): NavRailProps => {
 };
 
 describe('NavRail', () => {
-  test('offers the four places you work, then refresh and settings', () => {
+  test('offers the three places you work, then refresh and settings', () => {
     mount();
 
     expect(screen.getAllByRole('button').map((node) => {
@@ -53,7 +53,6 @@ describe('NavRail', () => {
     })).toEqual([
       'Sessions',
       'Analytics',
-      'Archive',
       'Health',
       'Refresh conversation history',
       'Settings',
@@ -78,18 +77,18 @@ describe('NavRail', () => {
       };
     });
 
-    mount({ view: 'archive' });
+    mount({ view: 'health' });
 
-    expect(screen.getByRole('button', { name: 'Archive' }).getAttribute('aria-current'))
+    expect(screen.getByRole('button', { name: 'Health' }).getAttribute('aria-current'))
       .toBe('page');
   });
 
   test('goes where it is sent', async () => {
     const { onViewChange } = mount();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Health' }));
 
-    expect(onViewChange).toHaveBeenCalledWith('archive');
+    expect(onViewChange).toHaveBeenCalledWith('health');
   });
 
   test('counts waiting findings on Health', () => {

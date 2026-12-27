@@ -63,9 +63,6 @@ export const useAppCommands = (options: AppCommandOptions): AppCommands => {
       viewHealth: () => {
         setView('health');
       },
-      viewArchive: () => {
-        setView('archive');
-      },
       reload: reloadProjects,
       showShortcuts: () => {
         setShortcutsOpen(true);

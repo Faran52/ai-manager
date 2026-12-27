@@ -207,10 +207,8 @@ describe('HistoryApp menu commands', () => {
   test('switches to each view the menu names', async () => {
     await renderShell();
 
-    command('viewArchive');
-    await waitFor(() => {
-      expect(document.querySelector('[data-archive-view], [data-archive-loading]')).not.toBeNull();
-    });
+    command('viewHealth');
+    expect(screen.getByRole('button', { name: /Health/u }).getAttribute('aria-current')).toBe('page');
 
     command('viewSessions');
     await waitFor(() => {
@@ -921,85 +919,6 @@ describe('HistoryApp header actions', () => {
     });
   });
 
-  test('archives the open transcript from the titlebar', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
-      }
-      if (path.endsWith('/sessions')) {
-        return Response.json(sessionsPayload('a'));
-      }
-      if (path.endsWith('/messages')) {
-        return Response.json(messagesPayload);
-      }
-      if (path.endsWith('/archive-create')) {
-        return Response.json({ archive: { id: 'arch-1' } });
-      }
-
-      return Response.json({ stats: null });
-    });
-
-    vi.stubGlobal('fetch', fetchMock);
-    render(<HistoryApp />);
-    await screen.findByText('alpha');
-    await openProject('alpha');
-    await userEvent.click(screen.getByRole('button', { name: /^Sessions/ }));
-    await userEvent.click(await screen.findByText('The chosen one'));
-
-    const commandBar = document.querySelector<HTMLElement>('[data-app-header]');
-
-    if (commandBar == null) {
-      throw new Error('the titlebar never rendered');
-    }
-
-    await userEvent.click(within(commandBar).getByRole('button', { name: 'Archive' }));
-
-    expect(await screen.findByText('Session archived')).toBeDefined();
-    expect(fetchMock.mock.calls.some(([url]) => {
-      return toPath(url).endsWith('/archive-create');
-    })).toBe(true);
-  });
-
-  test('reports a failed archive from the titlebar as an error toast', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
-      }
-      if (path.endsWith('/sessions')) {
-        return Response.json(sessionsPayload('a'));
-      }
-      if (path.endsWith('/messages')) {
-        return Response.json(messagesPayload);
-      }
-      if (path.endsWith('/archive-create')) {
-        return new Response('{"error":"archive denied"}', { status: 500 });
-      }
-
-      return Response.json({ stats: null });
-    });
-
-    vi.stubGlobal('fetch', fetchMock);
-    render(<HistoryApp />);
-    await screen.findByText('alpha');
-    await openProject('alpha');
-    await userEvent.click(screen.getByRole('button', { name: /^Sessions/ }));
-    await userEvent.click(await screen.findByText('The chosen one'));
-
-    const commandBar = document.querySelector<HTMLElement>('[data-app-header]');
-
-    if (commandBar == null) {
-      throw new Error('the titlebar never rendered');
-    }
-
-    await userEvent.click(within(commandBar).getByRole('button', { name: 'Archive' }));
-
-    expect(await screen.findByText('archive denied')).toBeDefined();
-  });
-
   test('closes search via the backdrop close control', async () => {
     vi.stubGlobal(
       'fetch',
@@ -1162,9 +1081,6 @@ describe('HistoryApp keyboard shortcuts', () => {
         if (path.endsWith('/stats')) {
           return Response.json({ stats: null });
         }
-        if (path.endsWith('/archives')) {
-          return Response.json({ archives: [] });
-        }
         if (path.endsWith('/prompts')) {
           return Response.json({
             prompts: [],
@@ -1235,9 +1151,6 @@ describe('HistoryApp keyboard shortcuts', () => {
     expect(await screen.findByRole('button', { name: /Health/ })).toBeDefined();
 
     await userEvent.keyboard('4');
-    expect(await screen.findByRole('button', { name: /Create archive/u })).toBeDefined();
-
-    await userEvent.keyboard('5');
     expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeDefined();
     await userEvent.keyboard('{Escape}');
 
@@ -1272,81 +1185,6 @@ describe('HistoryApp keyboard shortcuts', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-  });
-});
-
-describe('HistoryApp archived transcripts', () => {
-  test('opens an archived session in the viewer without a live project', async () => {
-    const archive = {
-      id: '2026-07-01T00-00-00-000Z',
-      createdMs: Date.parse('2026-07-01T00:00:00Z'),
-      note: 'nightly',
-      sessionCount: 1,
-      sizeBytes: 64,
-      agents: ['claude'],
-    };
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        const path = toPath(url);
-
-        if (path.endsWith('/projects')) {
-          return Response.json(projectPayload);
-        }
-        if (path.endsWith('/archives')) {
-          return Response.json({ archives: [archive] });
-        }
-        if (path.endsWith('/prompts')) {
-          return Response.json({
-            prompts: [{
-              text: 'the first ask',
-              timestampMs: Date.parse('2026-05-05T10:00:00Z'),
-              projectPath: '/repo/alpha',
-              projectName: 'alpha',
-              sessionId: 's1',
-              filePath: '/sessions/alpha/s1.jsonl',
-            }],
-            projects: [],
-            total: 1,
-          });
-        }
-        if (path.endsWith('/archive-read')) {
-          return Response.json({
-            archive: {
-              ...archive,
-              sessions: [{
-                agent: 'claude',
-                projectId: 'proj-a',
-                projectName: 'alpha',
-                actualSessionId: 's1',
-                title: 'Deleted session',
-                messageCount: 1,
-                lastTimestampMs: 1,
-                sizeBytes: 64,
-                sourcePath: '/home/.claude/projects/proj-a/s1.jsonl',
-                archivePath: '/archives/a/files/claude/proj-a/s1.jsonl',
-              }],
-            },
-          });
-        }
-        if (path.endsWith('/messages')) {
-          return Response.json(messagesPayload);
-        }
-
-        return Response.json({ sessions: [] });
-      }),
-    );
-
-    render(<HistoryApp />);
-    await screen.findByText('alpha');
-
-    await userEvent.click(screen.getByRole('button', { name: /Archive/ }));
-    await userEvent.click(await screen.findByText('nightly'));
-    await userEvent.click(await screen.findByText('Deleted session'));
-
-    expect(await screen.findByText('the question')).toBeDefined();
-    expect(screen.getAllByText('alpha').length).toBeGreaterThan(0);
   });
 });
 
@@ -1401,63 +1239,6 @@ describe('HistoryApp file edits', () => {
     await userEvent.click(await screen.findByText('Login fix'));
 
     expect(await screen.findByText('the question')).toBeDefined();
-  });
-});
-
-describe('HistoryApp retention on launch', () => {
-  test('says so when the rule captured sessions before the agents pruned them', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        const path = toPath(url);
-
-        if (path.endsWith('/retention-run')) {
-          return Response.json({
-            result: {
-              archived: 3,
-              archiveId: 'a1',
-            },
-          });
-        }
-        if (path.endsWith('/projects')) {
-          return Response.json(projectPayload);
-        }
-
-        return Response.json({ stats: null });
-      }),
-    );
-
-    render(<HistoryApp />);
-
-    expect(await screen.findByText('Retention archived 3 sessions')).toBeDefined();
-  });
-
-  test('stays quiet when the rule captured nothing', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        const path = toPath(url);
-
-        if (path.endsWith('/retention-run')) {
-          return Response.json({
-            result: {
-              archived: 0,
-              archiveId: undefined,
-            },
-          });
-        }
-        if (path.endsWith('/projects')) {
-          return Response.json(projectPayload);
-        }
-
-        return Response.json({ stats: null });
-      }),
-    );
-
-    render(<HistoryApp />);
-    await screen.findByText('alpha');
-
-    expect(screen.queryByText(/Retention archived/)).toBeNull();
   });
 });
 

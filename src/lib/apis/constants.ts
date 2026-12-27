@@ -1,8 +1,5 @@
 import type {
   AgentSetupResponse,
-  ArchiveDetailResponse,
-  ArchivesResponse,
-  CreateArchiveResponse,
   FileHistoryResponse,
   MessagesResponse,
   MutationResponse,
@@ -10,8 +7,6 @@ import type {
   ProjectsResponse,
   RecentEditsResponse,
   ReclaimResponse,
-  RetentionStatusResponse,
-  RunRetentionResponse,
   SearchResponse,
   SessionsResponse,
   SettingsResponse,
@@ -62,14 +57,6 @@ const isMutationResponse = (value: object): value is MutationResponse => {
   return 'ok' in value && value.ok === true;
 };
 
-const hasArchives = (value: object): value is ArchivesResponse => {
-  return 'archives' in value && Array.isArray(value.archives);
-};
-
-const isArchiveDetail = (value: object): value is ArchiveDetailResponse => {
-  return 'archive' in value;
-};
-
 const hasStorage = (value: object): value is StorageResponse => {
   return 'agents' in value && Array.isArray(value.agents) && 'totalBytes' in value;
 };
@@ -100,10 +87,6 @@ export const hasScopes = (value: object): value is SettingsResponse => {
 
 const isWrittenScope = (value: object): value is WriteSettingsResponse => {
   return 'scope' in value && typeof value.scope === 'object' && value.scope !== null;
-};
-
-const isCreatedArchive = (value: object): value is CreateArchiveResponse => {
-  return 'archive' in value && typeof value.archive === 'object' && value.archive !== null;
 };
 
 export const PROJECTS: EndpointDefinition<ProjectsResponse> = {
@@ -156,26 +139,6 @@ export const PLUGIN_COSTS: EndpointDefinition<PluginCostsResponse> = {
   accepts: hasCosts,
   label: 'plugin cost attribution',
 };
-export const ARCHIVES: EndpointDefinition<ArchivesResponse> = {
-  path: '/api/archives',
-  accepts: hasArchives,
-  label: 'archive list',
-};
-export const ARCHIVE_READ: EndpointDefinition<ArchiveDetailResponse> = {
-  path: '/api/archive-read',
-  accepts: isArchiveDetail,
-  label: 'archive contents',
-};
-export const ARCHIVE_CREATE: EndpointDefinition<CreateArchiveResponse> = {
-  path: '/api/archive-create',
-  accepts: isCreatedArchive,
-  label: 'archive creation',
-};
-export const ARCHIVE_DELETE: EndpointDefinition<MutationResponse> = {
-  path: '/api/archive-delete',
-  accepts: isMutationResponse,
-  label: 'archive deletion',
-};
 export const STORAGE: EndpointDefinition<StorageResponse> = {
   path: '/api/storage',
   accepts: hasStorage,
@@ -210,27 +173,6 @@ export const RENAME_SESSION: EndpointDefinition<MutationResponse> = {
   path: '/api/session-rename',
   accepts: isMutationResponse,
   label: 'session rename',
-};
-export const RETENTION_STATUS: EndpointDefinition<RetentionStatusResponse> = {
-  path: '/api/retention-status',
-  accepts: (value): value is RetentionStatusResponse => {
-    return 'policy' in value && 'due' in value;
-  },
-  label: 'retention status',
-};
-export const RETENTION_WRITE: EndpointDefinition<RetentionStatusResponse> = {
-  path: '/api/retention-write',
-  accepts: (value): value is RetentionStatusResponse => {
-    return 'policy' in value && 'due' in value;
-  },
-  label: 'retention save',
-};
-export const RETENTION_RUN: EndpointDefinition<RunRetentionResponse> = {
-  path: '/api/retention-run',
-  accepts: (value): value is RunRetentionResponse => {
-    return 'result' in value && typeof value.result === 'object' && value.result !== null;
-  },
-  label: 'retention run',
 };
 
 // The two statuses every handler answers with when it refuses a request.

@@ -9,15 +9,9 @@ import type {
   SetupFinding,
   SetupScope,
 } from '@services/agents/agentsService';
-import type { ArchiveManifest, ArchiveSummary } from '@services/archive/archiveService';
 import type { EditedFile } from '@services/edits/editsService';
 import type { FileHistory, FileVersionDiff } from '@services/file-history/fileHistoryService';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
-import type {
-  RetentionDue,
-  RetentionPolicy,
-  RetentionRun,
-} from '@services/retention/retentionService';
 import type { SearchOutcome } from '@services/search/searchService';
 import type { SessionPage } from '@services/session/sessionService';
 import type {
@@ -84,41 +78,6 @@ export interface RenameSessionBody extends SessionMutationBody {
 
 export interface MutationResponse {
   readonly ok: true;
-}
-
-export interface ArchivesResponse {
-  readonly archives: readonly ArchiveSummary[];
-}
-
-export interface ArchiveBody {
-  readonly id: string;
-}
-
-export interface ArchiveDetailResponse {
-  readonly archive: ArchiveManifest | null;
-}
-
-export interface CreateArchiveBody {
-  readonly note?: string | undefined;
-  // Session keys to capture. Absent means every session the agents still hold.
-  readonly sessionKeys?: readonly string[] | undefined;
-}
-
-export interface CreateArchiveResponse {
-  readonly archive: ArchiveSummary;
-}
-
-export interface RetentionStatusResponse {
-  readonly policy: RetentionPolicy;
-  readonly due: RetentionDue;
-}
-
-export interface WriteRetentionBody {
-  readonly policy: RetentionPolicy;
-}
-
-export interface RunRetentionResponse {
-  readonly result: RetentionRun;
 }
 
 /* Both absent means the whole machine rather than one project. */

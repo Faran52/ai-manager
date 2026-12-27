@@ -23,7 +23,6 @@ const LABEL_KEYS: Record<ShortcutId, string> = {
   viewSessions: 'shortcutViewSessions',
   viewAnalytics: 'shortcutViewAnalytics',
   viewHealth: 'shortcutViewHealth',
-  viewArchive: 'shortcutViewArchive',
   viewSettings: 'shortcutViewSettings',
   reload: 'shortcutReload',
   toggleNavigator: 'shortcutToggleNavigator',

@@ -21,13 +21,11 @@ test('toggles all sessions and enables the actions only with a selection', async
       allSelected={false}
       onToggleAll={onToggleAll}
       onDelete={onDelete}
-      onArchive={noop}
       onExport={noop}
     />,
   );
 
   expect(screen.getByRole('button', { name: 'Delete selected' }).hasAttribute('disabled')).toBe(true);
-  expect(screen.getByRole('button', { name: 'Archive the selected sessions' }).hasAttribute('disabled')).toBe(true);
   expect(screen.getByRole('button', { name: 'Export the selected sessions' }).hasAttribute('disabled')).toBe(true);
 
   await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
@@ -39,7 +37,6 @@ test('toggles all sessions and enables the actions only with a selection', async
       allSelected
       onToggleAll={onToggleAll}
       onDelete={onDelete}
-      onArchive={noop}
       onExport={noop}
     />,
   );
@@ -50,8 +47,7 @@ test('toggles all sessions and enables the actions only with a selection', async
   expect(onDelete).toHaveBeenCalled();
 });
 
-test('archives and exports the selection', async () => {
-  const onArchive = vi.fn();
+test('exports the selection', async () => {
   const onExport = vi.fn();
 
   render(
@@ -60,13 +56,9 @@ test('archives and exports the selection', async () => {
       allSelected={false}
       onToggleAll={noop}
       onDelete={noop}
-      onArchive={onArchive}
       onExport={onExport}
     />,
   );
-
-  await userEvent.click(screen.getByRole('button', { name: 'Archive the selected sessions' }));
-  expect(onArchive).toHaveBeenCalledTimes(1);
 
   await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
   expect(onExport).toHaveBeenCalledTimes(1);
@@ -79,13 +71,11 @@ test('locks every action while one is running', () => {
       allSelected={false}
       onToggleAll={noop}
       onDelete={noop}
-      onArchive={noop}
       onExport={noop}
       busy
     />,
   );
 
-  expect(screen.getByRole('button', { name: 'Archive the selected sessions' }).hasAttribute('disabled')).toBe(true);
   expect(screen.getByRole('button', { name: 'Export the selected sessions' }).hasAttribute('disabled')).toBe(true);
   expect(screen.getByRole('button', { name: 'Delete selected' }).hasAttribute('disabled')).toBe(true);
 });

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import {
-  Archive,
   CheckCheck,
   Download,
   Trash2,
@@ -16,7 +15,6 @@ export interface SessionSelectionBarProps {
   readonly allSelected: boolean;
   readonly onToggleAll: () => void;
   readonly onDelete: () => void;
-  readonly onArchive: () => void;
   readonly onExport: () => void;
   readonly busy?: boolean;
 }
@@ -26,7 +24,6 @@ export const SessionSelectionBar: FC<SessionSelectionBarProps> = ({
   allSelected,
   onToggleAll,
   onDelete,
-  onArchive,
   onExport,
   busy = false,
 }) => {
@@ -45,17 +42,6 @@ export const SessionSelectionBar: FC<SessionSelectionBarProps> = ({
         <CheckCheck className="size-3" />
         {allSelected ? t('clear', { ns: 'common' }) : t('all')}
       </button>
-      <Tooltip content={t('archiveAction')}>
-        <button
-          type="button"
-          aria-label={t('archiveSelected')}
-          disabled={busy || selectedCount === 0}
-          onClick={onArchive}
-          className="session-selection-action session-selection-icon"
-        >
-          <Archive className="size-3" />
-        </button>
-      </Tooltip>
       <Tooltip content={t('exportAction')}>
         <button
           type="button"

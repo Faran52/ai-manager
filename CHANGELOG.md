@@ -17,6 +17,13 @@ version is missing here rather than shipping empty notes.
 - Cursor covers both the editor and the command line agent, under one name
 - The agent installer is gone
 
+### Archives and retention are gone
+
+- The archive manager, its retention policy and the archive actions on sessions
+  are removed. Archives already on disk are left where they are, under
+  `~/.ai-manager/archives`
+- Settings moves from `5` to `4`
+
 ### Renamed to AI Manager
 
 - The scope is moving from reading history to managing agent setup, and the name

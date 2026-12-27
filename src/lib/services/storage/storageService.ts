@@ -195,10 +195,7 @@ const measureRoot = async (root: string, budget: Budget): Promise<RootMeasuremen
   };
 };
 
-/*
- * Only work an agent rebuilds on demand. Transcripts and generated images are
- * never offered however large: the archive and retention policy own history.
- */
+// Only work an agent rebuilds on demand, never transcripts or generated images.
 const DISPOSABLE_STEMS: ReadonlySet<string> = new Set([
   'cache',
   'caches',

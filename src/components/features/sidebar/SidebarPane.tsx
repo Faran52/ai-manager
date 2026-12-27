@@ -55,7 +55,7 @@ export interface SidebarPaneProps {
   readonly onRenameSession: (session: SessionSummary, title: string) => Promise<void>;
   readonly onDeleteSession: (session: SessionSummary) => Promise<void>;
   // The session list belongs to the transcript beside it, so it rides along with
-  // the Sessions view only. Health and Archive read the projects column alone.
+  // the Sessions view only. Health reads the projects column alone.
   readonly showSessions?: boolean;
   // The scope card is pinned above the list where a report can be global.
   readonly showAllProjects?: boolean;
@@ -199,9 +199,9 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
         range={PROJECTS_WIDTH}
         onResize={layout.resizeProjects}
       />
-      {/* The session list rides with the Sessions view alone: Health and
-          Archive read the projects column, and a list of sessions under a
-          report it cannot open is one more thing to look past. */}
+      {/* The session list rides with the Sessions view alone: Health
+          reads the projects column, and a list of sessions under a report it
+          cannot open is one more thing to look past. */}
       <AnimatePresence initial={false}>
         {showSessions && (
           <SessionsColumn

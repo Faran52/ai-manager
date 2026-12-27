@@ -33,9 +33,9 @@
 
 ## 截图
 
-| 分析 | 智能体健康度 | 归档 |
-|---|---|---|
-| ![令牌与工具分析](../screenshots/zh-CN/analytics.jpg) | ![各智能体的配置与花费](../screenshots/zh-CN/health.jpg) | ![归档管理器与保留](../screenshots/zh-CN/archive.jpg) |
+| 分析 | 智能体健康度 |
+|---|---|
+| ![令牌与工具分析](../screenshots/zh-CN/analytics.jpg) | ![各智能体的配置与花费](../screenshots/zh-CN/health.jpg) |
 
 ## 安装
 
@@ -95,7 +95,6 @@ HTTP，访问某个领域只能通过它的 `@services/<domain>` 门面，这一
 - 跨项目全文搜索并可跳转到具体消息
 - 令牌与成本分析：模型、工具、活动热力图、热门会话
 - 智能体健康度：钩子、插件、MCP 服务器，以及各项目的花费
-- 带保留策略的归档管理器，会在智能体清理之前先运行
 - 将会话导出为 Markdown 或 JSON
 - 六种界面语言，包含布局镜像的阿拉伯语
 - 深色 / 浅色 / 跟随系统主题，键盘搜索（`/`、⌘K）

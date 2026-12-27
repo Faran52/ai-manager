@@ -6,11 +6,9 @@ import { setupKey, usePluginToggle } from '@features/agent-setup';
 import {
   useAgentSessions,
   useAgentSetup,
-  useArchives,
   useProjects,
   useProjectStats,
   useRecentEdits,
-  useRetention,
   useSearch,
   useSessions,
   useStorage,
@@ -31,8 +29,6 @@ export interface HistoryAppData {
   readonly stats: ReturnType<typeof useProjectStats>;
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly togglePlugin: ReturnType<typeof usePluginToggle>;
-  readonly archives: ReturnType<typeof useArchives>;
-  readonly retention: ReturnType<typeof useRetention>;
   readonly storage: ReturnType<typeof useStorage>;
   readonly edits: ReturnType<typeof useRecentEdits>;
   readonly search: ReturnType<typeof useSearch>;
@@ -67,8 +63,6 @@ export const useHistoryAppData = (
   const data = {
     stats: useProjectStats(view === 'analytics' ? selectedProject : null),
     togglePlugin: usePluginToggle(projectPath, agentSetup.reload),
-    archives: useArchives(view === 'archive'),
-    retention: useRetention(view === 'archive'),
     storage: useStorage(view === 'analytics'),
     // The transcript's edits panel reads this list, narrowed to the open session.
     edits: useRecentEdits(selectedProject, view === 'sessions'),

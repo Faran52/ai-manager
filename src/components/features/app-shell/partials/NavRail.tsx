@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  Archive,
   BarChart3,
   HeartPulse,
   Info,
@@ -59,11 +58,6 @@ const DESTINATIONS: readonly Destination[] = [
     id: 'analytics',
     labelKey: 'navAnalytics',
     icon: <BarChart3 className="size-4" />,
-  },
-  {
-    id: 'archive',
-    labelKey: 'navArchive',
-    icon: <Archive className="size-4" />,
   },
   {
     id: 'health',

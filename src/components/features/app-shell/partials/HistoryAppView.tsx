@@ -4,14 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { motion, MotionConfig } from 'motion/react';
 
 import {
-  createArchive,
   deleteProject,
   deleteSession,
   renameSession,
 } from '@lib/apis/apiClient';
 import { projectKeyOf } from '@services/history/historyService';
 
-import { fadeTransition, useToast } from '@ui/index';
+import { fadeTransition } from '@ui/index';
 import { useAnalyticsScope } from '@features/analytics';
 import { AppHeader } from '@features/app-header';
 import { useProjects } from '@features/history-data';
@@ -29,7 +28,6 @@ import { useAppShortcuts } from '../hooks/useAppShortcuts';
 import { useDesktop } from '../hooks/useDesktop';
 import { useHistoryAppData } from '../hooks/useHistoryAppData';
 import { useNativeMenu } from '../hooks/useNativeMenu';
-import { useRetentionOnLaunch } from '../hooks/useRetentionOnLaunch';
 import { useWorkspaceSelection } from '../hooks/useWorkspaceSelection';
 import { openSessionFacts } from '../utils/openSessionUtils';
 
@@ -50,7 +48,6 @@ import type { FC } from 'react';
 // plus the dialogs that float over all of them.
 export const HistoryAppView: FC = () => {
   const { t } = useTranslation('sidebar');
-  const { push: pushToast } = useToast();
   const projects = useProjects();
   const [view, setView] = useState<AppView>('analytics');
   // Every way of opening a transcript lands on the Sessions view.
@@ -80,15 +77,12 @@ export const HistoryAppView: FC = () => {
   // Only an installed build can replace itself, so only it offers the check.
   const desktop = useDesktop();
 
-  useRetentionOnLaunch();
-
   const workspace = useWorkspaceSelection(projects.data, showSession);
   const {
     selectedProject,
     selectedFilePath,
     reportScope,
     highlightTimestamp,
-    archivedSession,
   } = workspace;
   const projectKey = selectedProject == null ? '' : projectKeyOf(selectedProject.agent, selectedProject.id);
   const { scope: analyticsScope, setScope: setAnalyticsScope } = useAnalyticsScope(projectKey);
@@ -105,7 +99,7 @@ export const HistoryAppView: FC = () => {
   }, [setAnalyticsScope, workspace]);
 
   // The transcript the viewer has loaded, lifted here so the titlebar's
-  // export menu can sit beside Archive rather than inside the viewer's header.
+  // export menu can sit there rather than inside the viewer's header.
   const [openEntries, setOpenEntries] = useState<readonly HistoryEntry[]>([]);
   const theme = useTheme();
   const {
@@ -118,8 +112,6 @@ export const HistoryAppView: FC = () => {
     stats,
     agentSetup,
     togglePlugin,
-    archives,
-    retention,
     storage,
     edits,
     search,
@@ -167,29 +159,13 @@ export const HistoryAppView: FC = () => {
     projects.reload();
   }, [projects, selectedFilePath, sessions, workspace]);
 
-  // Archives the open transcript on its own, the same copy-only operation the
-  // sidebar's bulk select makes, so it survives the agent's next cleanup.
-  const archiveOpenSession = useCallback(async () => {
-    /* v8 ignore next 3 -- the titlebar only wires this in with a session open */
-    if (selectedSession?.actualSessionId == null) {
-      return;
-    }
-
-    await createArchive({
-      sessionKeys: [`${selectedSession.agent}:${selectedSession.actualSessionId}`],
-    });
-    pushToast(t('sessionArchived', { ns: 'common' }));
-  }, [pushToast, selectedSession, t]);
-
   const open = openSessionFacts({
-    archivedSession,
     selectedSession,
     selectedProject,
     selectedFilePath,
     fallbackTitle: t('session', { ns: 'common' }),
   });
   const transcriptOpen = view === 'sessions' && openEntries.length > 0;
-  const archivable = view === 'sessions' && selectedSession?.actualSessionId != null;
   const transcriptActions = transcriptOpen
     ? (
         <CopyTranscriptButton
@@ -229,10 +205,6 @@ export const HistoryAppView: FC = () => {
           projectName={selectedProject?.name ?? null}
           scope={analyticsScope}
           onScopeChange={setAnalyticsScope}
-          onArchiveSession={archivable ? archiveOpenSession : null}
-          onNotice={(message) => {
-            pushToast(message, 'error');
-          }}
           actions={transcriptActions}
           overflow={transcriptOverflow}
         />
@@ -319,14 +291,10 @@ export const HistoryAppView: FC = () => {
                 agentSetup={agentSetup}
                 stats={stats}
                 storage={storage}
-                archives={archives}
-                retention={retention}
                 edits={edits}
                 onEntriesLoaded={setOpenEntries}
                 onOpenEdit={workspace.openEditedSession}
                 onOpenStatsSession={workspace.openStatsSession}
-                onOpenArchivedSession={workspace.openArchivedSession}
-                onSelectAllProjects={selectAllProjects}
                 onPluginToggle={togglePlugin}
               />
             </motion.div>

@@ -45,9 +45,6 @@ export const useAppShortcuts = (
       [appShortcuts.viewHealth, () => {
         setView('health');
       }],
-      [appShortcuts.viewArchive, () => {
-        setView('archive');
-      }],
       [appShortcuts.viewSettings, () => {
         setSettingsOpen(true);
       }],

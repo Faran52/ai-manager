@@ -1,18 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
-import {
-  Archive,
-  FolderClosed,
-  Loader2,
-  Search,
-} from 'lucide-react';
+import { FolderClosed, Search } from 'lucide-react';
 
-import { SegmentedControl, useMutationRunner } from '@ui/index';
+import { SegmentedControl } from '@ui/index';
 
 import type { Scope } from '@features/analytics';
 import type { FC, ReactNode } from 'react';
 
-export type AppView = 'sessions' | 'analytics' | 'health' | 'archive';
+export type AppView = 'sessions' | 'analytics' | 'health';
 
 export interface AppHeaderProps {
   readonly view: AppView;
@@ -21,13 +16,9 @@ export interface AppHeaderProps {
   readonly scope: Scope;
   readonly onScopeChange: (scope: Scope) => void;
   readonly onOpenSearch: () => void;
-  // Archives the open transcript; null when there is none to archive.
-  readonly onArchiveSession: (() => Promise<void>)
-    | null;
-  readonly onNotice: (message: string) => void;
-  // A promoted control for the open thing, shown before Archive (Copy markdown).
+  // A promoted control for the open thing (Copy markdown).
   readonly actions?: ReactNode;
-  // The overflow menu, shown after Archive, for the less-used actions.
+  // The overflow menu, for the less-used actions.
   readonly overflow?: ReactNode;
 }
 
@@ -39,13 +30,10 @@ export const AppHeader: FC<AppHeaderProps> = ({
   scope,
   onScopeChange,
   onOpenSearch,
-  onArchiveSession,
-  onNotice,
   actions,
   overflow,
 }) => {
   const { t } = useTranslation('common');
-  const mutation = useMutationRunner(onNotice);
 
   return (
     <header className="titlebar" data-app-header>
@@ -97,21 +85,6 @@ export const AppHeader: FC<AppHeaderProps> = ({
 
       <div className="ms-auto flex shrink-0 items-center gap-1">
         {actions}
-        {onArchiveSession != null && (
-          <button
-            type="button"
-            disabled={mutation.busy}
-            onClick={() => {
-              void mutation.run(onArchiveSession);
-            }}
-            className="command-action"
-          >
-            {mutation.busy
-              ? <Loader2 className="size-3.5 animate-spin" />
-              : <Archive className="size-3.5" />}
-            {t('archiveAction')}
-          </button>
-        )}
         {overflow}
       </div>
     </header>

@@ -4,7 +4,6 @@ import { findAgentProject } from '@services/history/historyService';
 
 import type { AgentId } from '@config/agents';
 import type { ReportScope } from '@features/history-data';
-import type { ArchivedSession } from '@services/archive/archiveService';
 import type { FileEdit } from '@services/edits/editsService';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 import type { SearchHit } from '@services/search/searchService';
@@ -16,7 +15,6 @@ export interface WorkspaceSelection {
   // The one agent (and profile) a global report is scoped to; see ReportScope.
   readonly reportScope: ReportScope | null;
   readonly highlightTimestamp: string | undefined;
-  readonly archivedSession: ArchivedSession | null;
   readonly setSelectedProject: (project: ProjectSummary | null) => void;
   readonly setSelectedFilePath: (filePath: string | null) => void;
   readonly selectProject: (project: ProjectSummary) => void;
@@ -24,7 +22,6 @@ export interface WorkspaceSelection {
   readonly selectReportAgent: (agent: AgentId, profile?: string) => void;
   readonly selectSession: (session: SessionSummary) => void;
   readonly jumpToHit: (hit: SearchHit) => void;
-  readonly openArchivedSession: (session: ArchivedSession) => void;
   readonly openEditedSession: (edit: FileEdit) => void;
   readonly openStatsSession: (session: SessionTokenTotals) => void;
 }
@@ -41,14 +38,12 @@ export const useWorkspaceSelection = (
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null);
   const [reportScope, setReportScope] = useState<ReportScope | null>(null);
   const [highlightTimestamp, setHighlightTimestamp] = useState<string | undefined>(undefined);
-  const [archivedSession, setArchivedSession] = useState<ArchivedSession | null>(null);
 
   // The three ways to rescope the sidebar are mutually exclusive, so sharing this
   // reset is what stops a fourth caller repeating the bug where it was missed.
   const clearOpenSession = useCallback(() => {
     setSelectedFilePath(null);
     setHighlightTimestamp(undefined);
-    setArchivedSession(null);
   }, []);
 
   const selectProject = useCallback((project: ProjectSummary) => {
@@ -86,7 +81,6 @@ export const useWorkspaceSelection = (
     setSelectedProject(findAgentProject(projects, session.projectId, session.agent, session.profile));
     setSelectedFilePath(session.filePath);
     setHighlightTimestamp(undefined);
-    setArchivedSession(null);
     showSession();
   }, [projects, showSession]);
 
@@ -97,19 +91,8 @@ export const useWorkspaceSelection = (
     setHighlightTimestamp(new Date(hit.timestampMs).toISOString());
   }, [projects, showSession]);
 
-  // An archived transcript has no live project behind it, so the viewer is
-  // pointed straight at the backup copy and the sidebar selection is cleared.
-  const openArchivedSession = useCallback((session: ArchivedSession) => {
-    showSession();
-    setSelectedProject(null);
-    setArchivedSession(session);
-    setSelectedFilePath(session.archivePath);
-    setHighlightTimestamp(undefined);
-  }, [showSession]);
-
   const openEditedSession = useCallback((edit: FileEdit) => {
     setSelectedFilePath(edit.sessionFilePath);
-    setArchivedSession(null);
     setHighlightTimestamp(new Date(edit.timestampMs).toISOString());
     showSession();
   }, [showSession]);
@@ -128,7 +111,6 @@ export const useWorkspaceSelection = (
     selectedFilePath,
     reportScope,
     highlightTimestamp,
-    archivedSession,
     setSelectedProject,
     setSelectedFilePath,
     selectProject,
@@ -136,7 +118,6 @@ export const useWorkspaceSelection = (
     selectReportAgent,
     selectSession,
     jumpToHit,
-    openArchivedSession,
     openEditedSession,
     openStatsSession,
   };

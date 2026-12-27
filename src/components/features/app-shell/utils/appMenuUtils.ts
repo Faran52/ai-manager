@@ -15,7 +15,6 @@ const MENU_KEYS: Record<AppCommand, string> = {
   viewSessions: 'navSessions',
   viewAnalytics: 'navAnalytics',
   viewHealth: 'navHealth',
-  viewArchive: 'navArchive',
   reload: 'refresh',
   showShortcuts: 'shortcuts',
 };
@@ -80,7 +79,6 @@ export const applicationMenu = (label: Label): readonly AppMenuItem[] => {
           entry(label, 'viewSessions', 'CmdOrCtrl+1'),
           entry(label, 'viewAnalytics', 'CmdOrCtrl+2'),
           entry(label, 'viewHealth', 'CmdOrCtrl+3'),
-          entry(label, 'viewArchive', 'CmdOrCtrl+4'),
           'separator',
           entry(label, 'reload', 'CmdOrCtrl+R'),
         ],

@@ -33,9 +33,9 @@ whichever tool produced the session.
 
 ## Screenshots
 
-| Analytics | Agent health | Archive |
-|---|---|---|
-| ![Token and tool analytics](docs/screenshots/en/analytics.jpg) | ![Per-agent setup and spend](docs/screenshots/en/health.jpg) | ![Archive manager and retention](docs/screenshots/en/archive.jpg) |
+| Analytics | Agent health |
+|---|---|
+| ![Token and tool analytics](docs/screenshots/en/analytics.jpg) | ![Per-agent setup and spend](docs/screenshots/en/health.jpg) |
 
 ## Install
 
@@ -107,7 +107,6 @@ Services never touch HTTP; a domain is reached only through its
 - Cross-project full-text search with jump-to-message
 - Token and cost analytics: models, tools, activity heatmap, top sessions
 - Agent health: hooks, plugins, MCP servers, and per-project spend
-- Archive manager with a retention policy that runs before agents prune
 - Export sessions as Markdown or JSON
 - Six UI languages including right-to-left Arabic with a mirrored layout
 - Dark / light / system theme, keyboard search (`/`, ⌘K)

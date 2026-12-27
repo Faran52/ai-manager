@@ -239,7 +239,6 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
               onDelete={() => {
                 onDeleteSessions(selection.selectedSessions);
               }}
-              onArchive={bulk.archiveSelected}
               onExport={bulk.exportSelected}
             />
           </motion.div>

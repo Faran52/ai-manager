@@ -83,7 +83,7 @@
    * One scale, by what a thing is rather than by size name. The old --radius
    * was 0.375rem, which is 6px and matched nothing any surface actually drew.
    */
-  --radius-xs: 4px;  /* small marks: checkboxes, the tag on an archive row */
+  --radius-xs: 4px;  /* small marks: checkboxes and tags */
   --radius-sm: 5px;  /* a control nested inside another control */
   --radius-md: 7px;  /* controls: buttons, inputs, menu rows, icon buttons */
   --radius-lg: 9px;  /* surfaces: cards, panes, menus */

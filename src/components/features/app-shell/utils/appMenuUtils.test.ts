@@ -50,7 +50,6 @@ test('says the same words the rail and the shortcut sheet already use', () => {
     'viewSessions',
     'viewAnalytics',
     'viewHealth',
-    'viewArchive',
     'reload',
   ]);
 });

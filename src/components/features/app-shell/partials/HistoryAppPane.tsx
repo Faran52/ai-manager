@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 
 import { AgentSetupPanel } from '@features/agent-setup';
 import { AnalyticsView } from '@features/analytics';
-import { ArchiveView } from '@features/archive';
 import { editsInSession, SessionViewer } from '@features/session-viewer';
 
 import type { AgentId } from '@config/agents';
@@ -10,10 +9,8 @@ import type { AppView } from '@features/app-header';
 import type {
   ReportScope,
   useAgentSetup,
-  useArchives,
   useProjectStats,
   useRecentEdits,
-  useRetention,
   useStorage,
 } from '@features/history-data';
 import type {
@@ -40,14 +37,10 @@ export interface HistoryAppPaneProps {
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly stats: ReturnType<typeof useProjectStats>;
   readonly storage: ReturnType<typeof useStorage>;
-  readonly archives: ReturnType<typeof useArchives>;
-  readonly retention: ReturnType<typeof useRetention>;
   readonly edits: ReturnType<typeof useRecentEdits>;
   readonly onEntriesLoaded: (entries: readonly HistoryEntry[]) => void;
   readonly onOpenEdit: NonNullable<ComponentProps<typeof SessionViewer>['onOpenEdit']>;
   readonly onOpenStatsSession: ComponentProps<typeof AnalyticsView>['onOpenSession'];
-  readonly onOpenArchivedSession: ComponentProps<typeof ArchiveView>['onOpenSession'];
-  readonly onSelectAllProjects: () => void;
   readonly onPluginToggle: ComponentProps<typeof AgentSetupPanel>['onPluginToggle'];
 }
 
@@ -74,14 +67,10 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   agentSetup,
   stats,
   storage,
-  archives,
-  retention,
   edits,
   onEntriesLoaded,
   onOpenEdit,
   onOpenStatsSession,
-  onOpenArchivedSession,
-  onSelectAllProjects,
   onPluginToggle,
 }) => {
   const { t } = useTranslation('sidebar');
@@ -123,19 +112,6 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
         usage={agentSetup.data?.usage ?? null}
         nowMs={nowMs}
         onOpenSession={onOpenStatsSession}
-      />
-    );
-  }
-
-  if (view === 'archive') {
-    return (
-      <ArchiveView
-        archives={archives}
-        retention={retention}
-        nowMs={nowMs}
-        selectedProject={selectedProject}
-        onShowAll={onSelectAllProjects}
-        onOpenSession={onOpenArchivedSession}
       />
     );
   }

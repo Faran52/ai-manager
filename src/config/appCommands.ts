@@ -8,7 +8,6 @@ export type AppCommand
     | 'viewSessions'
     | 'viewAnalytics'
     | 'viewHealth'
-    | 'viewArchive'
     | 'reload'
     | 'showShortcuts';
 
@@ -25,7 +24,6 @@ const APP_COMMANDS: ReadonlySet<string> = new Set<AppCommand>([
   'viewSessions',
   'viewAnalytics',
   'viewHealth',
-  'viewArchive',
   'reload',
   'showShortcuts',
 ]);

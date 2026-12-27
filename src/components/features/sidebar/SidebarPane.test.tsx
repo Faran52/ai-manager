@@ -633,53 +633,6 @@ describe('SidebarPane bulk actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
   };
 
-  test('archives the selected sessions and says how many were captured', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json({
-        archive: {
-          id: 'a1',
-          createdMs: 1,
-          note: '',
-          sessionCount: 2,
-          sizeBytes: 10,
-          agents: ['claude'],
-        },
-      });
-    }));
-
-    render(
-      <SidebarPane
-        {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix'), session('b', 'Parser work')]}
-      />,
-    );
-    await enterSelection();
-    await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Archive the selected sessions' }));
-
-    expect(await screen.findByText('Archived 2 sessions')).toBeDefined();
-  });
-
-  test('reports a refused archive', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"disk full"}', { status: 500 });
-    }));
-
-    render(
-      <SidebarPane
-        {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix'), session('b', 'Parser work')]}
-      />,
-    );
-    await enterSelection();
-    await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Archive the selected sessions' }));
-
-    expect(await screen.findByText('disk full')).toBeDefined();
-  });
-
   test('exports the selected sessions to a file', async () => {
     const clicked = vi.fn();
 

@@ -47,8 +47,8 @@ Global button dropped the project cards, and the agent branch lived on those car
 the agent too. What came back was every agent summed into one cost figure.
 
 **A project card offers agent branches only where the view is scoped to an agent.** That is Sessions
-and Analytics. Health takes a project path (`useAgentSetup`) and Archive scopes by project key
-(`ArchiveSummary.projectKeys`), so an agent branch there offers a scope the view cannot honour.
+and Analytics. Health takes a project path (`useAgentSetup`), so an agent branch there offers a scope the
+view cannot honour.
 
 **Every funnel is the same menu: Filter by, a rule, Order by.** Filtering narrows the list the
 funnel sits on. It never changes what the pane is about. Scope controls live elsewhere for exactly
@@ -161,7 +161,7 @@ One scale, named for what a thing is rather than for a size.
 
 | Token           | Size | Use                                                       |
 |-----------------|------|-----------------------------------------------------------|
-| `--radius-xs`   | 4px  | small marks: checkboxes, the tag on an archive row         |
+| `--radius-xs`   | 4px  | small marks: checkboxes and tags                           |
 | `--radius-sm`   | 5px  | a control nested inside another control                    |
 | `--radius-md`   | 7px  | controls: buttons, inputs, menu rows, icon buttons         |
 | `--radius-lg`   | 9px  | surfaces: cards, panes, menus                              |
@@ -221,7 +221,7 @@ Three exceptions are argued and accepted, not assumed. `foldTransition` on a sid
 and clipped, so the animated box carries no reflow of its own and only its single neighbour
 relayouts. A disclosure row (`collapseTransition`, bounded height, zero bounce) is the third: the
 rows below it slide down as it opens, which is what a reader expects, not the wobble the bounce ban
-is about. `ArchiveCard` still animates a raw `height` and wants a bounded, measured region instead.
+is about.
 
 **Everything honours `REDUCED_MOTION_QUERY`.** Reduced motion means the end state without the
 travel, never a broken layout. The root `MotionConfig reducedMotion="user"` strips travel globally,
@@ -314,7 +314,7 @@ here, which goes stale the first time one lands.
 What a kit does not cover is the point. These are bespoke and no headless library ships them: the
 icon rail, the collapsible drawer and its collapsed strip, the project card with agent branches, the
 session row, the tool-call card, the transcript turn, the ranked-row card, the activity heatmap, the
-by-hour chart, the agent health card, the plugin inventory row, the archive bundle row, the settings
+by-hour chart, the agent health card, the plugin inventory row, the settings
 scope column and the accent swatch. A component kit covers the generic third of this interface and
 none of its identity.
 

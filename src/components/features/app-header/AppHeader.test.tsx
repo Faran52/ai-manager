@@ -1,8 +1,4 @@
-import {
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -22,8 +18,6 @@ const mount = (overrides: Partial<AppHeaderProps> = {}): AppHeaderProps => {
     scope: 'project',
     onScopeChange: vi.fn(),
     onOpenSearch: vi.fn(),
-    onArchiveSession: null,
-    onNotice: vi.fn(),
     ...overrides,
   };
 
@@ -75,17 +69,8 @@ describe('AppHeader', () => {
     expect(onScopeChange).toHaveBeenCalledWith('global');
   });
 
-  test('offers no archive action when there is no open session', () => {
-    mount({ onArchiveSession: null });
-
-    expect(screen.queryByRole('button', { name: /Archive/u })).toBeNull();
-  });
-
-  test('reads the promoted action, then archive, then the overflow', () => {
+  test('reads the promoted action, then the overflow', () => {
     mount({
-      onArchiveSession: vi.fn(() => {
-        return Promise.resolve();
-      }),
       actions: <button type="button">Copy</button>,
       overflow: <button type="button">More</button>,
     });
@@ -94,44 +79,6 @@ describe('AppHeader', () => {
       return node.className !== 'titlebar-search';
     }).map((node) => {
       return node.textContent;
-    })).toEqual(['Copy', 'Archive', 'More']);
-  });
-
-  test('archives the open transcript and locks the button while it runs', async () => {
-    let release!: () => void;
-    const pending = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const onArchiveSession = vi.fn(() => {
-      return pending;
-    });
-    mount({ onArchiveSession });
-
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: /Archive/u });
-
-    await userEvent.click(button);
-    expect(onArchiveSession).toHaveBeenCalledTimes(1);
-    expect(button.disabled).toBe(true);
-
-    release();
-    await waitFor(() => {
-      expect(button.disabled).toBe(false);
-    });
-  });
-
-  test('reports the reason when the archive fails', async () => {
-    const onNotice = vi.fn();
-    mount({
-      onNotice,
-      onArchiveSession: vi.fn(() => {
-        return Promise.reject(new Error('disk full'));
-      }),
-    });
-
-    await userEvent.click(screen.getByRole('button', { name: /Archive/u }));
-
-    await waitFor(() => {
-      expect(onNotice).toHaveBeenCalledWith('disk full');
-    });
+    })).toEqual(['Copy', 'More']);
   });
 });

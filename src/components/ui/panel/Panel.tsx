@@ -11,7 +11,7 @@ export interface PanelProps {
   readonly className?: string | undefined;
 }
 
-// The card surface every report panel, settings block and archive card sits on.
+// The card surface every report panel and settings block sits on.
 export const Panel: FC<PanelProps> = ({
   children,
   title,

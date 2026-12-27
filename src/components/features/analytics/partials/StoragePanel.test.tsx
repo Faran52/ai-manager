@@ -91,7 +91,7 @@ test('says the total is a floor when the scan was cut short', () => {
 test('says what it will and will not remove', () => {
   render(<StoragePanel storage={resource('ready', report)} />);
 
-  expect(screen.getByText(/Transcripts, archives and generated files are never touched/))
+  expect(screen.getByText(/Transcripts and generated files are never touched/))
     .toBeDefined();
 });
 

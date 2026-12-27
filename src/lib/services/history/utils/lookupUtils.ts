@@ -5,8 +5,6 @@ export type SessionLabelSource = Pick<SessionSummary, 'id'
   | 'summary'
   | 'title'>;
 
-// One string for "this agent's project": the shape archive summaries and the
-// sidebar's name map both key on. Client-safe, unlike the archive service.
 export const projectKeyOf = (agent: ProjectSummary['agent'], projectId: string): string => {
   return `${agent}:${projectId}`;
 };

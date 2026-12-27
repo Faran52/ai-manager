@@ -7,17 +7,12 @@ import {
 } from 'vitest';
 
 import {
-  createArchive,
-  deleteArchive,
   deleteProject,
   deleteSession,
-  fetchArchive,
-  fetchArchives,
   fetchMessages,
   fetchPluginCosts,
   fetchProjects,
   fetchRecentEdits,
-  fetchRetentionStatus,
   fetchSearch,
   fetchSessions,
   fetchSettings,
@@ -25,8 +20,6 @@ import {
   fetchStorage,
   postPluginAction,
   renameSession,
-  runRetention,
-  writeRetention,
   writeSettings,
 } from './apiClient';
 
@@ -258,62 +251,6 @@ describe('bodies the client cannot use', () => {
   });
 });
 
-describe('archive endpoints', () => {
-  const summary = {
-    id: '2026-07-01T00-00-00-000Z',
-    createdMs: 1,
-    note: '',
-    sessionCount: 2,
-    sizeBytes: 40,
-    agents: ['claude'],
-    projectKeys: ['claude:proj'],
-  };
-
-  test('reads the list, one archive and an acknowledged delete', async () => {
-    vi.stubGlobal('fetch', vi.fn((path: string) => {
-      if (path.endsWith('/archives')) {
-        return jsonResponse({ archives: [summary] });
-      }
-      if (path.endsWith('/archive-read')) {
-        return jsonResponse({
-          archive: {
-            ...summary,
-            sessions: [],
-          },
-        });
-      }
-
-      return jsonResponse({ ok: true });
-    }));
-
-    await expect(fetchArchives()).resolves.toEqual({ archives: [summary] });
-    await expect(fetchArchive({ id: summary.id })).resolves.toMatchObject({ archive: { id: summary.id } });
-    await expect(deleteArchive({ id: summary.id })).resolves.toEqual({ ok: true });
-  });
-
-  test('returns the archive a create call reports', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return jsonResponse({ archive: summary });
-    }));
-
-    await expect(createArchive({ note: 'before upgrade' })).resolves.toEqual({ archive: summary });
-  });
-
-  test('rejects archive responses of the wrong shape', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return jsonResponse({ archives: 'many' });
-    }));
-
-    await expect(fetchArchives()).rejects.toThrow('unexpected shape');
-
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return jsonResponse({ archive: null });
-    }));
-
-    await expect(createArchive({})).rejects.toThrow('unexpected shape');
-  });
-});
-
 describe('settings endpoints', () => {
   const scope = {
     scope: 'user',
@@ -367,53 +304,6 @@ describe('settings endpoints', () => {
         env: [],
       },
     })).rejects.toThrow('unexpected shape');
-  });
-});
-
-describe('retention endpoints', () => {
-  const status = {
-    policy: {
-      enabled: true,
-      olderThanDays: 30,
-      agents: [],
-    },
-    due: { sessions: [] },
-  };
-
-  test('reads, saves and runs retention', async () => {
-    vi.stubGlobal('fetch', vi.fn((path: string) => {
-      return path.endsWith('/retention-run')
-        ? jsonResponse({
-            result: {
-              archived: 1,
-              archiveId: 'retained',
-            },
-          })
-        : jsonResponse(status);
-    }));
-
-    await expect(fetchRetentionStatus()).resolves.toEqual(status);
-    await expect(writeRetention({ policy: status.policy })).resolves.toEqual(status);
-    await expect(runRetention()).resolves.toEqual({
-      result: {
-        archived: 1,
-        archiveId: 'retained',
-      },
-    });
-  });
-
-  test('rejects retention responses of the wrong shape', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return jsonResponse({ due: { sessions: [] } });
-    }));
-
-    await expect(fetchRetentionStatus()).rejects.toThrow('unexpected shape');
-
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return jsonResponse({ result: false });
-    }));
-
-    await expect(runRetention()).rejects.toThrow('unexpected shape');
   });
 });
 

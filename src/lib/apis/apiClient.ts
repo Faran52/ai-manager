@@ -1,9 +1,5 @@
 import {
   AGENT_SETUP,
-  ARCHIVE_CREATE,
-  ARCHIVE_DELETE,
-  ARCHIVE_READ,
-  ARCHIVES,
   DELETE_PROJECT,
   DELETE_SESSION,
   FILE_HISTORY,
@@ -14,9 +10,6 @@ import {
   RECENT_EDITS,
   RECLAIM,
   RENAME_SESSION,
-  RETENTION_RUN,
-  RETENTION_STATUS,
-  RETENTION_WRITE,
   SEARCH,
   SESSIONS,
   SETTINGS,
@@ -29,11 +22,6 @@ import type { EndpointDefinition } from './constants';
 import type {
   AgentSetupBody,
   AgentSetupResponse,
-  ArchiveBody,
-  ArchiveDetailResponse,
-  ArchivesResponse,
-  CreateArchiveBody,
-  CreateArchiveResponse,
   FileHistoryBody,
   FileHistoryResponse,
   ListSessionsBody,
@@ -51,8 +39,6 @@ import type {
   ReclaimBody,
   ReclaimResponse,
   RenameSessionBody,
-  RetentionStatusResponse,
-  RunRetentionResponse,
   SearchBody,
   SearchResponse,
   SessionMutationBody,
@@ -61,7 +47,6 @@ import type {
   SettingsResponse,
   StatsResponse,
   StorageResponse,
-  WriteRetentionBody,
   WriteSettingsBody,
   WriteSettingsResponse,
 } from './contracts';
@@ -171,34 +156,6 @@ export const fetchSettings = (body: SettingsBody): Promise<SettingsResponse> => 
 
 export const writeSettings = (body: WriteSettingsBody): Promise<WriteSettingsResponse> => {
   return requestEndpoint(SETTINGS_WRITE, body);
-};
-
-export const fetchArchives = (): Promise<ArchivesResponse> => {
-  return requestEndpoint(ARCHIVES, {});
-};
-
-export const fetchArchive = (body: ArchiveBody): Promise<ArchiveDetailResponse> => {
-  return requestEndpoint(ARCHIVE_READ, body);
-};
-
-export const createArchive = (body: CreateArchiveBody): Promise<CreateArchiveResponse> => {
-  return requestEndpoint(ARCHIVE_CREATE, body);
-};
-
-export const deleteArchive = (body: ArchiveBody): Promise<MutationResponse> => {
-  return requestEndpoint(ARCHIVE_DELETE, body);
-};
-
-export const fetchRetentionStatus = (): Promise<RetentionStatusResponse> => {
-  return requestEndpoint(RETENTION_STATUS, {});
-};
-
-export const writeRetention = (body: WriteRetentionBody): Promise<RetentionStatusResponse> => {
-  return requestEndpoint(RETENTION_WRITE, body);
-};
-
-export const runRetention = (): Promise<RunRetentionResponse> => {
-  return requestEndpoint(RETENTION_RUN, {});
 };
 
 export const deleteProject = (body: ProjectMutationBody): Promise<MutationResponse> => {
