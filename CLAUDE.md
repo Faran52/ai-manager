@@ -3,6 +3,13 @@
 - Follow the `linteljs` skill (from the linteljs plugin) for project structure, types, state, and tests.
 - Read `docs/DESIGN.md` before adding a screen, a component, or any styling.
 - Read `package.json` for exact scripts and dependency versions.
+- Read the documentation before editing, not after a guess fails. Radix
+  (`radix-ui.com/primitives/docs`), Tailwind (`tailwindcss.com/docs`), Motion
+  (`motion.dev/docs`) and MDN for anything CSS or DOM. Verify against it: a claim about what a
+  library or the platform does needs a quote or a compiled artefact behind it.
+- No workarounds. Fix the layer that owns the behaviour, using the API that owns it. A nudge that
+  makes a symptom go away in the layer you happen to be looking at is not a fix, and every one of
+  them so far has moved the bug rather than removed it.
 - Run `pnpm check` before declaring implementation work complete.
 - Run `pnpm lint:fix`, not lint without fixes.
 - Never use `git stash`, `git reset`, `--no-verify`, `--amend`, `git add -A`, or `git add .`.

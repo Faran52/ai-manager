@@ -1,0 +1,66 @@
+# Packages the desktop app and launches it on each platform, without releasing anything.
+# `pnpm check` cannot see a preload that fails to load or a module left out of the bundle.
+name: package
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - 'scripts/**'
+      - 'build/**'
+      - 'electron-builder.yml'
+      - 'package.json'
+      - '.github/workflows/package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            executable: release/mac-arm64/AI Manager.app/Contents/MacOS/AI Manager
+          - os: ubuntu-latest
+            executable: release/linux-unpacked/ai-manager
+          - os: windows-latest
+            executable: release/win-unpacked/AI Manager.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.8.1
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm desktop:pack
+
+      - name: Launch the packaged app
+        shell: bash
+        env:
+          EXECUTABLE: ${{ matrix.executable }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a node scripts/smokeShell.ts "$EXECUTABLE" window.png
+          else
+            node scripts/smokeShell.ts "$EXECUTABLE" window.png
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            window.png
+            release/*.dmg
+            release/*.exe
+            release/*.AppImage
