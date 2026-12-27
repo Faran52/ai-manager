@@ -1,13 +1,16 @@
-import type { HistoryEntry, ToolOutcome } from '@services/history/historyService';
+import type { HistoryEntry, ToolOutcome } from '../historyService';
 
 export const pairToolOutcomes = (entries: readonly HistoryEntry[]): ReadonlyMap<string, ToolOutcome> => {
-  const callIds = new Set(entries.flatMap((entry) => {
-    return entry.kind === 'assistant'
-      ? entry.blocks.flatMap((block) => {
-          return block.blockType === 'tool-use' && block.call.id.length > 0 ? [block.call.id] : [];
-        })
-      : [];
-  }));
+  const callIds = new Set(entries
+    .flatMap((entry) => {
+      return entry.kind === 'assistant'
+        ? entry.blocks
+            .flatMap((block) => {
+              const pair = block.blockType === 'tool-use' && block.call.id.length > 0 ? [block.call.id] : [];
+              return pair;
+            })
+        : [];
+    }));
   const pairs = new Map<string, ToolOutcome>();
 
   for (const entry of entries) {
@@ -30,9 +33,10 @@ export const isConversationMessage = (entry: HistoryEntry): boolean => {
     return !entry.meta && (entry.text.trim().length > 0 || entry.command != null);
   }
 
-  return entry.kind === 'assistant' && entry.blocks.some((block) => {
-    return block.blockType === 'text' && block.text.trim().length > 0;
-  });
+  return entry.kind === 'assistant' && entry.blocks
+    .some((block) => {
+      return block.blockType === 'text' && block.text.trim().length > 0;
+    });
 };
 
 export const conversationMessageCount = (entries: readonly HistoryEntry[]): number => {
@@ -40,9 +44,10 @@ export const conversationMessageCount = (entries: readonly HistoryEntry[]): numb
 };
 
 export const firstUserMessageText = (entries: readonly HistoryEntry[]): string | undefined => {
-  const entry = entries.find((candidate) => {
-    return candidate.kind === 'user' && isConversationMessage(candidate);
-  });
+  const entry = entries
+    .find((candidate) => {
+      return candidate.kind === 'user' && isConversationMessage(candidate);
+    });
 
   return entry?.kind === 'user' ? entry.text : undefined;
 };

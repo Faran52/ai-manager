@@ -5,6 +5,7 @@ import { afterEach, vi } from 'vitest';
 import { SidebarContextMenu } from './SidebarContextMenu';
 
 import type { SessionSummary } from '@services/history/historyService';
+import type { ComponentProps } from 'react';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,26 +23,32 @@ test('renders the project actions', () => {
     onRenameSession: vi.fn(),
     onDeleteSession: vi.fn(),
   };
+
+  const target: ComponentProps<typeof SidebarContextMenu>['target'] = {
+    kind: 'project',
+    project: {
+      agent: 'claude',
+      id: 'p',
+      name: 'Project',
+      sessionCount: 1,
+      messageCount: 2,
+      lastActivityMs: 0,
+    },
+  };
+
   render(
     <SidebarContextMenu
-      target={{
-        kind: 'project',
-        project: {
-          agent: 'claude',
-          id: 'p',
-          name: 'Project',
-          sessionCount: 1,
-          messageCount: 2,
-          lastActivityMs: 0,
-        },
-      }}
+      target={target}
       {...props}
     />,
   );
 
-  expect(screen.getByRole('menu', { name: 'Project actions' })).toBeDefined();
-  expect(screen.getByRole('menuitem', { name: 'Copy project ID' })).toBeDefined();
-  expect(screen.getByRole('menuitem', { name: 'Delete project history' })).toBeDefined();
+  const projectActionsMenu = screen.getByRole('menu', { name: 'Project actions' });
+  expect(projectActionsMenu).toBeDefined();
+  const copyProjectIdMenuitem = screen.getByRole('menuitem', { name: 'Copy project ID' });
+  expect(copyProjectIdMenuitem).toBeDefined();
+  const deleteProjectHistoryMenuitem = screen.getByRole('menuitem', { name: 'Delete project history' });
+  expect(deleteProjectHistoryMenuitem).toBeDefined();
 });
 
 test('runs Codex resume, rename, and delete actions', async () => {
@@ -61,16 +68,18 @@ test('runs Codex resume, rename, and delete actions', async () => {
     modifiedMs: 0,
     sizeBytes: 1,
   };
+  const secondTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
+    kind: 'session',
+    session: target,
+  };
+  const position: ComponentProps<typeof SidebarContextMenu>['position'] = {
+    x: 0,
+    y: 0,
+  };
   const { rerender } = render(
     <SidebarContextMenu
-      target={{
-        kind: 'session',
-        session: target,
-      }}
-      position={{
-        x: 0,
-        y: 0,
-      }}
+      target={secondTarget}
+      position={position}
       onClose={vi.fn()}
       onCopied={vi.fn()}
       onDeleteProject={vi.fn()}
@@ -82,36 +91,19 @@ test('runs Codex resume, rename, and delete actions', async () => {
   await userEvent.click(screen.getByText('Copy resume command'));
   expect(writeText).toHaveBeenCalledWith("codex resume 'thread'");
 
-  rerender(
-    <SidebarContextMenu
-      target={{
-        kind: 'session',
-        session: target,
-      }}
-      position={{
-        x: 0,
-        y: 0,
-      }}
-      onClose={vi.fn()}
-      onCopied={vi.fn()}
-      onDeleteProject={vi.fn()}
-      onRenameSession={onRenameSession}
-      onDeleteSession={onDeleteSession}
-    />,
-  );
-  await userEvent.click(screen.getByText('Rename session in Codex CLI'));
-  expect(onRenameSession).toHaveBeenCalledWith(target);
+  const thirdTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
+    kind: 'session',
+    session: target,
+  };
+  const secondPosition: ComponentProps<typeof SidebarContextMenu>['position'] = {
+    x: 0,
+    y: 0,
+  };
 
   rerender(
     <SidebarContextMenu
-      target={{
-        kind: 'session',
-        session: target,
-      }}
-      position={{
-        x: 0,
-        y: 0,
-      }}
+      target={thirdTarget}
+      position={secondPosition}
       onClose={vi.fn()}
       onCopied={vi.fn()}
       onDeleteProject={vi.fn()}
@@ -119,6 +111,31 @@ test('runs Codex resume, rename, and delete actions', async () => {
       onDeleteSession={onDeleteSession}
     />,
   );
+
+  await userEvent.click(screen.getByText('Rename session in Codex CLI'));
+  expect(onRenameSession).toHaveBeenCalledWith(target);
+
+  const fourthTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
+    kind: 'session',
+    session: target,
+  };
+  const thirdPosition: ComponentProps<typeof SidebarContextMenu>['position'] = {
+    x: 0,
+    y: 0,
+  };
+
+  rerender(
+    <SidebarContextMenu
+      target={fourthTarget}
+      position={thirdPosition}
+      onClose={vi.fn()}
+      onCopied={vi.fn()}
+      onDeleteProject={vi.fn()}
+      onRenameSession={onRenameSession}
+      onDeleteSession={onDeleteSession}
+    />,
+  );
+
   await userEvent.click(screen.getByText('Delete session'));
   expect(onDeleteSession).toHaveBeenCalledWith(target);
 });
@@ -138,16 +155,19 @@ test('names the profile a session came from in the rename action', () => {
     profile: 'Personal',
   };
 
+  const secondTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
+    kind: 'session',
+    session: target,
+  };
+  const position: ComponentProps<typeof SidebarContextMenu>['position'] = {
+    x: 0,
+    y: 0,
+  };
+
   render(
     <SidebarContextMenu
-      target={{
-        kind: 'session',
-        session: target,
-      }}
-      position={{
-        x: 0,
-        y: 0,
-      }}
+      target={secondTarget}
+      position={position}
       onClose={vi.fn()}
       onCopied={vi.fn()}
       onDeleteProject={vi.fn()}
@@ -156,31 +176,35 @@ test('names the profile a session came from in the rename action', () => {
     />,
   );
 
-  expect(screen.getByText('Rename session in Claude Code Personal')).toBeDefined();
+  const renameSessionInText = screen.getByText('Rename session in Claude Code Personal');
+  expect(renameSessionInText).toBeDefined();
 });
 
 test('offers neither rename nor resume where the agent has no such command', () => {
+  const target: ComponentProps<typeof SidebarContextMenu>['target'] = {
+    kind: 'session',
+    session: {
+      agent: 'pi',
+      actualSessionId: 'chat',
+      id: 'chat',
+      filePath: '/chat.json',
+      projectId: '/repo',
+      messageCount: 1,
+      firstTimestampMs: 0,
+      lastTimestampMs: 0,
+      modifiedMs: 0,
+      sizeBytes: 1,
+    },
+  };
+  const position: ComponentProps<typeof SidebarContextMenu>['position'] = {
+    x: 0,
+    y: 0,
+  };
+
   render(
     <SidebarContextMenu
-      target={{
-        kind: 'session',
-        session: {
-          agent: 'pi',
-          actualSessionId: 'chat',
-          id: 'chat',
-          filePath: '/chat.json',
-          projectId: '/repo',
-          messageCount: 1,
-          firstTimestampMs: 0,
-          lastTimestampMs: 0,
-          modifiedMs: 0,
-          sizeBytes: 1,
-        },
-      }}
-      position={{
-        x: 0,
-        y: 0,
-      }}
+      target={target}
+      position={position}
       onClose={vi.fn()}
       onCopied={vi.fn()}
       onDeleteProject={vi.fn()}
@@ -189,21 +213,26 @@ test('offers neither rename nor resume where the agent has no such command', () 
     />,
   );
 
-  expect(screen.queryByText(/Rename session in/u)).toBeNull();
-  expect(screen.getByText('Delete session')).toBeDefined();
-  expect(screen.queryByText('Copy resume command')).toBeNull();
+  const renameSessionInText = screen.queryByText(/Rename session in/u);
+  expect(renameSessionInText).toBeNull();
+  const deleteSessionText = screen.getByText('Delete session');
+  expect(deleteSessionText).toBeDefined();
+  const copyResumeCommandText = screen.queryByText('Copy resume command');
+  expect(copyResumeCommandText).toBeNull();
 });
 
 test('offers reveal only in the desktop shell, named for the platform', async () => {
   const revealInFolder = vi.fn();
   const onClose = vi.fn();
   const held = navigator.platform;
+
   const pretend = (value: string): void => {
     Object.defineProperty(navigator, 'platform', {
       value,
       configurable: true,
     });
   };
+
   const props = {
     position: {
       x: 0,
@@ -230,7 +259,8 @@ test('offers reveal only in the desktop shell, named for the platform', async ()
 
   const { rerender } = render(<SidebarContextMenu target={target} {...props} />);
 
-  expect(screen.queryByText(/Reveal|Show in/u)).toBeNull();
+  const revealShowInText = screen.queryByText(/Reveal|Show in/u);
+  expect(revealShowInText).toBeNull();
 
   pretend('MacIntel');
   vi.stubGlobal('bindings', { revealInFolder });
@@ -243,11 +273,13 @@ test('offers reveal only in the desktop shell, named for the platform', async ()
 
   pretend('Win32');
   rerender(<SidebarContextMenu target={target} {...props} />);
-  expect(screen.getByRole('menuitem', { name: 'Show in File Explorer' })).toBeDefined();
+  const showInFileMenuitem = screen.getByRole('menuitem', { name: 'Show in File Explorer' });
+  expect(showInFileMenuitem).toBeDefined();
 
   pretend('Linux x86_64');
   rerender(<SidebarContextMenu target={target} {...props} />);
-  expect(screen.getByRole('menuitem', { name: 'Show in File Manager' })).toBeDefined();
+  const menuitemShowInFileMenuitem = screen.getByRole('menuitem', { name: 'Show in File Manager' });
+  expect(menuitemShowInFileMenuitem).toBeDefined();
 
   pretend(held);
 });

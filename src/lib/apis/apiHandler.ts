@@ -2,17 +2,21 @@ import { clamp } from 'es-toolkit';
 
 import { appConfig } from '@config/appConfig';
 
+import { SERVER_ERROR } from './constants';
+
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 export const jsonOk = (payload: object): Response => {
-  return new Response(JSON.stringify(payload), {
+  const json = JSON.stringify(payload);
+  return new Response(json, {
     status: 200,
     headers: JSON_HEADERS,
   });
 };
 
 export const jsonError = (status: number, message: string): Response => {
-  return new Response(JSON.stringify({ error: message }), {
+  const json = JSON.stringify({ error: message });
+  return new Response(json, {
     status,
     headers: JSON_HEADERS,
   });
@@ -49,11 +53,13 @@ export const readJsonObject = async (request: Request): Promise<object | undefin
 export const clampLimit = (limit: number | undefined): number => {
   const requested = limit ?? appConfig.pageSize;
 
-  return clamp(Math.floor(requested), 1, appConfig.maxPageSize);
+  const floored = Math.floor(requested);
+  return clamp(floored, 1, appConfig.maxPageSize);
 };
 
 export const clampOffset = (requested = 0): number => {
-  return Math.max(Math.floor(requested), 0);
+  const floored = Math.floor(requested);
+  return Math.max(floored, 0);
 };
 
 export const withJsonErrors = async (
@@ -65,6 +71,6 @@ export const withJsonErrors = async (
   catch (cause) {
     console.error('unhandled api error:', cause);
 
-    return jsonError(500, 'Unexpected server error.');
+    return jsonError(SERVER_ERROR, 'Unexpected server error.');
   }
 };

@@ -13,9 +13,9 @@ import {
 
 import { fixtureContext, fixtureRow } from '@mocks/sessionRowFixtures';
 
-import { SessionList } from './SessionList';
+import { SessionList, type SessionListProps } from './SessionList';
 
-import type { SessionListProps } from './SessionList';
+import type { ComponentProps } from 'react';
 
 const base: Omit<SessionListProps, 'groups'> = {
   collapsedGroups: [],
@@ -39,30 +39,81 @@ describe('SessionList', () => {
       rows: [fixtureRow('a'), fixtureRow('b', { partCount: 2 })],
       count: 2,
     }];
-    const { rerender } = render(<SessionList {...base} groups={groups} onToggleGroup={onToggleGroup} />);
+    const { rerender } = render(
+      <SessionList
+        {...base}
+        groups={groups}
+        onToggleGroup={onToggleGroup}
+      />,
+    );
 
-    expect(screen.getByText('Session a')).toBeDefined();
+    const sessionAText = screen.getByText('Session a');
+    expect(sessionAText).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: /Today/ }));
     expect(onToggleGroup).toHaveBeenCalledWith('today');
 
-    rerender(<SessionList {...base} groups={groups} collapsedGroups={['today']} />);
+    const collapsedGroups: ComponentProps<typeof SessionList>['collapsedGroups'] = ['today'];
+
+    rerender(
+      <SessionList
+        {...base}
+        groups={groups}
+        collapsedGroups={collapsedGroups}
+      />,
+    );
+
     await waitFor(() => {
-      expect(screen.queryByText('Session a')).toBeNull();
+      const secondSessionAText = screen.queryByText('Session a');
+      expect(secondSessionAText).toBeNull();
     });
   });
 
   test('explains an empty list by what is missing', () => {
-    const { rerender } = render(<SessionList {...base} groups={[]} status="loading" />);
+    const { rerender } = render(
+      <SessionList
+        {...base}
+        groups={[]}
+        status="loading"
+      />,
+    );
 
-    expect(screen.getByRole('status')).toBeDefined();
+    const status = screen.getByRole('status');
+    expect(status).toBeDefined();
 
-    rerender(<SessionList {...base} groups={[]} scoped={false} />);
-    expect(screen.getByText('Select a project')).toBeDefined();
+    rerender(
+      <SessionList
+        {...base}
+        groups={[]}
+        scoped={false}
+      />,
+    );
 
-    rerender(<SessionList {...base} groups={[]} total={0} visible={0} />);
-    expect(screen.getByText('No sessions yet')).toBeDefined();
+    const selectAProjectText = screen.getByText('Select a project');
+    expect(selectAProjectText).toBeDefined();
 
-    rerender(<SessionList {...base} groups={[]} total={0} visible={0} filtering />);
-    expect(screen.getByText('No sessions match')).toBeDefined();
+    rerender(
+      <SessionList
+        {...base}
+        groups={[]}
+        total={0}
+        visible={0}
+      />,
+    );
+
+    const noSessionsYetText = screen.getByText('No sessions yet');
+    expect(noSessionsYetText).toBeDefined();
+
+    rerender(
+      <SessionList
+        {...base}
+        groups={[]}
+        total={0}
+        visible={0}
+        filtering
+      />,
+    );
+
+    const noSessionsMatchText = screen.getByText('No sessions match');
+    expect(noSessionsMatchText).toBeDefined();
   });
 });

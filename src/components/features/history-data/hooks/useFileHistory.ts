@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 
 import { fetchFileHistory } from '@lib/apis/apiClient';
 
-import { runLoad } from '../utils/asyncResourceUtils';
+import { type AsyncSnapshot, runLoad } from '../utils/asyncResourceUtils';
 
 import type { FileHistoryResponse } from '@lib/apis/contracts';
-import type { AsyncSnapshot } from '../utils/asyncResourceUtils';
 
 export interface FileHistoryRequest {
   readonly sessionId: string;
@@ -38,7 +37,11 @@ export const useFileHistory = ({
     return () => {
       live.current = false;
     };
-  }, [path, sessionId, version]);
+  }, [
+    path,
+    sessionId,
+    version,
+  ]);
 
   return snapshot;
 };

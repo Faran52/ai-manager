@@ -73,30 +73,31 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
       )}
 
       <Eyebrow size="figure">{t('groupPermissions')}</Eyebrow>
-      {RULE_LISTS.map(({
-        list,
-        tone,
-        placeholder,
-      }) => {
-        return (
-          <RuleListEditor
-            key={list}
-            label={t(`permission_${list}`)}
-            hint={t(`permissionHint_${list}`)}
-            placeholder={placeholder}
-            tone={tone}
-            rules={draft.permissions[list]}
-            onChange={(rules) => {
-              onPatch({
-                permissions: {
-                  ...draft.permissions,
-                  [list]: rules,
-                },
-              });
-            }}
-          />
-        );
-      })}
+      {RULE_LISTS
+        .map(({
+          list,
+          tone,
+          placeholder,
+        }) => {
+          return (
+            <RuleListEditor
+              key={list}
+              label={t(`permission_${list}`)}
+              hint={t(`permissionHint_${list}`)}
+              placeholder={placeholder}
+              tone={tone}
+              rules={draft.permissions[list]}
+              onChange={(rules) => {
+                onPatch({
+                  permissions: {
+                    ...draft.permissions,
+                    [list]: rules,
+                  },
+                });
+              }}
+            />
+          );
+        })}
 
       <Eyebrow size="figure">{t('groupDirectories')}</Eyebrow>
       <RuleListEditor

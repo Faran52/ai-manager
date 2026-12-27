@@ -72,7 +72,13 @@ const STRICT_ONLY: BannedPattern[] = [
   {
     name: ': unknown',
     re: /:\s*unknown\b/,
-    allowed: [NARROWING_GUARD, PARSED_JSON, DYNAMIC_IMPORT, CAUGHT_VALUE, CAUGHT_IN_CHAIN],
+    allowed: [
+      NARROWING_GUARD,
+      PARSED_JSON,
+      DYNAMIC_IMPORT,
+      CAUGHT_VALUE,
+      CAUGHT_IN_CHAIN,
+    ],
   },
   {
     name: '=> unknown',
@@ -124,9 +130,11 @@ const patterns: BannedPattern[] = [...BANNED, ...PROJECT_BANNED];
 const skipped: string[] = [...BASE_SKIPPED, ...PROJECT_SKIPPED];
 
 const isSkipped = (filePath: string): boolean => {
-  return skipped.some((fragment) => {
-    return filePath.includes(fragment) || filePath.startsWith(fragment.replace(/^\//, ''));
-  });
+  return skipped
+    .some((fragment) => {
+      const value = filePath.includes(fragment) || filePath.startsWith(fragment.replace(/^\//, ''));
+      return value;
+    });
 };
 
 // Ignore import and alias `as`, which are not assertions.
@@ -174,13 +182,19 @@ const scriptBlocksOnly = (content: string): string => {
   let cursor = 0;
 
   for (const match of content.matchAll(SFC_SCRIPT_BLOCK)) {
-    const [, open = '', body = ''] = match;
+    const [
+      ,
+      open = '',
+      body = '',
+    ] = match;
 
-    output += blankSpan(content.slice(cursor, match.index)) + blankSpan(open) + body;
+    const slice = content.slice(cursor, match.index);
+    output += blankSpan(slice) + blankSpan(open) + body;
     cursor = match.index + open.length + body.length;
   }
 
-  return output + blankSpan(content.slice(cursor));
+  const cursorSlice = content.slice(cursor);
+  return output + blankSpan(cursorSlice);
 };
 
 const files: string[] = argv.slice(2);
@@ -206,7 +220,9 @@ for (const file of files) {
   // Same line count, so `source[index]` is the scannable half of the line reported as `line`.
   const source = blankMultilineSpans(sfc ? scriptBlocksOnly(content) : content).split('\n');
 
-  for (const [index, line] of content.split('\n').entries()) {
+  for (const [index, line] of content
+    .split('\n')
+    .entries()) {
     // `continue`, not `return`: this skips one line, which is what the callback's `return` meant before the loop was
     // a loop rather than a `forEach`.
     if (isAliasOrImportLine(line)) {
@@ -215,13 +231,15 @@ for (const file of files) {
 
     const scrubbed = stripStringsAndComments(source[index] ?? '');
 
-    const match = patterns.find((pattern) => {
-      const subject = pattern.inComments === true ? stripStrings(source[index] ?? '') : scrubbed;
+    const match = patterns
+      .find((pattern) => {
+        const subject = pattern.inComments === true ? stripStrings(source[index] ?? '') : scrubbed;
 
-      return pattern.re.test(subject) && !pattern.allowed?.some((shape) => {
-        return shape.test(subject);
+        return pattern.re.test(subject) && !pattern.allowed
+          ?.some((shape) => {
+            return shape.test(subject);
+          });
       });
-    });
 
     if (match) {
       hits.push(`${String(index + 1)}: ${line.trim()}  [${match.name}]`);

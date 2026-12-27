@@ -5,7 +5,7 @@ import { previewOf } from './navigatorUtils';
 import type { HistoryEntry, UserTurnEntry } from '@services/history/historyService';
 
 const user = (overrides: Partial<UserTurnEntry>): HistoryEntry => {
-  return {
+  const historyEntry: HistoryEntry = {
     kind: 'user',
     uuid: 'u',
     timestamp: '2026-05-05T10:00:00Z',
@@ -15,17 +15,22 @@ const user = (overrides: Partial<UserTurnEntry>): HistoryEntry => {
     outcomes: [],
     ...overrides,
   };
+  return historyEntry;
 };
 
 test('previews a user turn by its text, then its command, then its injected context', () => {
-  expect(previewOf(user({ text: '  the   question  ' }))).toBe('the question');
-  expect(previewOf(user({ command: '/review' }))).toBe('/review');
-  expect(previewOf(user({ injectedText: 'injected context' }))).toBe('injected context');
-  expect(previewOf(user({}))).toBe('');
+  const preview = previewOf(user({ text: '  the   question  ' }));
+  expect(preview).toBe('the question');
+  const reviewPreview = previewOf(user({ command: '/review' }));
+  expect(reviewPreview).toBe('/review');
+  const injectedContextPreview = previewOf(user({ injectedText: 'injected context' }));
+  expect(injectedContextPreview).toBe('injected context');
+  const secondPreview = previewOf(user({}));
+  expect(secondPreview).toBe('');
 });
 
 test('previews an assistant turn by its first text or the tool it called', () => {
-  expect(previewOf({
+  const preview = previewOf({
     kind: 'assistant',
     uuid: 'a1',
     timestamp: 't',
@@ -34,8 +39,10 @@ test('previews an assistant turn by its first text or the tool it called', () =>
       blockType: 'text',
       text: 'the  answer',
     }],
-  })).toBe('the answer');
-  expect(previewOf({
+  });
+  expect(preview).toBe('the answer');
+
+  const assistantPreview = previewOf({
     kind: 'assistant',
     uuid: 'a2',
     timestamp: 't',
@@ -51,26 +58,32 @@ test('previews an assistant turn by its first text or the tool it called', () =>
         },
       },
     }],
-  })).toBe('Bash');
-  expect(previewOf({
+  });
+  expect(assistantPreview).toBe('Bash');
+
+  const secondPreview = previewOf({
     kind: 'assistant',
     uuid: 'a3',
     timestamp: 't',
     sidechain: false,
     blocks: [{ blockType: 'redacted' }],
-  })).toBe('');
+  });
+  expect(secondPreview).toBe('');
 });
 
 test('previews system notices and summaries by their text', () => {
-  expect(previewOf({
+  const preview = previewOf({
     kind: 'system',
     uuid: 's',
     timestamp: 't',
     sidechain: false,
     text: 'hook\nran',
-  })).toBe('hook ran');
-  expect(previewOf({
+  });
+  expect(preview).toBe('hook ran');
+
+  const summaryPreview = previewOf({
     kind: 'summary',
     text: 'the recap',
-  })).toBe('the recap');
+  });
+  expect(summaryPreview).toBe('the recap');
 });

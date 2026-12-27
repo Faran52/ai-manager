@@ -1,10 +1,14 @@
-import { useMemo } from 'react';
+import {
+  type FC,
+  type MouseEvent,
+  useMemo,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FolderSearch } from 'lucide-react';
 import { motion } from 'motion/react';
 
-import { agentBadgeLabel } from '@config/agents';
+import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { formatTimeAgo, tildePath } from '@utils/formatUtils';
 import { initialsOf } from '@utils/initialsUtils';
@@ -17,10 +21,8 @@ import {
 
 import { buildProjectTree } from '../utils/projectTreeUtils';
 
-import type { AgentId } from '@config/agents';
-import type { AsyncStatus } from '@features/history-data';
 import type { ProjectSummary } from '@services/history/historyService';
-import type { FC, MouseEvent } from 'react';
+import type { AsyncStatus } from '../../history-data';
 import type { DateFilter } from '../utils/dateFilterUtils';
 import type { FunnelOrder } from './FunnelMenu';
 
@@ -61,10 +63,18 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
       dateFilter,
       order,
       nowMs,
-    }).filter((group) => {
-      return group.matchesFilter;
-    });
-  }, [agentFilter, dateFilter, nowMs, order, projects, textFilter]);
+    })
+      .filter((group) => {
+        return group.matchesFilter;
+      });
+  }, [
+    agentFilter,
+    dateFilter,
+    nowMs,
+    order,
+    projects,
+    textFilter,
+  ]);
 
   if (projectsStatus === 'loading') {
     return (
@@ -87,99 +97,108 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
   }
 
   return (
-    <ul className="project-navigator" aria-label={t('projects')} data-project-navigator>
-      {groups.map((group, index) => {
-        const primaryBranch = group.agents[0];
+    <ul
+      className="project-navigator"
+      aria-label={t('projects')}
+      data-project-navigator
+    >
+      {groups
+        .map((group, index) => {
+          const primaryBranch = group.agents[0];
 
-        // v8 ignore next -- groups are built from at least one project branch.
-        if (primaryBranch == null) {
-          return null;
-        }
+          // v8 ignore next -- groups are built from at least one project branch.
+          if (primaryBranch == null) {
+            return null;
+          }
 
-        const active = group.agents.some((branch) => {
-          return selectedProject?.agent === branch.agent && selectedProject.id === branch.projectId;
-        });
+          const active = group.agents
+            .some((branch) => {
+              return selectedProject?.agent === branch.agent && selectedProject.id === branch.projectId;
+            });
 
-        return (
-          <motion.li
-            className="project-card"
-            data-active={active}
-            key={group.key}
-            {...arriveInSequence(index)}
-          >
-            <button
-              type="button"
-              className="project-card-heading"
-              aria-label={`${t('selectProject')}: ${group.name}`}
-              onClick={() => {
-                onSelectProject(primaryBranch.source);
-              }}
-              onContextMenu={(event) => {
-                onOpenMenu(event, primaryBranch.source);
-              }}
+          return (
+            <motion.li
+              className="project-card"
+              data-active={active}
+              key={group.key}
+              {...arriveInSequence(index)}
             >
-              {/* The mark a project carries in the strip stands in for it here
+              <button
+                type="button"
+                className="project-card-heading"
+                aria-label={`${t('selectProject')}: ${group.name}`}
+                onClick={() => {
+                  onSelectProject(primaryBranch.source);
+                }}
+                onContextMenu={(event) => {
+                  onOpenMenu(event, primaryBranch.source);
+                }}
+              >
+                {/* The mark a project carries in the strip stands in for it here
                   too: two letters where a project name has none of its own. */}
-              <span aria-hidden="true" className="project-card-badge">
-                {initialsOf(group.name)}
-              </span>
-              <span className="project-card-name">{group.name}</span>
-              {showActivity && (
-                <span className="project-card-total">
-                  {t('sessionCount', { count: group.sessionCount })}
+                <span aria-hidden="true" className="project-card-badge">
+                  {initialsOf(group.name)}
                 </span>
+                <span className="project-card-name">{group.name}</span>
+                {showActivity && (
+                  <span className="project-card-total">
+                    {t('sessionCount', { count: group.sessionCount })}
+                  </span>
+                )}
+              </button>
+              {group.actualPath != null && (
+                <p className="project-card-path" title={group.actualPath}>{tildePath(group.actualPath)}</p>
               )}
-            </button>
-            {group.actualPath != null && (
-              <p className="project-card-path" title={group.actualPath}>{tildePath(group.actualPath)}</p>
-            )}
-            {showActivity && active && (
-              <div className="project-providers">
-                {group.agents.map((branch) => {
-                  const selected = selectedProject?.agent === branch.agent
-                    && selectedProject.id === branch.projectId;
-                  const label = agentBadgeLabel(branch.agent, branch.source.profile);
-                  // A worktree makes the same agent appear twice in one group, so
-                  // the row is named and keyed by the project it reads, not the agent.
-                  const branchName = branch.worktree == null
-                    ? label
-                    : `${label} · ${branch.worktree}`;
+              {showActivity && active && (
+                <div className="project-providers">
+                  {group.agents
+                    .map((branch) => {
+                      const selected = selectedProject?.agent === branch.agent
+                        && selectedProject.id === branch.projectId;
+                      const label = agentBadgeLabel(branch.agent, branch.source.profile);
+                      // A worktree makes the same agent appear twice in one group, so
+                      // the row is named and keyed by the project it reads, not the agent.
+                      const branchName = branch.worktree == null
+                        ? label
+                        : `${label} · ${branch.worktree}`;
 
-                  return (
-                    <button
-                      type="button"
-                      className="project-provider"
-                      data-agent={branch.agent}
-                      data-selected={selected}
-                      aria-pressed={selected}
-                      aria-label={`${group.name}, ${branchName}, ${t('sessionCount', { count: branch.sessionCount })}`}
-                      title={`${branchName} · ${t('sessionCount', { count: branch.sessionCount })} · ${formatTimeAgo(
-                        branch.lastActivityMs,
-                        nowMs,
-                        i18n.language,
-                      )}`}
-                      key={`${group.key}:${branch.agent}:${branch.projectId}`}
-                      onClick={() => {
-                        onSelectProject(branch.source);
-                      }}
-                      onContextMenu={(event) => {
-                        onOpenMenu(event, branch.source);
-                      }}
-                    >
-                      <span className="project-provider-dot" aria-hidden />
-                      <span className="project-provider-name">{label}</span>
-                      {branch.worktree != null && (
-                        <span className="project-provider-worktree">{branch.worktree}</span>
-                      )}
-                      <span className="project-provider-count">{branch.sessionCount}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </motion.li>
-        );
-      })}
+                      const branchCount = t('sessionCount', { count: branch.sessionCount });
+
+                      return (
+                        <button
+                          type="button"
+                          className="project-provider"
+                          data-agent={branch.agent}
+                          data-selected={selected}
+                          aria-pressed={selected}
+                          aria-label={`${group.name}, ${branchName}, ${branchCount}`}
+                          title={`${branchName} · ${branchCount} · ${formatTimeAgo(
+                            branch.lastActivityMs,
+                            nowMs,
+                            i18n.language,
+                          )}`}
+                          key={`${group.key}:${branch.agent}:${branch.projectId}`}
+                          onClick={() => {
+                            onSelectProject(branch.source);
+                          }}
+                          onContextMenu={(event) => {
+                            onOpenMenu(event, branch.source);
+                          }}
+                        >
+                          <span className="project-provider-dot" aria-hidden />
+                          <span className="project-provider-name">{label}</span>
+                          {branch.worktree != null && (
+                            <span className="project-provider-worktree">{branch.worktree}</span>
+                          )}
+                          <span className="project-provider-count">{branch.sessionCount}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </motion.li>
+          );
+        })}
     </ul>
   );
 };

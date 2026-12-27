@@ -14,9 +14,9 @@ import {
 
 import { AnalyticsReport } from './partials';
 
-import type { AsyncStatus } from '@features/history-data';
 import type { ProjectStats, SessionTokenTotals } from '@services/stats/statsService';
 import type { FC } from 'react';
+import type { AsyncStatus } from '../history-data';
 
 export interface AnalyticsViewProps {
   readonly stats: ProjectStats | null | undefined;

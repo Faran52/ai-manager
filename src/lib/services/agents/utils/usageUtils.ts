@@ -2,9 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { isJsonObject, parseJsonContainer } from '@utils/jsonUtils';
-
-import type { JsonObject } from '@utils/jsonUtils';
+import {
+  isJsonObject,
+  type JsonObject,
+  parseJsonContainer,
+} from '@utils/jsonUtils';
 
 export interface ModelUsage {
   readonly model: string;
@@ -39,25 +41,28 @@ const modelsFrom = (entry: JsonObject): readonly ModelUsage[] => {
     return [];
   }
 
-  return Object.entries(usage).flatMap(([model, value]) => {
-    if (!isJsonObject(value)) {
-      return [];
-    }
+  return Object.entries(usage)
+    .flatMap(([model, value]) => {
+      if (!isJsonObject(value)) {
+        return [];
+      }
 
-    return [{
-      model,
-      inputTokens: numberAt(value, 'inputTokens'),
-      outputTokens: numberAt(value, 'outputTokens'),
-      cacheReadTokens: numberAt(value, 'cacheReadInputTokens'),
-      cacheCreationTokens: numberAt(value, 'cacheCreationInputTokens'),
-      costUsd: numberAt(value, 'costUSD'),
-    }];
-  });
+      const pair = [{
+        model,
+        inputTokens: numberAt(value, 'inputTokens'),
+        outputTokens: numberAt(value, 'outputTokens'),
+        cacheReadTokens: numberAt(value, 'cacheReadInputTokens'),
+        cacheCreationTokens: numberAt(value, 'cacheCreationInputTokens'),
+        costUsd: numberAt(value, 'costUSD'),
+      }];
+      return pair;
+    });
 };
 
 const projects = async (home: string): Promise<JsonObject | undefined> => {
   try {
-    const parsed = parseJsonContainer(await readFile(join(home, '.claude.json'), 'utf8'));
+    const file = await readFile(join(home, '.claude.json'), 'utf8');
+    const parsed = parseJsonContainer(file);
     const known = isJsonObject(parsed) ? parsed.projects : undefined;
 
     return isJsonObject(known) ? known : undefined;
@@ -68,7 +73,8 @@ const projects = async (home: string): Promise<JsonObject | undefined> => {
 };
 
 const projectEntry = async (projectPath: string, home: string): Promise<JsonObject | undefined> => {
-  const entry = (await projects(home))?.[projectPath];
+  const homeProjects = (await projects(home));
+  const entry = homeProjects?.[projectPath];
 
   return isJsonObject(entry) ? entry : undefined;
 };
@@ -82,7 +88,9 @@ export const readModelCosts = async (
 ): Promise<ReadonlyMap<string, ModelCost>> => {
   const costs = new Map<string, ModelCost>();
 
-  for (const entry of Object.values((await projects(home)) ?? {})) {
+  const homeProjects = (await projects(home));
+
+  for (const entry of Object.values(homeProjects ?? {})) {
     if (!isJsonObject(entry)) {
       continue;
     }
@@ -111,9 +119,10 @@ export const readProjectTrust = async (
 ): Promise<ProjectTrust> => {
   const entry = await projectEntry(projectPath, home);
 
-  return {
+  const projectTrust: ProjectTrust = {
     known: entry != null,
     trusted: entry?.hasTrustDialogAccepted === true,
     onboarded: entry?.hasCompletedProjectOnboarding === true,
   };
+  return projectTrust;
 };

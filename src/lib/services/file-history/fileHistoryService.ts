@@ -35,7 +35,10 @@ export interface FileVersionDiff {
 const SNAPSHOT_NAME_LENGTH = 16;
 
 const snapshotKey = (path: string): string => {
-  return createHash('sha256').update(path).digest('hex').slice(0, SNAPSHOT_NAME_LENGTH);
+  return createHash('sha256')
+    .update(path)
+    .digest('hex')
+    .slice(0, SNAPSHOT_NAME_LENGTH);
 };
 
 const sessionDir = (sessionId: string, home: string): string => {
@@ -60,7 +63,8 @@ const snapshotPath = (
   version: number,
   home: string,
 ): string => {
-  return join(sessionDir(sessionId, home), `${snapshotKey(path)}@v${String(version)}`);
+  const dir = sessionDir(sessionId, home);
+  return join(dir, `${snapshotKey(path)}@v${String(version)}`);
 };
 
 export const readFileHistory = async (
@@ -75,39 +79,46 @@ export const readFileHistory = async (
     names = await readdir(sessionDir(sessionId, home));
   }
   catch {
-    return {
+    const fileHistory: FileHistory = {
       path,
       versions: [],
     };
+    return fileHistory;
   }
 
-  const versions = await Promise.all(names.map(async (name) => {
-    const version = versionOf(name, key);
+  const versions = await Promise.all(names
+    .map(async (name) => {
+      const version = versionOf(name, key);
 
-    if (version == null) {
-      return [];
-    }
+      if (version == null) {
+        return [];
+      }
 
-    try {
-      const info = await stat(join(sessionDir(sessionId, home), name));
+      try {
+        const dir = sessionDir(sessionId, home);
+        const info = await stat(join(dir, name));
 
-      return [{
-        version,
-        savedMs: info.mtimeMs,
-        sizeBytes: info.size,
-      }];
-    }
-    catch {
-      return [];
-    }
-  }));
+        const pair = [{
+          version,
+          savedMs: info.mtimeMs,
+          sizeBytes: info.size,
+        }];
+        return pair;
+      }
+      catch {
+        return [];
+      }
+    }));
 
-  return {
+  const history: FileHistory = {
     path,
-    versions: versions.flat().sort((left, right) => {
-      return left.version - right.version;
-    }),
+    versions: versions
+      .flat()
+      .sort((left, right) => {
+        return left.version - right.version;
+      }),
   };
+  return history;
 };
 
 const contentOf = async (
@@ -138,9 +149,10 @@ export const readVersionDiff = async (
 
   const before = await contentOf(sessionId, path, version - 1, home);
 
-  return {
+  const fileVersionDiff: FileVersionDiff | undefined = {
     version,
     hunks: before == null ? diffLines('', after) : diffLines(before, after),
     firstRecorded: before == null,
   };
+  return fileVersionDiff;
 };

@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { appMenuEvent, isAppCommand } from '@config/appCommands';
+import {
+  type AppCommand,
+  appMenuEvent,
+  isAppCommand,
+} from '@config/appCommands';
 
 import { applicationMenu } from '../utils/appMenuUtils';
-
-import type { AppCommand } from '@config/appCommands';
 
 // macOS is the one platform whose menu bar is the system's to draw. Everywhere
 // else the title bar carries the menu.
@@ -15,7 +17,9 @@ const install = async (
   bindings: DesktopBindings,
   items: readonly AppMenuItem[],
 ): Promise<void> => {
-  if (await bindings.desktopPlatform() === MENU_PLATFORM) {
+  const desktopPlatform = await bindings.desktopPlatform();
+
+  if (desktopPlatform === MENU_PLATFORM) {
     await bindings.setApplicationMenu(items);
   }
 };
@@ -40,7 +44,8 @@ export const useNativeMenu = (run: (command: AppCommand) => void): void => {
 
   useEffect(() => {
     if (window.bindings != null) {
-      void install(window.bindings, applicationMenu(t));
+      const items = applicationMenu(t);
+      void install(window.bindings, items);
     }
   }, [t]);
 };

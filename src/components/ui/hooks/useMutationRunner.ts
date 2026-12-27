@@ -39,7 +39,7 @@ export const useMutationRunner = (onError?: (message: string) => void): Mutation
     }
   };
 
-  return {
+  const mutationRunner: MutationRunner = {
     busy,
     error,
     run,
@@ -47,4 +47,5 @@ export const useMutationRunner = (onError?: (message: string) => void): Mutation
       setError('');
     },
   };
+  return mutationRunner;
 };

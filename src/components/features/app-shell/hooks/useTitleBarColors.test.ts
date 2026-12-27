@@ -24,6 +24,7 @@ test('repaints the window buttons when the theme turns', () => {
     configurable: true,
     value: { setTitleBarColors },
   });
+
   root.style.setProperty('--chrome', '#f3f1ee');
   root.style.setProperty('--foreground', '#1a1c20');
 

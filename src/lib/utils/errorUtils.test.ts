@@ -8,11 +8,14 @@ import { toErrorMessage } from './errorUtils';
 
 describe('toErrorMessage', () => {
   test('uses Error messages directly', () => {
-    expect(toErrorMessage(new Error('boom'))).toBe('boom');
+    const errorMessage = toErrorMessage(new Error('boom'));
+    expect(errorMessage).toBe('boom');
   });
 
   test('accepts thrown strings and falls back for anything else', () => {
-    expect(toErrorMessage('plain')).toBe('plain');
-    expect(toErrorMessage(42)).toBe('Something went wrong');
+    const errorMessage = toErrorMessage('plain');
+    expect(errorMessage).toBe('plain');
+    const secondErrorMessage = toErrorMessage(42);
+    expect(secondErrorMessage).toBe('Something went wrong');
   });
 });

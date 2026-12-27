@@ -1,4 +1,8 @@
-import { useMemo, useState } from 'react';
+import {
+  type FC,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -7,16 +11,14 @@ import {
   X,
 } from 'lucide-react';
 
-import { agentBadgeLabel } from '@config/agents';
+import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { cn } from '@utils/cnUtils';
 
 import { previewOf } from '../utils/navigatorUtils';
 import { buildTimelineModel } from '../utils/timelineUtils';
 
-import type { AgentId } from '@config/agents';
 import type { HistoryEntry } from '@services/history/historyService';
-import type { FC } from 'react';
 import type { MessageFilters } from '../utils/messageFilterUtils';
 
 export interface MessageNavigatorProps {
@@ -57,41 +59,53 @@ export const MessageNavigator: FC<MessageNavigatorProps> = ({
   const rows = useMemo(() => {
     // Two numbers per message: where the timeline scrolls to, and what the
     // reader counts. Separators land in the first and not the second.
-    const messages = buildTimelineModel(entries, filters).rows.flatMap((row, index) => {
-      return row.kind === 'date'
-        ? []
-        : [{
-            row,
-            index,
-          }];
-    });
-
-    return messages.map<NavigatorEntry>((message, position) => {
-      return {
-        index: message.index,
-        position: position + 1,
-        kind: message.row.entry.kind,
-        key: message.row.key,
-        preview: previewOf(message.row.entry),
-      };
-    });
-  }, [entries, filters]);
-  const needle = filter.trim().toLowerCase();
-  const visibleRows = needle.length === 0
-    ? rows
-    : rows.filter((row) => {
-        const label = row.kind === 'assistant' ? agentBadgeLabel(agent, profile) : t(row.kind);
-
-        return row.preview.toLowerCase().includes(needle)
-          || label.toLowerCase().includes(needle);
+    const messages = buildTimelineModel(entries, filters).rows
+      .flatMap((row, index) => {
+        const pair = row.kind === 'date'
+          ? []
+          : [{
+              row,
+              index,
+            }];
+        return pair;
       });
 
+    return messages
+      .map<NavigatorEntry>((message, position) => {
+        const entry = {
+          index: message.index,
+          position: position + 1,
+          kind: message.row.entry.kind,
+          key: message.row.key,
+          preview: previewOf(message.row.entry),
+        };
+        return entry;
+      });
+  }, [entries, filters]);
+  const needle = filter
+    .trim()
+    .toLowerCase();
+  const visibleRows = needle.length === 0
+    ? rows
+    : rows
+        .filter((row) => {
+          const label = row.kind === 'assistant' ? agentBadgeLabel(agent, profile) : t(row.kind);
+
+          return row.preview
+            .toLowerCase()
+            .includes(needle)
+            || label
+              .toLowerCase()
+              .includes(needle);
+        });
+
+  const style = { width };
   return (
     <aside
       className="
         flex h-full shrink-0 flex-col border-s border-border bg-background
       "
-      style={{ width }}
+      style={style}
       aria-label={t('messageNavigator')}
       data-message-navigator
     >
@@ -154,77 +168,78 @@ export const MessageNavigator: FC<MessageNavigatorProps> = ({
             )
           : (
               <ol className="space-y-px">
-                {visibleRows.map((row) => {
+                {visibleRows
+                  .map((row) => {
                   // The assistant reads by its agent's name and hue, the way the
                   // session list marks it; every other kind keeps its plain word.
-                  const roleLabel = row.kind === 'assistant'
-                    ? agentBadgeLabel(agent, profile)
-                    : t(row.kind);
+                    const roleLabel = row.kind === 'assistant'
+                      ? agentBadgeLabel(agent, profile)
+                      : t(row.kind);
 
-                  return (
-                    <li key={row.key}>
-                      <button
-                        type="button"
-                        className="
-                          flex w-full gap-2.5 rounded-md px-2.5 py-1.5
-                          text-start
-                          hover:bg-accent
-                          focus-visible:outline-2 focus-visible:outline-ring
-                        "
-                        aria-label={`${roleLabel} ${String(row.position)}`}
-                        onClick={() => {
-                          onNavigate(row.index);
-                        }}
-                      >
-                        {/* The count in its own column, the way the mock keeps
-                            the number small beside a two-line preview. */}
-                        <span className="
-                          mt-px w-4 shrink-0 font-mono text-figure text-dim
-                          tabular-nums
-                        "
+                    return (
+                      <li key={row.key}>
+                        <button
+                          type="button"
+                          className="
+                            flex w-full gap-2.5 rounded-md px-2.5 py-1.5
+                            text-start
+                            hover:bg-accent
+                            focus-visible:outline-2 focus-visible:outline-ring
+                          "
+                          aria-label={`${roleLabel} ${String(row.position)}`}
+                          onClick={() => {
+                            onNavigate(row.index);
+                          }}
                         >
-                          {String(row.position).padStart(2, '0')}
-                        </span>
-                        <span className="min-w-0 flex-1">
+                          {/* The count in its own column, the way the mock keeps
+                            the number small beside a two-line preview. */}
                           <span className="
-                            mb-0.5 flex items-center gap-1.5 text-eyebrow
-                            font-semibold tracking-wide text-muted-foreground
-                            uppercase
+                            mt-px w-4 shrink-0 font-mono text-figure text-dim
+                            tabular-nums
                           "
                           >
-                            {/* The role reads as colour, the same question the
+                            {String(row.position).padStart(2, '0')}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="
+                              mb-0.5 flex items-center gap-1.5 text-eyebrow
+                              font-semibold tracking-wide text-muted-foreground
+                              uppercase
+                            "
+                            >
+                              {/* The role reads as colour, the same question the
                                 session list answers with the agent circle. */}
-                            {row.kind === 'assistant'
-                              ? (
-                                  <span
-                                    data-agent={agent}
-                                    className="
-                                      agent-dot size-1.5 shrink-0 rounded-full
-                                    "
-                                  />
-                                )
-                              : (
-                                  <span className={cn(
-                                    'size-1.5 shrink-0 rounded-full',
-                                    row.kind === 'user'
-                                      ? 'bg-muted-foreground'
-                                      : 'bg-primary/70',
+                              {row.kind === 'assistant'
+                                ? (
+                                    <span
+                                      data-agent={agent}
+                                      className="
+                                        agent-dot size-1.5 shrink-0 rounded-full
+                                      "
+                                    />
+                                  )
+                                : (
+                                    <span className={cn(
+                                      'size-1.5 shrink-0 rounded-full',
+                                      row.kind === 'user'
+                                        ? 'bg-muted-foreground'
+                                        : 'bg-primary/70',
+                                    )}
+                                    />
                                   )}
-                                  />
-                                )}
-                            {roleLabel}
+                              {roleLabel}
+                            </span>
+                            <span className="
+                              line-clamp-2 text-body/snug text-foreground-2
+                            "
+                            >
+                              {row.preview || roleLabel}
+                            </span>
                           </span>
-                          <span className="
-                            line-clamp-2 text-body/snug text-foreground-2
-                          "
-                          >
-                            {row.preview || roleLabel}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
+                        </button>
+                      </li>
+                    );
+                  })}
               </ol>
             )}
       </div>

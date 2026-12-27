@@ -11,6 +11,7 @@ describe('Spinner', () => {
   test('exposes a loading status', () => {
     render(<Spinner />);
 
-    expect(screen.getByRole('status')).toBeDefined();
+    const status = screen.getByRole('status');
+    expect(status).toBeDefined();
   });
 });

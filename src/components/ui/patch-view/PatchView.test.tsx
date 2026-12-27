@@ -14,71 +14,90 @@ const hunk: PatchHunk = {
   oldLines: 2,
   newStart: 3,
   newLines: 4,
-  lines: [' const a', '-const b', '+const c'],
+  lines: [
+    ' const a',
+    '-const b',
+    '+const c',
+  ],
 };
 
 describe('PatchView', () => {
   test('renders hunk headers and classified diff rows', () => {
-    render(<PatchView hunks={[hunk]} />);
+    const hunks = [hunk];
+    render(<PatchView hunks={hunks} />);
 
-    expect(screen.getByText(/@@ -3,2 \+3,4 @@/)).toBeDefined();
-    expect(document.querySelector('[data-diff-kind="add"]')).not.toBeNull();
+    const text = screen.getByText(/@@ -3,2 \+3,4 @@/);
+    expect(text).toBeDefined();
+    const diffKindAdd = document.querySelector('[data-diff-kind="add"]');
+    expect(diffKindAdd).not.toBeNull();
 
     const rows = document.querySelectorAll('[data-diff-kind]');
-    const kinds = [...rows].map((row) => {
-      return row.getAttribute('data-diff-kind');
-    });
+    const kinds = [...rows]
+      .map((row) => {
+        return row.getAttribute('data-diff-kind');
+      });
 
-    expect(kinds).toEqual(['context', 'remove', 'add']);
+    expect(kinds).toEqual([
+      'context',
+      'remove',
+      'add',
+    ]);
   });
 
   test('prefixes every row with its diff marker', () => {
+    const hunks = [{
+      oldStart: 1,
+      oldLines: 1,
+      newStart: 1,
+      newLines: 1,
+      lines: ['-x', '+y'],
+    }];
+
     render(
-      <PatchView hunks={[{
-        oldStart: 1,
-        oldLines: 1,
-        newStart: 1,
-        newLines: 1,
-        lines: ['-x', '+y'],
-      }]}
-      />,
+      <PatchView hunks={hunks} />,
     );
 
-    expect(screen.getByText('-x')).toBeDefined();
-    expect(screen.getByText('+y')).toBeDefined();
+    const xText = screen.getByText('-x');
+    expect(xText).toBeDefined();
+    const yText = screen.getByText('+y');
+    expect(yText).toBeDefined();
   });
 
   test('shows no file header when the hunks name no file', () => {
-    render(<PatchView hunks={[hunk]} />);
+    const hunks = [hunk];
+    render(<PatchView hunks={hunks} />);
 
-    expect(document.querySelector('[data-patch-file]')).toBeNull();
+    const patchFile = document.querySelector('[data-patch-file]');
+    expect(patchFile).toBeNull();
   });
 
   test('heads each file once when a patch spans more than one', () => {
+    const hunks = [
+      {
+        ...hunk,
+        file: 'src/a.ts',
+        lines: ['-a', '+A'],
+      },
+      {
+        ...hunk,
+        file: 'src/a.ts',
+        lines: [' still a'],
+      },
+      {
+        ...hunk,
+        file: 'src/b.ts',
+        lines: ['-b', '+B'],
+      },
+    ];
+
     render(
-      <PatchView hunks={[
-        {
-          ...hunk,
-          file: 'src/a.ts',
-          lines: ['-a', '+A'],
-        },
-        {
-          ...hunk,
-          file: 'src/a.ts',
-          lines: [' still a'],
-        },
-        {
-          ...hunk,
-          file: 'src/b.ts',
-          lines: ['-b', '+B'],
-        },
-      ]}
-      />,
+      <PatchView hunks={hunks} />,
     );
 
-    const headers = [...document.querySelectorAll('[data-patch-file]')].map((node) => {
-      return node.textContent;
-    });
+    const headers = [...document.querySelectorAll('[data-patch-file]')]
+      .map((node) => {
+        return node.textContent;
+      });
 
     expect(headers).toEqual(['src/a.ts', 'src/b.ts']);
   });

@@ -14,7 +14,7 @@ const project = (
   name: string,
   lastActivityMs: number,
 ): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent,
     id: `${agent}:${name}`,
     name,
@@ -22,6 +22,7 @@ const project = (
     messageCount: 1,
     lastActivityMs,
   };
+  return projectSummary;
 };
 
 describe('compareProjects', () => {
@@ -29,26 +30,30 @@ describe('compareProjects', () => {
     const older = project('claude', 'alpha', 1_000);
     const newer = project('codex', 'beta', 2_000);
 
-    expect([older, newer].sort(compareProjects)).toEqual([newer, older]);
+    const sorted = [older, newer].sort(compareProjects);
+    expect(sorted).toEqual([newer, older]);
   });
 
   test('falls back to name when activity ties', () => {
     const beta = project('claude', 'beta', 1_000);
     const alpha = project('claude', 'alpha', 1_000);
 
-    expect([beta, alpha].sort(compareProjects)).toEqual([alpha, beta]);
+    const sorted = [beta, alpha].sort(compareProjects);
+    expect(sorted).toEqual([alpha, beta]);
   });
 
   test('falls back to agent for one folder opened in two agents', () => {
     const cursor = project('cursor', 'ai-manager', 1_000);
     const claude = project('claude', 'ai-manager', 1_000);
 
-    expect([cursor, claude].sort(compareProjects)).toEqual([claude, cursor]);
+    const sorted = [cursor, claude].sort(compareProjects);
+    expect(sorted).toEqual([claude, cursor]);
   });
 
   test('is stable for a project compared with itself', () => {
     const only = project('claude', 'alpha', 1_000);
 
-    expect(compareProjects(only, only)).toBe(0);
+    const secondCompareProjects = compareProjects(only, only);
+    expect(secondCompareProjects).toBe(0);
   });
 });

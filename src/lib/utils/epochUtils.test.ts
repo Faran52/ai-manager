@@ -14,21 +14,31 @@ describe('epochMillis', () => {
   };
 
   test('reads the same instant from seconds, milliseconds, microseconds and nanoseconds', () => {
-    expect(iso(1_767_225_600)).toBe('2026-01-01T00:00:00.000Z');
-    expect(iso(1_767_225_600_000)).toBe('2026-01-01T00:00:00.000Z');
-    expect(iso(1_767_225_600_000_000)).toBe('2026-01-01T00:00:00.000Z');
-    expect(iso(1_767_225_600_000_000_000)).toBe('2026-01-01T00:00:00.000Z');
+    const secondIso = iso(1_767_225_600);
+    expect(secondIso).toBe('2026-01-01T00:00:00.000Z');
+    const thirdIso = iso(1_767_225_600_000);
+    expect(thirdIso).toBe('2026-01-01T00:00:00.000Z');
+    const fourthIso = iso(1_767_225_600_000_000);
+    expect(fourthIso).toBe('2026-01-01T00:00:00.000Z');
+    const fifthIso = iso(1_767_225_600_000_000_000);
+    expect(fifthIso).toBe('2026-01-01T00:00:00.000Z');
   });
 
   test('refuses a number too small to be a date', () => {
-    expect(epochMillis(7)).toBeUndefined();
-    expect(epochMillis(0)).toBeUndefined();
-    expect(epochMillis(-1)).toBeUndefined();
+    const secondEpochMillis = epochMillis(7);
+    expect(secondEpochMillis).toBeUndefined();
+    const thirdEpochMillis = epochMillis(0);
+    expect(thirdEpochMillis).toBeUndefined();
+    const fourthEpochMillis = epochMillis(-1);
+    expect(fourthEpochMillis).toBeUndefined();
   });
 
   test('refuses a value Date cannot represent', () => {
-    expect(epochMillis(Number.NaN)).toBeUndefined();
-    expect(epochMillis(Number.POSITIVE_INFINITY)).toBeUndefined();
-    expect(epochMillis(Number.MAX_VALUE)).toBeUndefined();
+    const secondEpochMillis = epochMillis(Number.NaN);
+    expect(secondEpochMillis).toBeUndefined();
+    const thirdEpochMillis = epochMillis(Number.POSITIVE_INFINITY);
+    expect(thirdEpochMillis).toBeUndefined();
+    const fourthEpochMillis = epochMillis(Number.MAX_VALUE);
+    expect(fourthEpochMillis).toBeUndefined();
   });
 });

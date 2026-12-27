@@ -20,7 +20,16 @@ const session: SessionTokenTotals = {
 test('opens a ranked session and falls back to its id', async () => {
   const onOpenSession = vi.fn();
 
-  render(<TopSessions usageRecorded sessions={[session]} onOpenSession={onOpenSession} />);
+  const sessions = [session];
+
+  render(
+    <TopSessions
+      usageRecorded
+      sessions={sessions}
+      onOpenSession={onOpenSession}
+    />,
+  );
+
   await userEvent.click(screen.getByRole('button', { name: /a/u }));
 
   expect(onOpenSession).toHaveBeenCalledWith(session);

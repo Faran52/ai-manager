@@ -18,7 +18,7 @@ interface PausedProps {
 }
 
 const session = (id: string, agent: SessionSummary['agent'] = 'claude'): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent,
     actualSessionId: id,
     id,
@@ -30,10 +30,15 @@ const session = (id: string, agent: SessionSummary['agent'] = 'claude'): Session
     modifiedMs: 0,
     sizeBytes: 1,
   };
+  return sessionSummary;
 };
 
 const FIRST = session('a');
-const ALL = [FIRST, session('b'), session('c', 'pi')];
+const ALL = [
+  FIRST,
+  session('b'),
+  session('c', 'pi'),
+];
 
 describe('useSessionSelection', () => {
   test('picks rows one at a time, or every one at once', () => {
@@ -45,15 +50,25 @@ describe('useSessionSelection', () => {
       result.current.enter();
       result.current.toggle(FIRST);
     });
+
     expect(result.current.active).toBe(true);
-    expect(result.current.selectedSessions.map((entry) => {
-      return entry.id;
-    })).toEqual(['a']);
+
+    const mapped = result.current.selectedSessions
+      .map((entry) => {
+        return entry.id;
+      });
+    expect(mapped).toEqual(['a']);
 
     act(() => {
       result.current.toggleAll();
     });
-    expect(result.current.selectedPaths).toEqual(['/r/a.jsonl', '/r/b.jsonl', '/r/c.jsonl']);
+
+    expect(result.current.selectedPaths).toEqual([
+      '/r/a.jsonl',
+      '/r/b.jsonl',
+      '/r/c.jsonl',
+    ]);
+
     expect(result.current.allSelected).toBe(true);
 
     act(() => {
@@ -61,6 +76,7 @@ describe('useSessionSelection', () => {
       result.current.toggle(FIRST);
       result.current.toggle(FIRST);
     });
+
     expect(result.current.selectedPaths).toEqual([]);
   });
 
@@ -72,15 +88,19 @@ describe('useSessionSelection', () => {
     act(() => {
       result.current.enter();
     });
+
     act(() => {
       fireEvent.keyDown(window, { key: 'Escape' });
     });
+
     expect(result.current.active).toBe(true);
 
     rerender({ paused: false });
+
     act(() => {
       fireEvent.keyDown(window, { key: 'Escape' });
     });
+
     expect(result.current.active).toBe(false);
   });
 });

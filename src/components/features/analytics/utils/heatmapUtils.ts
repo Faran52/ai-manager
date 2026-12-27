@@ -1,3 +1,5 @@
+import { ISO_DATE_LENGTH } from '@lib/utils/formatUtils';
+
 import {
   DAYS_IN_WEEK,
   MS_PER_DAY,
@@ -31,16 +33,22 @@ export interface HeatmapActivity {
   readonly messages: number;
 }
 
-export const levelFor = (tokens: number, peak: number): 0 | 1 | 2 | 3 => {
+type HeatmapLevel = 0 | 1 | 2 | typeof HEAVIEST_LEVEL;
+
+const LIGHT_SHARE = 0.25;
+const MEDIUM_SHARE = 0.6;
+const HEAVIEST_LEVEL = 3;
+
+export const levelFor = (tokens: number, peak: number): HeatmapLevel => {
   if (tokens <= 0 || peak === 0) {
     return 0;
   }
 
-  if (tokens < peak * 0.25) {
+  if (tokens < peak * LIGHT_SHARE) {
     return 1;
   }
 
-  return tokens < peak * 0.6 ? 2 : 3;
+  return tokens < peak * MEDIUM_SHARE ? 2 : HEAVIEST_LEVEL;
 };
 
 export const levelClass = (tokens: number, peak: number): string => {
@@ -48,7 +56,9 @@ export const levelClass = (tokens: number, peak: number): string => {
 };
 
 const isoOf = (day: Date): string => {
-  return day.toISOString().slice(0, 10);
+  return day
+    .toISOString()
+    .slice(0, ISO_DATE_LENGTH);
 };
 
 // Columns are weeks and rows are weekdays, so a habit shows up as a row and a
@@ -57,12 +67,14 @@ export const weeksTo = (
   activity: readonly HeatmapActivity[],
   todayMs: number,
 ): readonly HeatmapWeek[] => {
-  const byDate = new Map(activity.map((day) => {
-    return [day.date, day];
-  }));
+  const byDate = new Map(activity
+    .map((day) => {
+      const pair = [day.date, day] as const;
+      return pair;
+    }));
   const today = new Date(todayMs);
   // Monday of the current week, so the last column is the one in progress.
-  const intoWeek = (today.getUTCDay() + 6) % DAYS_IN_WEEK;
+  const intoWeek = (today.getUTCDay() + DAYS_IN_WEEK - 1) % DAYS_IN_WEEK;
   const lastMonday = Date.UTC(
     today.getUTCFullYear(),
     today.getUTCMonth(),
@@ -76,11 +88,12 @@ export const weeksTo = (
       const date = isoOf(new Date(startMs + weekday * MS_PER_DAY));
       const found = byDate.get(date);
 
-      return {
+      const entry = {
         date,
         tokens: found?.tokens ?? 0,
         messages: found?.messages ?? 0,
-      };
+      } as const;
+      return entry;
     });
     const start = new Date(startMs);
     const previous = new Date(startMs - DAYS_IN_WEEK * MS_PER_DAY);
@@ -120,6 +133,7 @@ export const monthsOf = (weeks: readonly HeatmapWeek[]): readonly HeatmapMonth[]
         label: week.month ?? '',
         weeks: [week],
       });
+
       continue;
     }
 

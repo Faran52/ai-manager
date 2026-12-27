@@ -26,7 +26,8 @@ const entry = 'scripts/desktopEntry.ts';
 const RELATIVE_IMPORT = /\b(?:from|import)\s+['"](\.[^'"]+)['"]/gu;
 
 const listedFiles = (): readonly string[] => {
-  const lines = readFileSync(join(root, 'electron-builder.yml'), 'utf8').split('\n');
+  const path = join(root, 'electron-builder.yml');
+  const lines = readFileSync(path, 'utf8').split('\n');
   const start = lines.indexOf('files:');
 
   if (start < 0) {
@@ -44,19 +45,25 @@ const listedFiles = (): readonly string[] => {
       break;
     }
 
-    listed.push(item.slice(2).trim());
+    listed.push(item
+      .slice(2)
+      .trim());
   }
 
   return listed;
 };
 
+const WILDCARD = '**';
+
 /* `dist/**` covers anything under it; every other entry names one file. */
 const isListed = (path: string, listed: readonly string[]): boolean => {
-  return listed.some((pattern) => {
-    return pattern.endsWith('/**')
-      ? path.startsWith(pattern.slice(0, -2))
-      : pattern === path;
-  });
+  return listed
+    .some((pattern) => {
+      const value = pattern.endsWith(`/${WILDCARD}`)
+        ? path.startsWith(pattern.slice(0, -WILDCARD.length))
+        : pattern === path;
+      return value;
+    });
 };
 
 /* Imports reachable from the entry, which is what the bundle actually needs. */
@@ -74,7 +81,8 @@ const reachable = (from: string, seen = new Set<string>()): ReadonlySet<string> 
       continue;
     }
 
-    const resolved = relative(root, join(root, dirname(from), specifier));
+    const fromDirname = dirname(from);
+    const resolved = relative(root, join(root, fromDirname, specifier));
 
     // Only what this repo authors: a built artefact is covered by `dist/**`.
     if (resolved.startsWith('scripts/')) {
@@ -89,9 +97,10 @@ const reachable = (from: string, seen = new Set<string>()): ReadonlySet<string> 
 };
 
 const listed = listedFiles();
-const missing = [...reachable(entry)].filter((path) => {
-  return !isListed(path, listed);
-});
+const missing = [...reachable(entry)]
+  .filter((path) => {
+    return !isListed(path, listed);
+  });
 
 if (missing.length > 0) {
   console.error(`${entry} imports files electron-builder.yml does not ship:\n`);

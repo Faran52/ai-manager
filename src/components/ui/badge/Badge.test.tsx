@@ -11,7 +11,8 @@ describe('Badge', () => {
   test('shows text with the default tone', () => {
     render(<Badge>12</Badge>);
 
-    expect(screen.getByText('12')).toBeDefined();
+    const text = screen.getByText('12');
+    expect(text).toBeDefined();
   });
 
   test('accepts explicit tones and elements', () => {
@@ -21,6 +22,7 @@ describe('Badge', () => {
       </Badge>,
     );
 
-    expect(screen.getByText('err')).toBeDefined();
+    const errText = screen.getByText('err');
+    expect(errText).toBeDefined();
   });
 });

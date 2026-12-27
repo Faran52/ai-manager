@@ -1,25 +1,25 @@
-import { listSessionsUnder, readModelCosts } from '../agents/agentsService';
+import {
+  listSessionsUnder,
+  type ModelCost,
+  readModelCosts,
+} from '../agents/agentsService';
 import { loadSessionEntriesOrEmpty } from '../session/utils/loaderUtils';
 
 import {
+  type Accumulator,
   aggregateSession,
   cachedAggregate,
   createAccumulator,
+  type DayActivity,
   foldAggregate,
+  type SessionAggregate,
+  type SessionTokenTotals,
+  type ToolUsage,
 } from './utils/aggregateUtils';
-import { summarizePricing } from './utils/pricingUtils';
+import { type PricedModelUsage, summarizePricing } from './utils/pricingUtils';
 
 import type { AgentId } from '@config/agents';
-import type { ModelCost } from '../agents/agentsService';
 import type { SessionSummary } from '../history/types';
-import type {
-  Accumulator,
-  DayActivity,
-  SessionAggregate,
-  SessionTokenTotals,
-  ToolUsage,
-} from './utils/aggregateUtils';
-import type { PricedModelUsage } from './utils/pricingUtils';
 
 export type StatsModelUsage = PricedModelUsage;
 
@@ -44,24 +44,29 @@ export interface ProjectStats {
   readonly topSessions: readonly SessionTokenTotals[];
 }
 
+const TOP_SESSIONS = 5;
+
 export type {
   DayActivity,
   SessionTokenTotals,
   ToolUsage,
 } from './utils/aggregateUtils';
+
 // Counters keyed by name, heaviest first, which is the shape every usage list
 // in the report reads from.
 const rankedUsage = (counts: ReadonlyMap<string, number>): readonly ToolUsage[] => {
-  return [...counts.entries()]
+  const toolUsages: readonly ToolUsage[] = [...counts.entries()]
     .map(([tool, count]) => {
-      return {
+      const entry = {
         tool,
         count,
       };
+      return entry;
     })
     .sort((left, right) => {
       return right.count - left.count;
     });
+  return toolUsages;
 };
 
 const aggregateFor = async (
@@ -70,7 +75,8 @@ const aggregateFor = async (
   agentDirs: readonly string[],
 ): Promise<SessionAggregate> => {
   return cachedAggregate(session, async () => {
-    return aggregateSession(await loadSessionEntriesOrEmpty(session.filePath, agent, agentDirs));
+    const sessionEntriesOrEmpty = await loadSessionEntriesOrEmpty(session.filePath, agent, agentDirs);
+    return aggregateSession(sessionEntriesOrEmpty);
   });
 };
 
@@ -91,14 +97,17 @@ const projectStatsFrom = (
   costs: ReadonlyMap<string, ModelCost>,
 ): ProjectStats => {
   const pricing = summarizePricing(accumulator.pricingEntries, costs);
-  const topSessions = [...accumulator.perSession].sort((left, right) => {
-    return right.tokens - left.tokens || right.messages - left.messages;
-  }).slice(0, 5);
-  const activity = [...accumulator.days.values()].sort((left, right) => {
-    return left.date.localeCompare(right.date);
-  });
+  const topSessions = [...accumulator.perSession]
+    .sort((left, right) => {
+      return right.tokens - left.tokens || right.messages - left.messages;
+    })
+    .slice(0, TOP_SESSIONS);
+  const activity = [...accumulator.days.values()]
+    .sort((left, right) => {
+      return left.date.localeCompare(right.date);
+    });
 
-  return {
+  const projectStats: ProjectStats = {
     projectId,
     totals: {
       usageRecorded: accumulator.usageRecorded,
@@ -116,6 +125,7 @@ const projectStatsFrom = (
     activity,
     topSessions,
   };
+  return projectStats;
 };
 
 export const computeProjectStats = async (
@@ -136,5 +146,6 @@ export const computeProjectStats = async (
     await addSession(accumulator, session, agent, agentDirs);
   }
 
-  return projectStatsFrom(projectId, accumulator, await readModelCosts());
+  const modelCosts = await readModelCosts();
+  return projectStatsFrom(projectId, accumulator, modelCosts);
 };

@@ -12,52 +12,61 @@ import {
 
 import { ToastStack } from './ToastStack';
 
+import type { ComponentProps } from 'react';
+
 test('stays mounted as a live region with nothing to show', () => {
   render(<ToastStack toasts={[]} onDismiss={vi.fn()} />);
 
-  expect(screen.getByRole('status')).toBeDefined();
+  const status = screen.getByRole('status');
+  expect(status).toBeDefined();
 });
 
 test('shows every active toast', () => {
+  const toasts: ComponentProps<typeof ToastStack>['toasts'] = [
+    {
+      id: 1,
+      text: 'First',
+      variant: 'info',
+    },
+    {
+      id: 2,
+      text: 'Second',
+      variant: 'error',
+    },
+  ];
+
   render(
     <ToastStack
-      toasts={[
-        {
-          id: 1,
-          text: 'First',
-          variant: 'info',
-        },
-        {
-          id: 2,
-          text: 'Second',
-          variant: 'error',
-        },
-      ]}
+      toasts={toasts}
       onDismiss={vi.fn()}
     />,
   );
 
-  expect(screen.getByText('First')).toBeDefined();
-  expect(screen.getByText('Second')).toBeDefined();
+  const firstText = screen.getByText('First');
+  expect(firstText).toBeDefined();
+  const secondText = screen.getByText('Second');
+  expect(secondText).toBeDefined();
 });
 
 test('dismisses only the toast whose close button was pressed', async () => {
   const onDismiss = vi.fn();
 
+  const toasts: ComponentProps<typeof ToastStack>['toasts'] = [
+    {
+      id: 1,
+      text: 'First',
+      variant: 'info',
+    },
+    {
+      id: 2,
+      text: 'Second',
+      variant: 'info',
+    },
+  ];
+
   render(
     <ToastStack
-      toasts={[
-        {
-          id: 1,
-          text: 'First',
-          variant: 'info',
-        },
-        {
-          id: 2,
-          text: 'Second',
-          variant: 'info',
-        },
-      ]}
+      toasts={toasts}
       onDismiss={onDismiss}
     />,
   );

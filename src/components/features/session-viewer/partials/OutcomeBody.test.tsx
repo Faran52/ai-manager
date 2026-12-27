@@ -3,31 +3,37 @@ import { render, screen } from '@testing-library/react';
 import { OutcomeBody } from './OutcomeBody';
 
 import type { ToolOutcome } from '@services/history/historyService';
+import type { ComponentProps } from 'react';
 
 test('renders outcome text, errors and images while allowing an empty result', () => {
+  const outcome: ComponentProps<typeof OutcomeBody>['outcome'] = {
+    toolUseId: 't',
+    status: 'error',
+    text: 'the stdout body',
+    stderr: 'failure',
+    images: [{ url: 'https://example.com/image.png' }],
+  };
   const { rerender } = render(
-    <OutcomeBody outcome={{
-      toolUseId: 't',
-      status: 'error',
-      text: 'the stdout body',
-      stderr: 'failure',
-      images: [{ url: 'https://example.com/image.png' }],
-    }}
-    />,
+    <OutcomeBody outcome={outcome} />,
   );
 
-  expect(screen.getByText('the stdout body')).toBeDefined();
-  expect(screen.getByText('failure')).toBeDefined();
-  expect(screen.getByRole('img')).toBeDefined();
+  const theStdoutBodyText = screen.getByText('the stdout body');
+  expect(theStdoutBodyText).toBeDefined();
+  const failureText = screen.getByText('failure');
+  expect(failureText).toBeDefined();
+  const img = screen.getByRole('img');
+  expect(img).toBeDefined();
+
+  const secondOutcome: ComponentProps<typeof OutcomeBody>['outcome'] = {
+    toolUseId: 't',
+    status: 'ok',
+    images: [],
+  };
 
   rerender(
-    <OutcomeBody outcome={{
-      toolUseId: 't',
-      status: 'ok',
-      images: [],
-    }}
-    />,
+    <OutcomeBody outcome={secondOutcome} />,
   );
+
   expect(document.body.textContent).toBe('');
 });
 
@@ -41,11 +47,14 @@ test('labels the output by the tool family that produced it', () => {
 
   const { rerender } = render(<OutcomeBody outcome={outcome} kind="mcp" />);
 
-  expect(screen.queryByRole('link')).toBeNull();
+  const link = screen.queryByRole('link');
+  expect(link).toBeNull();
 
   rerender(<OutcomeBody outcome={outcome} kind="web-search" />);
-  expect(screen.getByRole('link')).toBeDefined();
+  const linkLink = screen.getByRole('link');
+  expect(linkLink).toBeDefined();
 
   rerender(<OutcomeBody outcome={outcome} kind="web-fetch" />);
-  expect(screen.getByRole('link')).toBeDefined();
+  const secondLink = screen.getByRole('link');
+  expect(secondLink).toBeDefined();
 });

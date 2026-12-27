@@ -32,7 +32,11 @@ export const Toast: FC<ToastProps> = ({
   const { t } = useTranslation('common');
 
   return (
-    <div className="toast" data-toast data-variant={variant}>
+    <div
+      className="toast"
+      data-toast
+      data-variant={variant}
+    >
       {ICONS[variant]}
       <span className="toast-message">{text}</span>
       <button

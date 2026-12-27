@@ -11,10 +11,14 @@ describe('MarkdownText', () => {
   test('renders paragraphs, emphasis and lists from gfm markdown', () => {
     render(<MarkdownText text={'# Title\n\n- one\n- two\n\n**bold** and _italics_\n'} />);
 
-    expect(screen.getByText('Title')).toBeDefined();
-    expect(screen.getByText('one')).toBeDefined();
-    expect(screen.getByText('two')).toBeDefined();
-    expect(screen.getByText('bold')).toBeDefined();
+    const titleText = screen.getByText('Title');
+    expect(titleText).toBeDefined();
+    const oneText = screen.getByText('one');
+    expect(oneText).toBeDefined();
+    const twoText = screen.getByText('two');
+    expect(twoText).toBeDefined();
+    const boldText = screen.getByText('bold');
+    expect(boldText).toBeDefined();
   });
 
   test('highlights fenced code blocks with their language', () => {
@@ -41,16 +45,21 @@ describe('MarkdownText', () => {
 
     const link = screen.getByText('docs');
 
-    expect(link.getAttribute('target')).toBe('_blank');
-    expect(link.getAttribute('rel')).toContain('noreferrer');
+    const attribute = link.getAttribute('target');
+    expect(attribute).toBe('_blank');
+    const relAttribute = link.getAttribute('rel');
+    expect(relAttribute).toContain('noreferrer');
   });
 
   test('renders a pipe table as a table element', () => {
     render(<MarkdownText text={'| Name | Kind |\n| --- | --- |\n| foo | bar |\n'} />);
 
-    expect(document.querySelector('table')).not.toBeNull();
-    expect(screen.getByText('foo').closest('td')).not.toBeNull();
-    expect(screen.getByText('Name').closest('th')).not.toBeNull();
+    const tableElement = document.querySelector('table');
+    expect(tableElement).not.toBeNull();
+    const closest = screen.getByText('foo').closest('td');
+    expect(closest).not.toBeNull();
+    const thClosest = screen.getByText('Name').closest('th');
+    expect(thClosest).not.toBeNull();
   });
 
   test('renders a two-column box-drawing table as a table element', () => {
@@ -64,17 +73,22 @@ describe('MarkdownText', () => {
 
     render(<MarkdownText text={table} />);
 
-    expect(document.querySelector('table')).not.toBeNull();
-    expect(screen.getByText('foo').closest('td')).not.toBeNull();
-    expect(screen.getByText('Name').closest('th')).not.toBeNull();
+    const tableElement = document.querySelector('table');
+    expect(tableElement).not.toBeNull();
+    const closest = screen.getByText('foo').closest('td');
+    expect(closest).not.toBeNull();
+    const thClosest = screen.getByText('Name').closest('th');
+    expect(thClosest).not.toBeNull();
   });
 
   test('renders an attached file as its path over its body', () => {
     render(<MarkdownText text={'<path>/x/a.ts</path>\n<type>file</type>\n<content>\n1: const a = 1;\n</content>'} />);
 
-    expect(screen.getByText('/x/a.ts')).toBeDefined();
+    const xATsText = screen.getByText('/x/a.ts');
+    expect(xATsText).toBeDefined();
     expect(document.querySelector('pre')?.textContent).toContain('const a = 1;');
-    expect(screen.queryByText(/<path>/u)).toBeNull();
+    const pathText = screen.queryByText(/<path>/u);
+    expect(pathText).toBeNull();
   });
 
   test('renders a single-column box on a plain code line, not in a paragraph', () => {
@@ -99,7 +113,8 @@ describe('textOf node shapes', () => {
   test('flattens multi-part inline code children', () => {
     render(<MarkdownText text={'Use `a *b* c` now.\n'} />);
 
-    expect(screen.getByText('a *b* c')).toBeDefined();
+    const aBCText = screen.getByText('a *b* c');
+    expect(aBCText).toBeDefined();
   });
 
   test('flattens multiline fenced children arrays', () => {

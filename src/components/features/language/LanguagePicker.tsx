@@ -34,9 +34,10 @@ export const LanguagePicker: FC = () => {
       }}
     >
       <option value={SYSTEM}>{t('languageSystem')}</option>
-      {languages.map((option) => {
-        return <option key={option.id} value={option.id}>{option.label}</option>;
-      })}
+      {languages
+        .map((option) => {
+          return <option key={option.id} value={option.id}>{option.label}</option>;
+        })}
     </select>
   );
 };

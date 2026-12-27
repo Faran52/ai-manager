@@ -11,8 +11,9 @@ import { parseJsonContainer } from '@utils/jsonUtils';
 
 import { StoragePanel } from './StoragePanel';
 
-import type { AsyncResource } from '@features/history-data';
 import type { StorageReport } from '@services/storage/storageService';
+import type { ComponentProps } from 'react';
+import type { AsyncResource } from '../../history-data';
 
 const noop = (): void => {
   return undefined;
@@ -23,12 +24,13 @@ const resource = (
   data: StorageReport | undefined,
   error?: string,
 ): AsyncResource<StorageReport> => {
-  return {
+  const asyncResource: AsyncResource<StorageReport> = {
     status,
     data,
     error,
     reload: noop,
   };
+  return asyncResource;
 };
 
 const report: StorageReport = {
@@ -60,8 +62,10 @@ const report: StorageReport = {
 test('sums what the agents hold and what of it can go', () => {
   render(<StoragePanel storage={resource('ready', report)} />);
 
-  expect(screen.getByText('4MB held by 1 agent')).toBeDefined();
-  expect(screen.getByText('3MB is caches, logs and temporary files')).toBeDefined();
+  const mbHeldByText = screen.getByText('4MB held by 1 agent');
+  expect(mbHeldByText).toBeDefined();
+  const mbIsCachesText = screen.getByText('3MB is caches, logs and temporary files');
+  expect(mbIsCachesText).toBeDefined();
 });
 
 test('says the total is a floor when the scan was cut short', () => {
@@ -73,7 +77,8 @@ test('says the total is a floor when the scan was cut short', () => {
     />,
   );
 
-  expect(screen.getByText(/stopped at its limit/)).toBeDefined();
+  const stoppedAtItsText = screen.getByText(/stopped at its limit/);
+  expect(stoppedAtItsText).toBeDefined();
 });
 
 test('says so when no agent holds anything', () => {
@@ -87,17 +92,20 @@ test('says so when no agent holds anything', () => {
     />,
   );
 
-  expect(screen.getByText('No agent storage found')).toBeDefined();
+  const noAgentStorageText = screen.getByText('No agent storage found');
+  expect(noAgentStorageText).toBeDefined();
 });
 
 test('waits while measuring and reports a failure', () => {
   const { unmount } = render(<StoragePanel storage={resource('loading', undefined)} />);
 
-  expect(document.querySelector('[data-storage-loading]')).not.toBeNull();
+  const storageLoading = document.querySelector('[data-storage-loading]');
+  expect(storageLoading).not.toBeNull();
   unmount();
 
   render(<StoragePanel storage={resource('error', undefined, 'denied')} />);
-  expect(screen.getByText('denied')).toBeDefined();
+  const deniedText = screen.getByText('denied');
+  expect(deniedText).toBeDefined();
 });
 
 afterEach(() => {
@@ -111,35 +119,41 @@ test('offers to free only what the agents can rebuild, once confirmed', async ()
   vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
     asked = typeof init?.body === 'string' ? init.body : undefined;
 
-    return Promise.resolve(Response.json({
+    const body = Response.json({
       result: {
         removed: ['/home/.codex/cache'],
         freedBytes: 3_500_000,
         refused: [],
       },
-    }));
+    });
+    return Promise.resolve(body);
   }));
 
+  const storage: ComponentProps<typeof StoragePanel>['storage'] = {
+    status: 'ready',
+    data: report,
+    reload: () => {
+      reloads.push(1);
+    },
+  };
+
   render(
-    <StoragePanel storage={{
-      status: 'ready',
-      data: report,
-      reload: () => {
-        reloads.push(1);
-      },
-    }}
-    />,
+    <StoragePanel storage={storage} />,
   );
 
   await userEvent.click(screen.getByRole('button', { name: 'Free up 3MB' }));
 
-  expect(screen.getByText('/home/.codex/cache')).toBeDefined();
-  expect(screen.queryByText('/home/.codex/plugins')).toBeNull();
+  const homeCodexCacheText = screen.getByText('/home/.codex/cache');
+  expect(homeCodexCacheText).toBeDefined();
+  const homeCodexPluginsText = screen.queryByText('/home/.codex/plugins');
+  expect(homeCodexPluginsText).toBeNull();
 
   await userEvent.click(screen.getByRole('button', { name: 'Delete them' }));
 
-  expect(parseJsonContainer(asked ?? '{}')).toEqual({ paths: ['/home/.codex/cache'] });
-  expect(await screen.findByText('Removed 1 item, freeing 3MB.')).toBeDefined();
+  const jsonContainer = parseJsonContainer(asked ?? '{}');
+  expect(jsonContainer).toEqual({ paths: ['/home/.codex/cache'] });
+  const removedItemFreeingText = await screen.findByText('Removed 1 item, freeing 3MB.');
+  expect(removedItemFreeingText).toBeDefined();
   expect(reloads).toHaveLength(1);
 });
 
@@ -153,12 +167,14 @@ test('deletes nothing when the offer is dismissed', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
   expect(fetchMock).not.toHaveBeenCalled();
-  expect(document.querySelector('[data-reclaim-notice]')).toBeNull();
+  const reclaimNotice = document.querySelector('[data-reclaim-notice]');
+  expect(reclaimNotice).toBeNull();
 });
 
 test('says nothing was deleted when the removal failed', async () => {
   vi.stubGlobal('fetch', vi.fn(() => {
-    return Promise.reject(new Error('denied'));
+    const error = new Error('denied');
+    return Promise.reject(error);
   }));
 
   render(<StoragePanel storage={resource('ready', report)} />);
@@ -166,7 +182,9 @@ test('says nothing was deleted when the removal failed', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Free up 3MB' }));
   await userEvent.click(screen.getByRole('button', { name: 'Delete them' }));
 
-  expect(await screen.findByText('Nothing was deleted: the files could not be removed.'))
+  const nothingWasDeletedText = await screen.findByText('Nothing was deleted: the files could not be removed.');
+
+  expect(nothingWasDeletedText)
     .toBeDefined();
 });
 
@@ -184,13 +202,15 @@ test('offers nothing to free when everything held is worth keeping', () => {
           entries: [],
         },
         reclaimableBytes: 0,
-        entries: (report.agents[0]?.entries ?? []).filter((entry) => {
-          return !entry.reclaimable;
-        }),
+        entries: (report.agents[0]?.entries ?? [])
+          .filter((entry) => {
+            return !entry.reclaimable;
+          }),
       }],
     })}
     />,
   );
 
-  expect(screen.queryByRole('button', { name: 'Free up 3MB' })).toBeNull();
+  const freeUpMbButton = screen.queryByRole('button', { name: 'Free up 3MB' });
+  expect(freeUpMbButton).toBeNull();
 });

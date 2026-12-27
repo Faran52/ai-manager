@@ -30,10 +30,11 @@ describe('useSearch', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => {
-        return new Response(JSON.stringify({
+        const json = JSON.stringify({
           hits: [],
           truncated: false,
-        }));
+        });
+        return new Response(json);
       }),
     );
 
@@ -48,6 +49,7 @@ describe('useSearch', () => {
     });
 
     expect(result.current.query).toBe('needle');
+
     await waitFor(() => {
       expect(result.current.phase).toBe('ready');
     });
@@ -57,7 +59,8 @@ describe('useSearch', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((): Promise<Response> => {
-        return Promise.resolve(new Response('{"error":"too broad"}', { status: 400 }));
+        const response = new Response('{"error":"too broad"}', { status: 400 });
+        return Promise.resolve(response);
       }),
     );
 
@@ -92,10 +95,11 @@ describe('useSearch races', () => {
           });
         }
 
-        return new Response(JSON.stringify({
+        const json = JSON.stringify({
           hits: [],
           truncated: false,
-        }));
+        });
+        return new Response(json);
       }),
     );
 
@@ -106,6 +110,7 @@ describe('useSearch races', () => {
     act(() => {
       result.current.run('slow', null);
     });
+
     act(() => {
       result.current.run('fast', null);
     });
@@ -115,14 +120,19 @@ describe('useSearch races', () => {
     });
 
     await act(async () => {
-      releaseSlow?.(new Response(JSON.stringify({
+      const staleJson = JSON.stringify({
         hits: [{ stale: true }],
         truncated: false,
-      })));
+      });
+      const staleResponse = new Response(staleJson);
+
+      releaseSlow?.(staleResponse);
+
       await Promise.resolve();
     });
 
     expect(result.current.phase).toBe('ready');
+
     expect(result.current.outcome).toEqual({
       hits: [],
       truncated: false,
@@ -133,7 +143,8 @@ describe('useSearch races', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => {
-        return Promise.reject(new TypeError('network down'));
+        const typeError = new TypeError('network down');
+        return Promise.reject(typeError);
       }),
     );
 
@@ -178,10 +189,11 @@ describe('useSearch stale errors', () => {
           });
         }
 
-        return new Response(JSON.stringify({
+        const json = JSON.stringify({
           hits: [],
           truncated: false,
-        }));
+        });
+        return new Response(json);
       }),
     );
 
@@ -192,6 +204,7 @@ describe('useSearch stale errors', () => {
     act(() => {
       result.current.run('slow', null);
     });
+
     act(() => {
       result.current.run('fast', null);
     });

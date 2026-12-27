@@ -16,26 +16,26 @@ import { agentOptions } from '@config/agents';
 
 import { writeSession } from '@mocks/claudeSessionFixtures';
 
-import { resolveAgentPaths } from '../agents/agentsService';
+import { type AgentRoots, resolveAgentPaths } from '../agents/agentsService';
 
 import { searchAgentHistory } from './searchService';
 
-import type { AgentRoots } from '../agents/agentsService';
-
 const claudeRoots = (root: string): AgentRoots => {
+  const agentPaths = resolveAgentPaths({
+    env: {},
+    home: root,
+  });
   return agentOptions.reduce<AgentRoots>((map, option) => {
-    return {
+    const next = {
       ...map,
       [option.id]: option.id === 'claude' ? [root] : [],
     };
-  }, resolveAgentPaths({
-    env: {},
-    home: root,
-  }));
+    return next;
+  }, agentPaths);
 };
 
 const searchRoots = (root: string): AgentRoots => {
-  return {
+  const agentRoots: AgentRoots = {
     ...resolveAgentPaths({
       env: {},
       home: root,
@@ -44,6 +44,7 @@ const searchRoots = (root: string): AgentRoots => {
     codex: [join(root, 'codex')],
     pi: [root],
   };
+  return agentRoots;
 };
 
 const piTurn = (content: string): string => {
@@ -58,14 +59,17 @@ const piTurn = (content: string): string => {
 };
 
 const newDir = async (): Promise<string> => {
-  return mkdtemp(join(tmpdir(), 'search-'));
+  const path = join(tmpdir(), 'search-');
+  return mkdtemp(path);
 };
 
 describe('searchAgentHistory', () => {
   test('returns nothing for a blank query', async () => {
     const dir = await newDir();
 
-    await expect(searchAgentHistory(claudeRoots(dir), '   ')).resolves.toEqual({
+    const agentHistory = searchAgentHistory(claudeRoots(dir), '   ');
+
+    await expect(agentHistory).resolves.toEqual({
       hits: [],
       truncated: false,
     });
@@ -74,7 +78,9 @@ describe('searchAgentHistory', () => {
   test('returns empty when the projects root is missing', async () => {
     const dir = await newDir();
 
-    await expect(searchAgentHistory(claudeRoots(dir), 'anything')).resolves.toEqual({
+    const agentHistory = searchAgentHistory(claudeRoots(dir), 'anything');
+
+    await expect(agentHistory).resolves.toEqual({
       hits: [],
       truncated: false,
     });
@@ -99,6 +105,7 @@ describe('searchAgentHistory', () => {
 
     expect(truncated).toBe(false);
     expect(hits).toHaveLength(1);
+
     expect(hits[0]).toMatchObject({
       projectId: 'proj',
       sessionId: 's1',
@@ -106,7 +113,9 @@ describe('searchAgentHistory', () => {
       match: 'widget',
       timestampMs: Date.parse('2026-05-01T08:00:00Z'),
     });
-    expect(hits[0]?.before.startsWith('please refactor the')).toBe(true);
+
+    const startsWith = hits[0]?.before.startsWith('please refactor the');
+    expect(startsWith).toBe(true);
   });
 
   test('matches tool output carried on user lines', async () => {
@@ -194,8 +203,10 @@ describe('searchAgentHistory', () => {
       },
     ]);
 
-    const systemHit = (await searchAgentHistory(claudeRoots(dir), 'boundary')).hits[0];
-    const summaryHit = (await searchAgentHistory(claudeRoots(dir), 'kubernetes')).hits[0];
+    const agentHistory = (await searchAgentHistory(claudeRoots(dir), 'boundary'));
+    const systemHit = agentHistory.hits[0];
+    const secondAgentHistory = (await searchAgentHistory(claudeRoots(dir), 'kubernetes'));
+    const summaryHit = secondAgentHistory.hits[0];
 
     expect(systemHit?.role).toBe('system');
     expect(summaryHit?.role).toBe('summary');
@@ -216,6 +227,7 @@ describe('searchAgentHistory', () => {
         },
       },
     ]);
+
     await writeSession(dir, 'beta', 'b.jsonl', [
       {
         type: 'user',
@@ -237,7 +249,7 @@ describe('searchAgentHistory', () => {
   test('flags truncation once the global result cap is reached', async () => {
     const dir = await newDir();
     const turns = Array.from({ length: 6 }, (_, index) => {
-      return {
+      const entry = {
         type: 'user',
         uuid: `u${String(index)}`,
         timestamp: 't1',
@@ -246,6 +258,7 @@ describe('searchAgentHistory', () => {
           content: `hit number ${String(index)} needle`,
         },
       };
+      return entry;
     });
 
     await writeSession(dir, 'proj', 's1.jsonl', turns);
@@ -351,8 +364,10 @@ describe('searchable extras coverage', () => {
       },
     ]);
 
-    expect((await searchAgentHistory(claudeRoots(dir), 'zebra')).hits.at(0)?.role).toBe('user');
-    expect((await searchAgentHistory(claudeRoots(dir), 'yak')).hits).toHaveLength(1);
+    const agentHistory = (await searchAgentHistory(claudeRoots(dir), 'zebra'));
+    expect(agentHistory.hits.at(0)?.role).toBe('user');
+    const secondAgentHistory = (await searchAgentHistory(claudeRoots(dir), 'yak'));
+    expect(secondAgentHistory.hits).toHaveLength(1);
   });
 });
 
@@ -387,8 +402,10 @@ describe('assistant block kinds during search', () => {
       },
     ]);
 
-    expect((await searchAgentHistory(claudeRoots(dir), 'quokkas')).hits.at(0)?.role).toBe('assistant');
-    expect((await searchAgentHistory(claudeRoots(dir), 'plain words')).hits).toHaveLength(1);
+    const agentHistory = (await searchAgentHistory(claudeRoots(dir), 'quokkas'));
+    expect(agentHistory.hits.at(0)?.role).toBe('assistant');
+    const secondAgentHistory = (await searchAgentHistory(claudeRoots(dir), 'plain words'));
+    expect(secondAgentHistory.hits).toHaveLength(1);
   });
 });
 
@@ -398,17 +415,23 @@ describe('agent-aware search', () => {
     const project = join(root, 'project');
 
     await mkdir(project);
+
     await writeFile(join(project, 'chat.jsonl'), Array.from({ length: 6 }, (_, index) => {
       return piTurn(`agent needle ${String(index)}`);
     }).join('\n'));
 
     const roots = searchRoots(root);
 
-    await expect(searchAgentHistory(roots, ' ')).resolves.toEqual({
+    const agentHistory = searchAgentHistory(roots, ' ');
+
+    await expect(agentHistory).resolves.toEqual({
       hits: [],
       truncated: false,
     });
-    await expect(searchAgentHistory(roots, 'needle', 'missing')).resolves.toEqual({
+
+    const secondAgentHistory = searchAgentHistory(roots, 'needle', 'missing');
+
+    await expect(secondAgentHistory).resolves.toEqual({
       hits: [],
       truncated: false,
     });
@@ -416,6 +439,7 @@ describe('agent-aware search', () => {
     const outcome = await searchAgentHistory(roots, 'needle');
 
     expect(outcome.truncated).toBe(true);
+
     expect(outcome.hits[0]).toMatchObject({
       agent: 'pi',
       projectId: 'project',

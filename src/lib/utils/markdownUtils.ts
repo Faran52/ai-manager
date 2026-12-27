@@ -39,20 +39,23 @@ const V_RULE = /[│┃║╎╏]/u;
 const CONNECTOR = /[┌┬┐├┼┤└┴┘╔╦╗╠╬╣╚╩╝┏┳┓┣╋┫┗┻┛╤╧╪╞╡╭╮╰╯]/u;
 const BORDER_LINE = /^[\s─━┄┅┈┉╌╍═╾╼┌┬┐├┼┤└┴┘╔╦╗╠╬╣╚╩╝┏┳┓┣╋┫┗┻┛╤╧╪╞╡╭╮╰╯]+$/u;
 
+const MARKUP = [
+  HEADING,
+  FENCE,
+  BLOCKQUOTE,
+  THEMATIC_BREAK,
+  BOX_TABLE,
+  FILE_REF,
+];
+
 export const hasMarkdownMarkup = (text: string): boolean => {
-  if (
-    HEADING.test(text)
-    || FENCE.test(text)
-    || BLOCKQUOTE.test(text)
-    || THEMATIC_BREAK.test(text)
-    || BOX_TABLE.test(text)
-    || FILE_REF.test(text)
-  ) {
-    return true;
-  }
+  const hasMarkup = MARKUP
+    .some((pattern) => {
+      return pattern.test(text);
+    });
 
   // A single "- item" line is a dash, not a list.
-  return (text.match(LIST_ITEM) ?? []).length >= 2;
+  return hasMarkup || (text.match(LIST_ITEM) ?? []).length >= 2;
 };
 
 /*
@@ -60,14 +63,17 @@ export const hasMarkdownMarkup = (text: string): boolean => {
  * punctuation does not become markup. remark has no construct for the envelope.
  */
 export const unwrapFileRefs = (text: string): string => {
-  return text.replace(FILE_REF_PARTS, (_match, rawPath: string, rawBody: string) => {
-    const path = rawPath.trim();
-    const body = rawBody.replace(LINE_GUTTER, '').trim();
+  return text
+    .replace(FILE_REF_PARTS, (_match, rawPath: string, rawBody: string) => {
+      const path = rawPath.trim();
+      const body = rawBody
+        .replace(LINE_GUTTER, '')
+        .trim();
 
-    return MARKDOWN_FILE.test(path)
-      ? `\`${path}\`\n\n${body}`
-      : `\`${path}\`\n\n\`\`\`\n${body}\n\`\`\``;
-  });
+      return MARKDOWN_FILE.test(path)
+        ? `\`${path}\`\n\n${body}`
+        : `\`${path}\`\n\n\`\`\`\n${body}\n\`\`\``;
+    });
 };
 
 // A block whose alignment depends on a monospace grid. The renderer keeps it out
@@ -87,7 +93,9 @@ const columnSpans = (border: string): CellSpan[] => {
   let opened = -1;
 
   for (let col = 0; col < border.length; col += 1) {
-    if (!CONNECTOR.test(border.charAt(col))) {
+    const charAt = border.charAt(col);
+
+    if (!CONNECTOR.test(charAt)) {
       continue;
     }
 
@@ -133,16 +141,22 @@ const bandsOf = (lines: readonly string[]): string[][] => {
 // One row of cells: slice each raw line at the column bounds, then join the
 // stack per column so a cell that wrapped over several lines reads as one.
 const mergeBand = (lines: readonly string[], spans: readonly CellSpan[]): string[] => {
-  const grid = lines.map((line) => {
-    return spans.map((span) => {
-      return line.slice(span.start, span.end).trim();
+  const grid = lines
+    .map((line) => {
+      return spans
+        .map((span) => {
+          return line
+            .slice(span.start, span.end)
+            .trim();
+        });
     });
-  });
 
   return Array.from({ length: spans.length }, (_unused, col) => {
-    const column = grid.map((cells) => {
-      return cells[col];
-    }).filter(Boolean);
+    const column = grid
+      .map((cells) => {
+        return cells[col];
+      })
+      .filter(Boolean);
 
     return column.join(' ');
   });
@@ -150,9 +164,12 @@ const mergeBand = (lines: readonly string[], spans: readonly CellSpan[]): string
 
 const toGfmRows = (rows: readonly string[][], columns: number): string => {
   const toRow = (cells: readonly string[]): string => {
-    const filled = cells.map((cell) => {
-      return cell.replace(/\|/gu, '\\|').replace(/\s+/gu, ' ');
-    });
+    const filled = cells
+      .map((cell) => {
+        return cell
+          .replace(/\|/gu, '\\|')
+          .replace(/\s+/gu, ' ');
+      });
 
     return `| ${filled.join(' | ')} |`;
   };
@@ -161,11 +178,16 @@ const toGfmRows = (rows: readonly string[][], columns: number): string => {
     return '---';
   }));
 
-  return [
-    ...rows.slice(0, 1).map(toRow),
+  const text: string = [
+    ...rows
+      .slice(0, 1)
+      .map(toRow),
     divider,
-    ...rows.slice(1).map(toRow),
+    ...rows
+      .slice(1)
+      .map(toRow),
   ].join('\n');
+  return text;
 };
 
 /*
@@ -174,12 +196,14 @@ const toGfmRows = (rows: readonly string[][], columns: number): string => {
  * wrapped, so a table ruling only its header merges its body rows.
  */
 const boxTableToGfm = (lines: readonly string[]): string | null => {
-  const width = Math.max(...lines.map((line) => {
-    return line.length;
-  }));
-  const padded = lines.map((line) => {
-    return line.padEnd(width);
-  });
+  const width = Math.max(...lines
+    .map((line) => {
+      return line.length;
+    }));
+  const padded = lines
+    .map((line) => {
+      return line.padEnd(width);
+    });
   const border = padded.find(isBorderLine);
 
   if (border === undefined) {
@@ -196,14 +220,18 @@ const boxTableToGfm = (lines: readonly string[]): string | null => {
   const bands = bandsOf(padded);
   const grouped = ruledEveryRow
     ? bands
-    : bands.flatMap((band) => {
-        return band.map((line) => {
-          return [line];
+    : bands
+        .flatMap((band) => {
+          return band
+            .map((line) => {
+              const pair = [line];
+              return pair;
+            });
         });
-      });
-  const rows = grouped.map((band) => {
-    return mergeBand(band, spans);
-  });
+  const rows = grouped
+    .map((band) => {
+      return mergeBand(band, spans);
+    });
 
   if (rows.length < 2) {
     return null;
@@ -225,7 +253,18 @@ export const normalizeBoxDrawing = (text: string): string => {
     if (run.length > 1) {
       const table = boxTableToGfm(run);
 
-      out.push(...(table === null ? ['```', ...run, '```'] : ['', table, '']));
+      const extra = (table === null
+        ? [
+            '```',
+            ...run,
+            '```',
+          ]
+        : [
+            '',
+            table,
+            '',
+          ]);
+      out.push(...extra);
     }
     else {
       out.push(...run);

@@ -6,7 +6,7 @@ import { defaultMessageFilters } from '../utils/messageFilterUtils';
 import { TimelineRowBody } from './TimelineRowBody';
 
 import type { HistoryEntry } from '@services/history/historyService';
-import type { FC } from 'react';
+import type { ComponentProps, FC } from 'react';
 import type { TimelineRow } from '../utils/timelineUtils';
 
 interface RowProps {
@@ -28,7 +28,7 @@ const Row: FC<RowProps> = ({ row }) => {
 };
 
 const entryRow = (entry: HistoryEntry): TimelineRow => {
-  return {
+  const timelineRow: TimelineRow = {
     kind: 'entry',
     entry,
     key: entry.kind,
@@ -36,6 +36,7 @@ const entryRow = (entry: HistoryEntry): TimelineRow => {
     continues: false,
     timestamps: [],
   };
+  return timelineRow;
 };
 
 test('draws each row kind as its own turn or divider', () => {
@@ -52,7 +53,8 @@ test('draws each row kind as its own turn or divider', () => {
     />,
   );
 
-  expect(screen.getByText('the question')).toBeDefined();
+  const theQuestionText = screen.getByText('the question');
+  expect(theQuestionText).toBeDefined();
 
   rerender(
     <Row row={entryRow({
@@ -67,7 +69,9 @@ test('draws each row kind as its own turn or divider', () => {
     })}
     />,
   );
-  expect(screen.getByText('the answer')).toBeDefined();
+
+  const theAnswerText = screen.getByText('the answer');
+  expect(theAnswerText).toBeDefined();
 
   rerender(
     <Row row={entryRow({
@@ -79,7 +83,9 @@ test('draws each row kind as its own turn or divider', () => {
     })}
     />,
   );
-  expect(screen.getByText('hook ran')).toBeDefined();
+
+  const hookRanText = screen.getByText('hook ran');
+  expect(hookRanText).toBeDefined();
 
   rerender(
     <Row row={entryRow({
@@ -88,15 +94,20 @@ test('draws each row kind as its own turn or divider', () => {
     })}
     />,
   );
-  expect(screen.getByText('the recap')).toBeDefined();
+
+  const theRecapText = screen.getByText('the recap');
+  expect(theRecapText).toBeDefined();
+
+  const row: ComponentProps<typeof Row>['row'] = {
+    kind: 'date',
+    key: 'd',
+    timestampMs: Date.UTC(2026, 4, 5),
+  };
 
   rerender(
-    <Row row={{
-      kind: 'date',
-      key: 'd',
-      timestampMs: Date.UTC(2026, 4, 5),
-    }}
-    />,
+    <Row row={row} />,
   );
-  expect(screen.queryByText('the recap')).toBeNull();
+
+  const secondTheRecapText = screen.queryByText('the recap');
+  expect(secondTheRecapText).toBeNull();
 });

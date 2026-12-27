@@ -3,7 +3,10 @@ import { expect, test } from 'vitest';
 import { versionIn } from './pluginTableUtils';
 
 test('shortens a commit id standing in for a version and blanks an unknown one', () => {
-  expect(versionIn('unknown')).toBe('');
-  expect(versionIn('0123456789abcdef')).toBe('0123456');
-  expect(versionIn('2.1.0')).toBe('2.1.0');
+  const unknownVersionIn = versionIn('unknown');
+  expect(unknownVersionIn).toBe('');
+  const secondVersionIn = versionIn('0123456789abcdef');
+  expect(secondVersionIn).toBe('0123456');
+  const thirdVersionIn = versionIn('2.1.0');
+  expect(thirdVersionIn).toBe('2.1.0');
 });

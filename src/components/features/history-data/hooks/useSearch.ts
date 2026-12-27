@@ -59,11 +59,12 @@ export const useSearch = (): SearchController => {
     })();
   }, []);
 
-  return {
+  const searchController: SearchController = {
     phase,
     query,
     outcome,
     error,
     run,
   };
+  return searchController;
 };

@@ -9,13 +9,13 @@ import {
   buildTimelineModel,
   dayAtRow,
   rowIndexForTimestamp,
+  type TimelineRow,
 } from './timelineUtils';
 
 import type { HistoryEntry } from '@services/history/historyService';
-import type { TimelineRow } from './timelineUtils';
 
 const userTurn = (uuid: string, timestamp: string, sidechain = false): HistoryEntry => {
-  return {
+  const historyEntry: HistoryEntry = {
     kind: 'user',
     uuid,
     timestamp,
@@ -24,6 +24,7 @@ const userTurn = (uuid: string, timestamp: string, sidechain = false): HistoryEn
     text: `text ${uuid}`,
     outcomes: [],
   };
+  return historyEntry;
 };
 
 const entries: HistoryEntry[] = [
@@ -46,24 +47,38 @@ const entries: HistoryEntry[] = [
 ];
 
 const kindsOf = (rows: readonly TimelineRow[]): readonly string[] => {
-  return rows.map((row) => {
-    return row.kind === 'date' ? 'date' : row.entry.kind;
-  });
+  return rows
+    .map((row) => {
+      return row.kind === 'date' ? 'date' : row.entry.kind;
+    });
 };
 
 describe('buildTimelineModel', () => {
   test('keeps one row per visible entry, in order', () => {
     const model = buildTimelineModel(entries, defaultMessageFilters());
 
-    expect(kindsOf(model.rows)).toEqual(['user', 'assistant', 'summary']);
+    const kinds = kindsOf(model.rows);
+
+    expect(kinds).toEqual([
+      'user',
+      'assistant',
+      'summary',
+    ]);
   });
 
   test('marks sidechain turns dimmed and leaves summaries undimmed', () => {
     const model = buildTimelineModel(entries, defaultMessageFilters());
 
-    expect(model.rows.map((row) => {
-      return row.kind === 'entry' && row.dimmed;
-    })).toEqual([false, true, false]);
+    const mapped = model.rows
+      .map((row) => {
+        return row.kind === 'entry' && row.dimmed;
+      });
+
+    expect(mapped).toEqual([
+      false,
+      true,
+      false,
+    ]);
   });
 
   test('gives duplicate entries distinct keys', () => {
@@ -83,7 +98,8 @@ describe('buildTimelineModel', () => {
       },
     });
 
-    expect(kindsOf(model.rows)).not.toContain('user');
+    const kinds = kindsOf(model.rows);
+    expect(kinds).not.toContain('user');
   });
 
   test('reports an outcome with no matching call as an orphan', () => {
@@ -103,13 +119,15 @@ describe('buildTimelineModel', () => {
     };
     const model = buildTimelineModel([withOrphan], defaultMessageFilters());
 
-    expect(model.orphans.get('u9')).toHaveLength(1);
+    const found = model.orphans.get('u9');
+    expect(found).toHaveLength(1);
   });
 
   test('records no orphans for a turn that carries none', () => {
     const model = buildTimelineModel([userTurn('u1', 't1')], defaultMessageFilters());
 
-    expect(model.orphans.has('u1')).toBe(false);
+    const present = model.orphans.has('u1');
+    expect(present).toBe(false);
   });
 
   test('returns nothing for an empty feed', () => {
@@ -130,7 +148,16 @@ describe('date separators', () => {
       defaultMessageFilters(),
     );
 
-    expect(kindsOf(model.rows)).toEqual(['date', 'user', 'user', 'date', 'user']);
+    const kinds = kindsOf(model.rows);
+
+    expect(kinds).toEqual([
+      'date',
+      'user',
+      'user',
+      'date',
+      'user',
+    ]);
+
     expect(model.rows[0]?.key).toBe('date-2026-06-01');
     expect(model.rows[3]?.key).toBe('date-2026-06-02');
   });
@@ -148,11 +175,21 @@ describe('date separators', () => {
       defaultMessageFilters(),
     );
 
-    expect(kindsOf(model.rows)).toEqual(['date', 'user', 'summary', 'user']);
+    const kinds = kindsOf(model.rows);
+
+    expect(kinds).toEqual([
+      'date',
+      'user',
+      'summary',
+      'user',
+    ]);
   });
 
   test('opens no day for a timestamp it cannot read', () => {
-    expect(kindsOf(buildTimelineModel([userTurn('u1', 'whenever')], defaultMessageFilters()).rows))
+    const secondDefaultMessageFilters = defaultMessageFilters();
+    const kinds = kindsOf(buildTimelineModel([userTurn('u1', 'whenever')], secondDefaultMessageFilters).rows);
+
+    expect(kinds)
       .toEqual(['user']);
   });
 
@@ -186,15 +223,20 @@ describe('dayAtRow', () => {
       defaultMessageFilters(),
     );
 
-    expect(dayAtRow(model.rows, 1)).toBe(Date.parse('2026-06-01T10:00:00Z'));
-    expect(dayAtRow(model.rows, 3)).toBe(Date.parse('2026-06-02T09:00:00Z'));
+    const secondDayAtRow = dayAtRow(model.rows, 1);
+    expect(secondDayAtRow).toBe(Date.parse('2026-06-01T10:00:00Z'));
+    const thirdDayAtRow = dayAtRow(model.rows, 3);
+    expect(thirdDayAtRow).toBe(Date.parse('2026-06-02T09:00:00Z'));
   });
 
   test('clamps an index past the end and reports none above the first separator', () => {
     const model = buildTimelineModel([userTurn('u1', '2026-06-01T10:00:00Z')], defaultMessageFilters());
 
-    expect(dayAtRow(model.rows, 99)).toBe(Date.parse('2026-06-01T10:00:00Z'));
-    expect(dayAtRow(buildTimelineModel([userTurn('u1', 'whenever')], defaultMessageFilters()).rows, 0)).toBe(0);
+    const secondDayAtRow = dayAtRow(model.rows, 99);
+    expect(secondDayAtRow).toBe(Date.parse('2026-06-01T10:00:00Z'));
+    const secondDefaultMessageFilters = defaultMessageFilters();
+    const u1DayAtRow = dayAtRow(buildTimelineModel([userTurn('u1', 'whenever')], secondDefaultMessageFilters).rows, 0);
+    expect(u1DayAtRow).toBe(0);
   });
 });
 
@@ -202,19 +244,22 @@ describe('rowIndexForTimestamp', () => {
   test('finds the row carrying the timestamp', () => {
     const model = buildTimelineModel(entries, defaultMessageFilters());
 
-    expect(rowIndexForTimestamp(model.rows, 't2')).toBe(1);
+    const secondRowIndexForTimestamp = rowIndexForTimestamp(model.rows, 't2');
+    expect(secondRowIndexForTimestamp).toBe(1);
   });
 
   test('reports no row when the timestamp is absent', () => {
     const model = buildTimelineModel(entries, defaultMessageFilters());
 
-    expect(rowIndexForTimestamp(model.rows, 'nope')).toBe(-1);
+    const secondRowIndexForTimestamp = rowIndexForTimestamp(model.rows, 'nope');
+    expect(secondRowIndexForTimestamp).toBe(-1);
   });
 
   test('reports no row when no timestamp was asked for', () => {
     const model = buildTimelineModel(entries, defaultMessageFilters());
 
-    expect(rowIndexForTimestamp(model.rows, undefined)).toBe(-1);
+    const secondRowIndexForTimestamp = rowIndexForTimestamp(model.rows, undefined);
+    expect(secondRowIndexForTimestamp).toBe(-1);
   });
 
   test('never matches a summary, which carries no timestamp', () => {
@@ -223,7 +268,8 @@ describe('rowIndexForTimestamp', () => {
       text: 'recap',
     }], defaultMessageFilters());
 
-    expect(rowIndexForTimestamp(model.rows, 't1')).toBe(-1);
+    const secondRowIndexForTimestamp = rowIndexForTimestamp(model.rows, 't1');
+    expect(secondRowIndexForTimestamp).toBe(-1);
   });
 
   test('counts the separators when locating a row', () => {
@@ -232,13 +278,14 @@ describe('rowIndexForTimestamp', () => {
       defaultMessageFilters(),
     );
 
-    expect(rowIndexForTimestamp(model.rows, '2026-06-02T09:00:00Z')).toBe(3);
+    const secondRowIndexForTimestamp = rowIndexForTimestamp(model.rows, '2026-06-02T09:00:00Z');
+    expect(secondRowIndexForTimestamp).toBe(3);
   });
 });
 
 describe('speaker runs', () => {
   const assistantTurn = (uuid: string, timestamp: string, model = 'opus'): HistoryEntry => {
-    return {
+    const historyEntry: HistoryEntry = {
       kind: 'assistant',
       uuid,
       timestamp,
@@ -249,12 +296,15 @@ describe('speaker runs', () => {
         text: uuid,
       }],
     };
+    return historyEntry;
   };
 
   const continuations = (rows: readonly TimelineRow[]): readonly boolean[] => {
-    return rows.flatMap((row) => {
-      return row.kind === 'entry' ? [row.continues] : [];
-    });
+    return rows
+      .flatMap((row) => {
+        const pair = row.kind === 'entry' ? [row.continues] : [];
+        return pair;
+      });
   };
 
   test('introduces only the first of a run of turns from one speaker', () => {
@@ -269,7 +319,15 @@ describe('speaker runs', () => {
       defaultMessageFilters(),
     );
 
-    expect(continuations(model.rows)).toEqual([false, false, true, true, false]);
+    const secondContinuations = continuations(model.rows);
+
+    expect(secondContinuations).toEqual([
+      false,
+      false,
+      true,
+      true,
+      false,
+    ]);
   });
 
   test('reintroduces the speaker when the model changes', () => {
@@ -281,7 +339,8 @@ describe('speaker runs', () => {
       defaultMessageFilters(),
     );
 
-    expect(continuations(model.rows)).toEqual([false, false]);
+    const secondContinuations = continuations(model.rows);
+    expect(secondContinuations).toEqual([false, false]);
   });
 
   test('reintroduces the speaker after a day separator', () => {
@@ -293,7 +352,8 @@ describe('speaker runs', () => {
       defaultMessageFilters(),
     );
 
-    expect(continuations(model.rows)).toEqual([false, false]);
+    const secondContinuations = continuations(model.rows);
+    expect(secondContinuations).toEqual([false, false]);
   });
 
   test('treats a summary between turns as a break in the run', () => {
@@ -309,13 +369,19 @@ describe('speaker runs', () => {
       defaultMessageFilters(),
     );
 
-    expect(continuations(model.rows)).toEqual([false, false, false]);
+    const secondContinuations = continuations(model.rows);
+
+    expect(secondContinuations).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 });
 
 describe('runs of tool calls', () => {
   const callTurn = (uuid: string, timestamp: string, text?: string): HistoryEntry => {
-    return {
+    const historyEntry: HistoryEntry = {
       kind: 'assistant',
       uuid,
       timestamp,
@@ -341,24 +407,42 @@ describe('runs of tool calls', () => {
         },
       ],
     };
+    return historyEntry;
   };
 
   test('share one row, which a jump to any of them finds', () => {
     const model = buildTimelineModel(
-      [callTurn('a', 't1', 'first'), callTurn('b', 't2'), callTurn('c', 't3')],
+      [
+        callTurn('a', 't1', 'first'),
+        callTurn('b', 't2'),
+        callTurn('c', 't3'),
+      ],
       defaultMessageFilters(),
     );
 
     expect(model.rows).toHaveLength(1);
-    expect(rowIndexForTimestamp(model.rows, 't3')).toBe(0);
+    const secondRowIndexForTimestamp = rowIndexForTimestamp(model.rows, 't3');
+    expect(secondRowIndexForTimestamp).toBe(0);
   });
 
   test('end where the agent speaks again', () => {
     const model = buildTimelineModel(
-      [callTurn('a', 't1'), callTurn('b', 't2', 'next'), userTurn('u', 't3'), callTurn('c', 't4')],
+      [
+        callTurn('a', 't1'),
+        callTurn('b', 't2', 'next'),
+        userTurn('u', 't3'),
+        callTurn('c', 't4'),
+      ],
       defaultMessageFilters(),
     );
 
-    expect(kindsOf(model.rows)).toEqual(['assistant', 'assistant', 'user', 'assistant']);
+    const kinds = kindsOf(model.rows);
+
+    expect(kinds).toEqual([
+      'assistant',
+      'assistant',
+      'user',
+      'assistant',
+    ]);
   });
 });

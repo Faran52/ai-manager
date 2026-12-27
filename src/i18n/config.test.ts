@@ -12,21 +12,28 @@ import {
 
 describe('language config', () => {
   test('marks arabic as the only right to left locale', () => {
-    expect(directionOf('ar')).toBe('rtl');
-    expect(directionOf('en')).toBe('ltr');
-    expect(directionOf('ja')).toBe('ltr');
+    const direction = directionOf('ar');
+    expect(direction).toBe('rtl');
+    const enDirection = directionOf('en');
+    expect(enDirection).toBe('ltr');
+    const jaDirection = directionOf('ja');
+    expect(jaDirection).toBe('ltr');
   });
 
   test('treats an unknown language as left to right', () => {
-    expect(directionOf('xx')).toBe('ltr');
+    const direction = directionOf('xx');
+    expect(direction).toBe('ltr');
   });
 
   test('ships every locale with a label and includes the fallback', () => {
-    expect(languages.map((option) => {
+    const mapped = languages.map((option) => {
       return option.id;
-    })).toContain(fallbackLanguage);
-    expect(languages.every((option) => {
+    });
+    expect(mapped).toContain(fallbackLanguage);
+
+    const every = languages.every((option) => {
       return option.label.length > 0;
-    })).toBe(true);
+    });
+    expect(every).toBe(true);
   });
 });

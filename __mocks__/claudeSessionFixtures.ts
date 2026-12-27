@@ -19,9 +19,11 @@ export const writeSession = async (
   await mkdir(projectDir, { recursive: true });
   const filePath = join(projectDir, fileName);
 
-  await writeFile(filePath, lines.map((line) => {
-    return JSON.stringify(line);
-  }).join('\n'), 'utf8');
+  await writeFile(filePath, lines
+    .map((line) => {
+      return JSON.stringify(line);
+    })
+    .join('\n'), 'utf8');
 
   return filePath;
 };

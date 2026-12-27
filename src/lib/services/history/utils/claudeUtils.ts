@@ -76,14 +76,18 @@ const isRawLine = (value: unknown): value is RawTitleLine => {
   return typeof value === 'object' && value !== null;
 };
 
-const cache = new LruCache<CacheEntry>(512);
+const MAX_CACHED = 512;
+const cache = new LruCache<CacheEntry>(MAX_CACHED);
 
 const nonEmpty = (value: string | undefined): string | undefined => {
   return value != null && value.length > 0 ? value : undefined;
 };
 
 const fallbackProjectName = (projectId: string): string => {
-  const lastSegment = projectId.replace(/^-/, '').split('-').at(-1);
+  const lastSegment = projectId
+    .replace(/^-/, '')
+    .split('-')
+    .at(-1);
 
   return lastSegment != null && lastSegment.length > 0 ? lastSegment : projectId;
 };
@@ -92,10 +96,11 @@ const fileFacts = async (filePath: string): Promise<FileFacts | undefined> => {
   try {
     const info = await stat(filePath);
 
-    return {
+    const facts: FileFacts | undefined = {
       mtimeMs: info.mtimeMs,
       sizeBytes: info.size,
     };
+    return facts;
   }
   catch {
     return undefined;
@@ -116,12 +121,13 @@ const quotedValue = (line: string, prefix: string): string | undefined => {
 };
 
 const newScan = (): MetaScan => {
-  return {
+  const metaScan: MetaScan = {
     messageCount: 0,
     turnCount: 0,
     firstTimestampMs: Number.POSITIVE_INFINITY,
     lastTimestampMs: 0,
   };
+  return metaScan;
 };
 
 const updateStamps = (scan: MetaScan, rawLine: string): void => {
@@ -167,7 +173,8 @@ const absorbLine = (scan: MetaScan, rawLine: string): void => {
   scan.rootUuid ??= quotedValue(rawLine, UUID_PREFIX);
   // The last branch named is the one the session ended on: a session that started
   // on main and moved onto a feature branch belongs to the feature branch.
-  scan.gitBranch = nonEmpty(quotedValue(rawLine, BRANCH_PREFIX)) ?? scan.gitBranch;
+  const value = quotedValue(rawLine, BRANCH_PREFIX);
+  scan.gitBranch = nonEmpty(value) ?? scan.gitBranch;
 
   if (rawLine.includes(SUMMARY_MARKER)) {
     const entry = parseHistoryLine(rawLine);
@@ -208,7 +215,7 @@ const extractSessionMeta = (content: string): SessionMeta => {
     absorbLine(scan, rawLine);
   }
 
-  return {
+  const sessionMeta: SessionMeta = {
     customTitle: scan.customTitle,
     summary: scan.summary,
     preview: scan.preview,
@@ -220,6 +227,7 @@ const extractSessionMeta = (content: string): SessionMeta => {
     gitBranch: scan.gitBranch,
     rootUuid: scan.rootUuid,
   };
+  return sessionMeta;
 };
 
 const genuineUserPreview = (rawLine: string): string | undefined => {
@@ -235,7 +243,8 @@ const genuineUserPreview = (rawLine: string): string | undefined => {
     return undefined;
   }
 
-  return humanPreview(text.replace(/\s+/gu, ' '), appConfig.previewLength);
+  const replaced = text.replace(/\s+/gu, ' ');
+  return humanPreview(replaced, appConfig.previewLength);
 };
 
 const sessionMetaFor = async (filePath: string): Promise<SessionMeta | undefined> => {
@@ -319,9 +328,10 @@ export const listSessions = async (
     });
   }
 
-  return summaries.sort((left, right) => {
-    return right.lastTimestampMs - left.lastTimestampMs;
-  });
+  return summaries
+    .sort((left, right) => {
+      return right.lastTimestampMs - left.lastTimestampMs;
+    });
 };
 
 export const listProjects = async (claudeDir: string): Promise<readonly ProjectSummary[]> => {
@@ -337,11 +347,13 @@ export const listProjects = async (claudeDir: string): Promise<readonly ProjectS
     return summaries;
   }
 
-  const projectIds = dirents.filter((dirent) => {
-    return dirent.isDirectory();
-  }).map((dirent) => {
-    return dirent.name;
-  });
+  const projectIds = dirents
+    .filter((dirent) => {
+      return dirent.isDirectory();
+    })
+    .map((dirent) => {
+      return dirent.name;
+    });
 
   for (const projectId of projectIds) {
     const sessions = await listSessions(claudeDir, projectId);
@@ -350,9 +362,10 @@ export const listProjects = async (claudeDir: string): Promise<readonly ProjectS
       continue;
     }
 
-    const actualPath = sessions.find((session) => {
-      return session.cwd != null;
-    })?.cwd;
+    const actualPath = sessions
+      .find((session) => {
+        return session.cwd != null;
+      })?.cwd;
 
     summaries.push({
       agent: 'claude',
@@ -369,7 +382,8 @@ export const listProjects = async (claudeDir: string): Promise<readonly ProjectS
     });
   }
 
-  return summaries.sort((left, right) => {
-    return right.lastActivityMs - left.lastActivityMs;
-  });
+  return summaries
+    .sort((left, right) => {
+      return right.lastActivityMs - left.lastActivityMs;
+    });
 };

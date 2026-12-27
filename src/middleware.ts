@@ -11,7 +11,8 @@ export const onRequest: MiddlewareHandler = ({
   request,
   url,
 }, next) => {
-  return !isPrerendered && isForeignOrigin(request.headers.get('origin'), url.origin)
+  const foreignOrigin = !isPrerendered && isForeignOrigin(request.headers.get('origin'), url.origin);
+  return foreignOrigin
     ? new Response('Cross-origin request refused.', { status: 403 })
     : next();
 };

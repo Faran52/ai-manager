@@ -11,11 +11,20 @@ describe('EmptyState', () => {
   test('shows title always and hint only when present', () => {
     const { rerender } = render(<EmptyState icon={<i>x</i>} title="Nothing here" />);
 
-    expect(screen.getByText('Nothing here')).toBeDefined();
-    expect(screen.queryByText('A hint')).toBeNull();
+    const nothingHereText = screen.getByText('Nothing here');
+    expect(nothingHereText).toBeDefined();
+    const aHintText = screen.queryByText('A hint');
+    expect(aHintText).toBeNull();
 
-    rerender(<EmptyState icon={<i>x</i>} title="Nothing here" hint="A hint" />);
+    rerender(
+      <EmptyState
+        icon={<i>x</i>}
+        title="Nothing here"
+        hint="A hint"
+      />,
+    );
 
-    expect(screen.getByText('A hint')).toBeDefined();
+    const secondAHintText = screen.getByText('A hint');
+    expect(secondAHintText).toBeDefined();
   });
 });

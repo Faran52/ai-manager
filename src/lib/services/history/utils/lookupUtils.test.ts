@@ -9,7 +9,7 @@ import { findAgentProject, sessionLabel } from './lookupUtils';
 import type { ProjectSummary } from '../types';
 
 const project = (id: string, agent: ProjectSummary['agent']): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent,
     id,
     name: id,
@@ -17,22 +17,27 @@ const project = (id: string, agent: ProjectSummary['agent']): ProjectSummary => 
     messageCount: 1,
     lastActivityMs: 0,
   };
+  return projectSummary;
 };
 
 describe('findAgentProject', () => {
   const projects = [project('alpha', 'claude'), project('beta', 'codex')];
 
   test('returns the project matching both agent and id', () => {
-    expect(findAgentProject(projects, 'alpha', 'claude')).toBe(projects[0]);
-    expect(findAgentProject(projects, 'beta', 'codex')).toBe(projects[1]);
+    const agentProject = findAgentProject(projects, 'alpha', 'claude');
+    expect(agentProject).toBe(projects[0]);
+    const secondAgentProject = findAgentProject(projects, 'beta', 'codex');
+    expect(secondAgentProject).toBe(projects[1]);
   });
 
   test('returns null when the agent differs for the same id', () => {
-    expect(findAgentProject(projects, 'alpha', 'copilot')).toBeNull();
+    const agentProject = findAgentProject(projects, 'alpha', 'copilot');
+    expect(agentProject).toBeNull();
   });
 
   test('returns null when no project carries the id', () => {
-    expect(findAgentProject(projects, 'missing', 'claude')).toBeNull();
+    const agentProject = findAgentProject(projects, 'missing', 'claude');
+    expect(agentProject).toBeNull();
   });
 
   test('tells two profiles of the same project id apart', () => {
@@ -42,12 +47,15 @@ describe('findAgentProject', () => {
     };
     const both = [...projects, personal];
 
-    expect(findAgentProject(both, 'alpha', 'claude', 'Personal')).toBe(personal);
-    expect(findAgentProject(both, 'alpha', 'claude')).toBe(projects[0]);
+    const agentProject = findAgentProject(both, 'alpha', 'claude', 'Personal');
+    expect(agentProject).toBe(personal);
+    const secondAgentProject = findAgentProject(both, 'alpha', 'claude');
+    expect(secondAgentProject).toBe(projects[0]);
   });
 
   test('returns null for an absent project list', () => {
-    expect(findAgentProject(undefined, 'alpha', 'claude')).toBeNull();
+    const agentProject = findAgentProject(undefined, 'alpha', 'claude');
+    expect(agentProject).toBeNull();
   });
 });
 
@@ -59,17 +67,24 @@ test('sessionLabel names a session by title, then summary, then preview, then id
     preview: undefined,
   };
 
-  expect(sessionLabel({
+  const fixLoginSessionLabel = sessionLabel({
     ...base,
     title: 'Fix login',
-  })).toBe('Fix login');
-  expect(sessionLabel({
+  });
+  expect(fixLoginSessionLabel).toBe('Fix login');
+
+  const summarisedSessionLabel = sessionLabel({
     ...base,
     summary: 'summarised',
-  })).toBe('summarised');
-  expect(sessionLabel({
+  });
+  expect(summarisedSessionLabel).toBe('summarised');
+
+  const firstWordsSessionLabel = sessionLabel({
     ...base,
     preview: 'first words',
-  })).toBe('first words');
-  expect(sessionLabel(base)).toBe('id');
+  });
+  expect(firstWordsSessionLabel).toBe('first words');
+
+  const secondSessionLabel = sessionLabel(base);
+  expect(secondSessionLabel).toBe('id');
 });

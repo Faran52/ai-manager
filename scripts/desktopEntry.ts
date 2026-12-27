@@ -17,17 +17,16 @@ import { fileURLToPath } from 'node:url';
 import {
   app,
   BrowserWindow,
+  type BrowserWindowConstructorOptions,
   ipcMain,
   Menu,
+  type MenuItemConstructorOptions,
   shell,
   utilityProcess,
 } from 'electron';
 import electronUpdater from 'electron-updater';
 
-import { installUpdate } from './desktopUpdate.ts';
-
-import type { BrowserWindowConstructorOptions, MenuItemConstructorOptions } from 'electron';
-import type { UpdateFile } from './desktopUpdate.ts';
+import { installUpdate, type UpdateFile } from './desktopUpdate.ts';
 
 interface WaitingRelease {
   readonly version: string;
@@ -68,7 +67,7 @@ const MENU_COMMAND = 'app-menu-command';
 
 const UPDATE_PROGRESS = 'app-update-progress';
 
-const preload = fileURLToPath(new URL('./desktopPreload.cjs', import.meta.url));
+const preload = fileURLToPath(new URL('../dist/desktopPreload.cjs', import.meta.url));
 
 /*
  * The page speaks the platform's common name rather than Node's build tag, and
@@ -109,7 +108,8 @@ let serverProcess: ReturnType<typeof utilityProcess.fork> | undefined;
 let quitting = false;
 
 const serve = async (): Promise<string> => {
-  const requested = await isFree(PORT) ? String(PORT) : '0';
+  const free = await isFree(PORT);
+  const requested = free ? String(PORT) : '0';
 
   // utilityProcess refuses to fork before this, and awaiting it is only safe
   // because serve() is called without being awaited.
@@ -128,21 +128,23 @@ const serve = async (): Promise<string> => {
   serverProcess = child;
 
   // A window with no server behind it is worse than no window.
-  child.once('exit', () => {
-    if (!quitting) {
-      app.quit();
-    }
-  });
-
-  const port = await new Promise<number>((settle, fail) => {
-    child.once('message', (message: unknown) => {
-      if (isServerReady(message)) {
-        settle(message.port);
-      }
-      else {
-        fail(new Error('the app server is listening on no port'));
+  child
+    .once('exit', () => {
+      if (!quitting) {
+        app.quit();
       }
     });
+
+  const port = await new Promise<number>((settle, fail) => {
+    child
+      .once('message', (message: unknown) => {
+        if (isServerReady(message)) {
+          settle(message.port);
+        }
+        else {
+          fail(new Error('the app server is listening on no port'));
+        }
+      });
   });
 
   return `http://${HOST}:${String(port)}`;
@@ -170,9 +172,10 @@ const panels = new Map<string, BrowserWindow>();
  * light. Held back until first paint, by which time the boot script has run.
  */
 const shownOnFirstPaint = (window: BrowserWindow): void => {
-  window.once('ready-to-show', () => {
-    window.show();
-  });
+  window
+    .once('ready-to-show', () => {
+      window.show();
+    });
 };
 
 /*
@@ -182,18 +185,21 @@ const shownOnFirstPaint = (window: BrowserWindow): void => {
  */
 const toMenuItem = (item: AppMenuItem): MenuItemConstructorOptions => {
   if (item === 'separator') {
-    return { type: 'separator' };
+    const menuItemConstructorOptions: MenuItemConstructorOptions = { type: 'separator' };
+    return menuItemConstructorOptions;
   }
 
   if ('role' in item) {
-    return { role: item.role };
+    const menuItemConstructorOptions: MenuItemConstructorOptions = { role: item.role };
+    return menuItemConstructorOptions;
   }
 
   if ('submenu' in item) {
-    return {
+    const menuItemConstructorOptions: MenuItemConstructorOptions = {
       label: item.submenu.label,
       submenu: item.submenu.items.map(toMenuItem),
     };
+    return menuItemConstructorOptions;
   }
 
   const {
@@ -203,7 +209,7 @@ const toMenuItem = (item: AppMenuItem): MenuItemConstructorOptions => {
     label,
   } = item.item;
 
-  return {
+  const itemConstructorOptions: MenuItemConstructorOptions = {
     label,
     enabled,
     // Omitted rather than undefined: an absent accelerator is not a blank one.
@@ -212,6 +218,7 @@ const toMenuItem = (item: AppMenuItem): MenuItemConstructorOptions => {
       mainWindow?.webContents.send(MENU_COMMAND, id);
     },
   };
+  return itemConstructorOptions;
 };
 
 /*
@@ -238,7 +245,8 @@ const openPanel = async (path: string, options: BrowserWindowConstructorOptions)
   shownOnFirstPaint(opened);
   panels.set(path, opened);
 
-  await opened.loadURL(`${await origin}${path}`);
+  const value = await origin;
+  await opened.loadURL(`${value}${path}`);
 };
 
 /*
@@ -292,7 +300,8 @@ const checkForUpdate = async (): Promise<DesktopUpdate> => {
     const { files, version } = result.updateInfo;
 
     if (version === app.getVersion()) {
-      return { available: false };
+      const desktopUpdate: DesktopUpdate = { available: false };
+      return desktopUpdate;
     }
 
     waiting = {
@@ -300,10 +309,11 @@ const checkForUpdate = async (): Promise<DesktopUpdate> => {
       files,
     };
 
-    return {
+    const update: DesktopUpdate = {
       available: true,
       version,
     };
+    return update;
   }
   catch (error) {
     // No channel file, which is what `--publish never` looks like from here.
@@ -320,7 +330,8 @@ ipcMain.handle('desktop:platform', () => {
 });
 
 ipcMain.handle('desktop:menu', (_event, items: readonly AppMenuItem[]) => {
-  Menu.setApplicationMenu(Menu.buildFromTemplate(items.map(toMenuItem)));
+  const mapped = items.map(toMenuItem);
+  Menu.setApplicationMenu(Menu.buildFromTemplate(mapped));
 });
 
 ipcMain.handle('desktop:titlebar', (_event, colors: TitleBarColors) => {
@@ -343,6 +354,8 @@ ipcMain.handle('desktop:install', async () => {
     throw new Error('no update has been found to install');
   }
 
+  const path = app.getPath('exe');
+
   await installUpdate({
     files: waiting.files,
     version: waiting.version,
@@ -351,7 +364,7 @@ ipcMain.handle('desktop:install', async () => {
     },
     arm64: process.arch === 'arm64',
     // .../AI Manager.app/Contents/MacOS/AI Manager, three up from the bundle.
-    bundlePath: resolve(app.getPath('exe'), '../../..'),
+    bundlePath: resolve(path, '../../..'),
     resourcesPath: process.resourcesPath,
     pid: process.pid,
   });
@@ -393,11 +406,13 @@ const openMain = async (): Promise<void> => {
   mainWindow = window;
 
   // Only this window ends the app. A secondary window closing leaves it running.
-  window.on('closed', () => {
-    app.quit();
-  });
+  window
+    .on('closed', () => {
+      app.quit();
+    });
 
-  await window.loadURL(await origin);
+  const value = await origin;
+  await window.loadURL(value);
 };
 
 /*

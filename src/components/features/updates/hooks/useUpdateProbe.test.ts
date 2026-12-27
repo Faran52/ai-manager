@@ -68,6 +68,7 @@ test('names the version waiting when there is one', async () => {
   await waitFor(() => {
     expect(result.current.stage).toBe('available');
   });
+
   expect(result.current.version).toBe('9.9.9');
 });
 
@@ -92,7 +93,8 @@ test('separates a feed that was never published from a check that went wrong', a
 
 test('says so rather than going quiet when the updater throws', async () => {
   stubUpdater(() => {
-    return Promise.reject(new Error('offline'));
+    const error = new Error('offline');
+    return Promise.reject(error);
   });
 
   const { result } = renderHook(useUpdateProbe);
@@ -160,7 +162,8 @@ test('says it is downloading once the install is under way', async () => {
 
 test('comes back to a failure when the swap will not run', async () => {
   stubUpdater(current, () => {
-    return Promise.reject(new Error('read-only volume'));
+    const error = new Error('read-only volume');
+    return Promise.reject(error);
   });
 
   const { result } = renderHook(useUpdateProbe);

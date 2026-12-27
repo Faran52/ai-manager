@@ -30,29 +30,36 @@ test('closes from the backdrop, the toolbar and Escape', async () => {
 test('zooms with the toolbar, the keyboard and the wheel, and resets', async () => {
   render(<ImageViewer src="https://example.com/a.png" onClose={noop} />);
 
-  expect(screen.getByLabelText('Zoom out').getAttribute('disabled')).toBe('');
+  const attribute = screen.getByLabelText('Zoom out').getAttribute('disabled');
+  expect(attribute).toBe('');
 
   await userEvent.click(screen.getByLabelText('Zoom in'));
-  expect(screen.getByText('150%')).toBeDefined();
+  const text = screen.getByText('150%');
+  expect(text).toBeDefined();
 
   await userEvent.click(screen.getByLabelText('Zoom out'));
   await userEvent.click(screen.getByLabelText('Zoom in'));
 
   fireEvent.keyDown(window, { key: '+' });
   fireEvent.keyDown(window, { key: '=' });
-  expect(screen.getByText('250%')).toBeDefined();
+  const secondText = screen.getByText('250%');
+  expect(secondText).toBeDefined();
 
   fireEvent.wheel(surface(), { deltaY: -1 });
-  expect(screen.getByText('300%')).toBeDefined();
+  const thirdText = screen.getByText('300%');
+  expect(thirdText).toBeDefined();
 
   fireEvent.wheel(surface(), { deltaY: 1 });
-  expect(screen.getByText('250%')).toBeDefined();
+  const fourthText = screen.getByText('250%');
+  expect(fourthText).toBeDefined();
 
   fireEvent.keyDown(window, { key: '0' });
-  expect(screen.getByText('100%')).toBeDefined();
+  const fifthText = screen.getByText('100%');
+  expect(fifthText).toBeDefined();
 
   fireEvent.keyDown(window, { key: 'a' });
-  expect(screen.getByText('100%')).toBeDefined();
+  const sixthText = screen.getByText('100%');
+  expect(sixthText).toBeDefined();
 });
 
 test('stops at the zoom ceiling and back at the floor', () => {
@@ -61,23 +68,30 @@ test('stops at the zoom ceiling and back at the floor', () => {
   for (let step = 0; step < 9; step += 1) {
     fireEvent.keyDown(window, { key: '+' });
   }
-  expect(screen.getByText('500%')).toBeDefined();
-  expect(screen.getByLabelText('Zoom in').getAttribute('disabled')).toBe('');
+
+  const text = screen.getByText('500%');
+  expect(text).toBeDefined();
+  const attribute = screen.getByLabelText('Zoom in').getAttribute('disabled');
+  expect(attribute).toBe('');
 
   for (let step = 0; step < 9; step += 1) {
     fireEvent.keyDown(window, { key: '-' });
   }
-  expect(screen.getByText('100%')).toBeDefined();
+
+  const secondText = screen.getByText('100%');
+  expect(secondText).toBeDefined();
 });
 
 test('toggles zoom by double click', () => {
   render(<ImageViewer src="https://example.com/a.png" onClose={noop} />);
 
   fireEvent.doubleClick(surface());
-  expect(screen.getByText('200%')).toBeDefined();
+  const text = screen.getByText('200%');
+  expect(text).toBeDefined();
 
   fireEvent.doubleClick(surface());
-  expect(screen.getByText('100%')).toBeDefined();
+  const secondText = screen.getByText('100%');
+  expect(secondText).toBeDefined();
 });
 
 test('pans only once zoomed in', () => {
@@ -93,29 +107,36 @@ test('pans only once zoomed in', () => {
     clientX: 10,
     clientY: 10,
   });
+
   fireEvent.pointerMove(pan, {
     clientX: 40,
     clientY: 30,
   });
+
   expect(image.style.transform).toContain('translate(0px, 0px)');
 
   fireEvent.keyDown(window, { key: '+' });
+
   fireEvent.pointerDown(pan, {
     pointerId: 1,
     clientX: 10,
     clientY: 10,
   });
+
   fireEvent.pointerMove(pan, {
     clientX: 40,
     clientY: 30,
   });
+
   expect(image.style.transform).toContain('translate(30px, 20px)');
 
   fireEvent.pointerUp(pan);
+
   fireEvent.pointerMove(pan, {
     clientX: 90,
     clientY: 90,
   });
+
   expect(image.style.transform).toContain('translate(30px, 20px)');
 
   fireEvent.keyDown(window, { key: '0' });

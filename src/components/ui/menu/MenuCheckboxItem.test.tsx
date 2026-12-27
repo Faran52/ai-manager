@@ -16,11 +16,17 @@ const open = async (
 ): Promise<void> => {
   render(
     <Menu label="Filters" trigger={<button type="button">Open</button>}>
-      <MenuCheckboxItem checked={checked} hint={12} onChange={onChange} disabled={disabled}>
+      <MenuCheckboxItem
+        checked={checked}
+        hint={12}
+        onChange={onChange}
+        disabled={disabled}
+      >
         Claude Code
       </MenuCheckboxItem>
     </Menu>,
   );
+
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 };
 
@@ -29,7 +35,8 @@ test('reports its checked state and its count', async () => {
 
   const item = screen.getByRole('menuitemcheckbox', { name: /Claude Code/ });
 
-  expect(item.getAttribute('aria-checked')).toBe('true');
+  const attribute = item.getAttribute('aria-checked');
+  expect(attribute).toBe('true');
   expect(item.textContent).toContain('12');
 });
 
@@ -46,7 +53,8 @@ test('keeps the menu open after a tick', async () => {
   await open(false);
   await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Claude Code/ }));
 
-  expect(screen.getByRole('menu')).toBeDefined();
+  const menu = screen.getByRole('menu');
+  expect(menu).toBeDefined();
 });
 
 test('a disabled row shows its state but does not tick', async () => {
@@ -55,8 +63,10 @@ test('a disabled row shows its state but does not tick', async () => {
   await open(true, onChange, true);
   const item = screen.getByRole('menuitemcheckbox', { name: /Claude Code/ });
 
-  expect(item.getAttribute('aria-disabled')).toBe('true');
-  expect(item.getAttribute('aria-checked')).toBe('true');
+  const attribute = item.getAttribute('aria-disabled');
+  expect(attribute).toBe('true');
+  const ariaCheckedAttribute = item.getAttribute('aria-checked');
+  expect(ariaCheckedAttribute).toBe('true');
 
   await userEvent.click(item);
 

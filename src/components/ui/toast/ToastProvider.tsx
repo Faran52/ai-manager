@@ -1,5 +1,7 @@
 import {
   createContext,
+  type FC,
+  type ReactNode,
   use,
   useCallback,
   useMemo,
@@ -7,11 +9,9 @@ import {
   useState,
 } from 'react';
 
-import { ToastStack } from './ToastStack';
+import { type ActiveToast, ToastStack } from './ToastStack';
 
-import type { FC, ReactNode } from 'react';
 import type { ToastVariant } from './Toast';
-import type { ActiveToast } from './ToastStack';
 
 export interface ToastContextValue {
   // Defaults to 'info' so a caller that only ever reports one kind of thing,
@@ -35,9 +35,10 @@ export const ToastProvider: FC<ToastProviderProps> = ({ children }) => {
 
   const dismiss = useCallback((id: number) => {
     setToasts((current) => {
-      return current.filter((toast) => {
-        return toast.id !== id;
-      });
+      return current
+        .filter((toast) => {
+          return toast.id !== id;
+        });
     });
   }, []);
 
@@ -45,20 +46,24 @@ export const ToastProvider: FC<ToastProviderProps> = ({ children }) => {
     const id = nextIdRef.current;
 
     nextIdRef.current += 1;
+
     setToasts((current) => {
-      return [...current, {
+      const items = [...current, {
         id,
         text,
         variant,
       }];
+      return items;
     });
+
     window.setTimeout(() => {
       dismiss(id);
     }, AUTO_DISMISS_MS);
   }, [dismiss]);
 
   const value = useMemo(() => {
-    return { push };
+    const value = { push };
+    return value;
   }, [push]);
 
   return (

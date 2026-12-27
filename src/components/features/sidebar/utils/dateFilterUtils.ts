@@ -1,6 +1,6 @@
-export type DateFilter = 'all' | 'today' | 'week' | 'month' | 'quarter';
+import { DAY_MS } from '@lib/utils/formatUtils';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export type DateFilter = 'all' | 'today' | 'week' | 'month' | 'quarter';
 
 const RANGE_DAYS: Record<Exclude<DateFilter, 'all' | 'today'>, number> = {
   week: 7,
@@ -17,7 +17,13 @@ export const DATE_FILTER_LABEL: Record<DateFilter, string> = {
   quarter: 'dateLast90',
 };
 
-export const DATE_FILTERS: readonly DateFilter[] = ['all', 'today', 'week', 'month', 'quarter'];
+export const DATE_FILTERS: readonly DateFilter[] = [
+  'all',
+  'today',
+  'week',
+  'month',
+  'quarter',
+];
 
 // True when a timestamp falls inside the chosen window. "today" is the calendar
 // day; the rest are rolling windows counted back from now.

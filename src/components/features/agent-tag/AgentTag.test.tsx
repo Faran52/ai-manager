@@ -8,6 +8,8 @@ test('labels a agent with its visual identity', () => {
 
   const tag = screen.getByText('GitHub Copilot');
 
-  expect(tag.getAttribute('data-agent')).toBe('copilot');
-  expect(tag.getAttribute('title')).toBe('GitHub Copilot');
+  const attribute = tag.getAttribute('data-agent');
+  expect(attribute).toBe('copilot');
+  const titleAttribute = tag.getAttribute('title');
+  expect(titleAttribute).toBe('GitHub Copilot');
 });

@@ -51,6 +51,7 @@ test('keeps a model without an observed rate unpriced and omits its cost', () =>
     inputTokens: 20,
     outputTokens: 10,
   });
+
   expect(summary.costUsd).toBe(0);
 });
 
@@ -84,13 +85,22 @@ test('guards invalid tokens and costs without producing invalid arithmetic', () 
   ]);
 
   expect(summary.models[0]?.costUsd).toBeUndefined();
-  expect(Number.isFinite(summary.costUsd)).toBe(true);
+  const finite = Number.isFinite(summary.costUsd);
+  expect(finite).toBe(true);
   expect(summary.costUsd).toBeGreaterThanOrEqual(0);
 });
 
 test('takes the midpoint for an even sample and ignores invalid values', () => {
-  expect(median([Number.NaN, -1, 2, 4])).toBe(3);
-  expect(median([])).toBeUndefined();
+  const secondMedian = median([
+    Number.NaN,
+    -1,
+    2,
+    4,
+  ]);
+  expect(secondMedian).toBe(3);
+
+  const thirdMedian = median([]);
+  expect(thirdMedian).toBeUndefined();
 });
 
 test('prices a model Claude Code billed but the transcript never costed', () => {
@@ -176,7 +186,9 @@ test('orders models by the tokens they used, not by what they cost', () => {
     },
   ]);
 
-  expect(summary.models.map((entry) => {
-    return entry.model;
-  })).toEqual(['busy', 'dear']);
+  const mapped = summary.models
+    .map((entry) => {
+      return entry.model;
+    });
+  expect(mapped).toEqual(['busy', 'dear']);
 });

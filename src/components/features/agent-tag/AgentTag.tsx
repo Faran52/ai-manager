@@ -1,6 +1,5 @@
-import { agentOption } from '@config/agents';
+import { type AgentId, agentOption } from '@config/agents';
 
-import type { AgentId } from '@config/agents';
 import type { FC } from 'react';
 
 export interface AgentTagProps {
@@ -8,10 +7,14 @@ export interface AgentTagProps {
 }
 
 export const AgentTag: FC<AgentTagProps> = ({ agent }) => {
-  const label = agentOption(agent).label;
+  const { label } = agentOption(agent);
 
   return (
-    <span className="agent-tag" data-agent={agent} title={label}>
+    <span
+      className="agent-tag"
+      data-agent={agent}
+      title={label}
+    >
       {label}
     </span>
   );

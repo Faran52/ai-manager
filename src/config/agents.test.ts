@@ -9,29 +9,52 @@ import {
 } from './agents';
 
 test('defines the supported agents in display order', () => {
-  expect(agentOptions.map((agent) => {
+  const mapped = agentOptions.map((agent) => {
     return agent.id;
-  })).toEqual(['claude', 'codex', 'copilot', 'cursor', 'antigravity', 'codebuddy', 'pi', 'ompi']);
-  expect(agentOption('claude')).toMatchObject({
+  });
+
+  expect(mapped).toEqual([
+    'claude',
+    'codex',
+    'copilot',
+    'cursor',
+    'antigravity',
+    'codebuddy',
+    'pi',
+    'ompi',
+  ]);
+
+  const claudeAgentOption = agentOption('claude');
+
+  expect(claudeAgentOption).toMatchObject({
     artifact: 'file',
     canRename: true,
     supportsSidechains: true,
   });
+
   expect(agentOption('cursor').supportsSidechains).toBeUndefined();
-  expect(isAgentId('pi')).toBe(true);
-  expect(isAgentId('unknown')).toBe(false);
+  const agentId = isAgentId('pi');
+  expect(agentId).toBe(true);
+  const unknownAgentId = isAgentId('unknown');
+  expect(unknownAgentId).toBe(false);
+
   expect(() => {
     agentOption('unknown');
   }).toThrow('Unknown agent: unknown');
 });
 
 test('files CodeBuddy history the way Claude Code does', () => {
-  expect(usesClaudeStore('claude')).toBe(true);
-  expect(usesClaudeStore('codebuddy')).toBe(true);
-  expect(usesClaudeStore('codex')).toBe(false);
+  const claudeUsesClaudeStore = usesClaudeStore('claude');
+  expect(claudeUsesClaudeStore).toBe(true);
+  const codebuddyUsesClaudeStore = usesClaudeStore('codebuddy');
+  expect(codebuddyUsesClaudeStore).toBe(true);
+  const codexUsesClaudeStore = usesClaudeStore('codex');
+  expect(codexUsesClaudeStore).toBe(false);
 });
 
 test('adds a profile qualifier to the badge only when one is set', () => {
-  expect(agentBadgeLabel('claude')).toBe('Claude Code');
-  expect(agentBadgeLabel('claude', 'Personal')).toBe('Claude Code Personal');
+  const claudeAgentBadgeLabel = agentBadgeLabel('claude');
+  expect(claudeAgentBadgeLabel).toBe('Claude Code');
+  const secondAgentBadgeLabel = agentBadgeLabel('claude', 'Personal');
+  expect(secondAgentBadgeLabel).toBe('Claude Code Personal');
 });

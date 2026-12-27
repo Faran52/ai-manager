@@ -67,7 +67,13 @@ export const agentOptions: readonly AgentOption[] = [
   },
 ];
 
-export const managedAgents: readonly ManagedAgentId[] = ['claude', 'codex', 'copilot', 'cursor', 'antigravity'];
+export const managedAgents: readonly ManagedAgentId[] = [
+  'claude',
+  'codex',
+  'copilot',
+  'cursor',
+  'antigravity',
+];
 
 const CLAUDE_STORES = new Set<AgentId>(['claude', 'codebuddy']);
 
@@ -75,9 +81,11 @@ export const usesClaudeStore = (agent: AgentId): boolean => {
   return CLAUDE_STORES.has(agent);
 };
 
-const AGENTS_BY_ID = new Map<string, AgentOption>(agentOptions.map((option): [string, AgentOption] => {
-  return [option.id, option];
-}));
+const AGENTS_BY_ID = new Map<string, AgentOption>(agentOptions
+  .map((option): [string, AgentOption] => {
+    const pair: [string, AgentOption] = [option.id, option];
+    return pair;
+  }));
 
 export const agentOption = (agent: string): AgentOption => {
   const option = AGENTS_BY_ID.get(agent);
@@ -98,7 +106,7 @@ export const isAgentId = (value: string): value is AgentId => {
  * that root's profile name, so its badge says which one, not "Claude Code".
  */
 export const agentBadgeLabel = (agent: AgentId, profile?: string): string => {
-  const label = agentOption(agent).label;
+  const { label } = agentOption(agent);
 
   return profile == null ? label : `${label} ${profile}`;
 };
@@ -109,9 +117,11 @@ export const agentBadgeLabel = (agent: AgentId, profile?: string): string => {
  */
 const SETTINGS_AGENTS = new Set<AgentId>(['claude', 'codex']);
 
-export const settingsAgents: readonly AgentId[] = agentOptions.flatMap((option) => {
-  return SETTINGS_AGENTS.has(option.id) ? [option.id] : [];
-});
+export const settingsAgents: readonly AgentId[] = agentOptions
+  .flatMap((option) => {
+    const pair = SETTINGS_AGENTS.has(option.id) ? [option.id] : [];
+    return pair;
+  });
 
 /*
  * Of those, the ones that also read a file inside the project, so the prompt to
@@ -119,6 +129,8 @@ export const settingsAgents: readonly AgentId[] = agentOptions.flatMap((option) 
  */
 const PROJECT_SCOPED_SETTINGS = new Set<AgentId>(['claude']);
 
-export const projectScopedSettingsAgents: readonly AgentId[] = agentOptions.flatMap((option) => {
-  return PROJECT_SCOPED_SETTINGS.has(option.id) ? [option.id] : [];
-});
+export const projectScopedSettingsAgents: readonly AgentId[] = agentOptions
+  .flatMap((option) => {
+    const pair = PROJECT_SCOPED_SETTINGS.has(option.id) ? [option.id] : [];
+    return pair;
+  });

@@ -4,9 +4,11 @@ import {
   useState,
 } from 'react';
 
-import { runLoad } from '../utils/asyncResourceUtils';
-
-import type { AsyncResource, AsyncSnapshot } from '../utils/asyncResourceUtils';
+import {
+  type AsyncResource,
+  type AsyncSnapshot,
+  runLoad,
+} from '../utils/asyncResourceUtils';
 
 /*
  * Read once per key, and again when reload is called. Only the open conversation
@@ -38,7 +40,11 @@ export const useLiveList = <T>(
     return () => {
       active = false;
     };
-  }, [key, load, nonce]);
+  }, [
+    key,
+    load,
+    nonce,
+  ]);
 
   const reload = useCallback(() => {
     setNonce((value) => {
@@ -46,8 +52,9 @@ export const useLiveList = <T>(
     });
   }, []);
 
-  return {
+  const asyncResource: AsyncResource<T> = {
     ...snapshot,
     reload,
   };
+  return asyncResource;
 };

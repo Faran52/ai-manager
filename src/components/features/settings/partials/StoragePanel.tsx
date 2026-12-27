@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Trash2 } from 'lucide-react';
@@ -16,9 +16,8 @@ import {
 
 import { heldBy } from '../utils/storageHeldUtils';
 
-import type { AsyncResource } from '@features/history-data';
 import type { StorageReport } from '@services/storage/storageService';
-import type { FC } from 'react';
+import type { AsyncResource } from '../../history-data';
 
 export interface StoragePanelProps {
   readonly storage: AsyncResource<StorageReport>;
@@ -40,19 +39,23 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
   } = heldBy(report);
 
   const freeThem = async (): Promise<void> => {
-    await mutation.run(async () => {
-      const { result } = await reclaimStorage({
-        paths: disposable.map((entry) => {
-          return entry.path;
-        }),
+    await mutation
+      .run(async () => {
+        const { result } = await reclaimStorage({
+          paths: disposable
+            .map((entry) => {
+              return entry.path;
+            }),
+        });
+
+        setNotice(t('reclaimFreed', {
+          count: result.removed.length,
+          size: sizeLabel(result.freedBytes),
+        }));
+
+        storage.reload();
       });
 
-      setNotice(t('reclaimFreed', {
-        count: result.removed.length,
-        size: sizeLabel(result.freedBytes),
-      }));
-      storage.reload();
-    });
     setAsking(false);
   };
 
@@ -124,19 +127,20 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
           <>
             <p>{t('reclaimExplain')}</p>
             <ul className="mt-2 grid gap-0.5">
-              {disposable.map((entry) => {
-                return (
-                  <li
-                    key={entry.path}
-                    className="flex items-center gap-2 text-xs"
-                  >
-                    <span className="min-w-0 flex-1 truncate font-mono" title={entry.path}>
-                      {entry.path}
-                    </span>
-                    <span className="tabular-nums">{sizeLabel(entry.bytes)}</span>
-                  </li>
-                );
-              })}
+              {disposable
+                .map((entry) => {
+                  return (
+                    <li
+                      key={entry.path}
+                      className="flex items-center gap-2 text-xs"
+                    >
+                      <span className="min-w-0 flex-1 truncate font-mono" title={entry.path}>
+                        {entry.path}
+                      </span>
+                      <span className="tabular-nums">{sizeLabel(entry.bytes)}</span>
+                    </li>
+                  );
+                })}
             </ul>
           </>
         )}

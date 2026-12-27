@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Menu as MenuIcon } from 'lucide-react';
@@ -12,7 +12,6 @@ import {
 import { menuKeys, menuSections } from '../utils/appMenuUtils';
 
 import type { AppCommand } from '@config/appCommands';
-import type { FC } from 'react';
 
 export interface AppMenuProps {
   readonly onCommand: (command: AppCommand) => void;
@@ -35,25 +34,27 @@ export const AppMenu: FC<AppMenuProps> = ({ onCommand }) => {
         </button>
       )}
     >
-      {menuSections.map((commands, index) => {
-        return (
-          <Fragment key={commands[0]}>
-            {index > 0 && <MenuSeparator />}
-            {commands.map((command) => {
-              return (
-                <MenuItem
-                  key={command}
-                  onSelect={() => {
-                    onCommand(command);
-                  }}
-                >
-                  {t(menuKeys[command])}
-                </MenuItem>
-              );
-            })}
-          </Fragment>
-        );
-      })}
+      {menuSections
+        .map((commands, index) => {
+          return (
+            <Fragment key={commands[0]}>
+              {index > 0 && <MenuSeparator />}
+              {commands
+                .map((command) => {
+                  return (
+                    <MenuItem
+                      key={command}
+                      onSelect={() => {
+                        onCommand(command);
+                      }}
+                    >
+                      {t(menuKeys[command])}
+                    </MenuItem>
+                  );
+                })}
+            </Fragment>
+          );
+        })}
     </Menu>
   );
 };

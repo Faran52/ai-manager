@@ -22,11 +22,10 @@ import {
 
 import { ToastProvider } from '@ui/index';
 
-import { SidebarPane } from './SidebarPane';
+import { SidebarPane, type SidebarPaneProps } from './SidebarPane';
 
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
-import type { ReactElement } from 'react';
-import type { SidebarPaneProps } from './SidebarPane';
+import type { ComponentProps, ReactElement } from 'react';
 
 const render = (ui: ReactElement): ReturnType<typeof rtlRender> => {
   return rtlRender(<ToastProvider>{ui}</ToastProvider>);
@@ -38,7 +37,7 @@ afterEach(() => {
 });
 
 const project = (id: string, name: string): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent: 'claude',
     id,
     name,
@@ -46,10 +45,11 @@ const project = (id: string, name: string): ProjectSummary => {
     messageCount: 5,
     lastActivityMs: Date.UTC(2026, 0, 1),
   };
+  return projectSummary;
 };
 
 const session = (id: string, title: string, projectId = 'p'): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: id,
     id,
@@ -62,6 +62,7 @@ const session = (id: string, title: string, projectId = 'p'): SessionSummary => 
     modifiedMs: 0,
     sizeBytes: 8,
   };
+  return sessionSummary;
 };
 
 const base = {
@@ -112,14 +113,17 @@ describe('SidebarPane', () => {
   test('asks for every project at once from the pinned card', async () => {
     const onSelectAllProjects = vi.fn();
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'selected')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'selected')]}
+        projects={projects}
         sessions={[]}
         onSelectAllProjects={onSelectAllProjects}
       />,
     );
+
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
     expect(onSelectAllProjects).toHaveBeenCalledTimes(1);
@@ -128,31 +132,44 @@ describe('SidebarPane', () => {
   test('restores and resizes the project drawer', async () => {
     localStorage.setItem(projectsPaneStorageKey, '999');
 
-    render(<SidebarPane {...base} projects={[]} sessions={[]} />);
+    render(
+      <SidebarPane
+        {...base}
+        projects={[]}
+        sessions={[]}
+      />,
+    );
 
     const divider = screen.getByRole('slider', { name: 'Resize projects' });
 
-    expect(divider.getAttribute('aria-valuenow')).toBe('480');
+    const attribute = divider.getAttribute('aria-valuenow');
+    expect(attribute).toBe('480');
     divider.focus();
     await userEvent.keyboard('{ArrowLeft}');
 
-    expect(divider.getAttribute('aria-valuenow')).toBe('456');
+    const ariaValuenowAttribute = divider.getAttribute('aria-valuenow');
+    expect(ariaValuenowAttribute).toBe('456');
+
     await waitFor(() => {
-      expect(localStorage.getItem(projectsPaneStorageKey)).toBe('456');
+      const stored = localStorage.getItem(projectsPaneStorageKey);
+      expect(stored).toBe('456');
     });
   });
 
   test('lists projects and sessions with selection callbacks', async () => {
     const onSelectSession = vi.fn();
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [{
+      ...session('a', 'Login fix'),
+      messageCount: 1,
+    }];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[{
-          ...session('a', 'Login fix'),
-          messageCount: 1,
-        }]}
+        projects={projects}
+        sessions={sessions}
         onSelectSession={onSelectSession}
       />,
     );
@@ -166,28 +183,40 @@ describe('SidebarPane', () => {
   test('filters projects and sessions independently', async () => {
     const selected = project('p1', 'webapp');
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [selected, project('p2', 'cli-tool')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      session('a', 'Login fix', 'p1'),
+      session('b', 'Deploy pipeline', 'p2'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[selected, project('p2', 'cli-tool')]}
-        sessions={[session('a', 'Login fix', 'p1'), session('b', 'Deploy pipeline', 'p2')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
     await userEvent.type(screen.getByLabelText('Filter projects'), 'cli');
 
-    expect(screen.queryByText('webapp')).toBeNull();
-    expect(screen.getByText('cli-tool')).toBeDefined();
-    expect(screen.getByText('Login fix')).toBeDefined();
+    const webappText = screen.queryByText('webapp');
+    expect(webappText).toBeNull();
+    const cliToolText = screen.getByText('cli-tool');
+    expect(cliToolText).toBeDefined();
+    const loginFixText = screen.getByText('Login fix');
+    expect(loginFixText).toBeDefined();
 
     await userEvent.type(screen.getByLabelText('Filter sessions'), 'deploy');
 
-    expect(screen.getByText('Deploy pipeline')).toBeDefined();
-    expect(screen.queryByText('Login fix')).toBeNull();
+    const deployPipelineText = screen.getByText('Deploy pipeline');
+    expect(deployPipelineText).toBeDefined();
+    const secondLoginFixText = screen.queryByText('Login fix');
+    expect(secondLoginFixText).toBeNull();
 
     await userEvent.clear(screen.getByLabelText('Filter sessions'));
     await userEvent.type(screen.getByLabelText('Filter sessions'), 'missing');
-    expect(screen.getByText('No sessions match')).toBeDefined();
+    const noSessionsMatchText = screen.getByText('No sessions match');
+    expect(noSessionsMatchText).toBeDefined();
   });
 
   test('shows a spinner while projects load', () => {
@@ -200,7 +229,8 @@ describe('SidebarPane', () => {
       />,
     );
 
-    expect(screen.getByRole('status', { name: 'loading' })).toBeDefined();
+    const loadingStatus = screen.getByRole('status', { name: 'loading' });
+    expect(loadingStatus).toBeDefined();
   });
 
   test('uses singular session counts and distinguishes empty session states', async () => {
@@ -208,20 +238,29 @@ describe('SidebarPane', () => {
       ...project('p', 'webapp'),
       sessionCount: 1,
     };
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [selected];
     const { rerender } = render(
       <SidebarPane
         {...base}
-        projects={[selected]}
+        projects={projects}
         sessions={[]}
       />,
     );
 
     await openProject('webapp');
     expect(screen.getAllByText('1 session').length).toBeGreaterThan(0);
-    expect(screen.getByText('No sessions yet')).toBeDefined();
+    const noSessionsYetText = screen.getByText('No sessions yet');
+    expect(noSessionsYetText).toBeDefined();
+
+    const secondProjects: ComponentProps<typeof SidebarPane>['projects'] = [selected];
+
     rerender(
       <ToastProvider>
-        <SidebarPane {...base} projects={[selected]} sessions={[]} />
+        <SidebarPane
+          {...base}
+          projects={secondProjects}
+          sessions={[]}
+        />
       </ToastProvider>,
     );
   });
@@ -229,11 +268,14 @@ describe('SidebarPane', () => {
 
 describe('SidebarPane selection highlighting', () => {
   test('marks the active session', async () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix')]}
+        projects={projects}
+        sessions={sessions}
         selectedFilePath="/r/a.jsonl"
       />,
     );
@@ -261,38 +303,47 @@ describe('SidebarPane haystack sources', () => {
       preview: 'grid layouts',
     };
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [selected];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [summaryOnly, previewOnly];
+
     render(
       <SidebarPane
         {...base}
-        projects={[selected]}
-        sessions={[summaryOnly, previewOnly]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
     await userEvent.type(screen.getByLabelText('Filter sessions'), 'splines');
 
-    expect(screen.getByText('reticulating splines')).toBeDefined();
-    expect(screen.queryByText('grid layouts')).toBeNull();
+    const reticulatingSplinesText = screen.getByText('reticulating splines');
+    expect(reticulatingSplinesText).toBeDefined();
+    const gridLayoutsText = screen.queryByText('grid layouts');
+    expect(gridLayoutsText).toBeNull();
   });
 });
 
 describe('SidebarPane id fallback', () => {
   test('shows the raw id when a session carries no text fields', async () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [{
+      ...session('bare', ''),
+      title: undefined,
+      summary: undefined,
+      preview: undefined,
+    }];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[{
-          ...session('bare', ''),
-          title: undefined,
-          summary: undefined,
-          preview: undefined,
-        }]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
     await openProject('webapp');
-    expect(screen.getByText('bare')).toBeDefined();
+    const bareText = screen.getByText('bare');
+    expect(bareText).toBeDefined();
   });
 });
 
@@ -309,11 +360,14 @@ describe('SidebarPane context actions', () => {
       cwd: "/repo/team's-app",
     };
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [projectWithPath, project('p2', 'pathless')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [sessionWithPath, session('b', 'No cwd', 'p2')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[projectWithPath, project('p2', 'pathless')]}
-        sessions={[sessionWithPath, session('b', 'No cwd', 'p2')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
@@ -322,7 +376,8 @@ describe('SidebarPane context actions', () => {
     fireEvent.contextMenu(screen.getByText('webapp'));
     await userEvent.click(screen.getByText('Copy project ID'));
     fireEvent.contextMenu(screen.getByText('pathless'));
-    expect(screen.queryByText('Copy project path')).toBeNull();
+    const copyProjectPathText = screen.queryByText('Copy project path');
+    expect(copyProjectPathText).toBeNull();
     await userEvent.click(screen.getByText('Copy project ID'));
 
     await userEvent.click(screen.getByText('webapp'));
@@ -355,11 +410,21 @@ describe('SidebarPane context actions', () => {
       },
     });
 
-    render(<SidebarPane {...base} projects={[project('p1', 'webapp')]} sessions={[]} />);
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p1', 'webapp')];
+
+    render(
+      <SidebarPane
+        {...base}
+        projects={projects}
+        sessions={[]}
+      />,
+    );
+
     fireEvent.contextMenu(screen.getByText('webapp'));
     await userEvent.click(screen.getByText('Copy project ID'));
 
-    expect(document.querySelector('.sr-only[role="status"]')).toBeNull();
+    const srOnlyRole = document.querySelector('.sr-only[role="status"]');
+    expect(srOnlyRole).toBeNull();
   });
 
   test('labels session menus from every title fallback', async () => {
@@ -378,17 +443,30 @@ describe('SidebarPane context actions', () => {
       title: undefined,
     };
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      summaryOnly,
+      previewOnly,
+      idOnly,
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[summaryOnly, previewOnly, idOnly]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
     await openProject('webapp');
 
-    for (const label of ['Summary only', 'Preview only', 'raw-id']) {
+    const items = [
+      'Summary only',
+      'Preview only',
+      'raw-id',
+    ];
+
+    for (const label of items) {
       fireEvent.contextMenu(screen.getByRole('button', { name: new RegExp(label, 'u') }));
       expect(screen.getByRole('menu').textContent).toContain(label);
       fireEvent.keyDown(window, { key: 'Escape' });
@@ -406,27 +484,35 @@ describe('SidebarPane agent and mutation actions', () => {
       agent: 'codex',
     };
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('claude', 'claude-app'), codexProject];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('claude', 'claude-app'), codexProject]}
+        projects={projects}
         sessions={[]}
         onDeleteProject={onDeleteProject}
       />,
     );
 
-    expect(screen.getByText('codex-app')).toBeDefined();
+    const codexAppText = screen.getByText('codex-app');
+    expect(codexAppText).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Filter and sort projects' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Agents/u }));
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u }));
-    expect(screen.queryByText('codex-app')).toBeNull();
+    const agentsMenuitem = await screen.findByRole('menuitem', { name: /Agents/u });
+    await userEvent.click(agentsMenuitem);
+    const claudeCodeMenuitemcheckbox = await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u });
+    await userEvent.click(claudeCodeMenuitemcheckbox);
+    const secondCodexAppText = screen.queryByText('codex-app');
+    expect(secondCodexAppText).toBeNull();
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /All agents/u }));
-    expect(screen.getByText('codex-app')).toBeDefined();
+    const thirdCodexAppText = screen.getByText('codex-app');
+    expect(thirdCodexAppText).toBeDefined();
     await userEvent.keyboard('{Escape}');
 
     fireEvent.contextMenu(screen.getByText('claude-app'));
     await userEvent.click(screen.getByText('Delete project history'));
-    expect(screen.getByText(/source project folder on disk is untouched/u)).toBeDefined();
+    const sourceProjectFolderText = screen.getByText(/source project folder on disk is untouched/u);
+    expect(sourceProjectFolderText).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     expect(onDeleteProject).toHaveBeenCalledWith(expect.objectContaining({ id: 'claude' }));
   });
@@ -441,28 +527,42 @@ describe('SidebarPane agent and mutation actions', () => {
       agent: 'cursor',
     };
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [
+      project('claude', 'claude-app'),
+      codexProject,
+      cursorProject,
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('claude', 'claude-app'), codexProject, cursorProject]}
+        projects={projects}
         sessions={[]}
       />,
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter and sort projects' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Agents/u }));
+    const agentsMenuitem = await screen.findByRole('menuitem', { name: /Agents/u });
+    await userEvent.click(agentsMenuitem);
 
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u }));
-    expect(screen.queryByText('codex-app')).toBeNull();
-    expect(screen.queryByText('cursor-app')).toBeNull();
+    const claudeCodeMenuitemcheckbox = await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u });
+    await userEvent.click(claudeCodeMenuitemcheckbox);
+    const codexAppText = screen.queryByText('codex-app');
+    expect(codexAppText).toBeNull();
+    const cursorAppText = screen.queryByText('cursor-app');
+    expect(cursorAppText).toBeNull();
 
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Codex CLI/u }));
-    expect(screen.getByText('codex-app')).toBeDefined();
-    expect(screen.queryByText('cursor-app')).toBeNull();
+    const secondCodexAppText = screen.getByText('codex-app');
+    expect(secondCodexAppText).toBeDefined();
+    const secondCursorAppText = screen.queryByText('cursor-app');
+    expect(secondCursorAppText).toBeNull();
 
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Claude Code/u }));
-    expect(screen.queryByText('claude-app')).toBeNull();
-    expect(screen.getByText('codex-app')).toBeDefined();
+    const claudeAppText = screen.queryByText('claude-app');
+    expect(claudeAppText).toBeNull();
+    const thirdCodexAppText = screen.getByText('codex-app');
+    expect(thirdCodexAppText).toBeDefined();
   });
 
   test('narrows the session list to a recent window from the funnel', async () => {
@@ -475,22 +575,30 @@ describe('SidebarPane agent and mutation actions', () => {
       lastTimestampMs: base.nowMs - 40 * 86_400_000,
     };
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'selected')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [fresh, stale];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'selected')]}
-        sessions={[fresh, stale]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
-    expect(screen.getByText('Stale')).toBeDefined();
+    const staleText = screen.getByText('Stale');
+    expect(staleText).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter and sort sessions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Date/u }));
-    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Last 7 days' }));
+    const dateMenuitem = await screen.findByRole('menuitem', { name: /Date/u });
+    await userEvent.click(dateMenuitem);
+    const lastDaysMenuitemradio = await screen.findByRole('menuitemradio', { name: 'Last 7 days' });
+    await userEvent.click(lastDaysMenuitemradio);
 
-    expect(screen.queryByText('Stale')).toBeNull();
-    expect(screen.getByText('Fresh')).toBeDefined();
+    const secondStaleText = screen.queryByText('Stale');
+    expect(secondStaleText).toBeNull();
+    const freshText = screen.getByText('Fresh');
+    expect(freshText).toBeDefined();
   });
 
   test('renames and deletes sessions through confirmed dialogs', async () => {
@@ -501,11 +609,14 @@ describe('SidebarPane agent and mutation actions', () => {
       return Promise.resolve();
     });
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'app')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Old title')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'app')]}
-        sessions={[session('a', 'Old title')]}
+        projects={projects}
+        sessions={sessions}
         onRenameSession={onRenameSession}
         onDeleteSession={onDeleteSession}
       />,
@@ -518,16 +629,20 @@ describe('SidebarPane agent and mutation actions', () => {
     await userEvent.type(screen.getByLabelText('Session title'), 'New title');
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
     expect(onRenameSession).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'New title');
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
 
     fireEvent.contextMenu(screen.getByText('Old title'));
     await userEvent.click(screen.getByText('Delete session'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
     expect(onDeleteSession).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
   });
 
@@ -536,11 +651,17 @@ describe('SidebarPane agent and mutation actions', () => {
       return Promise.resolve();
     });
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'app')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      session('a', 'First session'),
+      session('b', 'Second session'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'app')]}
-        sessions={[session('a', 'First session'), session('b', 'Second session')]}
+        projects={projects}
+        sessions={sessions}
         onDeleteSession={onDeleteSession}
       />,
     );
@@ -549,49 +670,65 @@ describe('SidebarPane agent and mutation actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
     fireEvent.keyDown(window, { key: 'Enter' });
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.getByRole('button', { name: 'Select sessions' })).toBeDefined();
+    const selectSessionsButton = screen.getByRole('button', { name: 'Select sessions' });
+    expect(selectSessionsButton).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
-    expect(screen.getByText('2 selected')).toBeDefined();
-    expect(document.querySelectorAll('.sidebar-check[data-checked="true"]')).toHaveLength(2);
+    const selectedText = screen.getByText('2 selected');
+    expect(selectedText).toBeDefined();
+    const sidebarCheckCheckeds = document.querySelectorAll('.sidebar-check[data-checked="true"]');
+    expect(sidebarCheckCheckeds).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Clear selected sessions' }));
-    expect(screen.getByText('0 selected')).toBeDefined();
-    expect(document.querySelectorAll('.sidebar-check[data-checked="false"]')).toHaveLength(2);
+    const secondSelectedText = screen.getByText('0 selected');
+    expect(secondSelectedText).toBeDefined();
+    const sidebarCheckSidebarCheckCheckeds = document.querySelectorAll('.sidebar-check[data-checked="false"]');
+    expect(sidebarCheckSidebarCheckCheckeds).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', { name: /First session/u }));
     await userEvent.click(screen.getByRole('button', { name: /First session/u }));
     await userEvent.click(screen.getByRole('button', { name: /First session/u }));
     await userEvent.click(screen.getByRole('button', { name: /Second session/u }));
     fireEvent.contextMenu(screen.getByText('First session'));
-    expect(screen.queryByText(/Rename in/u)).toBeNull();
+    const renameInText = screen.queryByText(/Rename in/u);
+    expect(renameInText).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
     await userEvent.click(screen.getByRole('button', { name: 'Delete 2 permanently' }));
 
     await waitFor(() => {
       expect(onDeleteSession).toHaveBeenCalledTimes(2);
     });
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
-    expect(screen.getByRole('button', { name: 'Select sessions' })).toBeDefined();
+
+    const secondSelectSessionsButton = screen.getByRole('button', { name: 'Select sessions' });
+    expect(secondSelectSessionsButton).toBeDefined();
   });
 
   test('reports mutation failures and lets dialogs dismiss', async () => {
     const failingProjectDelete = vi.fn(() => {
-      return Promise.reject(new Error('project delete denied'));
+      const error = new Error('project delete denied');
+      return Promise.reject(error);
     });
     const failingRename = vi.fn(() => {
-      return Promise.reject(new Error('rename denied'));
+      const error = new Error('rename denied');
+      return Promise.reject(error);
     });
     const failingDelete = vi.fn(() => {
-      return Promise.reject(new Error('delete denied'));
+      const error = new Error('delete denied');
+      return Promise.reject(error);
     });
+
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'app')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Old title')];
 
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'app')]}
-        sessions={[session('a', 'Old title')]}
+        projects={projects}
+        sessions={sessions}
         onDeleteProject={failingProjectDelete}
         onRenameSession={failingRename}
         onDeleteSession={failingDelete}
@@ -601,29 +738,38 @@ describe('SidebarPane agent and mutation actions', () => {
     fireEvent.contextMenu(screen.getByText('app'));
     await userEvent.click(screen.getByText('Delete project history'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    expect((await screen.findByRole('alert', { hidden: true })).textContent).toBe('project delete denied');
+    const alert = (await screen.findByRole('alert', { hidden: true }));
+    expect(alert.textContent).toBe('project delete denied');
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
 
     await openProject('app');
     fireEvent.contextMenu(screen.getByText('Old title'));
     await userEvent.click(screen.getByText('Rename session in Claude Code'));
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
-    expect((await screen.findByRole('alert', { hidden: true })).textContent).toBe('rename denied');
+    const alertAlert = (await screen.findByRole('alert', { hidden: true }));
+    expect(alertAlert.textContent).toBe('rename denied');
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
 
     fireEvent.contextMenu(screen.getByText('Old title'));
     await userEvent.click(screen.getByText('Delete session'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    expect((await screen.findByRole('alert', { hidden: true })).textContent).toBe('delete denied');
+    const secondAlert = (await screen.findByRole('alert', { hidden: true }));
+    expect(secondAlert.textContent).toBe('delete denied');
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
   });
 });
@@ -645,6 +791,7 @@ describe('SidebarPane bulk actions', () => {
         nextOffset: 0,
       });
     }));
+
     vi.stubGlobal('URL', {
       createObjectURL: () => {
         return 'blob:x';
@@ -653,15 +800,23 @@ describe('SidebarPane bulk actions', () => {
         return undefined;
       },
     });
+
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(clicked);
+
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      session('a', 'Login fix'),
+      session('b', 'Parser work'),
+    ];
 
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix'), session('b', 'Parser work')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
+
     await enterSelection();
     await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
@@ -685,6 +840,7 @@ describe('SidebarPane bulk actions', () => {
         nextOffset: 0,
       });
     }));
+
     vi.stubGlobal('URL', {
       createObjectURL: () => {
         return 'blob:x';
@@ -693,18 +849,24 @@ describe('SidebarPane bulk actions', () => {
         return undefined;
       },
     });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function capture(this: HTMLAnchorElement) {
-      names.push(this.download);
-    });
+
+    vi.spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function capture(this: HTMLAnchorElement) {
+        names.push(this.download);
+      });
+
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
 
     render(
       <SidebarPane
         {...base}
         selectedProject={null}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
+
     await enterSelection();
     await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
@@ -728,6 +890,7 @@ describe('SidebarPane bulk actions', () => {
         nextOffset: 0,
       });
     }));
+
     vi.stubGlobal('URL', {
       createObjectURL: () => {
         return 'blob:x';
@@ -736,19 +899,26 @@ describe('SidebarPane bulk actions', () => {
         return undefined;
       },
     });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function capture(this: HTMLAnchorElement) {
-      names.push(this.download);
-    });
+
+    vi.spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function capture(this: HTMLAnchorElement) {
+        names.push(this.download);
+      });
+
+    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
 
     render(
       <SidebarPane
         {...base}
         selectedProject={null}
-        reportScope={{ agent: 'claude' }}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix')]}
+        reportScope={reportScope}
+        projects={projects}
+        sessions={sessions}
       />,
     );
+
     await enterSelection();
     await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
@@ -765,42 +935,59 @@ describe('SidebarPane bulk actions', () => {
       return new Response('{"error":"gone"}', { status: 500 });
     }));
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      session('a', 'Login fix'),
+      session('b', 'Parser work'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix'), session('b', 'Parser work')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
+
     await enterSelection();
     await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
 
-    expect(await screen.findByText('Could not export every selected session.')).toBeDefined();
+    const couldNotExportText = await screen.findByText('Could not export every selected session.');
+    expect(couldNotExportText).toBeDefined();
   });
 });
 
 describe('SidebarPane session groups', () => {
   test('collapses a recency group and opens it again', async () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      session('a', 'Login fix'),
+      session('b', 'Logout bug'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix'), session('b', 'Logout bug')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
-    expect(screen.getByText('Login fix')).toBeDefined();
+    const loginFixText = screen.getByText('Login fix');
+    expect(loginFixText).toBeDefined();
 
     const header = screen.getByRole('button', { expanded: true });
 
     await userEvent.click(header);
 
-    expect(screen.queryByText('Login fix')).toBeNull();
+    const secondLoginFixText = screen.queryByText('Login fix');
+    expect(secondLoginFixText).toBeNull();
 
     await userEvent.click(header);
 
-    expect(screen.getByText('Login fix')).toBeDefined();
+    const thirdLoginFixText = screen.getByText('Login fix');
+    expect(thirdLoginFixText).toBeDefined();
   });
 });
 
@@ -814,7 +1001,7 @@ describe('SidebarPane session threads', () => {
     endMs: number,
     rootUuid?: string,
   ): SessionSummary => {
-    return {
+    const sessionSummary: SessionSummary = {
       ...session(id, `Part ${id}`),
       cwd: '/repo/app',
       firstTimestampMs: startMs,
@@ -822,112 +1009,157 @@ describe('SidebarPane session threads', () => {
       messageCount: id === 'a' ? 9 : 5,
       rootUuid,
     };
+    return sessionSummary;
   };
 
   test('shows a rewound conversation as one row that opens to its parts', async () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      part('a', START, START + 10 * MINUTE, 'root-1'),
+      part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-1'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[
-          part('a', START, START + 10 * MINUTE, 'root-1'),
-          part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-1'),
-        ]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
-    expect(screen.getByText('Part a')).toBeDefined();
-    expect(screen.queryByText('Part b')).toBeNull();
+    const partAText = screen.getByText('Part a');
+    expect(partAText).toBeDefined();
+    const partBText = screen.queryByText('Part b');
+    expect(partBText).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: '2 parts' }));
-    expect(screen.getByText('Part b')).toBeDefined();
+    const secondPartBText = screen.getByText('Part b');
+    expect(secondPartBText).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: '2 parts' }));
-    expect(screen.queryByText('Part b')).toBeNull();
+    const thirdPartBText = screen.queryByText('Part b');
+    expect(thirdPartBText).toBeNull();
   });
 
   test('opens to its parts for a reduced-motion reader too', async () => {
     vi.stubGlobal('matchMedia', () => {
-      return {
+      const value = {
         matches: true,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       };
+      return value;
     });
+
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      part('a', START, START + 10 * MINUTE, 'root-1'),
+      part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-1'),
+    ];
 
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[
-          part('a', START, START + 10 * MINUTE, 'root-1'),
-          part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-1'),
-        ]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
     await userEvent.click(screen.getByRole('button', { name: '2 parts' }));
-    expect(screen.getByText('Part b')).toBeDefined();
+    const partBText = screen.getByText('Part b');
+    expect(partBText).toBeDefined();
   });
 
   test('leaves transcripts with different roots as their own rows', () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      part('a', START, START + 10 * MINUTE, 'root-1'),
+      part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-2'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[
-          part('a', START, START + 10 * MINUTE, 'root-1'),
-          part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-2'),
-        ]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
-    expect(screen.getByText('Part a')).toBeDefined();
-    expect(screen.getByText('Part b')).toBeDefined();
-    expect(screen.queryByRole('button', { name: /parts/ })).toBeNull();
+    const partAText = screen.getByText('Part a');
+    expect(partAText).toBeDefined();
+    const partBText = screen.getByText('Part b');
+    expect(partBText).toBeDefined();
+    const partsButton = screen.queryByRole('button', { name: /parts/ });
+    expect(partsButton).toBeNull();
   });
 });
 
 describe('SidebarPane branches', () => {
   const onBranch = (id: string, title: string, branch?: string): SessionSummary => {
-    return {
+    const sessionSummary: SessionSummary = {
       ...session(id, title),
       gitBranch: branch,
     };
+    return sessionSummary;
   };
 
   test('finds sessions by the branch they were on', async () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+      onBranch('a', 'Alpha', 'feat/login'),
+      onBranch('b', 'Beta', 'main'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[onBranch('a', 'Alpha', 'feat/login'), onBranch('b', 'Beta', 'main')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
     await userEvent.type(screen.getByLabelText('Filter sessions'), 'feat/');
 
-    expect(screen.getByText('Alpha')).toBeDefined();
-    expect(screen.queryByText('Beta')).toBeNull();
+    const alphaText = screen.getByText('Alpha');
+    expect(alphaText).toBeDefined();
+    const betaText = screen.queryByText('Beta');
+    expect(betaText).toBeNull();
   });
 });
 
 describe('SidebarPane collapsed columns', () => {
   test('folds the projects drawer to its marks and unfolds it again', async () => {
-    render(<SidebarPane {...base} projects={[project('p', 'webapp')]} sessions={[]} />);
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+
+    render(
+      <SidebarPane
+        {...base}
+        projects={projects}
+        sessions={[]}
+      />,
+    );
+
     await userEvent.click(screen.getByRole('button', { name: 'Hide projects' }));
 
-    expect(screen.getByRole('button', { name: 'webapp' })).toBeDefined();
+    const webappButton = screen.getByRole('button', { name: 'webapp' });
+    expect(webappButton).toBeDefined();
+
     await waitFor(() => {
-      expect(screen.queryByLabelText('Filter projects')).toBeNull();
+      const filterProjectsControl = screen.queryByLabelText('Filter projects');
+      expect(filterProjectsControl).toBeNull();
     });
-    expect(localStorage.getItem(projectsDrawerStorageKey)).toBe('false');
+
+    const stored = localStorage.getItem(projectsDrawerStorageKey);
+    expect(stored).toBe('false');
 
     await userEvent.click(screen.getByRole('button', { name: 'Show projects' }));
 
-    expect(screen.getByLabelText('Filter projects')).toBeDefined();
+    const secondFilterProjectsControl = screen.getByLabelText('Filter projects');
+    expect(secondFilterProjectsControl).toBeDefined();
+
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'webapp' })).toBeNull();
+      const secondWebappButton = screen.queryByRole('button', { name: 'webapp' });
+      expect(secondWebappButton).toBeNull();
     });
   });
 
@@ -935,28 +1167,39 @@ describe('SidebarPane collapsed columns', () => {
     const onSelectProject = vi.fn();
     const onSelectAllProjects = vi.fn();
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [
+      project('p1', 'webapp'),
+      project('p2', 'cli-tool'),
+    ];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p1', 'webapp'), project('p2', 'cli-tool')]}
+        projects={projects}
         sessions={[]}
         onSelectProject={onSelectProject}
         onSelectAllProjects={onSelectAllProjects}
       />,
     );
+
     await userEvent.type(screen.getByLabelText('Filter projects'), 'cli');
     await userEvent.click(screen.getByRole('button', { name: 'Hide projects' }));
 
-    expect(screen.queryByRole('button', { name: 'webapp' })).toBeNull();
+    const webappButton = screen.queryByRole('button', { name: 'webapp' });
+    expect(webappButton).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'cli-tool' }));
 
     expect(onSelectProject).toHaveBeenCalledWith(expect.objectContaining({ id: 'p2' }));
 
     await waitFor(() => {
-      expect(screen.queryByLabelText('Filter projects')).toBeNull();
+      const filterProjectsControl = screen.queryByLabelText('Filter projects');
+      expect(filterProjectsControl).toBeNull();
     });
-    await userEvent.click(within(screen.getByRole('list', { name: 'Projects' })).getByRole('button', {
+
+    const projectsList = screen.getByRole('list', { name: 'Projects' });
+
+    await userEvent.click(within(projectsList).getByRole('button', {
       name: 'All projects',
     }));
 
@@ -966,21 +1209,28 @@ describe('SidebarPane collapsed columns', () => {
   test('folds the session list to the agent mark each row carries', async () => {
     const onSelectSession = vi.fn();
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix')]}
+        projects={projects}
+        sessions={sessions}
         onSelectSession={onSelectSession}
       />,
     );
+
     await userEvent.click(screen.getByRole('button', { name: 'Hide sessions' }));
 
     const strip = screen.getByRole('button', { name: 'Login fix' });
 
-    expect(within(strip).getByText('CC')).toBeDefined();
+    const ccText = within(strip).getByText('CC');
+    expect(ccText).toBeDefined();
+
     await waitFor(() => {
-      expect(localStorage.getItem(sessionsListStorageKey)).toBe('false');
+      const stored = localStorage.getItem(sessionsListStorageKey);
+      expect(stored).toBe('false');
     });
 
     await userEvent.click(strip);
@@ -989,9 +1239,12 @@ describe('SidebarPane collapsed columns', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Show sessions' }));
 
-    expect(screen.getByLabelText('Filter sessions')).toBeDefined();
+    const filterSessionsControl = screen.getByLabelText('Filter sessions');
+    expect(filterSessionsControl).toBeDefined();
+
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Login fix' })).toBeNull();
+      const loginFixButton = screen.queryByRole('button', { name: 'Login fix' });
+      expect(loginFixButton).toBeNull();
     });
   });
 
@@ -999,61 +1252,91 @@ describe('SidebarPane collapsed columns', () => {
     localStorage.setItem(projectsDrawerStorageKey, 'false');
     localStorage.setItem(sessionsListStorageKey, 'false');
 
-    render(<SidebarPane {...base} projects={[project('p', 'webapp')]} sessions={[]} />);
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
 
-    expect(screen.getByRole('button', { name: 'Show projects' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Show sessions' })).toBeDefined();
-    expect(screen.queryByRole('slider')).toBeNull();
-    expect(screen.queryByText('1 project')).toBeNull();
+    render(
+      <SidebarPane
+        {...base}
+        projects={projects}
+        sessions={[]}
+      />,
+    );
+
+    const showProjectsButton = screen.getByRole('button', { name: 'Show projects' });
+    expect(showProjectsButton).toBeDefined();
+    const showSessionsButton = screen.getByRole('button', { name: 'Show sessions' });
+    expect(showSessionsButton).toBeDefined();
+    const slider = screen.queryByRole('slider');
+    expect(slider).toBeNull();
+    const projectText = screen.queryByText('1 project');
+    expect(projectText).toBeNull();
   });
 });
 
 describe('SidebarPane view scope', () => {
   test('keeps the session column out of a view that cannot open sessions', () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix')]}
+        projects={projects}
+        sessions={sessions}
         showSessions={false}
       />,
     );
 
-    expect(screen.getByText('webapp')).toBeDefined();
-    expect(screen.queryByLabelText('Filter sessions')).toBeNull();
-    expect(screen.queryByRole('slider', { name: 'Resize sidebar' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Hide sessions' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Show sessions' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Login fix' })).toBeNull();
+    const webappText = screen.getByText('webapp');
+    expect(webappText).toBeDefined();
+    const filterSessionsControl = screen.queryByLabelText('Filter sessions');
+    expect(filterSessionsControl).toBeNull();
+    const resizeSidebarSlider = screen.queryByRole('slider', { name: 'Resize sidebar' });
+    expect(resizeSidebarSlider).toBeNull();
+    const hideSessionsButton = screen.queryByRole('button', { name: 'Hide sessions' });
+    expect(hideSessionsButton).toBeNull();
+    const showSessionsButton = screen.queryByRole('button', { name: 'Show sessions' });
+    expect(showSessionsButton).toBeNull();
+    const loginFixButton = screen.queryByRole('button', { name: 'Login fix' });
+    expect(loginFixButton).toBeNull();
   });
 
   test('drops the scope card where a report is always scoped to a project', () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
+        projects={projects}
         sessions={[]}
         showAllProjects={false}
       />,
     );
 
-    expect(screen.queryByRole('button', { name: /All projects/u })).toBeNull();
-    expect(screen.getByText('webapp')).toBeDefined();
+    const allProjectsButton = screen.queryByRole('button', { name: /All projects/u });
+    expect(allProjectsButton).toBeNull();
+    const webappText = screen.getByText('webapp');
+    expect(webappText).toBeDefined();
   });
 
   test('scopes the session list to a report agent, and badges each row with its project', () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix', 'p')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
+        projects={projects}
         selectedProject={null}
-        reportScope={{ agent: 'claude' }}
+        reportScope={reportScope}
         projectNames={new Map([['claude:p', 'webapp']])}
-        sessions={[session('a', 'Login fix', 'p')]}
+        sessions={sessions}
       />,
     );
 
-    expect(screen.queryByText('Select a project')).toBeNull();
+    const selectAProjectText = screen.queryByText('Select a project');
+    expect(selectAProjectText).toBeNull();
 
     const row = screen.getByRole('button', { name: /Login fix/u }).closest('li');
 
@@ -1061,18 +1344,23 @@ describe('SidebarPane view scope', () => {
       throw new Error('the session row never rendered');
     }
 
-    expect(within(row).getByText('webapp')).toBeDefined();
+    const webappText = within(row).getByText('webapp');
+    expect(webappText).toBeDefined();
   });
 
   test('falls back to the raw project id when the name lookup misses', () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix', 'p')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
+        projects={projects}
         selectedProject={null}
-        reportScope={{ agent: 'claude' }}
+        reportScope={reportScope}
         projectNames={new Map()}
-        sessions={[session('a', 'Login fix', 'p')]}
+        sessions={sessions}
       />,
     );
 
@@ -1082,15 +1370,19 @@ describe('SidebarPane view scope', () => {
       throw new Error('the session row never rendered');
     }
 
-    expect(within(row).getByText('p')).toBeDefined();
+    const pText = within(row).getByText('p');
+    expect(pText).toBeDefined();
   });
 
   test('leaves session rows without a project badge when no report agent is active', () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix', 'p')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[session('a', 'Login fix', 'p')]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
@@ -1100,40 +1392,50 @@ describe('SidebarPane view scope', () => {
       throw new Error('the session row never rendered');
     }
 
-    expect(within(row).queryByText('webapp')).toBeNull();
+    const webappText = within(row).queryByText('webapp');
+    expect(webappText).toBeNull();
   });
 
   test('shows the no-sessions state, not the pick-a-project one, for an empty report-agent scope', () => {
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
+        projects={projects}
         selectedProject={null}
-        reportScope={{ agent: 'claude' }}
+        reportScope={reportScope}
         projectNames={new Map()}
         sessions={[]}
       />,
     );
 
-    expect(screen.queryByText('Select a project')).toBeNull();
-    expect(screen.getByText('No sessions yet')).toBeDefined();
+    const selectAProjectText = screen.queryByText('Select a project');
+    expect(selectAProjectText).toBeNull();
+    const noSessionsYetText = screen.getByText('No sessions yet');
+    expect(noSessionsYetText).toBeDefined();
   });
 
   test('leaves the scope card out of the folded strip where the view hides it', () => {
     localStorage.setItem(projectsDrawerStorageKey, 'false');
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
+        projects={projects}
         sessions={[]}
         showAllProjects={false}
         showSessions={false}
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Show projects' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: /All projects/u })).toBeNull();
+    const showProjectsButton = screen.getByRole('button', { name: 'Show projects' });
+    expect(showProjectsButton).toBeDefined();
+    const allProjectsButton = screen.queryByRole('button', { name: /All projects/u });
+    expect(allProjectsButton).toBeNull();
   });
 
   test('reads the session list from either end of its history via the funnel', async () => {
@@ -1146,11 +1448,14 @@ describe('SidebarPane view scope', () => {
       lastTimestampMs: Date.UTC(2026, 0, 2),
     };
 
+    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [early, late];
+
     render(
       <SidebarPane
         {...base}
-        projects={[project('p', 'webapp')]}
-        sessions={[early, late]}
+        projects={projects}
+        sessions={sessions}
       />,
     );
 
@@ -1160,35 +1465,44 @@ describe('SidebarPane view scope', () => {
           return row.textContent;
         });
 
-      return rows.findIndex((text) => {
-        return text.includes('Late');
-      }) < rows.findIndex((text) => {
-        return text.includes('Early');
-      })
+      return rows
+        .findIndex((text) => {
+          return text.includes('Late');
+        }) < rows
+        .findIndex((text) => {
+          return text.includes('Early');
+        })
         ? 'late-first'
         : 'early-first';
     };
 
-    expect(order()).toBe('late-first');
+    const secondOrder = order();
+    expect(secondOrder).toBe('late-first');
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter and sort sessions' }));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Oldest first' }));
 
-    expect(order()).toBe('early-first');
+    const thirdOrder = order();
+    expect(thirdOrder).toBe('early-first');
   });
 });
 
 test('leaves agents and session counts off the project cards when asked, as Health does', () => {
+  const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+
   render(
     <SidebarPane
       {...base}
-      projects={[project('p', 'webapp')]}
+      projects={projects}
       sessions={[]}
       showActivity={false}
     />,
   );
 
-  expect(screen.getByText('webapp')).toBeDefined();
-  expect(document.querySelector('[data-project-navigator] .project-provider')).toBeNull();
-  expect(document.querySelector('[data-project-navigator] .project-card-total')).toBeNull();
+  const webappText = screen.getByText('webapp');
+  expect(webappText).toBeDefined();
+  const projectNavigatorProject = document.querySelector('[data-project-navigator] .project-provider');
+  expect(projectNavigatorProject).toBeNull();
+  const secondProjectNavigatorProject = document.querySelector('[data-project-navigator] .project-card-total');
+  expect(secondProjectNavigatorProject).toBeNull();
 });

@@ -31,10 +31,11 @@ afterEach(() => {
 describe('usePluginToggle', () => {
   test('asks to disable a plugin that is on', async () => {
     const fetchSpy = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      return new Response(JSON.stringify({
+      const json = JSON.stringify({
         ok: true,
         seen: init != null,
-      }));
+      });
+      return new Response(json);
     });
     vi.stubGlobal('fetch', fetchSpy);
     const reload = vi.fn();
@@ -56,16 +57,19 @@ describe('usePluginToggle', () => {
 
   test('asks to enable a plugin that is off', async () => {
     const fetchSpy = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      return new Response(JSON.stringify({
+      const json = JSON.stringify({
         ok: true,
         seen: init != null,
-      }));
+      });
+      return new Response(json);
     });
     vi.stubGlobal('fetch', fetchSpy);
 
     const { result } = renderHook(() => {
-      return usePluginToggle('/repo', vi.fn());
+      const mock = vi.fn();
+      return usePluginToggle('/repo', mock);
     });
+
     await result.current({
       ...PLUGIN,
       enabled: false,
@@ -83,8 +87,10 @@ describe('usePluginToggle', () => {
 
   test('reloads after a successful write', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response(JSON.stringify({ ok: true }));
+      const json = JSON.stringify({ ok: true });
+      return new Response(json);
     }));
+
     const reload = vi.fn();
 
     const { result } = renderHook(() => {
@@ -99,13 +105,15 @@ describe('usePluginToggle', () => {
     vi.stubGlobal('fetch', vi.fn(() => {
       return new Response('nope', { status: 500 });
     }));
+
     const reload = vi.fn();
 
     const { result } = renderHook(() => {
       return usePluginToggle('/repo', reload);
     });
 
-    await expect(result.current(PLUGIN)).rejects.toBeDefined();
+    const current = result.current(PLUGIN);
+    await expect(current).rejects.toBeDefined();
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
@@ -113,15 +121,17 @@ describe('usePluginToggle', () => {
 describe('usePluginToggle for a Claude profile', () => {
   test('names the profile so the action lands in that config dir', async () => {
     const fetchSpy = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      return new Response(JSON.stringify({
+      const json = JSON.stringify({
         ok: true,
         seen: init != null,
-      }));
+      });
+      return new Response(json);
     });
     vi.stubGlobal('fetch', fetchSpy);
 
     const { result } = renderHook(() => {
-      return usePluginToggle('/repo', vi.fn());
+      const mock = vi.fn();
+      return usePluginToggle('/repo', mock);
     });
     await result.current(PLUGIN, 'Personal');
 

@@ -7,9 +7,7 @@ import {
   vi,
 } from 'vitest';
 
-import { FunnelMenu } from './FunnelMenu';
-
-import type { FunnelMenuProps } from './FunnelMenu';
+import { FunnelMenu, type FunnelMenuProps } from './FunnelMenu';
 
 const renderMenu = (props: Partial<FunnelMenuProps> = {}): FunnelMenuProps => {
   const merged: FunnelMenuProps = {
@@ -31,7 +29,8 @@ const open = async (): Promise<void> => {
 };
 
 const openSub = async (name: RegExp): Promise<void> => {
-  await userEvent.click(await screen.findByRole('menuitem', { name }));
+  const menuitem = await screen.findByRole('menuitem', { name });
+  await userEvent.click(menuitem);
 };
 
 describe('FunnelMenu', () => {
@@ -39,7 +38,8 @@ describe('FunnelMenu', () => {
     const { onOrderChange } = renderMenu();
 
     await open();
-    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Oldest first' }));
+    const oldestFirstMenuitemradio = await screen.findByRole('menuitemradio', { name: 'Oldest first' });
+    await userEvent.click(oldestFirstMenuitemradio);
 
     expect(onOrderChange).toHaveBeenCalledWith('oldest');
   });
@@ -49,7 +49,8 @@ describe('FunnelMenu', () => {
 
     await open();
     await openSub(/Date/u);
-    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Last 7 days' }));
+    const lastDaysMenuitemradio = await screen.findByRole('menuitemradio', { name: 'Last 7 days' });
+    await userEvent.click(lastDaysMenuitemradio);
 
     expect(onDateFilterChange).toHaveBeenCalledWith('week');
   });
@@ -59,7 +60,8 @@ describe('FunnelMenu', () => {
 
     await open();
 
-    expect(screen.queryByRole('menuitem', { name: /Agents/u })).toBeNull();
+    const agentsMenuitem = screen.queryByRole('menuitem', { name: /Agents/u });
+    expect(agentsMenuitem).toBeNull();
   });
 
   test('offers the whole agent set, with the empty ones inert', async () => {
@@ -80,11 +82,13 @@ describe('FunnelMenu', () => {
 
     const antigravity = await screen.findByRole('menuitemcheckbox', { name: /Antigravity/u });
 
-    expect(antigravity.getAttribute('aria-disabled')).toBe('true');
+    const attribute = antigravity.getAttribute('aria-disabled');
+    expect(attribute).toBe('true');
     await userEvent.click(antigravity);
     expect(onToggle).not.toHaveBeenCalled();
 
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u }));
+    const claudeCodeMenuitemcheckbox = await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u });
+    await userEvent.click(claudeCodeMenuitemcheckbox);
     expect(onToggle).toHaveBeenCalledWith('claude');
 
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /All agents/u }));
@@ -104,14 +108,17 @@ describe('FunnelMenu', () => {
     await open();
     await openSub(/Agents/u);
 
-    expect(await screen.findByRole('menuitemcheckbox', {
+    const claudeCodeMenuitemcheckbox = await screen.findByRole('menuitemcheckbox', {
       name: /Claude Code/u,
       checked: true,
-    })).toBeDefined();
-    expect(screen.getByRole('menuitemcheckbox', {
+    });
+    expect(claudeCodeMenuitemcheckbox).toBeDefined();
+
+    const attribute = screen.getByRole('menuitemcheckbox', {
       name: /Antigravity/u,
       checked: true,
-    }).getAttribute('aria-disabled')).toBe('true');
+    }).getAttribute('aria-disabled');
+    expect(attribute).toBe('true');
   });
 
   test('marks its trigger once a filter is narrowing the list', () => {

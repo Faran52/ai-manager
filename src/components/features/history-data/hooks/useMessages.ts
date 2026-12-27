@@ -1,4 +1,6 @@
 import {
+  type Dispatch,
+  type SetStateAction,
   useCallback,
   useEffect,
   useState,
@@ -14,7 +16,6 @@ import { subscribeToSessionChanges } from '../utils/changeStreamUtils';
 import type { AgentId } from '@config/agents';
 import type { HistoryEntry } from '@services/history/historyService';
 import type { SessionPage } from '@services/session/sessionService';
-import type { Dispatch, SetStateAction } from 'react';
 
 type FeedPhase = 'loading' | 'refreshing' | 'ready' | 'error';
 
@@ -47,7 +48,7 @@ export interface MessageFeed {
 }
 
 const freshFeed = (filePath: string | null, agent: AgentId, includeSidechain: boolean): Feed => {
-  return {
+  const feed: Feed = {
     phase: filePath == null ? 'ready' : 'loading',
     filePath,
     agent,
@@ -59,13 +60,14 @@ const freshFeed = (filePath: string | null, agent: AgentId, includeSidechain: bo
     hasMore: false,
     seeking: false,
   };
+  return feed;
 };
 
 const mergePage = (current: Feed, page: SessionPage): Feed => {
   const entries = current.offset === 0 ? page.entries : [...current.entries, ...page.entries];
   const seeking = current.seeking && page.hasMore;
 
-  return {
+  const feed: Feed = {
     ...current,
     phase: seeking ? 'loading' : 'ready',
     seeking,
@@ -75,10 +77,11 @@ const mergePage = (current: Feed, page: SessionPage): Feed => {
     hasMore: page.hasMore,
     offset: page.nextOffset,
   };
+  return feed;
 };
 
 const failFeed = (current: Feed, message: string): Feed => {
-  return {
+  const feed: Feed = {
     ...current,
     phase: 'error',
     error: message,
@@ -88,6 +91,7 @@ const failFeed = (current: Feed, message: string): Feed => {
     offset: 0,
     entries: [],
   };
+  return feed;
 };
 
 const refreshFeed = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>): Promise<void> => {
@@ -106,7 +110,7 @@ const refreshFeed = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>)
     });
 
     setState((current) => {
-      return {
+      const value = {
         ...current,
         phase: 'ready',
         entries: page.entries,
@@ -114,15 +118,17 @@ const refreshFeed = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>)
         messageCount: page.messageCount,
         hasMore: page.hasMore,
         offset: page.nextOffset,
-      };
+      } as const;
+      return value;
     });
   }
   catch {
     setState((current) => {
-      return {
+      const value = {
         ...current,
         phase: 'ready',
-      };
+      } as const;
+      return value;
     });
   }
 };
@@ -145,7 +151,8 @@ const runLoad = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>): Pr
   }
   catch (cause) {
     setState((current) => {
-      return failFeed(current, toErrorMessage(cause));
+      const errorMessage = toErrorMessage(cause);
+      return failFeed(current, errorMessage);
     });
   }
 };
@@ -170,13 +177,15 @@ export const useMessages = (
 
   if (sourceModifiedMs !== prevSourceModifiedMs) {
     setPrevSourceModifiedMs(sourceModifiedMs);
+
     setFeed((current) => {
-      return current.filePath == null || current.phase === 'loading'
+      const next: Feed = current.filePath == null || current.phase === 'loading'
         ? current
         : {
             ...current,
             phase: 'refreshing',
           };
+      return next;
     });
   }
 
@@ -209,12 +218,13 @@ export const useMessages = (
 
     return subscribeToSessionChanges(filePath, () => {
       setFeed((current) => {
-        return current.phase === 'loading'
+        const next: Feed = current.phase === 'loading'
           ? current
           : {
               ...current,
               phase: 'loading',
             };
+        return next;
       });
     });
   }, [filePath]);
@@ -222,28 +232,30 @@ export const useMessages = (
   // The end of the session, not the end of what happens to be loaded.
   const seekEnd = useCallback((): void => {
     setFeed((current) => {
-      return current.hasMore && current.phase === 'ready'
+      const next: Feed = current.hasMore && current.phase === 'ready'
         ? {
             ...current,
             phase: 'loading',
             seeking: true,
           }
         : current;
+      return next;
     });
   }, []);
 
   const loadMore = useCallback((): void => {
     setFeed((current) => {
-      return current.hasMore && current.phase === 'ready'
+      const next: Feed = current.hasMore && current.phase === 'ready'
         ? {
             ...current,
             phase: 'loading',
           }
         : current;
+      return next;
     });
   }, []);
 
-  return {
+  const messageFeed: MessageFeed = {
     phase: (feed.phase === 'loading' && feed.entries.length > 0) || feed.phase === 'refreshing'
       ? 'ready'
       : feed.phase,
@@ -257,4 +269,5 @@ export const useMessages = (
     loadMore,
     seekEnd,
   };
+  return messageFeed;
 };

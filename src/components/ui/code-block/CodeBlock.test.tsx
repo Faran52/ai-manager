@@ -5,8 +5,10 @@ import { CodeBlock } from './CodeBlock';
 test('highlights a fenced code block', () => {
   render(<CodeBlock code="const answer = 42;" language="typescript" />);
 
-  expect(screen.getByText('answer')).toBeDefined();
-  expect(document.querySelector('pre')).not.toBeNull();
+  const answerText = screen.getByText('answer');
+  expect(answerText).toBeDefined();
+  const preElement = document.querySelector('pre');
+  expect(preElement).not.toBeNull();
 });
 
 test('renders repeated and empty lines without key collisions', () => {

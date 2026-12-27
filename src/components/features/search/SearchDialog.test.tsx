@@ -15,15 +15,16 @@ import {
 
 import { SearchDialog } from './SearchDialog';
 
-import type { SearchController } from '@features/history-data';
 import type { SearchHit } from '@services/search/searchService';
+import type { ComponentProps } from 'react';
+import type { SearchController } from '../history-data';
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
 const hit = (over?: Partial<SearchHit>): SearchHit => {
-  return {
+  const searchHit: SearchHit = {
     agent: 'claude',
     filePath: '/r/a.jsonl',
     projectId: 'p1',
@@ -35,6 +36,7 @@ const hit = (over?: Partial<SearchHit>): SearchHit => {
     after: ' after',
     ...over,
   };
+  return searchHit;
 };
 
 const names = new Map([
@@ -54,34 +56,46 @@ describe('SearchDialog', () => {
       run,
     };
     const { rerender } = render(
-      <SearchDialog open onClose={vi.fn()} search={controller} projectNames={names} onJump={vi.fn()} />,
+      <SearchDialog
+        open
+        onClose={vi.fn()}
+        search={controller}
+        projectNames={names}
+        onJump={vi.fn()}
+      />,
     );
 
     fireEvent.change(screen.getByLabelText('Search history'), { target: { value: 'needle' } });
+
     act(() => {
       vi.advanceTimersByTime(250);
     });
+
     expect(run).toHaveBeenCalledOnce();
+
+    const search: ComponentProps<typeof SearchDialog>['search'] = {
+      ...controller,
+      phase: 'ready',
+      outcome: {
+        hits: [],
+        truncated: false,
+      },
+    };
 
     rerender(
       <SearchDialog
         open
         onClose={vi.fn()}
-        search={{
-          ...controller,
-          phase: 'ready',
-          outcome: {
-            hits: [],
-            truncated: false,
-          },
-        }}
+        search={search}
         projectNames={names}
         onJump={vi.fn()}
       />,
     );
+
     act(() => {
       vi.advanceTimersByTime(250);
     });
+
     expect(run).toHaveBeenCalledOnce();
   });
 
@@ -102,7 +116,8 @@ describe('SearchDialog', () => {
       />,
     );
 
-    expect(screen.getByText('Type at least two characters.')).toBeDefined();
+    const typeAtLeastText = screen.getByText('Type at least two characters.');
+    expect(typeAtLeastText).toBeDefined();
 
     await userEvent.type(screen.getByLabelText('Search history'), 'ne');
 
@@ -119,13 +134,14 @@ describe('SearchDialog', () => {
   const controller_stub = (): SearchController => {
     const run = vi.fn();
 
-    return {
+    const searchController: SearchController = {
       phase: 'idle',
       query: '',
       outcome: undefined,
       error: undefined,
       run,
     };
+    return searchController;
   };
 
   test('groups hits per session and jumps on selection', async () => {
@@ -148,11 +164,19 @@ describe('SearchDialog', () => {
     };
 
     render(
-      <SearchDialog open onClose={onClose} search={search} projectNames={names} onJump={onJump} />,
+      <SearchDialog
+        open
+        onClose={onClose}
+        search={search}
+        projectNames={names}
+        onJump={onJump}
+      />,
     );
+
     await userEvent.type(screen.getByLabelText('Search history'), 'ne');
 
-    expect(await screen.findAllByText('needle')).toHaveLength(2);
+    const needleTexts = await screen.findAllByText('needle');
+    expect(needleTexts).toHaveLength(2);
 
     const hitButton = screen.getAllByRole<HTMLButtonElement>('button', { name: /user/ }).at(0);
 
@@ -190,25 +214,28 @@ describe('SearchDialog', () => {
     );
     await userEvent.type(screen.getByLabelText('Search history'), 'zz');
 
+    const search: ComponentProps<typeof SearchDialog>['search'] = {
+      phase: 'ready',
+      query: 'zz',
+      outcome: {
+        hits: [],
+        truncated: false,
+      },
+      error: undefined,
+      run: () => {
+        return undefined;
+      },
+    };
+
     rerender(
       <SearchDialog
         {...base}
-        search={{
-          phase: 'ready',
-          query: 'zz',
-          outcome: {
-            hits: [],
-            truncated: false,
-          },
-          error: undefined,
-          run: () => {
-            return undefined;
-          },
-        }}
+        search={search}
       />,
     );
 
-    expect(screen.getByText('No matches.')).toBeDefined();
+    const noMatchesText = screen.getByText('No matches.');
+    expect(noMatchesText).toBeDefined();
   });
 });
 
@@ -246,10 +273,13 @@ describe('SearchDialog grouping and phases', () => {
         }}
       />,
     );
+
     await userEvent.type(screen.getByLabelText('Search history'), 'ne');
 
-    expect(await screen.findAllByText('needle')).toHaveLength(4);
-    expect(screen.getByText('assistant')).toBeDefined();
+    const needleTexts = await screen.findAllByText('needle');
+    expect(needleTexts).toHaveLength(4);
+    const assistantText = screen.getByText('assistant');
+    expect(assistantText).toBeDefined();
     expect(screen.getAllByText('system').length).toBeGreaterThan(0);
   });
 
@@ -278,14 +308,18 @@ describe('SearchDialog grouping and phases', () => {
         }}
       />,
     );
+
     await userEvent.type(screen.getByLabelText('Search history'), 'ne');
 
-    expect(await screen.findAllByText('needle')).toHaveLength(2);
+    const needleTexts = await screen.findAllByText('needle');
+    expect(needleTexts).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', { name: 'Prompts only' }));
 
-    expect(screen.getAllByText('needle')).toHaveLength(1);
-    expect(screen.queryByText('assistant')).toBeNull();
+    const needleNeedleTexts = screen.getAllByText('needle');
+    expect(needleNeedleTexts).toHaveLength(1);
+    const assistantText = screen.queryByText('assistant');
+    expect(assistantText).toBeNull();
   });
 
   test('shows the searching state while a query is pending', async () => {
@@ -310,9 +344,11 @@ describe('SearchDialog grouping and phases', () => {
         }}
       />,
     );
+
     await userEvent.type(screen.getByLabelText('Search history'), 'ne');
 
-    expect(screen.getByText('Searching…')).toBeDefined();
+    const searchingText = screen.getByText('Searching…');
+    expect(searchingText).toBeDefined();
   });
 });
 
@@ -339,9 +375,11 @@ describe('SearchDialog outcome edge cases', () => {
         }}
       />,
     );
+
     await userEvent.type(screen.getByLabelText('Search history'), 'zz');
 
-    expect(screen.getByText('No matches.')).toBeDefined();
+    const noMatchesText = screen.getByText('No matches.');
+    expect(noMatchesText).toBeDefined();
   });
 
   test('falls back to the raw project id for unknown projects', async () => {
@@ -369,8 +407,10 @@ describe('SearchDialog outcome edge cases', () => {
         }}
       />,
     );
+
     await userEvent.type(screen.getByLabelText('Search history'), 'ne');
 
-    expect(await screen.findByText(/mystery ·/)).toBeDefined();
+    const mysteryText = await screen.findByText(/mystery ·/);
+    expect(mysteryText).toBeDefined();
   });
 });

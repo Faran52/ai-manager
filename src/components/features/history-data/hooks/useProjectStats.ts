@@ -5,13 +5,15 @@ import {
 } from 'react';
 
 import { fetchStats } from '@lib/apis/apiClient';
-import { projectKeyOf } from '@services/history/historyService';
+import { projectKeyOf, type ProjectSummary } from '@services/history/historyService';
 
-import { runLoad } from '../utils/asyncResourceUtils';
+import {
+  type AsyncResource,
+  type AsyncSnapshot,
+  runLoad,
+} from '../utils/asyncResourceUtils';
 
-import type { ProjectSummary } from '@services/history/historyService';
 import type { ProjectStats } from '@services/stats/statsService';
-import type { AsyncResource, AsyncSnapshot } from '../utils/asyncResourceUtils';
 
 const NO_STATS = null;
 
@@ -31,12 +33,16 @@ export const useProjectStats = (project: ProjectSummary | null): AsyncResource<P
 
     void runLoad(
       async () => {
-        return project == null
-          ? NO_STATS
-          : (await fetchStats({
-              projectId: project.id,
-              agent: project.agent,
-            })).stats;
+        if (project == null) {
+          return NO_STATS;
+        }
+
+        const response = await fetchStats({
+          projectId: project.id,
+          agent: project.agent,
+        });
+
+        return response.stats;
       },
       (next) => {
         if (active) {
@@ -56,8 +62,9 @@ export const useProjectStats = (project: ProjectSummary | null): AsyncResource<P
     });
   }, []);
 
-  return {
+  const asyncResource: AsyncResource<ProjectStats | null> = {
     ...snapshot,
     reload,
   };
+  return asyncResource;
 };

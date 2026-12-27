@@ -49,7 +49,10 @@ describe('handleListProjects', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toMatchObject({
+
+    const json = await jsonOf(response);
+
+    expect(json).toMatchObject({
       projects: [{
         id: 'proj',
         name: 'proj',
@@ -73,48 +76,72 @@ describe('session mutation endpoints', () => {
       actualSessionId: 's',
     };
 
-    expect((await handleRenameSession(post({
+    const renameSession = (await handleRenameSession(post({
       ...target,
       title: 'Native title',
-    }), deps)).status).toBe(200);
-    expect((await handleDeleteSession(post(target), deps)).status).toBe(200);
-    expect((await handleDeleteProject(post({
+    }), deps));
+    expect(renameSession.status).toBe(200);
+
+    const deleteSession = (await handleDeleteSession(post(target), deps));
+    expect(deleteSession.status).toBe(200);
+
+    const deleteProject = (await handleDeleteProject(post({
       agent: 'claude',
       projectId: 'proj',
-    }), deps)).status).toBe(200);
-    await expect(stat(filePath)).rejects.toThrow();
+    }), deps));
+    expect(deleteProject.status).toBe(200);
+
+    const secondStat = stat(filePath);
+    await expect(secondStat).rejects.toThrow();
   });
 
   test('rejects malformed mutation targets and titles', async () => {
-    expect((await handleDeleteSession(post(''))).status).toBe(400);
-    expect((await handleDeleteSession(post({}))).status).toBe(400);
-    expect((await handleDeleteSession(post({
+    const deleteSession = (await handleDeleteSession(post('')));
+    expect(deleteSession.status).toBe(400);
+    const secondDeleteSession = (await handleDeleteSession(post({})));
+    expect(secondDeleteSession.status).toBe(400);
+
+    const otherDeleteSession = (await handleDeleteSession(post({
       agent: 'other',
       filePath: '/x',
       actualSessionId: 's',
-    }))).status)
+    })));
+
+    expect(otherDeleteSession.status)
       .toBe(400);
-    expect((await handleDeleteSession(post({
+
+    const claudeDeleteSession = (await handleDeleteSession(post({
       agent: 'claude',
       filePath: '',
       actualSessionId: 's',
-    }))).status)
+    })));
+
+    expect(claudeDeleteSession.status)
       .toBe(400);
-    expect((await handleDeleteSession(post({
+
+    const thirdDeleteSession = (await handleDeleteSession(post({
       agent: 'claude',
       filePath: '/x',
       actualSessionId: '',
-    }))).status)
+    })));
+
+    expect(thirdDeleteSession.status)
       .toBe(400);
-    expect((await handleRenameSession(post({
+
+    const renameSession = (await handleRenameSession(post({
       agent: 'claude',
       filePath: '/x',
       actualSessionId: 's',
       title: 1,
-    }))).status).toBe(400);
-    expect((await handleRenameSession(post(''))).status).toBe(400);
-    expect((await handleDeleteProject(post({}))).status).toBe(400);
-    expect((await handleDeleteProject(post(''))).status).toBe(400);
+    })));
+    expect(renameSession.status).toBe(400);
+
+    const secondRenameSession = (await handleRenameSession(post('')));
+    expect(secondRenameSession.status).toBe(400);
+    const deleteProject = (await handleDeleteProject(post({})));
+    expect(deleteProject.status).toBe(400);
+    const secondDeleteProject = (await handleDeleteProject(post('')));
+    expect(secondDeleteProject.status).toBe(400);
   });
 });
 
@@ -145,7 +172,10 @@ describe('handleListSessions', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toMatchObject({
+
+    const json = await jsonOf(response);
+
+    expect(json).toMatchObject({
       sessions: [{
         id: 's',
         messageCount: 2,
@@ -156,14 +186,18 @@ describe('handleListSessions', () => {
 
 describe('handleLoadSession', () => {
   test('parses agent-aware optional paging fields', () => {
-    expect(parseLoadSessionBody({ filePath: '/x.jsonl' })).toBeUndefined();
-    expect(parseLoadSessionBody({
+    const loadSessionBody = parseLoadSessionBody({ filePath: '/x.jsonl' });
+    expect(loadSessionBody).toBeUndefined();
+
+    const xJsonlLoadSessionBody = parseLoadSessionBody({
       filePath: '/x.jsonl',
       agent: 'claude',
       offset: 'x',
       limit: 'x',
       includeSidechain: false,
-    })).toEqual({
+    });
+
+    expect(xJsonlLoadSessionBody).toEqual({
       filePath: '/x.jsonl',
       agent: 'claude',
       offset: undefined,
@@ -173,8 +207,10 @@ describe('handleLoadSession', () => {
   });
 
   test('requires a filePath', async () => {
-    expect((await handleLoadSession(post({}))).status).toBe(400);
-    expect((await handleLoadSession(post({ filePath: '' }))).status).toBe(400);
+    const loadSession = (await handleLoadSession(post({})));
+    expect(loadSession.status).toBe(400);
+    const secondLoadSession = (await handleLoadSession(post({ filePath: '' })));
+    expect(secondLoadSession.status).toBe(400);
   });
 
   test('reports missing session files as 404', async () => {
@@ -199,7 +235,8 @@ describe('handleLoadSession', () => {
       { claudeDir: dir },
     );
 
-    const parsed: unknown = JSON.parse(await response.text());
+    const text = await response.text();
+    const parsed: unknown = JSON.parse(text);
 
     if (!isObjectLike(parsed) || !isMessagesPageShape(parsed)) {
       throw new Error('response was not a session page');
@@ -210,14 +247,17 @@ describe('handleLoadSession', () => {
       hasMore: false,
       nextOffset: 2,
     });
+
     expect(parsed.entries).toHaveLength(2);
   });
 });
 
 describe('handleSearch', () => {
   test('requires a query field', async () => {
-    expect((await handleSearch(post({}))).status).toBe(400);
-    expect((await handleSearch(post({ query: 5 }))).status).toBe(400);
+    const outcome = (await handleSearch(post({})));
+    expect(outcome.status).toBe(400);
+    const secondOutcome = (await handleSearch(post({ query: 5 })));
+    expect(secondOutcome.status).toBe(400);
   });
 
   test('searches within the resolved history directory', { timeout: 20_000 }, async () => {
@@ -228,13 +268,16 @@ describe('handleSearch', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toMatchObject({ truncated: false });
+    const json = await jsonOf(response);
+    expect(json).toMatchObject({ truncated: false });
   });
 });
 
 describe('handler fallbacks', () => {
   test('list projects resolves the real claude dir when deps are omitted', async () => {
-    vi.stubEnv('HOME', await mkdtemp(join(tmpdir(), 'api-home-')));
+    const tempDir = tmpdir();
+    const apiHomeMkdtemp = await mkdtemp(join(tempDir, 'api-home-'));
+    vi.stubEnv('HOME', apiHomeMkdtemp);
     const response = await handleListProjects({});
 
     expect(response.status).toBe(200);
@@ -282,14 +325,16 @@ describe('load session body variants', () => {
 
 describe('search and load body guards', () => {
   test('rejects non-string projectId on search', async () => {
-    expect((await handleSearch(post({
+    const outcome = (await handleSearch(post({
       query: 'q',
       projectId: 7,
-    }))).status).toBe(400);
+    })));
+    expect(outcome.status).toBe(400);
   });
 
   test('treats an empty request body as a bad load-session request', async () => {
-    expect((await handleLoadSession(post(''))).status).toBe(400);
+    const loadSession = (await handleLoadSession(post('')));
+    expect(loadSession.status).toBe(400);
   });
 });
 
@@ -318,16 +363,19 @@ describe('read-path containment', () => {
       claudeDir: dir,
     });
 
-    expect(await jsonOf(response)).toEqual({ sessions: [] });
+    const json = await jsonOf(response);
+    expect(json).toEqual({ sessions: [] });
   });
 });
 
 describe('recent edits endpoint', () => {
   test('lists the files a project changed', { timeout: 30_000 }, async () => {
-    const home = await mkdtemp(join(tmpdir(), 'edits-api-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'edits-api-'));
     const projectDir = join(home, '.claude', 'projects', 'proj');
 
     await mkdir(projectDir, { recursive: true });
+
     await writeFile(join(projectDir, 's.jsonl'), JSON.stringify({
       type: 'assistant',
       uuid: 'a1',
@@ -353,7 +401,10 @@ describe('recent edits endpoint', () => {
     }), { home });
 
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toMatchObject({
+
+    const json = await jsonOf(response);
+
+    expect(json).toMatchObject({
       files: [{
         path: '/repo/a.ts',
         edits: 1,
@@ -362,17 +413,22 @@ describe('recent edits endpoint', () => {
   });
 
   test('answers for the whole machine when no project is named', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'edits-api-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'edits-api-'));
     const response = await handleRecentEdits(post({}), { home });
 
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toMatchObject({ files: [] });
+    const json = await jsonOf(response);
+    expect(json).toMatchObject({ files: [] });
   });
 
   test('rejects a request it cannot make sense of', async () => {
-    expect((await handleRecentEdits(post({ projectId: 4 }))).status).toBe(400);
-    expect((await handleRecentEdits(post({ agent: 'nope' }))).status).toBe(400);
-    expect((await handleRecentEdits(post('nonsense'))).status).toBe(400);
+    const recentEdits = (await handleRecentEdits(post({ projectId: 4 })));
+    expect(recentEdits.status).toBe(400);
+    const nopeRecentEdits = (await handleRecentEdits(post({ agent: 'nope' })));
+    expect(nopeRecentEdits.status).toBe(400);
+    const nonsenseRecentEdits = (await handleRecentEdits(post('nonsense')));
+    expect(nonsenseRecentEdits.status).toBe(400);
   });
 });
 
@@ -381,9 +437,13 @@ describe('file history endpoint', () => {
   const TRACKED = '/repo/a.ts';
 
   const newSnapshotHome = async (): Promise<string> => {
-    const home = await mkdtemp(join(tmpdir(), 'file-history-api-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'file-history-api-'));
     const dir = join(home, '.claude', 'file-history', SESSION);
-    const key = createHash('sha256').update(TRACKED).digest('hex').slice(0, 16);
+    const key = createHash('sha256')
+      .update(TRACKED)
+      .digest('hex')
+      .slice(0, 16);
 
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, `${key}@v1`), 'one\ntwo', 'utf8');
@@ -400,7 +460,10 @@ describe('file history endpoint', () => {
     }), { home });
 
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toMatchObject({
+
+    const json = await jsonOf(response);
+
+    expect(json).toMatchObject({
       history: { versions: [{ version: 1 }, { version: 2 }] },
       diff: {
         version: 2,
@@ -417,17 +480,21 @@ describe('file history endpoint', () => {
       version: 1,
     }), { home });
 
-    expect(await jsonOf(response)).toMatchObject({ diff: { firstRecorded: true } });
+    const json = await jsonOf(response);
+    expect(json).toMatchObject({ diff: { firstRecorded: true } });
   });
 
   test('reports no comparison for a file that was never kept', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'file-history-api-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'file-history-api-'));
     const response = await handleFileHistory(post({
       sessionId: SESSION,
       path: TRACKED,
     }), { home });
 
-    expect(await jsonOf(response)).toMatchObject({
+    const json = await jsonOf(response);
+
+    expect(json).toMatchObject({
       history: { versions: [] },
       diff: null,
     });
@@ -441,17 +508,24 @@ describe('file history endpoint', () => {
       version: 7,
     }), { home });
 
-    expect(await jsonOf(response)).toMatchObject({ diff: null });
+    const json = await jsonOf(response);
+    expect(json).toMatchObject({ diff: null });
   });
 
   test('rejects a request without a session and a path', async () => {
-    expect((await handleFileHistory(post({}))).status).toBe(400);
-    expect((await handleFileHistory(post({
+    const fileHistory = (await handleFileHistory(post({})));
+    expect(fileHistory.status).toBe(400);
+
+    const twoFileHistory = (await handleFileHistory(post({
       sessionId: SESSION,
       path: TRACKED,
       version: 'two',
-    }))).status).toBe(400);
-    expect((await handleFileHistory(post({ sessionId: SESSION }))).status).toBe(400);
-    expect((await handleFileHistory(post('nonsense'))).status).toBe(400);
+    })));
+    expect(twoFileHistory.status).toBe(400);
+
+    const secondFileHistory = (await handleFileHistory(post({ sessionId: SESSION })));
+    expect(secondFileHistory.status).toBe(400);
+    const nonsenseFileHistory = (await handleFileHistory(post('nonsense')));
+    expect(nonsenseFileHistory.status).toBe(400);
   });
 });

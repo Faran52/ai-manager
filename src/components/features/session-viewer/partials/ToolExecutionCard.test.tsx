@@ -9,6 +9,7 @@ import {
 import { ToolExecutionCard } from './ToolExecutionCard';
 
 import type { ToolCall, ToolOutcome } from '@services/history/historyService';
+import type { ComponentProps } from 'react';
 
 const bashCall: ToolCall = {
   id: 'tu1',
@@ -37,37 +38,46 @@ describe('ToolExecutionCard', () => {
   test('starts collapsed for successful calls and expands on click', async () => {
     render(<ToolExecutionCard call={bashCall} outcome={okOutcome} />);
 
-    expect(document.querySelector('[data-tool-card][data-status="ok"]')).not.toBeNull();
+    const toolCardStatus = document.querySelector('[data-tool-card][data-status="ok"]');
+    expect(toolCardStatus).not.toBeNull();
     expect(document.querySelector('[data-tool-detail]')?.textContent).toBe('pnpm check');
-    expect(screen.queryByText('all green')).toBeNull();
+    const allGreenText = screen.queryByText('all green');
+    expect(allGreenText).toBeNull();
 
     await userEvent.click(screen.getByRole('button'));
 
     expect(screen.getAllByText('pnpm check').length).toBeGreaterThan(1);
-    expect(screen.getByText('all green')).toBeDefined();
+    const secondAllGreenText = screen.getByText('all green');
+    expect(secondAllGreenText).toBeDefined();
   });
 
   test('opens immediately when the result failed and shows streams', () => {
     render(<ToolExecutionCard call={bashCall} outcome={errorOutcome} />);
 
-    expect(screen.getByText('Error')).toBeDefined();
-    expect(screen.getByText('stack trace')).toBeDefined();
-    expect(screen.getByText('npm err!')).toBeDefined();
+    const errorText = screen.getByText('Error');
+    expect(errorText).toBeDefined();
+    const stackTraceText = screen.getByText('stack trace');
+    expect(stackTraceText).toBeDefined();
+    const npmErrText = screen.getByText('npm err!');
+    expect(npmErrText).toBeDefined();
   });
 
   test('reports an error without any payload text', () => {
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu1',
+      status: 'error',
+      images: [],
+    };
+
     render(
       <ToolExecutionCard
         call={bashCall}
-        outcome={{
-          toolUseId: 'tu1',
-          status: 'error',
-          images: [],
-        }}
+        outcome={outcome}
       />,
     );
 
-    expect(screen.getByText(/reported an error without details/)).toBeDefined();
+    const reportedAnErrorText = screen.getByText(/reported an error without details/);
+    expect(reportedAnErrorText).toBeDefined();
   });
 
   test('renders structured patches for edits', async () => {
@@ -83,26 +93,30 @@ describe('ToolExecutionCard', () => {
       },
     };
 
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu2',
+      status: 'ok',
+      images: [],
+      patch: [{
+        oldStart: 1,
+        oldLines: 1,
+        newStart: 1,
+        newLines: 1,
+        lines: ['-b', '+c'],
+      }],
+    };
+
     render(
       <ToolExecutionCard
         call={editCall}
-        outcome={{
-          toolUseId: 'tu2',
-          status: 'ok',
-          images: [],
-          patch: [{
-            oldStart: 1,
-            oldLines: 1,
-            newStart: 1,
-            newLines: 1,
-            lines: ['-b', '+c'],
-          }],
-        }}
+        outcome={outcome}
       />,
     );
+
     await userEvent.click(screen.getByRole('button'));
 
-    expect(document.querySelector('[data-patch-view]')).not.toBeNull();
+    const patchView = document.querySelector('[data-patch-view]');
+    expect(patchView).not.toBeNull();
   });
 
   test('falls back to outcome text when an edit has no patch', async () => {
@@ -120,20 +134,24 @@ describe('ToolExecutionCard', () => {
       },
     };
 
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu3',
+      status: 'ok',
+      images: [],
+      text: 'plain',
+    };
+
     render(
       <ToolExecutionCard
         call={editCall}
-        outcome={{
-          toolUseId: 'tu3',
-          status: 'ok',
-          images: [],
-          text: 'plain',
-        }}
+        outcome={outcome}
       />,
     );
+
     await userEvent.click(screen.getByRole('button'));
 
-    expect(screen.getByText('plain')).toBeDefined();
+    const plainText = screen.getByText('plain');
+    expect(plainText).toBeDefined();
   });
 
   test('lists todo state with completion styling', async () => {
@@ -159,8 +177,10 @@ describe('ToolExecutionCard', () => {
     render(<ToolExecutionCard call={todoCall} outcome={undefined} />);
     await userEvent.click(screen.getByRole('button'));
 
-    expect(screen.getByText('done thing')).toBeDefined();
-    expect(screen.getByText('shipping it')).toBeDefined();
+    const doneThingText = screen.getByText('done thing');
+    expect(doneThingText).toBeDefined();
+    const shippingItText = screen.getByText('shipping it');
+    expect(shippingItText).toBeDefined();
   });
 
   test('shows generic rows and embedded images', async () => {
@@ -177,26 +197,29 @@ describe('ToolExecutionCard', () => {
       },
     };
 
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu5',
+      status: 'ok',
+      images: [{
+        mediaType: 'image/png',
+        data: 'QUJD',
+      }],
+    };
     const { container } = render(
       <ToolExecutionCard
         call={genericCall}
-        outcome={{
-          toolUseId: 'tu5',
-          status: 'ok',
-          images: [{
-            mediaType: 'image/png',
-            data: 'QUJD',
-          }],
-        }}
+        outcome={outcome}
       />,
     );
     await userEvent.click(screen.getByRole('button'));
 
-    expect(screen.getByText('/n.ipynb')).toBeDefined();
+    const nIpynbText = screen.getByText('/n.ipynb');
+    expect(nIpynbText).toBeDefined();
 
     const image = container.querySelector('img');
 
-    expect(image?.getAttribute('src')).toBe('data:image/png;base64,QUJD');
+    const attribute = image?.getAttribute('src');
+    expect(attribute).toBe('data:image/png;base64,QUJD');
   });
 });
 
@@ -250,14 +273,16 @@ describe('ToolExecutionCard input rows and image fallbacks', () => {
     ];
 
     for (const call of calls) {
+      const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+        toolUseId: call.id,
+        status: 'ok',
+        images: [],
+      };
+
       render(
         <ToolExecutionCard
           call={call}
-          outcome={{
-            toolUseId: call.id,
-            status: 'ok',
-            images: [],
-          }}
+          outcome={outcome}
         />,
       );
     }
@@ -266,133 +291,162 @@ describe('ToolExecutionCard input rows and image fallbacks', () => {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText('/a.ts')).toBeDefined();
-    expect(screen.getByText('todo')).toBeDefined();
+    const aTsText = screen.getByText('/a.ts');
+    expect(aTsText).toBeDefined();
+    const todoText = screen.getByText('todo');
+    expect(todoText).toBeDefined();
     expect(screen.getAllByText('weather').length).toBeGreaterThan(1);
-    expect(screen.getByText('https://x.dev')).toBeDefined();
+    const httpsXDevText = screen.getByText('https://x.dev');
+    expect(httpsXDevText).toBeDefined();
     expect(screen.getAllByText('scout').length).toBeGreaterThan(1);
-    expect(screen.getByText('explore')).toBeDefined();
+    const exploreText = screen.getByText('explore');
+    expect(exploreText).toBeDefined();
 
-    const details = [...document.querySelectorAll('[data-tool-detail]')].map((node) => {
-      return node.textContent;
-    });
+    const details = [...document.querySelectorAll('[data-tool-detail]')]
+      .map((node) => {
+        return node.textContent;
+      });
 
-    expect(details).toEqual(['a.ts', 'todo · src', 'weather', 'x.dev', 'scout']);
+    expect(details).toEqual([
+      'a.ts',
+      'todo · src',
+      'weather',
+      'x.dev',
+      'scout',
+    ]);
   });
 
   test('skips images that have neither data nor url', async () => {
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu1',
+      status: 'ok',
+      images: [{
+        mediaType: undefined,
+        data: undefined,
+        url: undefined,
+      }],
+    };
     const { container } = render(
       <ToolExecutionCard
 
         call={bashCall}
-        outcome={{
-          toolUseId: 'tu1',
-          status: 'ok',
-          images: [{
-            mediaType: undefined,
-            data: undefined,
-            url: undefined,
-          }],
-        }}
+        outcome={outcome}
       />,
     );
     await userEvent.click(screen.getByRole('button'));
 
-    expect(container.querySelector('img')).toBeNull();
+    const imgElement = container.querySelector('img');
+    expect(imgElement).toBeNull();
   });
 
   test('shows stderr alone when there is no stdout payload', async () => {
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu1',
+      status: 'interrupted',
+      images: [],
+      stderr: 'killed',
+    };
+
     render(
       <ToolExecutionCard
         call={bashCall}
-        outcome={{
-          toolUseId: 'tu1',
-          status: 'interrupted',
-          images: [],
-          stderr: 'killed',
-        }}
+        outcome={outcome}
       />,
     );
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText('killed')).toBeDefined();
-    expect(screen.getByText('Interrupted')).toBeDefined();
+    const killedText = screen.getByText('killed');
+    expect(killedText).toBeDefined();
+    const interruptedText = screen.getByText('Interrupted');
+    expect(interruptedText).toBeDefined();
   });
 });
 
 describe('long payloads', () => {
   test('notes the length once output runs past the cap', async () => {
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu1',
+      status: 'ok',
+      images: [],
+      text: 'x'.repeat(20_500),
+    };
+
     render(
       <ToolExecutionCard
         call={bashCall}
-        outcome={{
-          toolUseId: 'tu1',
-          status: 'ok',
-          images: [],
-          text: 'x'.repeat(20_500),
-        }}
+        outcome={outcome}
       />,
     );
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText(/20500 chars/u)).toBeDefined();
+    const charsText = screen.getByText(/20500 chars/u);
+    expect(charsText).toBeDefined();
   });
 });
 
 describe('todo fallback label', () => {
   test('shows content when an in-progress todo has no activeForm', async () => {
+    const call: ComponentProps<typeof ToolExecutionCard>['call'] = {
+      id: 'tu9',
+      name: 'TodoWrite',
+      input: {
+        kind: 'todo-write',
+        todos: [{
+          content: 'plain step',
+          status: 'in_progress',
+        }],
+      },
+    };
+
     render(
       <ToolExecutionCard
-        call={{
-          id: 'tu9',
-          name: 'TodoWrite',
-          input: {
-            kind: 'todo-write',
-            todos: [{
-              content: 'plain step',
-              status: 'in_progress',
-            }],
-          },
-        }}
+        call={call}
         outcome={undefined}
       />,
     );
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText('plain step')).toBeDefined();
+    const plainStepText = screen.getByText('plain step');
+    expect(plainStepText).toBeDefined();
   });
 });
 
 describe('optional-field arms on row tools', () => {
   test('glob without a path omits the location row', async () => {
+    const call: ComponentProps<typeof ToolExecutionCard>['call'] = {
+      id: 'g1',
+      name: 'Glob',
+      input: {
+        kind: 'search-files',
+        tool: 'glob',
+        pattern: '*.md',
+        searchPath:
+  undefined,
+      },
+    };
+
     render(
       <ToolExecutionCard
-        call={{
-          id: 'g1',
-          name: 'Glob',
-          input: {
-            kind: 'search-files',
-            tool: 'glob',
-            pattern: '*.md',
-            searchPath:
-  undefined,
-          },
-        }}
+        call={call}
         outcome={undefined}
       />,
     );
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {
@@ -400,42 +454,48 @@ describe('optional-field arms on row tools', () => {
     }
 
     expect(screen.getAllByText('*.md').length).toBeGreaterThan(1);
-    expect(screen.queryByText('/src')).toBeNull();
+    const srcText = screen.queryByText('/src');
+    expect(srcText).toBeNull();
   });
 
   test('minimal task calls render only their present fields', async () => {
+    const call: ComponentProps<typeof ToolExecutionCard>['call'] = {
+      id: 'k1',
+      name: 'Task',
+      input: { kind: 'task' },
+    };
+
     render(
       <ToolExecutionCard
-        call={{
-          id: 'k1',
-          name: 'Task',
-          input: { kind: 'task' },
-        }}
+        call={call}
         outcome={undefined}
       />,
     );
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {
       await userEvent.click(button);
     }
 
-    expect(screen.queryByText('agent')).toBeNull();
+    const agentText = screen.queryByText('agent');
+    expect(agentText).toBeNull();
   });
 
   test('keeps images visible alongside textual output', async () => {
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu1',
+      status: 'ok',
+      text: 'screenshot saved',
+      images: [{
+        mediaType: 'image/png',
+        data: 'QUJD',
+      }],
+    };
     const { container } = render(
       <ToolExecutionCard
         call={bashCall}
-        outcome={{
-          toolUseId: 'tu1',
-          status: 'ok',
-          text: 'screenshot saved',
-          images: [{
-            mediaType: 'image/png',
-            data: 'QUJD',
-          }],
-        }}
+        outcome={outcome}
       />,
     );
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
@@ -444,54 +504,62 @@ describe('optional-field arms on row tools', () => {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText('screenshot saved')).toBeDefined();
-    expect(container.querySelector('img')).not.toBeNull();
+    const screenshotSavedText = screen.getByText('screenshot saved');
+    expect(screenshotSavedText).toBeDefined();
+    const imgElement = container.querySelector('img');
+    expect(imgElement).not.toBeNull();
   });
 });
 
 describe('bash descriptions and pending todos', () => {
   test('shows the italic description when present', async () => {
+    const call: ComponentProps<typeof ToolExecutionCard>['call'] = {
+      id: 'd1',
+      name: 'Bash',
+      input: {
+        kind: 'bash',
+        command: 'make',
+        description: 'build it',
+      },
+    };
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'd1',
+      status: 'ok',
+      images: [],
+    };
+
     render(
       <ToolExecutionCard
-        call={{
-          id: 'd1',
-          name: 'Bash',
-          input: {
-            kind: 'bash',
-            command: 'make',
-            description: 'build it',
-          },
-        }}
-        outcome={{
-          toolUseId: 'd1',
-          status: 'ok',
-          images: [],
-        }}
+        call={call}
+        outcome={outcome}
       />,
     );
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText('build it')).toBeDefined();
+    const buildItText = screen.getByText('build it');
+    expect(buildItText).toBeDefined();
   });
 
   test('styles pending todos with the neutral tone and waits on no result of its own', async () => {
+    const call: ComponentProps<typeof ToolExecutionCard>['call'] = {
+      id: 'p1',
+      name: 'TodoWrite',
+      input: {
+        kind: 'todo-write',
+        todos: [{
+          content: 'later step',
+          status: 'pending',
+        }],
+      },
+    };
     const { container } = render(
       <ToolExecutionCard
-        call={{
-          id: 'p1',
-          name: 'TodoWrite',
-          input: {
-            kind: 'todo-write',
-            todos: [{
-              content: 'later step',
-              status: 'pending',
-            }],
-          },
-        }}
+        call={call}
         outcome={undefined}
       />,
     );
@@ -501,45 +569,53 @@ describe('bash descriptions and pending todos', () => {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText('later step')).toBeDefined();
-    expect(container.querySelector('[data-status-badge="pending"]')).toBeNull();
+    const laterStepText = screen.getByText('later step');
+    expect(laterStepText).toBeDefined();
+    const statusBadgePending = container.querySelector('[data-status-badge="pending"]');
+    expect(statusBadgePending).toBeNull();
   });
 });
 
 describe('mcp calls', () => {
   test('titles the card by server and tool and labels the result', async () => {
+    const call: ComponentProps<typeof ToolExecutionCard>['call'] = {
+      id: 'm1',
+      name: 'search',
+      serverName: 'linear',
+      input: {
+        kind: 'generic',
+        title: 'search',
+        rows: [{
+          label: 'query',
+          value: 'open bugs',
+        }],
+      },
+    };
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'm1',
+      status: 'ok',
+      images: [],
+      text: 'two issues',
+    };
+
     render(
       <ToolExecutionCard
-        call={{
-          id: 'm1',
-          name: 'search',
-          serverName: 'linear',
-          input: {
-            kind: 'generic',
-            title: 'search',
-            rows: [{
-              label: 'query',
-              value: 'open bugs',
-            }],
-          },
-        }}
-        outcome={{
-          toolUseId: 'm1',
-          status: 'ok',
-          images: [],
-          text: 'two issues',
-        }}
+        call={call}
+        outcome={outcome}
       />,
     );
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {
       await userEvent.click(button);
     }
 
-    expect(document.querySelector('[data-tool-card][data-tool-kind="mcp"]')).not.toBeNull();
+    const toolCardTool = document.querySelector('[data-tool-card][data-tool-kind="mcp"]');
+    expect(toolCardTool).not.toBeNull();
     expect(screen.getAllByText('linear').length).toBeGreaterThan(0);
-    expect(screen.getByText('two issues')).toBeDefined();
+    const twoIssuesText = screen.getByText('two issues');
+    expect(twoIssuesText).toBeDefined();
   });
 });
 
@@ -555,45 +631,52 @@ describe('ToolExecutionCard file changes', () => {
   };
 
   test('shows the change a write asked for when nothing recorded what it applied', async () => {
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu9',
+      status: 'ok',
+      images: [],
+      text: 'File created',
+    };
+
     render(
       <ToolExecutionCard
         call={writeCall}
-        outcome={{
-          toolUseId: 'tu9',
-          status: 'ok',
-          images: [],
-          text: 'File created',
-        }}
+        outcome={outcome}
       />,
     );
 
     await userEvent.click(screen.getByRole('button'));
 
-    expect(screen.getByText('+written line')).toBeDefined();
+    const writtenLineText = screen.getByText('+written line');
+    expect(writtenLineText).toBeDefined();
   });
 
   test('prefers the change the agent recorded applying', async () => {
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'tu9',
+      status: 'ok',
+      images: [],
+      patch: [{
+        oldStart: 1,
+        oldLines: 1,
+        newStart: 1,
+        newLines: 1,
+        lines: ['+what landed'],
+      }],
+    };
+
     render(
       <ToolExecutionCard
         call={writeCall}
-        outcome={{
-          toolUseId: 'tu9',
-          status: 'ok',
-          images: [],
-          patch: [{
-            oldStart: 1,
-            oldLines: 1,
-            newStart: 1,
-            newLines: 1,
-            lines: ['+what landed'],
-          }],
-        }}
+        outcome={outcome}
       />,
     );
 
     await userEvent.click(screen.getByRole('button'));
 
-    expect(screen.getByText('+what landed')).toBeDefined();
-    expect(screen.queryByText('+written line')).toBeNull();
+    const whatLandedText = screen.getByText('+what landed');
+    expect(whatLandedText).toBeDefined();
+    const writtenLineText = screen.queryByText('+written line');
+    expect(writtenLineText).toBeNull();
   });
 });

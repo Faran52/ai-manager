@@ -13,5 +13,6 @@ test('labels its values', () => {
   );
 
   expect(screen.getByText('MCP servers').tagName).toBe('DT');
-  expect(screen.getByText('filesystem').closest('dd')).not.toBeNull();
+  const closest = screen.getByText('filesystem').closest('dd');
+  expect(closest).not.toBeNull();
 });

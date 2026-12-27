@@ -41,7 +41,7 @@ const line = (type: string, payload: object, timestamp = '2026-01-01T00:00:00.00
 };
 
 const history = (id: string, cwd: string): string => {
-  return [
+  const text: string = [
     line('session_meta', {
       id,
       cwd,
@@ -67,6 +67,7 @@ const history = (id: string, cwd: string): string => {
       }],
     }),
   ].join('\n');
+  return text;
 };
 
 describe('parseCodexHistory', () => {
@@ -196,19 +197,28 @@ describe('parseCodexHistory', () => {
       cwd: '/repo',
       title: 'First question',
     });
+
     expect(parsed.entries).toHaveLength(14);
-    expect(JSON.stringify(parsed.entries)).toContain('pnpm test');
-    expect(JSON.stringify(parsed.entries)).toContain('pnpm check');
-    expect(JSON.stringify(parsed.entries)).toContain('all green');
-    expect(JSON.stringify(parsed.entries)).not.toContain('Wall time');
-    expect(JSON.stringify(parsed.entries)).toContain('Checking the gate');
-    expect(JSON.stringify(parsed.entries)).toContain('Conversation compacted');
-    expect(JSON.stringify(parsed.entries)).toContain('raw');
-    expect(parsed.entries.at(-1)).toMatchObject(EXPECTED_AT);
+    const json = JSON.stringify(parsed.entries);
+    expect(json).toContain('pnpm test');
+    const secondJson = JSON.stringify(parsed.entries);
+    expect(secondJson).toContain('pnpm check');
+    const thirdJson = JSON.stringify(parsed.entries);
+    expect(thirdJson).toContain('all green');
+    const fourthJson = JSON.stringify(parsed.entries);
+    expect(fourthJson).not.toContain('Wall time');
+    const fifthJson = JSON.stringify(parsed.entries);
+    expect(fifthJson).toContain('Checking the gate');
+    const sixthJson = JSON.stringify(parsed.entries);
+    expect(sixthJson).toContain('Conversation compacted');
+    const seventhJson = JSON.stringify(parsed.entries);
+    expect(seventhJson).toContain('raw');
+    const item = parsed.entries.at(-1);
+    expect(item).toMatchObject(EXPECTED_AT);
   });
 
   test('uses fallbacks for incomplete history', () => {
-    const parsed = parseCodexHistory([
+    const path = [
       line('turn_context', { cwd: '/fallback' }),
       line('event_msg', {
         type: 'token_count',
@@ -229,28 +239,32 @@ describe('parseCodexHistory', () => {
         role: 'user',
         content: [],
       }, ''),
-    ].join('\n'));
+    ].join('\n');
+    const parsed = parseCodexHistory(path);
 
     expect(parsed).toMatchObject({
       cwd: '/fallback',
       firstTimestampMs: Date.parse('2026-01-01T00:00:00.000Z'),
       lastTimestampMs: Date.parse('2026-01-01T00:00:00.000Z'),
     });
+
     expect(parseCodexHistory('{}').cwd).toBe('unknown');
     expect(parseCodexHistory('42').cwd).toBe('unknown');
     expect(parseCodexHistory('null').cwd).toBe('unknown');
-    expect(parseCodexHistory([
+
+    const secondPath = [
       line('session_meta', {}),
       line('response_item', {
         type: 'message',
         role: 'user',
       }),
-    ].join('\n')).cwd).toBe('unknown');
+    ].join('\n');
+    expect(parseCodexHistory(secondPath).cwd).toBe('unknown');
   });
 
   test('titles a session from the first typed turn, not the injected preamble', () => {
     const preamble = '<environment_context><cwd>/repo</cwd></environment_context>';
-    const parsed = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'a',
         cwd: '/repo',
@@ -265,13 +279,16 @@ describe('parseCodexHistory', () => {
         role: 'user',
         content: [{ text: 'Fix the parser\n<recommended_plugins>catalog</recommended_plugins>' }],
       }),
-    ].join('\n'));
+    ].join('\n');
+    const parsed = parseCodexHistory(path);
 
     expect(parsed.title).toBe('Fix the parser');
+
     expect(parsed.entries[0]).toMatchObject({
       kind: 'user',
       meta: true,
     });
+
     expect(parsed.entries[1]).toMatchObject({
       kind: 'user',
       meta: false,
@@ -281,7 +298,7 @@ describe('parseCodexHistory', () => {
   });
 
   test('titles a session with the file name behind a file URL first message', () => {
-    const parsed = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'a',
         cwd: '/repo',
@@ -291,7 +308,8 @@ describe('parseCodexHistory', () => {
         role: 'user',
         content: [{ text: 'file:///Users/dev/DNCR_Screen.png' }],
       }),
-    ].join('\n'));
+    ].join('\n');
+    const parsed = parseCodexHistory(path);
 
     expect(parsed.title).toBe('DNCR_Screen.png');
   });
@@ -299,7 +317,8 @@ describe('parseCodexHistory', () => {
 
 describe('Codex history discovery', () => {
   test('discovers active and archived rollouts grouped by cwd', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'codex-history-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'codex-history-'));
     const active = join(root, 'sessions', '2026', '01');
     const archived = join(root, 'archived_sessions');
 
@@ -308,14 +327,17 @@ describe('Codex history discovery', () => {
     await writeFile(join(active, 'rollout-a.jsonl'), history('a', '/repo/alpha'));
     await writeFile(join(active, 'rollout-a2.jsonl'), history('a2', '/repo/alpha'));
     await writeFile(join(archived, 'rollout-b.jsonl'), history('b', '/repo/beta'));
-    await writeFile(join(archived, 'rollout-unknown.jsonl'), [
+
+    const path = [
       line('session_meta', { id: 'unknown' }),
       line('response_item', {
         type: 'message',
         role: 'user',
         content: [{ text: 'Mystery' }],
       }),
-    ].join('\n'));
+    ].join('\n');
+    await writeFile(join(archived, 'rollout-unknown.jsonl'), path);
+
     await writeFile(join(active, 'ignore.txt'), 'nope');
     await writeFile(join(active, 'rollout-empty.jsonl'), '{}');
     await symlink(join(active, 'rollout-a.jsonl'), join(active, 'rollout-link.jsonl'));
@@ -323,18 +345,27 @@ describe('Codex history discovery', () => {
     const projects = await listCodexProjects(root);
     const sessions = await listCodexSessions(root, '/repo/alpha');
 
-    expect(projects.map((project) => {
-      return project.name;
-    })).toEqual(expect.arrayContaining(['alpha', 'beta']));
+    const mapped = projects
+      .map((project) => {
+        return project.name;
+      });
+    expect(mapped).toEqual(expect.arrayContaining(['alpha', 'beta']));
+
     expect(sessions).toHaveLength(2);
+
     expect(sessions).toContainEqual(expect.objectContaining({
       agent: 'codex',
       actualSessionId: 'a',
       title: 'Build it',
     }));
-    expect(await loadCodexEntries(sessions[0]?.filePath ?? '')).toHaveLength(2);
-    expect(await loadCodexEntries('/missing.jsonl')).toBeUndefined();
-    expect(await listCodexSessions(root, '/missing')).toEqual([]);
+
+    const codexEntries = await loadCodexEntries(sessions[0]?.filePath ?? '');
+    expect(codexEntries).toHaveLength(2);
+    const missingJsonlCodexEntries = await loadCodexEntries('/missing.jsonl');
+    expect(missingJsonlCodexEntries).toBeUndefined();
+    const codexSessions = await listCodexSessions(root, '/missing');
+    expect(codexSessions).toEqual([]);
+
     expect(projects).toContainEqual(expect.objectContaining({
       name: 'Unknown project',
       actualPath: undefined,
@@ -342,15 +373,17 @@ describe('Codex history discovery', () => {
   });
 
   test('handles absent history folders', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'codex-empty-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'codex-empty-'));
 
-    expect(await listCodexProjects(root)).toEqual([]);
+    const codexProjects = await listCodexProjects(root);
+    expect(codexProjects).toEqual([]);
   });
 });
 
 describe('codex events that carry a whole call', () => {
   test('reads an mcp call and its result from the one event that reports them', () => {
-    const session = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 's1',
         cwd: '/repo',
@@ -372,11 +405,13 @@ describe('codex events that carry a whole call', () => {
           },
         },
       }),
-    ].join('\n'));
+    ].join('\n');
+    const session = parseCodexHistory(path);
 
-    const call = session.entries.find((entry) => {
-      return entry.kind === 'assistant';
-    });
+    const call = session.entries
+      .find((entry) => {
+        return entry.kind === 'assistant';
+      });
 
     if (call?.kind !== 'assistant' || call.blocks[0]?.blockType !== 'tool-use') {
       throw new Error('expected an mcp tool call');
@@ -385,9 +420,10 @@ describe('codex events that carry a whole call', () => {
     expect(call.blocks[0].call.serverName).toBe('node_repl');
     expect(call.blocks[0].call.name).toBe('js');
 
-    const outcome = session.entries.find((entry) => {
-      return entry.kind === 'user' && entry.outcomes.length > 0;
-    });
+    const outcome = session.entries
+      .find((entry) => {
+        return entry.kind === 'user' && entry.outcomes.length > 0;
+      });
 
     if (outcome?.kind !== 'user') {
       throw new Error('expected an mcp outcome');
@@ -401,7 +437,7 @@ describe('codex events that carry a whole call', () => {
   });
 
   test('reports an mcp call that failed', () => {
-    const session = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 's2',
         cwd: '/repo',
@@ -414,10 +450,12 @@ describe('codex events that carry a whole call', () => {
         },
         result: { Err: 'server unreachable' },
       }),
-    ].join('\n'));
-    const outcome = session.entries.find((entry) => {
-      return entry.kind === 'user' && entry.outcomes.length > 0;
-    });
+    ].join('\n');
+    const session = parseCodexHistory(path);
+    const outcome = session.entries
+      .find((entry) => {
+        return entry.kind === 'user' && entry.outcomes.length > 0;
+      });
 
     if (outcome?.kind !== 'user') {
       throw new Error('expected an mcp outcome');
@@ -430,7 +468,7 @@ describe('codex events that carry a whole call', () => {
   });
 
   test('falls back when the event names neither the tool nor the call, and returns nothing', () => {
-    const session = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 's5',
         cwd: '/repo',
@@ -440,13 +478,16 @@ describe('codex events that carry a whole call', () => {
         invocation: { server: 'node_repl' },
         result: { Ok: { content: [{ type: 'image' }] } },
       }),
-    ].join('\n'));
-    const call = session.entries.find((entry) => {
-      return entry.kind === 'assistant';
-    });
-    const outcome = session.entries.find((entry) => {
-      return entry.kind === 'user' && entry.outcomes.length > 0;
-    });
+    ].join('\n');
+    const session = parseCodexHistory(path);
+    const call = session.entries
+      .find((entry) => {
+        return entry.kind === 'assistant';
+      });
+    const outcome = session.entries
+      .find((entry) => {
+        return entry.kind === 'user' && entry.outcomes.length > 0;
+      });
 
     if (call?.kind !== 'assistant' || call.blocks[0]?.blockType !== 'tool-use' || outcome?.kind !== 'user') {
       throw new Error('expected an mcp call and its outcome');
@@ -458,19 +499,20 @@ describe('codex events that carry a whole call', () => {
   });
 
   test('ignores an mcp event with no invocation to describe', () => {
-    const session = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 's3',
         cwd: '/repo',
       }),
       line('event_msg', { type: 'mcp_tool_call_end' }),
-    ].join('\n'));
+    ].join('\n');
+    const session = parseCodexHistory(path);
 
     expect(session.entries).toEqual([]);
   });
 
   test('marks a compaction that arrives as a response item', () => {
-    const session = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 's4',
         cwd: '/repo',
@@ -480,7 +522,8 @@ describe('codex events that carry a whole call', () => {
         id: 'cmp_1',
         encrypted_content: 'opaque',
       }),
-    ].join('\n'));
+    ].join('\n');
+    const session = parseCodexHistory(path);
 
     expect(session.entries).toEqual([{
       kind: 'summary',
@@ -491,31 +534,34 @@ describe('codex events that carry a whole call', () => {
 
 describe('codex branches', () => {
   test('keeps the branch the session was started on', () => {
-    const parsed = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'thread-9',
         cwd: '/repo',
         git: { branch: 'feat/login' },
       }),
-    ].join('\n'));
+    ].join('\n');
+    const parsed = parseCodexHistory(path);
 
     expect(parsed.gitBranch).toBe('feat/login');
   });
 
   test('reports no branch when the work was not in a repository', () => {
-    const outside = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'thread-9',
         cwd: '/repo',
         git: { branch: '' },
       }),
-    ].join('\n'));
-    const unrecorded = parseCodexHistory([
+    ].join('\n');
+    const outside = parseCodexHistory(path);
+    const secondPath = [
       line('session_meta', {
         id: 'thread-9',
         cwd: '/repo',
       }),
-    ].join('\n'));
+    ].join('\n');
+    const unrecorded = parseCodexHistory(secondPath);
 
     expect(outside.gitBranch).toBeUndefined();
     expect(unrecorded.gitBranch).toBeUndefined();
@@ -524,7 +570,7 @@ describe('codex branches', () => {
 
 describe('codex patches', () => {
   const applied = (changes: object): readonly HistoryEntry[] => {
-    return parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'thread-p',
         cwd: '/repo',
@@ -545,13 +591,15 @@ describe('codex patches', () => {
         call_id: 'call-1',
         output: 'Success',
       }),
-    ].join('\n')).entries;
+    ].join('\n');
+    return parseCodexHistory(path).entries;
   };
 
   const patchOf = (entries: readonly HistoryEntry[]): readonly PatchHunk[] => {
-    const outcome = entries.flatMap((entry) => {
-      return entry.kind === 'user' ? entry.outcomes : [];
-    })[0];
+    const outcome = entries
+      .flatMap((entry) => {
+        return entry.kind === 'user' ? entry.outcomes : [];
+      })[0];
 
     return outcome?.patch ?? [];
   };
@@ -564,7 +612,12 @@ describe('codex patches', () => {
       },
     }));
 
-    expect(hunks[0]?.lines).toEqual([' kept', '-gone', '+added']);
+    expect(hunks[0]?.lines).toEqual([
+      ' kept',
+      '-gone',
+      '+added',
+    ]);
+
     expect(hunks[0]?.file).toBeUndefined();
   });
 
@@ -580,40 +633,51 @@ describe('codex patches', () => {
       },
     }));
 
-    expect(hunks.map((hunk) => {
-      return hunk.file;
-    })).toEqual(['/repo/a.ts', '/repo/b.ts']);
+    const mapped = hunks
+      .map((hunk) => {
+        return hunk.file;
+      });
+    expect(mapped).toEqual(['/repo/a.ts', '/repo/b.ts']);
   });
 
   test('shows a written file whole and a removed one as taken away', () => {
-    expect(patchOf(applied({
+    const repoNewApplied = applied({
       '/repo/new.ts': {
         type: 'add',
         content: 'first\nsecond',
       },
-    }))[0]?.lines).toEqual(['-', '+first', '+second']);
+    });
 
-    expect(patchOf(applied({
+    expect(patchOf(repoNewApplied)[0]?.lines).toEqual([
+      '-',
+      '+first',
+      '+second',
+    ]);
+
+    const repoOldApplied = applied({
       '/repo/old.ts': {
         type: 'delete',
         content: 'gone',
       },
-    }))[0]?.lines).toEqual(['-gone', '+']);
+    });
+    expect(patchOf(repoOldApplied)[0]?.lines).toEqual(['-gone', '+']);
   });
 
   test('adds no patch when the change recorded nothing', () => {
-    expect(patchOf(applied({
+    const patch = patchOf(applied({
       '/repo/empty.ts': {
         type: 'add',
         content: '',
       },
-    }))).toEqual([]);
+    }));
+    expect(patch).toEqual([]);
 
-    expect(patchOf(applied({ '/repo/silent.ts': { type: 'add' } }))).toEqual([]);
+    const repoSilentPatch = patchOf(applied({ '/repo/silent.ts': { type: 'add' } }));
+    expect(repoSilentPatch).toEqual([]);
   });
 
   test('adds no patch when the event named no files at all', () => {
-    const entries = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'thread-p',
         cwd: '/repo',
@@ -627,13 +691,15 @@ describe('codex patches', () => {
         call_id: 'call-1',
         output: 'nothing',
       }),
-    ].join('\n')).entries;
+    ].join('\n');
+    const { entries } = parseCodexHistory(path);
 
-    expect(patchOf(entries)).toEqual([]);
+    const patch = patchOf(entries);
+    expect(patch).toEqual([]);
   });
 
   test('gives the patch to the call it belongs to and no other', () => {
-    const entries = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'thread-p',
         cwd: '/repo',
@@ -658,10 +724,12 @@ describe('codex patches', () => {
         call_id: 'call-2',
         output: 'unrelated',
       }),
-    ].join('\n')).entries;
-    const outcomes = entries.flatMap((entry) => {
-      return entry.kind === 'user' ? entry.outcomes : [];
-    });
+    ].join('\n');
+    const { entries } = parseCodexHistory(path);
+    const outcomes = entries
+      .flatMap((entry) => {
+        return entry.kind === 'user' ? entry.outcomes : [];
+      });
 
     expect(outcomes[0]?.patch).toHaveLength(1);
     expect(outcomes[1]?.patch).toBeUndefined();
@@ -675,7 +743,7 @@ describe('codex patches', () => {
       '+const a = 2;',
       '*** End Patch',
     ].join('\\n');
-    const entries = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'thread-ap',
         cwd: '/repo',
@@ -691,19 +759,23 @@ describe('codex patches', () => {
         call_id: 'call-ap',
         output: 'Success. Updated the following files:\nM /repo/dncr.ts',
       }),
-    ].join('\n')).entries;
-    const call = entries.find((entry) => {
-      return entry.kind === 'assistant';
-    });
-    const outcome = entries.flatMap((entry) => {
-      return entry.kind === 'user' ? entry.outcomes : [];
-    })[0];
+    ].join('\n');
+    const { entries } = parseCodexHistory(path);
+    const call = entries
+      .find((entry) => {
+        return entry.kind === 'assistant';
+      });
+    const outcome = entries
+      .flatMap((entry) => {
+        return entry.kind === 'user' ? entry.outcomes : [];
+      })[0];
 
     expect(call?.kind === 'assistant' && call.blocks[0]?.blockType === 'tool-use'
       && call.blocks[0].call.input).toMatchObject({
       kind: 'file-edit',
       path: '/repo/dncr.ts',
     });
+
     expect(outcome?.patch?.[0]?.lines).toEqual(['-const a = 1;', '+const a = 2;']);
   });
 
@@ -715,7 +787,7 @@ describe('codex patches', () => {
       '+const a = 2;',
       '*** End Patch',
     ].join('\\n');
-    const entries = parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 'thread-order',
         cwd: '/repo',
@@ -742,12 +814,16 @@ describe('codex patches', () => {
         call_id: 'patchcall',
         output: 'Success',
       }),
-    ].join('\n')).entries;
-    const byCall = new Map(entries.flatMap((entry) => {
-      return entry.kind === 'user' ? entry.outcomes : [];
-    }).map((outcome) => {
-      return [outcome.toolUseId, outcome];
-    }));
+    ].join('\n');
+    const { entries } = parseCodexHistory(path);
+    const byCall = new Map(entries
+      .flatMap((entry) => {
+        return entry.kind === 'user' ? entry.outcomes : [];
+      })
+      .map((outcome) => {
+        const pair = [outcome.toolUseId, outcome] as const;
+        return pair;
+      }));
 
     expect(byCall.get('shellcall')?.patch).toBeUndefined();
     expect(byCall.get('patchcall')?.patch?.[0]?.lines).toEqual(['-const a = 1;', '+const a = 2;']);
@@ -759,7 +835,7 @@ describe('codex exec command and output handling', () => {
     input: string,
     output: string | readonly OutputPart[],
   ): readonly HistoryEntry[] => {
-    return parseCodexHistory([
+    const path = [
       line('session_meta', {
         id: 's',
         cwd: '/repo',
@@ -775,13 +851,15 @@ describe('codex exec command and output handling', () => {
         call_id: 'e1',
         output,
       }),
-    ].join('\n')).entries;
+    ].join('\n');
+    return parseCodexHistory(path).entries;
   };
 
   const toolCall = (entries: readonly HistoryEntry[]): ToolCall | undefined => {
-    const turn = entries.find((entry) => {
-      return entry.kind === 'assistant';
-    });
+    const turn = entries
+      .find((entry) => {
+        return entry.kind === 'assistant';
+      });
 
     return turn?.kind === 'assistant' && turn.blocks[0]?.blockType === 'tool-use'
       ? turn.blocks[0].call
@@ -789,31 +867,42 @@ describe('codex exec command and output handling', () => {
   };
 
   const firstOutcome = (entries: readonly HistoryEntry[]): ToolOutcome | undefined => {
-    return entries.flatMap((entry) => {
-      return entry.kind === 'user' ? entry.outcomes : [];
-    })[0];
+    return entries
+      .flatMap((entry) => {
+        return entry.kind === 'user' ? entry.outcomes : [];
+      })[0];
   };
 
   test('keeps json output that is not shaped as an output field', () => {
-    expect(firstOutcome(run('tools.exec_command({"cmd":"x"})', '{"stdout":"hello","exit_code":0}'))?.text)
+    const outcome = run('tools.exec_command({"cmd":"x"})', '{"stdout":"hello","exit_code":0}');
+
+    expect(firstOutcome(outcome)?.text)
       .toBe('{"stdout":"hello","exit_code":0}');
-    expect(firstOutcome(run('tools.exec_command({"cmd":"x"})', '[1,2,3]'))?.text).toBe('[1,2,3]');
-    expect(firstOutcome(run('tools.exec_command({"cmd":"x"})', '{"output":42}'))?.text).toBe('{"output":42}');
-    expect(firstOutcome(run('tools.exec_command({"cmd":"x"})', '{"output":"unwrapped"}'))?.text).toBe('unwrapped');
+
+    const toolsExecOutcome = run('tools.exec_command({"cmd":"x"})', '[1,2,3]');
+    expect(firstOutcome(toolsExecOutcome)?.text).toBe('[1,2,3]');
+    const secondOutcome = run('tools.exec_command({"cmd":"x"})', '{"output":42}');
+    expect(firstOutcome(secondOutcome)?.text).toBe('{"output":42}');
+    const thirdOutcome = run('tools.exec_command({"cmd":"x"})', '{"output":"unwrapped"}');
+    expect(firstOutcome(thirdOutcome)?.text).toBe('unwrapped');
   });
 
   test('reads the command past nested braces, and by either cmd or command', () => {
-    expect(toolCall(run(
+    const outcome = run(
       'tools.exec_command({"command":"whoami","opts":{"tty":true}})',
       'ok',
-    ))?.input).toMatchObject({
+    );
+
+    expect(toolCall(outcome)?.input).toMatchObject({
       kind: 'bash',
       command: 'whoami',
     });
   });
 
   test('leaves the command empty when the wrapper object is not JSON', () => {
-    expect(toolCall(run('tools.exec_command({not json})', 'ok'))?.input)
+    const outcome = run('tools.exec_command({not json})', 'ok');
+
+    expect(toolCall(outcome)?.input)
       .toMatchObject({
         kind: 'bash',
         command: '',
@@ -839,6 +928,7 @@ describe('codex exec command and output handling', () => {
   });
 
   test('shows an empty result as no text', () => {
-    expect(firstOutcome(run('tools.exec_command({"cmd":"true"})', ''))?.text).toBeUndefined();
+    const outcome = run('tools.exec_command({"cmd":"true"})', '');
+    expect(firstOutcome(outcome)?.text).toBeUndefined();
   });
 });

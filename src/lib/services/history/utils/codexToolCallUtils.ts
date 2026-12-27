@@ -84,9 +84,10 @@ const readLiteral = (source: string, open: number): string | undefined => {
 };
 
 const unescape = (value: string): string => {
-  return value.replaceAll(/\\(.)/gu, (_, char: string) => {
-    return CODEX_ESCAPES.get(char) ?? char;
-  });
+  return value
+    .replaceAll(/\\(.)/gu, (_, char: string) => {
+      return CODEX_ESCAPES.get(char) ?? char;
+    });
 };
 
 const keyPattern = (name: string): RegExp => {
@@ -105,26 +106,31 @@ const lastArrayString = (source: string, open: number): string | undefined => {
   const close = source.indexOf(']', open);
   const slice = close < 0 ? source.slice(open) : source.slice(open, close);
 
-  const quoted = [...slice.matchAll(/"((?:[^"\\]|\\.)*)"/gu)].map((match) => {
-    /* v8 ignore next -- the pattern always captures group 1 when it matches */
-    return unescape(match[1] ?? '');
-  });
-  const present = quoted.filter((part) => {
-    return part.length > 0;
-  });
+  const quoted = [...slice.matchAll(/"((?:[^"\\]|\\.)*)"/gu)]
+    .map((match) => {
+      /* v8 ignore next -- the pattern always captures group 1 when it matches */
+      return unescape(match[1] ?? '');
+    });
+  const present = quoted
+    .filter((part) => {
+      return part.length > 0;
+    });
 
   return present.at(-1);
 };
 
 const shellCommands = (source: string): readonly string[] => {
-  return [...source.matchAll(CODEX_SHELL_FIELD)].flatMap((match) => {
-    const at = match.index + match[0].length;
-    const value = source.charAt(at) === '['
-      ? lastArrayString(source, at)
-      : readLiteral(source, at);
+  const texts: readonly string[] = [...source.matchAll(CODEX_SHELL_FIELD)]
+    .flatMap((match) => {
+      const at = match.index + match[0].length;
+      const value = source.charAt(at) === '['
+        ? lastArrayString(source, at)
+        : readLiteral(source, at);
 
-    return value != null && value.length > 0 ? [value] : [];
-  });
+      const pair = value != null && value.length > 0 ? [value] : [];
+      return pair;
+    });
+  return texts;
 };
 
 // The patch text: the string literal that carries `*** Begin Patch`, or the bare
@@ -149,28 +155,32 @@ const patchText = (source: string): string | undefined => {
 };
 
 const hunkOf = (lines: readonly string[]): PatchHunk | undefined => {
-  const body = lines.filter((line) => {
-    return /^[ +-]/u.test(line);
-  });
+  const body = lines
+    .filter((line) => {
+      return /^[ +-]/u.test(line);
+    });
 
   if (body.length === 0) {
     return undefined;
   }
 
-  const oldLines = body.filter((line) => {
-    return line.startsWith(' ') || line.startsWith('-');
-  }).length;
-  const newLines = body.filter((line) => {
-    return line.startsWith(' ') || line.startsWith('+');
-  }).length;
+  const oldLines = body
+    .filter((line) => {
+      return line.startsWith(' ') || line.startsWith('-');
+    }).length;
+  const newLines = body
+    .filter((line) => {
+      return line.startsWith(' ') || line.startsWith('+');
+    }).length;
 
-  return {
+  const patchHunk: PatchHunk | undefined = {
     oldStart: 1,
     oldLines,
     newStart: 1,
     newLines,
     lines: body,
   };
+  return patchHunk;
 };
 
 const parsePatchEnvelope = (text: string): readonly PatchedFile[] => {
@@ -194,7 +204,11 @@ const parsePatchEnvelope = (text: string): readonly PatchedFile[] => {
 
     if (header != null) {
       flush();
-      path = line.slice(header.length).trim();
+
+      path = line
+        .slice(header.length)
+        .trim();
+
       op = opOf(header);
       lines = [];
       continue;
@@ -214,42 +228,51 @@ const parsePatchEnvelope = (text: string): readonly PatchedFile[] => {
 };
 
 const patchDecoded = (id: string, files: readonly PatchedFile[]): DecodedCodexTool => {
-  const paths = [...new Set(files.map((file) => {
-    return file.path;
-  }))];
-  const only = paths.length === 1 ? paths[0] : undefined;
-  const hunks = files.flatMap((file) => {
-    if (file.hunk == null) {
-      return [];
-    }
-
-    // Across more than one file the diff has to say which file each hunk is in;
-    // a single-file patch already names it on the card.
-    return [only == null
-      ? {
-          ...file.hunk,
-          file: file.path,
-        }
-      : file.hunk];
-  });
-  const changed: readonly ChangedFile[] = paths.map((path) => {
-    const ops = files.filter((file) => {
-      return file.path === path;
+  const mapped = files
+    .map((file) => {
+      return file.path;
     });
+  const paths = [...new Set(mapped)];
+  const only = paths.length === 1 ? paths[0] : undefined;
+  const hunks = files
+    .flatMap((file) => {
+      if (file.hunk == null) {
+        return [];
+      }
 
-    return {
-      path,
-      added: ops.some((file) => {
-        return file.op === 'add';
-      }) && !ops.some((file) => {
-        return file.op === 'delete';
-      }),
-    };
-  });
+      // Across more than one file the diff has to say which file each hunk is in;
+      // a single-file patch already names it on the card.
+      const pair = [only == null
+        ? {
+            ...file.hunk,
+            file: file.path,
+          }
+        : file.hunk];
+      return pair;
+    });
+  const changed: readonly ChangedFile[] = paths
+    .map((path) => {
+      const ops = files
+        .filter((file) => {
+          return file.path === path;
+        });
+
+      const entry = {
+        path,
+        added: ops
+          .some((file) => {
+            return file.op === 'add';
+          }) && !ops
+          .some((file) => {
+            return file.op === 'delete';
+          }),
+      };
+      return entry;
+    });
   const patch = hunks.length > 0 ? hunks : undefined;
 
   if (only != null) {
-    return {
+    const decodedCodexTool: DecodedCodexTool = {
       call: {
         id,
         name: 'apply_patch',
@@ -264,26 +287,30 @@ const patchDecoded = (id: string, files: readonly PatchedFile[]): DecodedCodexTo
       patch,
       changed,
     };
+    return decodedCodexTool;
   }
 
-  return {
+  const codexTool: DecodedCodexTool = {
     call: {
       id,
       name: 'apply_patch',
       input: {
         kind: 'generic',
         title: 'apply_patch',
-        rows: files.map((file) => {
-          return {
-            label: file.op,
-            value: basename(file.path),
-          };
-        }),
+        rows: files
+          .map((file) => {
+            const entry = {
+              label: file.op,
+              value: basename(file.path),
+            };
+            return entry;
+          }),
       },
     },
     patch,
     changed,
   };
+  return codexTool;
 };
 
 const planTodos = (source: string): readonly TodoItem[] => {
@@ -295,16 +322,19 @@ const planTodos = (source: string): readonly TodoItem[] => {
 
   const slice = source.slice(opener.index + opener[0].length);
 
-  return [...slice.matchAll(/\{[^{}]*\}/gu)].flatMap((match) => {
-    const step = stringField(match[0], 'step') ?? stringField(match[0], 'description');
+  const todoItems: readonly TodoItem[] = [...slice.matchAll(/\{[^{}]*\}/gu)]
+    .flatMap((match) => {
+      const step = stringField(match[0], 'step') ?? stringField(match[0], 'description');
 
-    return step == null || step.length === 0
-      ? []
-      : [{
-          content: step,
-          status: stringField(match[0], 'status') ?? 'pending',
-        }];
-  });
+      const pair = step == null || step.length === 0
+        ? []
+        : [{
+            content: step,
+            status: stringField(match[0], 'status') ?? 'pending',
+          }];
+      return pair;
+    });
+  return todoItems;
 };
 
 // Every `"key": "value"` pair we can read, from a JSON argument blob or JS with an
@@ -312,21 +342,24 @@ const planTodos = (source: string): readonly TodoItem[] => {
 const fieldRows = (source: string): readonly ToolInputRow[] => {
   const seen = new Set<string>();
 
-  return [...source.matchAll(CODEX_JSON_PAIR)].flatMap((match) => {
-    const label = match[1];
-    const raw = match[2];
+  const toolInputRows: readonly ToolInputRow[] = [...source.matchAll(CODEX_JSON_PAIR)]
+    .flatMap((match) => {
+      const label = match[1];
+      const raw = match[2];
 
-    if (label == null || raw == null || seen.has(label)) {
-      return [];
-    }
+      if (label == null || raw == null || seen.has(label)) {
+        return [];
+      }
 
-    seen.add(label);
+      seen.add(label);
 
-    return [{
-      label,
-      value: unescape(raw).slice(0, CODEX_ROW_LIMIT),
-    }];
-  });
+      const pair = [{
+        label,
+        value: unescape(raw).slice(0, CODEX_ROW_LIMIT),
+      }];
+      return pair;
+    });
+  return toolInputRows;
 };
 
 const mcpDecoded = (id: string, source: string, helper: string): DecodedCodexTool => {
@@ -335,7 +368,7 @@ const mcpDecoded = (id: string, source: string, helper: string): DecodedCodexToo
   const server = separator < 0 ? rest : rest.slice(0, separator);
   const tool = separator < 0 ? rest : rest.slice(separator + 2);
 
-  return {
+  const decodedCodexTool: DecodedCodexTool = {
     call: {
       id,
       name: tool,
@@ -347,10 +380,11 @@ const mcpDecoded = (id: string, source: string, helper: string): DecodedCodexToo
       },
     },
   };
+  return decodedCodexTool;
 };
 
 const genericDecoded = (id: string, name: string, source: string): DecodedCodexTool => {
-  return {
+  const decodedCodexTool: DecodedCodexTool = {
     call: {
       id,
       name,
@@ -361,10 +395,18 @@ const genericDecoded = (id: string, name: string, source: string): DecodedCodexT
       },
     },
   };
+  return decodedCodexTool;
 };
 
 // Codex records a tool call as JS source calling a `tools.*` helper (newer `exec`)
 // or as a JSON argument blob (older `function_call`). Either reads into `ToolCall`.
+const SHELL_HELPERS = new Set(['exec_command', 'exec']);
+const SHELL_NAMES = new Set([
+  'shell',
+  'exec_command',
+  'local_shell',
+]);
+
 export const decodeCodexTool = (
   name: string | undefined,
   source: string | undefined,
@@ -374,7 +416,8 @@ export const decodeCodexTool = (
   const patch = patchText(src);
 
   if (patch != null) {
-    return patchDecoded(callId, parsePatchEnvelope(patch));
+    const patchEnvelope = parsePatchEnvelope(patch);
+    return patchDecoded(callId, patchEnvelope);
   }
 
   const helper = CODEX_HELPER.exec(src)?.[1];
@@ -384,7 +427,7 @@ export const decodeCodexTool = (
   }
 
   if (helper === 'update_plan') {
-    return {
+    const decodedCodexTool: DecodedCodexTool = {
       call: {
         id: callId,
         name: 'update_plan',
@@ -394,20 +437,18 @@ export const decodeCodexTool = (
         },
       },
     };
+    return decodedCodexTool;
   }
 
   const commands = shellCommands(src);
   // `name` is the wrapper Codex ran the call under, always `exec` for the newer
   // format, so the shell decision rests on the helper or an older name instead.
   const shell = commands.length > 0
-    || helper === 'exec_command'
-    || helper === 'exec'
-    || name === 'shell'
-    || name === 'exec_command'
-    || name === 'local_shell';
+    || SHELL_HELPERS.has(helper ?? '')
+    || SHELL_NAMES.has(name ?? '');
 
   if (shell) {
-    return {
+    const decodedCodexTool: DecodedCodexTool = {
       call: {
         id: callId,
         name: 'Bash',
@@ -418,6 +459,7 @@ export const decodeCodexTool = (
         },
       },
     };
+    return decodedCodexTool;
   }
 
   return genericDecoded(callId, helper ?? name ?? 'tool', src);

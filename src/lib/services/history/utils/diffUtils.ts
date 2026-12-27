@@ -62,14 +62,17 @@ const lcsLengths = (before: readonly string[], after: readonly string[]): Int32A
 };
 
 const wholeReplacement = (before: readonly string[], after: readonly string[]): string[] => {
-  return [
-    ...before.map((line) => {
-      return `-${line}`;
-    }),
-    ...after.map((line) => {
-      return `+${line}`;
-    }),
+  const texts: string[] = [
+    ...before
+      .map((line) => {
+        return `-${line}`;
+      }),
+    ...after
+      .map((line) => {
+        return `+${line}`;
+      }),
   ];
+  return texts;
 };
 
 const walkTable = (before: readonly string[], after: readonly string[]): string[] => {
@@ -97,15 +100,20 @@ const walkTable = (before: readonly string[], after: readonly string[]): string[
     column += 1;
   }
 
-  return [
+  const texts: string[] = [
     ...lines,
-    ...before.slice(row).map((line) => {
-      return `-${line}`;
-    }),
-    ...after.slice(column).map((line) => {
-      return `+${line}`;
-    }),
+    ...before
+      .slice(row)
+      .map((line) => {
+        return `-${line}`;
+      }),
+    ...after
+      .slice(column)
+      .map((line) => {
+        return `+${line}`;
+      }),
   ];
+  return texts;
 };
 
 const changedLines = (before: readonly string[], after: readonly string[]): string[] => {
@@ -135,21 +143,26 @@ export const diffLines = (beforeText: string, afterText: string): readonly Patch
   const oldMiddle = before.slice(prefix, before.length - suffix);
   const newMiddle = after.slice(prefix, after.length - suffix);
 
-  return [{
+  const patchHunks: readonly PatchHunk[] = [{
     oldStart: prefix - leading + 1,
     oldLines: leading + oldMiddle.length + trailing,
     newStart: prefix - leading + 1,
     newLines: leading + newMiddle.length + trailing,
     lines: [
-      ...before.slice(prefix - leading, prefix).map((line) => {
-        return ` ${line}`;
-      }),
+      ...before
+        .slice(prefix - leading, prefix)
+        .map((line) => {
+          return ` ${line}`;
+        }),
       ...changedLines(oldMiddle, newMiddle),
-      ...before.slice(before.length - suffix, before.length - suffix + trailing).map((line) => {
-        return ` ${line}`;
-      }),
+      ...before
+        .slice(before.length - suffix, before.length - suffix + trailing)
+        .map((line) => {
+          return ` ${line}`;
+        }),
     ],
   }];
+  return patchHunks;
 };
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/u;
@@ -171,6 +184,7 @@ export const parseUnifiedDiff = (text: string): readonly PatchHunk[] => {
 
     if (header != null) {
       lines = [];
+
       hunks.push({
         oldStart: Number(header[1]),
         oldLines: countOf(header[2]) ?? 1,
@@ -178,6 +192,7 @@ export const parseUnifiedDiff = (text: string): readonly PatchHunk[] => {
         newLines: countOf(header[4]) ?? 1,
         lines,
       });
+
       continue;
     }
 
@@ -186,7 +201,8 @@ export const parseUnifiedDiff = (text: string): readonly PatchHunk[] => {
     }
   }
 
-  return hunks.filter((hunk) => {
-    return hunk.lines.length > 0;
-  });
+  return hunks
+    .filter((hunk) => {
+      return hunk.lines.length > 0;
+    });
 };

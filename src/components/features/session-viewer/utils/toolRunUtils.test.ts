@@ -9,7 +9,7 @@ import type {
 } from '@services/history/historyService';
 
 const bash = (id: string): AssistantBlock => {
-  return {
+  const assistantBlock: AssistantBlock = {
     blockType: 'tool-use',
     call: {
       id,
@@ -20,6 +20,7 @@ const bash = (id: string): AssistantBlock => {
       },
     },
   };
+  return assistantBlock;
 };
 
 const checklist: AssistantBlock = {
@@ -41,7 +42,7 @@ const shapeOf = (
   return turnPartsOf(blocks, (toolUseId): ToolOutcome | undefined => {
     const status = statuses[toolUseId];
 
-    return status == null
+    const toolOutcome: ToolOutcome | undefined = status == null
       ? undefined
       : {
           toolUseId,
@@ -49,35 +50,65 @@ const shapeOf = (
           images: [],
           text: undefined,
         };
-  }).map((part) => {
-    return part.kind === 'block'
-      ? part.block.blockType
-      : part.calls.map((call) => {
-          return call.id;
-        }).join('+');
-  });
+    return toolOutcome;
+  })
+    .map((part) => {
+      return part.kind === 'block'
+        ? part.block.blockType
+        : part.calls
+            .map((call) => {
+              return call.id;
+            })
+            .join('+');
+    });
 };
 
 test('gathers successful calls and leaves every other kind of call on its own', () => {
-  expect(shapeOf([bash('a'), bash('b'), bash('bad'), bash('c'), bash('cut'), bash('waiting')], {
+  const shape = shapeOf([
+    bash('a'),
+    bash('b'),
+    bash('bad'),
+    bash('c'),
+    bash('cut'),
+    bash('waiting'),
+  ], {
     a: 'ok',
     b: 'ok',
     bad: 'error',
     c: 'ok',
     cut: 'interrupted',
-  })).toEqual(['a+b', 'bad', 'c', 'cut', 'waiting']);
+  });
+
+  expect(shape).toEqual([
+    'a+b',
+    'bad',
+    'c',
+    'cut',
+    'waiting',
+  ]);
 });
 
 test('breaks a run at anything said between two calls', () => {
-  expect(shapeOf([bash('a'), {
-    blockType: 'text',
-    text: 'now the next one',
-  }, bash('b')], {
+  const shape = shapeOf([
+    bash('a'),
+    {
+      blockType: 'text',
+      text: 'now the next one',
+    },
+    bash('b'),
+  ], {
     a: 'ok',
     b: 'ok',
-  })).toEqual(['a', 'text', 'b']);
+  });
+
+  expect(shape).toEqual([
+    'a',
+    'text',
+    'b',
+  ]);
 });
 
 test('folds a checklist, which never gets an answer', () => {
-  expect(shapeOf([bash('a'), checklist], { a: 'ok' })).toEqual(['a+todo']);
+  const shape = shapeOf([bash('a'), checklist], { a: 'ok' });
+  expect(shape).toEqual(['a+todo']);
 });

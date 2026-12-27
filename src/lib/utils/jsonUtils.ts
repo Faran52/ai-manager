@@ -11,6 +11,27 @@ export const isJsonObject = (value: JsonValue | undefined): value is JsonObject 
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
+export const isObject = (value: unknown): value is object => {
+  return typeof value === 'object' && value !== null;
+};
+
+export const hasKey = <K extends string>(source: object, key: K): source is Record<K, unknown> => {
+  return key in source;
+};
+
+// The guards a request body is read with: each proves one key, so a parser chains them.
+export const hasString = <K extends string>(source: object, key: K): source is Record<K, string> => {
+  return hasKey(source, key) && typeof source[key] === 'string';
+};
+
+export const hasText = <K extends string>(source: object, key: K): source is Record<K, string> => {
+  return hasString(source, key) && source[key].length > 0;
+};
+
+export const hasNumber = <K extends string>(source: object, key: K): source is Record<K, number> => {
+  return hasKey(source, key) && typeof source[key] === 'number';
+};
+
 const isContainer = (value: unknown): value is JsonObject | readonly JsonValue[] => {
   return typeof value === 'object' && value !== null;
 };

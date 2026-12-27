@@ -4,10 +4,9 @@ import {
   test,
 } from 'vitest';
 
-import { runLoad } from './asyncResourceUtils';
+import { type AsyncSnapshot, runLoad } from './asyncResourceUtils';
 
 import type { SetStateAction } from 'react';
-import type { AsyncSnapshot } from './asyncResourceUtils';
 
 interface StateSpy {
   (action: SetStateAction<AsyncSnapshot<number>>): void;
@@ -32,7 +31,9 @@ describe('runLoad', () => {
       return Promise.resolve(5);
     }, setState);
 
-    expect(setState.calls.at(0)).toEqual([{
+    const item = setState.calls.at(0);
+
+    expect(item).toEqual([{
       status: 'ready',
       data: 5,
     }]);
@@ -42,12 +43,15 @@ describe('runLoad', () => {
     const setState = makeStateSpy();
 
     const loader = (): Promise<number> => {
-      return Promise.reject(new Error('bad'));
+      const error = new Error('bad');
+      return Promise.reject(error);
     };
 
     await runLoad(loader, setState);
 
-    expect(setState.calls.at(0)).toEqual([{
+    const item = setState.calls.at(0);
+
+    expect(item).toEqual([{
       status: 'error',
       error: 'bad',
     }]);

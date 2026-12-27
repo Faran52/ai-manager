@@ -27,27 +27,31 @@ describe('ShortcutsDialog', () => {
   test('stays shut until asked', () => {
     render(<ShortcutsDialog open={false} onClose={vi.fn()} />);
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const dialog = screen.queryByRole('dialog');
+    expect(dialog).toBeNull();
   });
 
   test('lists every binding once', () => {
     render(<ShortcutsDialog open onClose={vi.fn()} />);
 
-    expect(screen.getAllByRole('term')).toHaveLength(shortcutOrder.length);
+    const terms = screen.getAllByRole('term');
+    expect(terms).toHaveLength(shortcutOrder.length);
   });
 
   test('writes the modifier the way the platform does', () => {
     platform('MacIntel');
     render(<ShortcutsDialog open onClose={vi.fn()} />);
 
-    expect(screen.getByText('⌘⇧M')).toBeDefined();
+    const mText = screen.getByText('⌘⇧M');
+    expect(mText).toBeDefined();
   });
 
   test('spells the modifier out away from Apple', () => {
     platform('Win32');
     render(<ShortcutsDialog open onClose={vi.fn()} />);
 
-    expect(screen.getByText('Ctrl+Shift+M')).toBeDefined();
+    const ctrlShiftMText = screen.getByText('Ctrl+Shift+M');
+    expect(ctrlShiftMText).toBeDefined();
   });
 
   test('closes on Escape', async () => {

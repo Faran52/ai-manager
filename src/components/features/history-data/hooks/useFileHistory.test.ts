@@ -43,6 +43,7 @@ describe('useFileHistory', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
+
     expect(result.current.data?.history.versions).toHaveLength(1);
   });
 
@@ -58,6 +59,7 @@ describe('useFileHistory', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('error');
     });
+
     expect(result.current.error).toBe('denied');
   });
 

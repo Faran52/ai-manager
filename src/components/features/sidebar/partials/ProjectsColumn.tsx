@@ -1,4 +1,9 @@
-import { useMemo, useState } from 'react';
+import {
+  type FC,
+  type MouseEvent,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -18,18 +23,15 @@ import {
 import { buildProjectTree } from '../utils/projectTreeUtils';
 
 import { AllProjectsCard } from './AllProjectsCard';
-import { CollapsedStrip } from './CollapsedStrip';
+import { CollapsedStrip, type StripItem } from './CollapsedStrip';
 import { FoldingColumn } from './FoldingColumn';
-import { FunnelMenu } from './FunnelMenu';
+import { FunnelMenu, type FunnelOrder } from './FunnelMenu';
 import { ProjectTree } from './ProjectTree';
 
 import type { AgentId } from '@config/agents';
-import type { AsyncStatus, ReportScope } from '@features/history-data';
 import type { ProjectSummary } from '@services/history/historyService';
-import type { FC, MouseEvent } from 'react';
+import type { AsyncStatus, ReportScope } from '../../history-data';
 import type { DateFilter } from '../utils/dateFilterUtils';
-import type { StripItem } from './CollapsedStrip';
-import type { FunnelOrder } from './FunnelMenu';
 
 export interface ProjectsColumnProps {
   readonly open: boolean;
@@ -86,9 +88,11 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
   }, [projects]);
 
   const projectCount = useMemo(() => {
-    return new Set(projects.map((project) => {
-      return project.actualPath ?? `name:${project.name}`;
-    })).size;
+    const mapped = projects
+      .map((project) => {
+        return project.actualPath ?? `name:${project.name}`;
+      });
+    return new Set(mapped).size;
   }, [projects]);
 
   /*
@@ -98,7 +102,8 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
   const toggleAgent = (agent: AgentId): void => {
     setActiveAgents((current) => {
       if (current.length === 0) {
-        return [agent];
+        const items = [agent];
+        return items;
       }
 
       return toggleInArray(current, agent);
@@ -110,7 +115,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
    * column away never changes what is in it.
    */
   const stripItems = (): readonly StripItem[] => {
-    return [
+    const stripItems: readonly StripItem[] = [
       ...showAllProjects
         ? [{
             id: 'all-projects',
@@ -126,31 +131,43 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         dateFilter,
         order,
         nowMs,
-      }).flatMap((group) => {
-        const branch = group.agents[0];
+      })
+        .flatMap((group) => {
+          const branch = group.agents[0];
 
-        // v8 ignore next -- a group is built from at least one project branch.
-        if (branch == null) {
-          return [];
-        }
+          // v8 ignore next -- a group is built from at least one project branch.
+          if (branch == null) {
+            return [];
+          }
 
-        return group.matchesFilter
-          ? [{
-              id: group.key,
-              label: group.name,
-              selected: group.agents.some((option) => {
-                return selectedProject?.agent === option.agent
-                  && selectedProject.id === option.projectId;
-              }),
-              onSelect: (): void => {
-                onSelectProject(branch.source);
-              },
-            }]
-          : [];
-      }),
+          const pair = group.matchesFilter
+            ? [{
+                id: group.key,
+                label: group.name,
+                selected: group.agents
+                  .some((option) => {
+                    return selectedProject?.agent === option.agent
+                      && selectedProject.id === option.projectId;
+                  }),
+                onSelect: (): void => {
+                  onSelectProject(branch.source);
+                },
+              }]
+            : [];
+          return pair;
+        }),
     ];
+    return stripItems;
   };
 
+  const agents = {
+    counts: agentCounts,
+    active: activeAgents,
+    onToggle: toggleAgent,
+    onClear: () => {
+      setActiveAgents([]);
+    },
+  };
   return (
     <FoldingColumn
       open={open}
@@ -189,14 +206,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         <FunnelMenu
           label={t('filterAndSortProjects')}
           align="start"
-          agents={{
-            counts: agentCounts,
-            active: activeAgents,
-            onToggle: toggleAgent,
-            onClear: () => {
-              setActiveAgents([]);
-            },
-          }}
+          agents={agents}
           dateFilter={dateFilter}
           onDateFilterChange={setDateFilter}
           order={order}

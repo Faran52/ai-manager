@@ -32,6 +32,7 @@ const box = (away: number): Box => {
 
   Object.defineProperty(element, 'scrollHeight', { value: 1_000 });
   Object.defineProperty(element, 'clientHeight', { value: 400 });
+
   Object.defineProperty(element, 'scrollTop', {
     get: () => {
       return 600 - away;
@@ -42,12 +43,13 @@ const box = (away: number): Box => {
     top = options.top ?? 0;
   }) as typeof element.scrollTo;
 
-  return {
+  const secondBox: Box = {
     element,
     scrolled: () => {
       return top;
     },
   };
+  return secondBox;
 };
 
 afterEach(() => {
@@ -60,7 +62,8 @@ test('stays out of the way when the box is already at its end', () => {
 
   render(<ScrollToEnd scrollElement={element} />);
 
-  expect(screen.queryByRole('button')).toBeNull();
+  const button = screen.queryByRole('button');
+  expect(button).toBeNull();
 });
 
 test('offers itself once there is somewhere to go, and goes there', async () => {
@@ -70,38 +73,54 @@ test('offers itself once there is somewhere to go, and goes there', async () => 
 
   await userEvent.click(screen.getByRole('button'));
 
-  expect(scrolled()).toBe(1_000);
+  const secondScrolled = scrolled();
+  expect(secondScrolled).toBe(1_000);
 });
 
 test('loads the rest before jumping, where there is a rest', async () => {
   const { element, scrolled } = box(500);
   const onLoadRest = vi.fn();
 
-  render(<ScrollToEnd scrollElement={element} hasMore onLoadRest={onLoadRest} />);
+  render(
+    <ScrollToEnd
+      scrollElement={element}
+      hasMore
+      onLoadRest={onLoadRest}
+    />,
+  );
 
   await userEvent.click(screen.getByRole('button'));
 
   expect(onLoadRest).toHaveBeenCalledTimes(1);
-  expect(scrolled()).toBe(0);
+  const secondScrolled = scrolled();
+  expect(secondScrolled).toBe(0);
 });
 
 test('jumps once the loading it asked for has finished', () => {
   const { element, scrolled } = box(500);
   const { rerender } = render(
-    <ScrollToEnd scrollElement={element} hasMore loading onLoadRest={vi.fn()} />,
+    <ScrollToEnd
+      scrollElement={element}
+      hasMore
+      loading
+      onLoadRest={vi.fn()}
+    />,
   );
 
-  expect(scrolled()).toBe(0);
+  const secondScrolled = scrolled();
+  expect(secondScrolled).toBe(0);
 
   rerender(<ScrollToEnd scrollElement={element} onLoadRest={vi.fn()} />);
 
-  expect(scrolled()).toBe(1_000);
+  const thirdScrolled = scrolled();
+  expect(thirdScrolled).toBe(1_000);
 });
 
 test('shows nothing to press against when it has no box', () => {
   render(<ScrollToEnd scrollElement={null} hasMore />);
 
-  expect(screen.getByRole('button')).toBeInstanceOf(HTMLButtonElement);
+  const button = screen.getByRole('button');
+  expect(button).toBeInstanceOf(HTMLButtonElement);
 });
 
 test('remembers where it was dragged to, and a drag is not a press', async () => {
@@ -109,10 +128,11 @@ test('remembers where it was dragged to, and a drag is not a press', async () =>
 
   Object.defineProperty(element, 'getBoundingClientRect', {
     value: () => {
-      return {
+      const value = {
         width: 800,
         height: 600,
       };
+      return value;
     },
   });
 
@@ -125,34 +145,45 @@ test('remembers where it was dragged to, and a drag is not a press', async () =>
 
   await act(async () => {
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+
     button.dispatchEvent(new PointerEvent('pointermove', {
       bubbles: true,
       movementX: -30,
       movementY: -40,
     }));
+
     button.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await Promise.resolve();
   });
 
-  expect(JSON.parse(localStorage.getItem('acm-test-dock') ?? '{}')).toStrictEqual({
+  const parsed: unknown = JSON.parse(localStorage.getItem('acm-test-dock') ?? '{}');
+
+  expect(parsed).toStrictEqual({
     x: 54,
     y: 64,
   });
+
   // The press travelled, so it moved the button rather than the box.
-  expect(scrolled()).toBe(0);
-  expect(localStorage.getItem(scrollDockStorageKey)).toBeNull();
+  const secondScrolled = scrolled();
+  expect(secondScrolled).toBe(0);
+  const stored = localStorage.getItem(scrollDockStorageKey);
+  expect(stored).toBeNull();
 });
 
-test('falls back to its corner when what was stored makes no sense', async () => {
+test.each(['{"x":"left"}', '7'])('falls back to its corner when what was stored makes no sense: %s', async (stored) => {
   const { element, scrolled } = box(500);
 
-  localStorage.setItem('acm-odd-dock', '{"x":"left"}');
+  localStorage.setItem('acm-odd-dock', stored);
   render(<ScrollToEnd scrollElement={element} dockKey="acm-odd-dock" />);
 
   await userEvent.click(screen.getByRole('button'));
 
-  expect(scrolled()).toBe(1_000);
-  expect(JSON.parse(localStorage.getItem('acm-odd-dock') ?? '{}')).toStrictEqual({
+  const secondScrolled = scrolled();
+  expect(secondScrolled).toBe(1_000);
+
+  const parsed: unknown = JSON.parse(localStorage.getItem('acm-odd-dock') ?? '{}');
+
+  expect(parsed).toStrictEqual({
     x: 24,
     y: 24,
   });
@@ -184,7 +215,8 @@ test('stops holding the end once the content has settled', async () => {
 
   await user.click(screen.getByRole('button'));
 
-  expect(scrolled()).toBe(1_000);
+  const secondScrolled = scrolled();
+  expect(secondScrolled).toBe(1_000);
 
   await act(async () => {
     vi.advanceTimersByTime(SETTLE_MS + 10);
@@ -201,6 +233,7 @@ test('comes back where it was left', () => {
     x: 120,
     y: 90,
   }));
+
   render(<ScrollToEnd scrollElement={element} dockKey="acm-kept-dock" />);
 
   const button = screen.getByRole('button');
@@ -214,10 +247,11 @@ test('a press that travelled moves the button and not the box', async () => {
 
   Object.defineProperty(element, 'getBoundingClientRect', {
     value: () => {
-      return {
+      const value = {
         width: 800,
         height: 600,
       };
+      return value;
     },
   });
 
@@ -230,22 +264,31 @@ test('a press that travelled moves the button and not the box', async () => {
 
   await act(async () => {
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+
     button.dispatchEvent(new PointerEvent('pointermove', {
       bubbles: true,
       movementX: -30,
       movementY: -40,
     }));
+
     button.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     // The click the drag itself ends with, not a fresh press.
     button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await Promise.resolve();
   });
 
-  expect(scrolled()).toBe(0);
+  const secondScrolled = scrolled();
+  expect(secondScrolled).toBe(0);
 });
 
 test('can still be moved before a box has attached', async () => {
-  render(<ScrollToEnd scrollElement={null} hasMore dockKey="acm-loose-dock" />);
+  render(
+    <ScrollToEnd
+      scrollElement={null}
+      hasMore
+      dockKey="acm-loose-dock"
+    />,
+  );
 
   const button = screen.getByRole('button');
 
@@ -254,17 +297,21 @@ test('can still be moved before a box has attached', async () => {
 
   await act(async () => {
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+
     button.dispatchEvent(new PointerEvent('pointermove', {
       bubbles: true,
       movementX: 10,
       movementY: 10,
     }));
+
     button.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     await Promise.resolve();
   });
 
   // No box means no room, so it clamps into the corner.
-  expect(JSON.parse(localStorage.getItem('acm-loose-dock') ?? '{}')).toStrictEqual({
+  const parsed: unknown = JSON.parse(localStorage.getItem('acm-loose-dock') ?? '{}');
+
+  expect(parsed).toStrictEqual({
     x: 0,
     y: 0,
   });

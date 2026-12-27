@@ -37,9 +37,12 @@ describe('applyDocumentDirection', () => {
 
 describe('resources', () => {
   test('ships every locale the app offers', () => {
-    expect(Object.keys(resources).sort((left, right) => {
-      return left.localeCompare(right);
-    })).toEqual([
+    const sorted = Object.keys(resources)
+      .sort((left, right) => {
+        return left.localeCompare(right);
+      });
+
+    expect(sorted).toEqual([
       'ar',
       'en',
       'ja',
@@ -52,6 +55,7 @@ describe('resources', () => {
 
 describe('initI18n', () => {
   test('returns the same runtime on a second call', () => {
-    expect(initI18n()).toBe(initI18n());
+    const secondInitI18n = initI18n();
+    expect(secondInitI18n).toBe(initI18n());
   });
 });

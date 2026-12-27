@@ -15,19 +15,22 @@ const isReclaimBody = (body: object): body is ReclaimBody => {
   return 'paths' in body
     && Array.isArray(body.paths)
     && body.paths.length > 0
-    && body.paths.every((path) => {
-      return typeof path === 'string' && path.length > 0;
-    });
+    && body.paths
+      .every((path) => {
+        return typeof path === 'string' && path.length > 0;
+      });
 };
 
 export const handleStorageReport = (deps?: EndpointDeps): Promise<Response> => {
   return withJsonErrors(async () => {
-    return jsonOk(await readStorageReport(deps?.home == null
+    const value = deps?.home == null
       ? { env: process.env }
       : {
           env: process.env,
           home: deps.home,
-        }));
+        };
+    const storageReport = await readStorageReport(value);
+    return jsonOk(storageReport);
   });
 };
 
@@ -42,13 +45,15 @@ export const handleReclaimStorage = async (
       return jsonError(BAD_REQUEST, 'At least one path is required.');
     }
 
+    const value = deps?.home == null
+      ? { env: process.env }
+      : {
+          env: process.env,
+          home: deps.home,
+        };
+    const storage = await reclaimStorage(body.paths, value);
     return jsonOk({
-      result: await reclaimStorage(body.paths, deps?.home == null
-        ? { env: process.env }
-        : {
-            env: process.env,
-            home: deps.home,
-          }),
+      result: storage,
     });
   });
 };

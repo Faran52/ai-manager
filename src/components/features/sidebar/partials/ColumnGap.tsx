@@ -1,6 +1,5 @@
-import { PaneDivider } from '@ui/index';
+import { PaneDivider, type WidthRange } from '@ui/index';
 
-import type { WidthRange } from '@ui/index';
 import type { FC } from 'react';
 
 export interface ColumnGapProps {

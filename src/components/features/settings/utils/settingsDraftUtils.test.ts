@@ -33,5 +33,7 @@ test('a draft is the editable part of the file, and its count is every managed e
     permissions: SCOPE.permissions,
     env: SCOPE.env,
   });
-  expect(managedCount(draft)).toBe(4);
+
+  const secondManagedCount = managedCount(draft);
+  expect(secondManagedCount).toBe(4);
 });

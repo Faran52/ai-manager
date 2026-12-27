@@ -7,20 +7,23 @@ import type {
 } from '@services/history/historyService';
 
 const call = (name: string, input: ToolCallInput, serverName?: string): ToolCall => {
-  return {
+  const toolCall: ToolCall = {
     id: 'c1',
     name,
     ...(serverName == null ? {} : { serverName }),
     input,
   };
+  return toolCall;
 };
 
 test('names an mcp call by its tool and server', () => {
-  expect(toolSummary(call('search', {
+  const searchToolSummary = toolSummary(call('search', {
     kind: 'generic',
     title: 'search',
     rows: [],
-  }, 'linear'))).toEqual({
+  }, 'linear'));
+
+  expect(searchToolSummary).toEqual({
     label: 'search',
     detail: 'linear',
     tone: 'plug',
@@ -28,43 +31,49 @@ test('names an mcp call by its tool and server', () => {
 });
 
 test('shows a read as its basename and window', () => {
-  expect(toolSummary(call('Read', {
+  const readCall = call('Read', {
     kind: 'file-read',
     path: '/repo/src/auth.ts',
     offset: 1,
     limit: 80,
-  })).detail).toBe('auth.ts (L1–81)');
+  });
+  expect(toolSummary(readCall).detail).toBe('auth.ts (L1–81)');
 
-  expect(toolSummary(call('Read', {
+  const secondCall = call('Read', {
     kind: 'file-read',
     path: '/repo/src/auth.ts',
-  })).detail).toBe('auth.ts');
+  });
+  expect(toolSummary(secondCall).detail).toBe('auth.ts');
 
-  expect(toolSummary(call('Read', {
+  const thirdCall = call('Read', {
     kind: 'file-read',
     path: '/repo/src/auth.ts',
     limit: 40,
-  })).detail).toBe('auth.ts (L1–41)');
+  });
+  expect(toolSummary(thirdCall).detail).toBe('auth.ts (L1–41)');
 
-  expect(toolSummary(call('Read', {
+  const fourthCall = call('Read', {
     kind: 'file-read',
     path: '/repo/src/auth.ts',
     offset: 20,
-  })).detail).toBe('auth.ts (L20–)');
+  });
+  expect(toolSummary(fourthCall).detail).toBe('auth.ts (L20–)');
 });
 
 test('strips trailing slashes and keeps a bare name whole', () => {
-  expect(toolSummary(call('Write', {
+  const writeCall = call('Write', {
     kind: 'file-write',
     path: '/repo/src/',
     content: '',
-  })).detail).toBe('src');
+  });
+  expect(toolSummary(writeCall).detail).toBe('src');
 
-  expect(toolSummary(call('Write', {
+  const secondCall = call('Write', {
     kind: 'file-write',
     path: 'notes.md',
     content: '',
-  })).detail).toBe('notes.md');
+  });
+  expect(toolSummary(secondCall).detail).toBe('notes.md');
 });
 
 test('adds the line totals an edit produced', () => {
@@ -77,17 +86,23 @@ test('adds the line totals an edit produced', () => {
       oldLines: 2,
       newStart: 1,
       newLines: 3,
-      lines: ['-old', '+new', '+extra', ' kept'],
+      lines: [
+        '-old',
+        '+new',
+        '+extra',
+        ' kept',
+      ],
     }],
   };
 
-  expect(toolSummary(call('Edit', {
+  const editCall = call('Edit', {
     kind: 'file-edit',
     path: '/repo/a.ts',
     oldString: 'x',
     newString: 'y',
     replaceAll: false,
-  }), patched).detail).toBe('a.ts · +2 −1');
+  });
+  expect(toolSummary(editCall, patched).detail).toBe('a.ts · +2 −1');
 });
 
 test('omits totals when the edit has no patch or an empty one', () => {
@@ -99,8 +114,12 @@ test('omits totals when the edit has no patch or an empty one', () => {
     replaceAll: false,
   };
 
-  expect(toolSummary(call('Edit', edit)).detail).toBe('a.ts');
-  expect(toolSummary(call('Edit', edit), {
+  const editCall = call('Edit', edit);
+  expect(toolSummary(editCall).detail).toBe('a.ts');
+
+  const secondCall = call('Edit', edit);
+
+  expect(toolSummary(secondCall, {
     toolUseId: 'c1',
     status: 'ok',
     images: [],
@@ -115,7 +134,7 @@ test('omits totals when the edit has no patch or an empty one', () => {
 });
 
 test('counts the edits in a multi-edit', () => {
-  expect(toolSummary(call('MultiEdit', {
+  const multiEditCall = call('MultiEdit', {
     kind: 'multi-edit',
     path: '/repo/a.ts',
     edits: [
@@ -130,97 +149,121 @@ test('counts the edits in a multi-edit', () => {
         replaceAll: false,
       },
     ],
-  })).detail).toBe('a.ts · ×2');
+  });
+  expect(toolSummary(multiEditCall).detail).toBe('a.ts · ×2');
 });
 
 test('shows a search pattern with and without its folder', () => {
-  expect(toolSummary(call('Grep', {
+  const grepToolSummary = toolSummary(call('Grep', {
     kind: 'search-files',
     tool: 'grep',
     pattern: 'session',
     searchPath: '/repo/src',
-  }))).toEqual({
+  }));
+
+  expect(grepToolSummary).toEqual({
     label: 'Grep',
     detail: 'session · src',
     tone: 'search',
   });
 
-  expect(toolSummary(call('Glob', {
+  const globCall = call('Glob', {
     kind: 'search-files',
     tool: 'glob',
     pattern: '*.md',
-  })).detail).toBe('*.md');
+  });
+  expect(toolSummary(globCall).detail).toBe('*.md');
 });
 
 test('collapses a multi-line command and caps a long one', () => {
-  expect(toolSummary(call('Bash', {
+  const bashToolSummary = toolSummary(call('Bash', {
     kind: 'bash',
     command: 'pnpm check\n  && pnpm build',
-  }))).toEqual({
+  }));
+
+  expect(bashToolSummary).toEqual({
     label: 'Bash',
     detail: 'pnpm check && pnpm build',
     tone: 'shell',
   });
 
-  const long = toolSummary(call('Bash', {
+  const bashCall = call('Bash', {
     kind: 'bash',
     command: 'x'.repeat(200),
-  })).detail;
+  });
+  const long = toolSummary(bashCall).detail;
 
   expect(long).toHaveLength(90);
-  expect(long.endsWith('…')).toBe(true);
+  const endsWith = long.endsWith('…');
+  expect(endsWith).toBe(true);
 });
 
 test('shows a query for a search and a host for a fetch', () => {
-  expect(toolSummary(call('WebSearch', {
+  const webSearchCall = call('WebSearch', {
     kind: 'web-search',
     query: 'astro islands',
-  })).tone).toBe('web');
-  expect(toolSummary(call('WebFetch', {
+  });
+  expect(toolSummary(webSearchCall).tone).toBe('web');
+
+  const webFetchCall = call('WebFetch', {
     kind: 'web-fetch',
     url: 'https://example.com/docs/a',
-  })).detail).toBe('example.com');
-  expect(toolSummary(call('WebFetch', {
+  });
+  expect(toolSummary(webFetchCall).detail).toBe('example.com');
+
+  const secondCall = call('WebFetch', {
     kind: 'web-fetch',
     url: 'not a url',
-  })).detail).toBe('not a url');
+  });
+  expect(toolSummary(secondCall).detail).toBe('not a url');
 });
 
 test('prefers an agent type over a description, and falls back to neither', () => {
-  expect(toolSummary(call('Task', {
+  const taskCall = call('Task', {
     kind: 'task',
     agentType: 'scout',
     description: 'explore',
-  })).detail).toBe('scout');
-  expect(toolSummary(call('Task', {
+  });
+  expect(toolSummary(taskCall).detail).toBe('scout');
+
+  const secondCall = call('Task', {
     kind: 'task',
     description: 'explore',
-  })).detail).toBe('explore');
-  expect(toolSummary(call('Task', { kind: 'task' })).detail).toBe('');
+  });
+  expect(toolSummary(secondCall).detail).toBe('explore');
+
+  const thirdCall = call('Task', { kind: 'task' });
+  expect(toolSummary(thirdCall).detail).toBe('');
 });
 
 test('details a skill by the name it ran under', () => {
-  expect(toolSummary(call('Skill', {
+  const skillCall = call('Skill', {
     kind: 'skill',
     skill: 'code-review',
-  })).detail).toBe('code-review');
-  expect(toolSummary(call('Skill', { kind: 'skill' })).detail).toBe('');
+  });
+  expect(toolSummary(skillCall).detail).toBe('code-review');
+
+  const secondCall = call('Skill', { kind: 'skill' });
+  expect(toolSummary(secondCall).detail).toBe('');
 });
 
 test('counts todos and leaves a generic tool undetailed', () => {
-  expect(toolSummary(call('TodoWrite', {
+  const todoWriteCall = call('TodoWrite', {
     kind: 'todo-write',
     todos: [{
       content: 'ship',
       status: 'pending',
     }],
-  })).detail).toBe('×1');
+  });
+  expect(toolSummary(todoWriteCall).detail).toBe('×1');
 
-  expect(toolSummary(call('NotebookEdit', {
+  const notebookEditToolSummary = toolSummary(call('NotebookEdit', {
     kind: 'generic',
     title: 'NotebookEdit',
     rows: [],
-  }))).toEqual({
+  }));
+
+  expect(notebookEditToolSummary).toEqual({
     label: 'NotebookEdit',
     detail: '',
     tone: 'plain',

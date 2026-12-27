@@ -50,9 +50,10 @@ export const useTheme = (): ThemeState => {
     applyDocumentTheme(isDark);
   }, [isDark]);
 
-  return {
+  const themeState: ThemeState = {
     mode,
     isDark,
     setMode: store.write,
   };
+  return themeState;
 };

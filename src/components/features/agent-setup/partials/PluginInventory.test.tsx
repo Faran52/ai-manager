@@ -11,7 +11,7 @@ import { PluginInventory } from './PluginInventory';
 import type { InstalledPlugin } from '@services/agents/agentsService';
 
 const plugin = (overrides: Partial<InstalledPlugin> = {}): InstalledPlugin => {
-  return {
+  const installedPlugin: InstalledPlugin = {
     id: 'review@official',
     marketplace: 'official',
     scope: 'user',
@@ -20,6 +20,7 @@ const plugin = (overrides: Partial<InstalledPlugin> = {}): InstalledPlugin => {
     knownMarketplace: true,
     ...overrides,
   };
+  return installedPlugin;
 };
 
 const sleeping = plugin({
@@ -32,18 +33,26 @@ const noToggle = (): Promise<void> => {
 };
 
 const names = (): readonly (string | null)[] => {
-  return screen.getAllByRole('switch').map((control) => {
-    return control.getAttribute('aria-label');
-  });
+  return screen.getAllByRole('switch')
+    .map((control) => {
+      return control.getAttribute('aria-label');
+    });
 };
 
 test('lists plugins by name with their version and state', () => {
-  render(<PluginInventory plugins={[sleeping, plugin()]} onToggle={noToggle} />);
+  const plugins = [sleeping, plugin()];
+  render(<PluginInventory plugins={plugins} onToggle={noToggle} />);
 
-  expect(names()).toEqual(['review', 'sleeping']);
-  expect(screen.getAllByText('1.0.0')).toHaveLength(2);
-  expect(screen.getByRole('switch', { name: 'review' }).getAttribute('aria-checked')).toBe('true');
-  expect(screen.getByRole('switch', { name: 'sleeping' }).getAttribute('aria-checked'))
+  const secondNames = names();
+  expect(secondNames).toEqual(['review', 'sleeping']);
+  const texts = screen.getAllByText('1.0.0');
+  expect(texts).toHaveLength(2);
+  const attribute = screen.getByRole('switch', { name: 'review' }).getAttribute('aria-checked');
+  expect(attribute).toBe('true');
+
+  const ariaCheckedAttribute = screen.getByRole('switch', { name: 'sleeping' }).getAttribute('aria-checked');
+
+  expect(ariaCheckedAttribute)
     .toBe('false');
 });
 
@@ -53,64 +62,79 @@ test('keeps a row in place when its plugin toggles', () => {
 
   rerender(
     <PluginInventory
-      plugins={rows.map((row) => {
-        return {
-          ...row,
-          enabled: !row.enabled,
-        };
-      })}
+      plugins={rows
+        .map((row) => {
+          const entry = {
+            ...row,
+            enabled: !row.enabled,
+          };
+          return entry;
+        })}
       onToggle={noToggle}
     />,
   );
 
-  expect(names()).toEqual(['review', 'sleeping']);
+  const secondNames = names();
+  expect(secondNames).toEqual(['review', 'sleeping']);
 });
 
 test('names an unknown marketplace and leaves a known one out', () => {
+  const plugins = [
+    plugin(),
+    plugin({
+      id: 'stray@somewhere',
+      marketplace: 'somewhere',
+      knownMarketplace: false,
+    }),
+  ];
+
   render(
     <PluginInventory
-      plugins={[
-        plugin(),
-        plugin({
-          id: 'stray@somewhere',
-          marketplace: 'somewhere',
-          knownMarketplace: false,
-        }),
-      ]}
+      plugins={plugins}
       onToggle={noToggle}
     />,
   );
 
-  expect(screen.getByText('somewhere ?')).toBeDefined();
-  expect(screen.queryByText('official')).toBeNull();
+  const somewhereText = screen.getByText('somewhere ?');
+  expect(somewhereText).toBeDefined();
+  const officialText = screen.queryByText('official');
+  expect(officialText).toBeNull();
 });
 
 test('says none when no plugins are installed', () => {
   render(<PluginInventory plugins={[]} onToggle={noToggle} />);
 
-  expect(screen.getByText('None')).toBeDefined();
-  expect(screen.queryByRole('switch')).toBeNull();
+  const noneText = screen.getByText('None');
+  expect(noneText).toBeDefined();
+  const switchSwitch = screen.queryByRole('switch');
+  expect(switchSwitch).toBeNull();
 });
 
 test('toggles a plugin through the provided handler', async () => {
   const onToggle = vi.fn(noToggle);
 
-  render(<PluginInventory plugins={[plugin()]} onToggle={onToggle} />);
+  const plugins = [plugin()];
+  render(<PluginInventory plugins={plugins} onToggle={onToggle} />);
   await userEvent.click(screen.getByRole('switch', { name: 'review' }));
 
   expect(onToggle).toHaveBeenCalledExactlyOnceWith(plugin());
 });
 
 test('shows a failure from the toggle handler', async () => {
+  const plugins = [plugin()];
+
   render(
     <PluginInventory
-      plugins={[plugin()]}
+      plugins={plugins}
       onToggle={() => {
-        return Promise.reject(new Error('the cli refused'));
+        const error = new Error('the cli refused');
+        return Promise.reject(error);
       }}
     />,
   );
+
   await userEvent.click(screen.getByRole('switch', { name: 'review' }));
 
-  expect(await screen.findByText('the cli refused')).toBeDefined();
+  const theCliRefusedText = await screen.findByText('the cli refused');
+  expect(theCliRefusedText).toBeDefined();
 });

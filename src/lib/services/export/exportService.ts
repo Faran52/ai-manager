@@ -11,12 +11,16 @@ export interface ExportMeta {
   readonly exportedAtMs: number;
 }
 
+const MIN_FENCE = 3;
+
 // Picks a fence longer than any backtick run in the body so tool output cannot terminate it early.
 const fence = (language: string, body: string): string => {
-  const longestRun = body.match(/`+/gu)?.reduce((best, run) => {
-    return Math.max(best, run.length);
-  }, 0) ?? 0;
-  const marker = '`'.repeat(Math.max(3, longestRun + 1));
+  const longestRun = body
+    .match(/`+/gu)
+    ?.reduce((best, run) => {
+      return Math.max(best, run.length);
+    }, 0) ?? 0;
+  const marker = '`'.repeat(Math.max(MIN_FENCE, longestRun + 1));
 
   return `${marker}${language}\n${body}\n${marker}`;
 };
@@ -52,21 +56,49 @@ const outcomeSuffix = (status: ToolStatus): string => {
 };
 
 const assistantLines = (entry: AssistantTurnEntry): readonly string[] => {
-  return entry.blocks.flatMap((block) => {
-    if (block.blockType === 'text') {
-      return ['', '### 🤖 Assistant', '', block.text];
-    }
+  return entry.blocks
+    .flatMap((block) => {
+      if (block.blockType === 'text') {
+        const pair = [
+          '',
+          '### 🤖 Assistant',
+          '',
+          block.text,
+        ];
+        return pair;
+      }
 
-    if (block.blockType === 'thinking') {
-      return ['', '<details><summary>Thinking</summary>', '', block.thinking, '', '</details>'];
-    }
+      if (block.blockType === 'thinking') {
+        const pair = [
+          '',
+          '<details><summary>Thinking</summary>',
+          '',
+          block.thinking,
+          '',
+          '</details>',
+        ];
+        return pair;
+      }
 
-    if (block.blockType === 'redacted') {
-      return ['', '### 🤖 Assistant', '', '_redacted thinking_'];
-    }
+      if (block.blockType === 'redacted') {
+        const pair = [
+          '',
+          '### 🤖 Assistant',
+          '',
+          '_redacted thinking_',
+        ];
+        return pair;
+      }
 
-    return ['', `**tool: ${block.call.name}**`, '', fence('json', JSON.stringify(block.call.input, null, 2))];
-  });
+      const json = JSON.stringify(block.call.input, null, 2);
+      const lines = [
+        '',
+        `**tool: ${block.call.name}**`,
+        '',
+        fence('json', json),
+      ];
+      return lines;
+    });
 };
 
 const entryLines = (entry: HistoryEntry): readonly string[] => {
@@ -75,10 +107,20 @@ const entryLines = (entry: HistoryEntry): readonly string[] => {
       return userLines(entry);
     case 'assistant':
       return assistantLines(entry);
-    case 'system':
-      return ['### ⚙️ System', '', entry.text];
-    case 'summary':
-      return [`> Summary: ${entry.text}`];
+
+    case 'system': {
+      const texts: readonly string[] = [
+        '### ⚙️ System',
+        '',
+        entry.text,
+      ];
+      return texts;
+    }
+
+    case 'summary': {
+      const texts: readonly string[] = [`> Summary: ${entry.text}`];
+      return texts;
+    }
   }
 };
 
@@ -91,11 +133,17 @@ export const entriesToMarkdown = (meta: ExportMeta, entries: readonly HistoryEnt
     `- Entries: ${String(entries.length)}`,
   ];
 
-  const body = entries.flatMap((entry) => {
-    return entryLines(entry);
-  });
+  const body = entries
+    .flatMap((entry) => {
+      return entryLines(entry);
+    });
 
-  return [...header, ...body, ''].join('\n');
+  const text: string = [
+    ...header,
+    ...body,
+    '',
+  ].join('\n');
+  return text;
 };
 
 export const entriesToJson = (entries: readonly HistoryEntry[]): string => {
@@ -185,24 +233,30 @@ const userHtml = (entry: UserTurnEntry): readonly string[] => {
 const assistantHtml = (
   entry: AssistantTurnEntry,
 ): readonly string[] => {
-  return entry.blocks.flatMap((entryBlock) => {
-    if (entryBlock.blockType === 'text') {
-      return ['<h2>Assistant</h2>', block(entryBlock.text)];
-    }
+  return entry.blocks
+    .flatMap((entryBlock) => {
+      if (entryBlock.blockType === 'text') {
+        const pair = ['<h2>Assistant</h2>', block(entryBlock.text)];
+        return pair;
+      }
 
-    if (entryBlock.blockType === 'thinking') {
-      return [`<details><summary>Thinking</summary>${block(entryBlock.thinking)}</details>`];
-    }
+      if (entryBlock.blockType === 'thinking') {
+        const pair = [`<details><summary>Thinking</summary>${block(entryBlock.thinking)}</details>`];
+        return pair;
+      }
 
-    if (entryBlock.blockType === 'redacted') {
-      return ['<h2>Assistant</h2>', '<p class="status">redacted thinking</p>'];
-    }
+      if (entryBlock.blockType === 'redacted') {
+        const pair = ['<h2>Assistant</h2>', '<p class="status">redacted thinking</p>'];
+        return pair;
+      }
 
-    return [
-      `<p class="tool">${escapeHtml(entryBlock.call.name)}</p>`,
-      pre(JSON.stringify(entryBlock.call.input, null, 2)),
-    ];
-  });
+      const json = JSON.stringify(entryBlock.call.input, null, 2);
+      const lines = [
+        `<p class="tool">${escapeHtml(entryBlock.call.name)}</p>`,
+        pre(json),
+      ];
+      return lines;
+    });
 };
 
 const entryHtml = (entry: HistoryEntry): string => {
@@ -221,7 +275,7 @@ const entryHtml = (entry: HistoryEntry): string => {
 // One file that opens in a browser with no assets beside it, so a transcript
 // can be read or sent on without the app that produced it.
 export const entriesToHtml = (meta: ExportMeta, entries: readonly HistoryEntry[]): string => {
-  return [
+  const text: string = [
     '<!doctype html>',
     '<html lang="en">',
     '<head>',
@@ -238,12 +292,14 @@ export const entriesToHtml = (meta: ExportMeta, entries: readonly HistoryEntry[]
     `<dt>Entries</dt><dd>${String(entries.length)}</dd>`,
     '</dl>',
     '<main>',
-    ...entries.map((entry) => {
-      return entryHtml(entry);
-    }),
+    ...entries
+      .map((entry) => {
+        return entryHtml(entry);
+      }),
     '</main>',
     '</body>',
     '</html>',
     '',
   ].join('\n');
+  return text;
 };

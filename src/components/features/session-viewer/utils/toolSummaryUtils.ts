@@ -28,12 +28,16 @@ const baseName = (path: string): string => {
 
 // One separator everywhere, applied after the collapse so it survives it.
 const detailOf = (...parts: readonly string[]): string => {
-  const collapsed = parts.map((part) => {
-    return part.replaceAll(/\s+/gu, ' ').trim();
-  });
-  const present = collapsed.filter((part) => {
-    return part.length > 0;
-  });
+  const collapsed = parts
+    .map((part) => {
+      return part
+        .replaceAll(/\s+/gu, ' ')
+        .trim();
+    });
+  const present = collapsed
+    .filter((part) => {
+      return part.length > 0;
+    });
   const joined = present.join(' · ');
 
   return joined.length <= DETAIL_MAX ? joined : `${joined.slice(0, DETAIL_MAX - 1)}…`;
@@ -83,87 +87,128 @@ export const toolSummary = (call: ToolCall, outcome?: ToolOutcome): ToolSummary 
   const mcp = mcpToolIdentity(call);
 
   if (mcp != null) {
-    return {
+    const summary: ToolSummary = {
       label: mcp.tool,
       detail: mcp.server,
       tone: 'plug',
     };
+    return summary;
   }
 
   const { input } = call;
 
   switch (input.kind) {
-    case 'file-read':
-      return {
+    case 'file-read': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: detailOf(baseName(input.path) + readRange(input.offset, input.limit)),
         tone: 'code',
       };
-    case 'file-write':
-      return {
+      return summary;
+    }
+
+    case 'file-write': {
+      const name = baseName(input.path);
+      const summary: ToolSummary = {
         label: call.name,
-        detail: detailOf(baseName(input.path)),
+        detail: detailOf(name),
         tone: 'code',
       };
-    case 'file-edit':
-      return {
+      return summary;
+    }
+
+    case 'file-edit': {
+      const name = baseName(input.path);
+      const totals = patchTotals(outcome);
+      const summary: ToolSummary = {
         label: call.name,
-        detail: detailOf(baseName(input.path), patchTotals(outcome)),
+        detail: detailOf(name, totals),
         tone: 'code',
       };
-    case 'multi-edit':
-      return {
+      return summary;
+    }
+
+    case 'multi-edit': {
+      const name = baseName(input.path);
+      const summary: ToolSummary = {
         label: call.name,
-        detail: detailOf(baseName(input.path), `×${String(input.edits.length)}`),
+        detail: detailOf(name, `×${String(input.edits.length)}`),
         tone: 'code',
       };
-    case 'search-files':
-      return {
+      return summary;
+    }
+
+    case 'search-files': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: detailOf(input.pattern, input.searchPath == null ? '' : baseName(input.searchPath)),
         tone: 'search',
       };
-    case 'bash':
-      return {
+      return summary;
+    }
+
+    case 'bash': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: detailOf(input.command),
         tone: 'shell',
       };
-    case 'web-search':
-      return {
+      return summary;
+    }
+
+    case 'web-search': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: detailOf(input.query),
         tone: 'web',
       };
-    case 'web-fetch':
-      return {
+      return summary;
+    }
+
+    case 'web-fetch': {
+      const host = hostOf(input.url);
+      const summary: ToolSummary = {
         label: call.name,
-        detail: detailOf(hostOf(input.url)),
+        detail: detailOf(host),
         tone: 'web',
       };
-    case 'task':
-      return {
+      return summary;
+    }
+
+    case 'task': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: detailOf(input.agentType ?? input.description ?? ''),
         tone: 'plain',
       };
-    case 'skill':
-      return {
+      return summary;
+    }
+
+    case 'skill': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: detailOf(input.skill ?? ''),
         tone: 'plain',
       };
-    case 'todo-write':
-      return {
+      return summary;
+    }
+
+    case 'todo-write': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: `×${String(input.todos.length)}`,
         tone: 'plain',
       };
-    case 'generic':
-      return {
+      return summary;
+    }
+
+    case 'generic': {
+      const summary: ToolSummary = {
         label: call.name,
         detail: '',
         tone: 'plain',
       };
+      return summary;
+    }
   }
 };

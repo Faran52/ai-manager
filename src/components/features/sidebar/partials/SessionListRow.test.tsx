@@ -41,7 +41,8 @@ describe('SessionListRow', () => {
 
     const button = screen.getByRole('button', { name: /Session a/ });
 
-    expect(button.getAttribute('aria-current')).toBe('true');
+    const attribute = button.getAttribute('aria-current');
+    expect(attribute).toBe('true');
     await userEvent.click(button);
     fireEvent.contextMenu(button);
 
@@ -71,7 +72,8 @@ describe('SessionListRow', () => {
 
     const button = screen.getByRole('button', { name: /Session a/ });
 
-    expect(button.getAttribute('aria-pressed')).toBe('true');
+    const attribute = button.getAttribute('aria-pressed');
+    expect(attribute).toBe('true');
     await userEvent.click(button);
     fireEvent.contextMenu(button);
 
@@ -102,9 +104,13 @@ describe('SessionListRow', () => {
     await userEvent.click(screen.getByRole('button', { name: '3 parts' }));
 
     expect(onToggleThread).toHaveBeenCalledWith('thread-a');
-    expect(screen.queryByText('first words')).toBeNull();
-    expect(screen.getByText('Claude Code')).toBeDefined();
-    expect(screen.getByText('3 messages')).toBeDefined();
-    expect(screen.getByText('webapp')).toBeDefined();
+    const firstWordsText = screen.queryByText('first words');
+    expect(firstWordsText).toBeNull();
+    const claudeCodeText = screen.getByText('Claude Code');
+    expect(claudeCodeText).toBeDefined();
+    const messagesText = screen.getByText('3 messages');
+    expect(messagesText).toBeDefined();
+    const webappText = screen.getByText('webapp');
+    expect(webappText).toBeDefined();
   });
 });

@@ -1,3 +1,4 @@
+import { ISO_DATE_LENGTH } from '@lib/utils/formatUtils';
 import { LruCache } from '@utils/lruCacheUtils';
 
 import type { AgentId } from '@config/agents';
@@ -96,7 +97,7 @@ const totalTokens = (usage: TokenUsage): number => {
 };
 
 export const createAccumulator = (): Accumulator => {
-  return {
+  const accumulator: Accumulator = {
     usageRecorded: false,
     sessions: 0,
     messages: 0,
@@ -110,10 +111,11 @@ export const createAccumulator = (): Accumulator => {
     days: new Map(),
     perSession: [],
   };
+  return accumulator;
 };
 
 const createDraft = (): Draft => {
-  return {
+  const draft: Draft = {
     usageRecorded: false,
     messages: 0,
     inputTokens: 0,
@@ -122,6 +124,7 @@ const createDraft = (): Draft => {
     cacheReadTokens: 0,
     billingTokens: 0,
   };
+  return draft;
 };
 
 const addAssistant = (
@@ -140,6 +143,7 @@ const addAssistant = (
   draft.cacheCreationTokens += usage.cacheCreationTokens;
   draft.cacheReadTokens += usage.cacheReadTokens;
   draft.billingTokens += billingTokens;
+
   pricing.push({
     model: entry.model ?? 'unknown',
     inputTokens: usage.inputTokens + usage.cacheCreationTokens + usage.cacheReadTokens,
@@ -184,23 +188,24 @@ export const aggregateSession = (
     }
 
     const tokens = entry.kind === 'assistant' ? totalTokens(entry.usage ?? EMPTY_USAGE) : 0;
-    const day = entry.timestamp.slice(0, 10);
+    const day = entry.timestamp.slice(0, ISO_DATE_LENGTH);
 
     if (entry.kind === 'assistant') {
       addAssistant(draft, entry, pricing, tools);
     }
 
-    if (day.length === 10) {
+    if (day.length === ISO_DATE_LENGTH) {
       addDay(days, day, tokens);
     }
   }
 
-  return {
+  const sessionAggregate: SessionAggregate = {
     ...draft,
     pricing,
     tools,
     days,
   };
+  return sessionAggregate;
 };
 
 export const foldAggregate = (
@@ -251,12 +256,18 @@ export const foldAggregate = (
 
 // Aggregates are counters rather than transcripts, so a generous cap still
 // costs far less memory than one page of parsed entries.
-const aggregates = new LruCache<CachedAggregate>(4096);
+const MAX_CACHED = 4096;
+const aggregates = new LruCache<CachedAggregate>(MAX_CACHED);
 
 // A transcript that has neither grown nor been touched cannot have new counters,
 // and every format reports both from its listing without re-reading the file.
 const fingerprintOf = (session: SessionSummary): string => {
-  return [session.modifiedMs, session.sizeBytes, session.messageCount].join(':');
+  const text: string = [
+    session.modifiedMs,
+    session.sizeBytes,
+    session.messageCount,
+  ].join(':');
+  return text;
 };
 
 export const cachedAggregate = async (

@@ -7,7 +7,8 @@ const FILE_URL_PREFIX = 'file://';
 
 export const fileURLName = (url: string): string | undefined => {
   try {
-    return basename(fileURLToPath(url));
+    const uRLToPath = fileURLToPath(url);
+    return basename(uRLToPath);
   }
   catch {
     return undefined;

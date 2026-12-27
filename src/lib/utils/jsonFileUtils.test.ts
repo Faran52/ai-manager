@@ -7,12 +7,16 @@ import { expect, test } from 'vitest';
 import { readJsonFile } from './jsonFileUtils';
 
 test('reads a JSON object and answers null for a missing or malformed file', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'json-file-'));
+  const tempDir = tmpdir();
+  const dir = await mkdtemp(join(tempDir, 'json-file-'));
 
   await writeFile(join(dir, 'ok.json'), '{"a":1}', 'utf8');
   await writeFile(join(dir, 'bad.json'), '{', 'utf8');
 
-  expect(await readJsonFile(join(dir, 'ok.json'))).toEqual({ a: 1 });
-  expect(await readJsonFile(join(dir, 'bad.json'))).toBeNull();
-  expect(await readJsonFile(join(dir, 'missing.json'))).toBeNull();
+  const jsonFile = await readJsonFile(join(dir, 'ok.json'));
+  expect(jsonFile).toEqual({ a: 1 });
+  const badJsonJsonFile = await readJsonFile(join(dir, 'bad.json'));
+  expect(badJsonJsonFile).toBeNull();
+  const missingJsonJsonFile = await readJsonFile(join(dir, 'missing.json'));
+  expect(missingJsonJsonFile).toBeNull();
 });

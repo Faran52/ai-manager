@@ -3,7 +3,12 @@
  * grid. It tracks the accent rather than --ok, which would ignore the reader
  * choice in Settings. Idle is --recess so quiet and nothing look different.
  */
-export const WASH_SCALE = ['bg-recess', 'bg-primary/40', 'bg-primary/70', 'bg-primary'] as const;
+export const WASH_SCALE = [
+  'bg-recess',
+  'bg-primary/40',
+  'bg-primary/70',
+  'bg-primary',
+] as const;
 
 export const IDLE_CLASS = WASH_SCALE[0];
 

@@ -1,8 +1,12 @@
 import { useMemo } from 'react';
 
-import { projectKeyOf } from '@services/history/historyService';
+import {
+  projectKeyOf,
+  type ProjectSummary,
+  type SessionSummary,
+} from '@services/history/historyService';
 
-import { usePluginToggle } from '@features/agent-setup';
+import { usePluginToggle } from '../../agent-setup';
 import {
   useAgentSessions,
   useAgentSetup,
@@ -11,10 +15,9 @@ import {
   useRecentEdits,
   useSearch,
   useSessions,
-} from '@features/history-data';
+} from '../../history-data';
 
-import type { AppView } from '@features/app-header';
-import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
+import type { AppView } from '../../app-header';
 import type { WorkspaceSelection } from './useWorkspaceSelection';
 
 export interface HistoryAppData {
@@ -37,9 +40,10 @@ export interface HistoryAppData {
 const EMPTY_PROJECTS: readonly ProjectSummary[] = [];
 
 const latestOf = (projects: readonly ProjectSummary[]): ProjectSummary | null => {
-  return projects.reduce<ProjectSummary | null>((latest, project) => {
-    return latest == null || project.lastActivityMs > latest.lastActivityMs ? project : latest;
-  }, null);
+  return projects
+    .reduce<ProjectSummary | null>((latest, project) => {
+      return latest == null || project.lastActivityMs > latest.lastActivityMs ? project : latest;
+    }, null);
 };
 
 export const useHistoryAppData = (
@@ -77,18 +81,22 @@ export const useHistoryAppData = (
   };
 
   const selectedSession = useMemo(() => {
-    return sessions.data?.find((session) => {
-      return session.filePath === selectedFilePath;
-    }) ?? null;
+    return sessions.data
+      ?.find((session) => {
+        return session.filePath === selectedFilePath;
+      }) ?? null;
   }, [sessions.data, selectedFilePath]);
 
   const projectNames = useMemo(() => {
-    return new Map<string, string>(visibleProjects.map((project) => {
-      return [projectKeyOf(project.agent, project.id), project.name];
-    }));
+    const mapped = visibleProjects
+      .map((project) => {
+        const pair: [string, string] = [projectKeyOf(project.agent, project.id), project.name];
+        return pair;
+      });
+    return new Map<string, string>(mapped);
   }, [visibleProjects]);
 
-  return {
+  const historyAppData: HistoryAppData = {
     ...data,
     projects,
     visibleProjects,
@@ -100,4 +108,5 @@ export const useHistoryAppData = (
     agentSetup,
     findingCount: (agentSetup.data?.findings ?? []).length,
   };
+  return historyAppData;
 };

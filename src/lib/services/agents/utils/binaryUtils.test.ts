@@ -23,7 +23,8 @@ afterEach(() => {
 const TIMEOUT_MS = 10_000;
 
 const stubbedBinary = async (name: string, script: string): Promise<string> => {
-  const bin = await mkdtemp(join(tmpdir(), 'binary-'));
+  const tempDir = tmpdir();
+  const bin = await mkdtemp(join(tempDir, 'binary-'));
   const executable = join(bin, name);
 
   await writeFile(executable, `#!/bin/sh\n${script}\n`);
@@ -37,23 +38,32 @@ describe('resolveBinary', () => {
     const bin = await stubbedBinary('tool', 'echo found');
     const missing = join(tmpdir(), 'binary-absent');
 
-    vi.stubEnv('PATH', ['', missing, bin].join(delimiter));
+    const path = [
+      '',
+      missing,
+      bin,
+    ].join(delimiter);
+    vi.stubEnv('PATH', path);
 
-    await expect(resolveBinary('tool')).resolves.toBe(join(bin, 'tool'));
+    const binary = resolveBinary('tool');
+    await expect(binary).resolves.toBe(join(bin, 'tool'));
   });
 
   test('reports nothing when the binary is on no PATH entry', async () => {
-    const empty = await mkdtemp(join(tmpdir(), 'binary-empty-'));
+    const tempDir = tmpdir();
+    const empty = await mkdtemp(join(tempDir, 'binary-empty-'));
 
     vi.stubEnv('PATH', empty);
 
-    await expect(resolveBinary('tool')).resolves.toBeUndefined();
+    const binary = resolveBinary('tool');
+    await expect(binary).resolves.toBeUndefined();
   });
 
   test('reports nothing when the environment carries no PATH at all', async () => {
     vi.stubEnv('PATH', undefined);
 
-    await expect(resolveBinary('tool')).resolves.toBeUndefined();
+    const binary = resolveBinary('tool');
+    await expect(binary).resolves.toBeUndefined();
   });
 });
 
@@ -61,7 +71,9 @@ describe('runBinary', () => {
   test('resolves the combined output when the process exits cleanly', async () => {
     const bin = await stubbedBinary('tool', 'echo installed');
 
-    await expect(runBinary(join(bin, 'tool'), [], { timeoutMs: TIMEOUT_MS })).resolves.toEqual({
+    const binary = runBinary(join(bin, 'tool'), [], { timeoutMs: TIMEOUT_MS });
+
+    await expect(binary).resolves.toEqual({
       ok: true,
       output: 'installed',
     });
@@ -70,7 +82,9 @@ describe('runBinary', () => {
   test('keeps stdout and stderr together when the process exits non-zero', async () => {
     const bin = await stubbedBinary('tool', 'echo partial\necho boom >&2\nexit 1');
 
-    await expect(runBinary(join(bin, 'tool'), [], { timeoutMs: TIMEOUT_MS })).resolves.toEqual({
+    const binary = runBinary(join(bin, 'tool'), [], { timeoutMs: TIMEOUT_MS });
+
+    await expect(binary).resolves.toEqual({
       ok: false,
       output: 'partial\nboom',
     });
@@ -87,7 +101,8 @@ describe('runBinary', () => {
 
   test('runs in the given working directory', async () => {
     const bin = await stubbedBinary('tool', 'pwd');
-    const cwd = await mkdtemp(join(tmpdir(), 'binary-cwd-'));
+    const tempDir = tmpdir();
+    const cwd = await mkdtemp(join(tempDir, 'binary-cwd-'));
 
     const result = await runBinary(join(bin, 'tool'), [], {
       cwd,
@@ -95,7 +110,10 @@ describe('runBinary', () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(result.output).toContain(cwd.split('/').at(-1) ?? cwd);
+
+    expect(result.output).toContain(cwd
+      .split('/')
+      .at(-1) ?? cwd);
   });
 });
 
@@ -103,10 +121,12 @@ describe('runBinary environment', () => {
   test('lays the given variables over the inherited environment', async () => {
     const bin = await stubbedBinary('tool', 'echo "$CLAUDE_CONFIG_DIR"');
 
-    await expect(runBinary(join(bin, 'tool'), [], {
+    const binary = runBinary(join(bin, 'tool'), [], {
       env: { CLAUDE_CONFIG_DIR: '/home/me/.claude-personal' },
       timeoutMs: TIMEOUT_MS,
-    })).resolves.toEqual({
+    });
+
+    await expect(binary).resolves.toEqual({
       ok: true,
       output: '/home/me/.claude-personal',
     });

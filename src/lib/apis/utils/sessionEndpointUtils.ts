@@ -1,3 +1,4 @@
+import { hasText } from '@lib/utils/jsonUtils';
 import {
   listAgentProjects,
   listAgentSessions,
@@ -24,6 +25,8 @@ import {
 import { BAD_REQUEST, NOT_FOUND } from '../constants';
 
 import {
+  type EndpointDeps,
+  hasAgent,
   isAgent,
   isSessionsBody,
   resolveEndpointRoots,
@@ -37,34 +40,32 @@ import type {
   SearchBody,
   SessionMutationBody,
 } from '../contracts';
-import type { EndpointDeps } from './endpointDepsUtils';
 
 const parseMutationBody = (body: object): SessionMutationBody | undefined => {
-  if (!('agent' in body) || !isAgent(body.agent)
-    || !('filePath' in body) || typeof body.filePath !== 'string' || body.filePath.length === 0
-    || !('actualSessionId' in body)
-    || typeof body.actualSessionId !== 'string'
-    || body.actualSessionId.length === 0) {
+  if (!hasAgent(body) || !hasText(body, 'filePath') || !hasText(body, 'actualSessionId')) {
     return undefined;
   }
 
-  return {
+  const mutation: SessionMutationBody = {
     agent: body.agent,
     filePath: body.filePath,
     actualSessionId: body.actualSessionId,
   };
+
+  return mutation;
 };
 
 const parseProjectMutationBody = (body: object): ProjectMutationBody | undefined => {
-  if (!('agent' in body) || !isAgent(body.agent)
-    || !('projectId' in body) || typeof body.projectId !== 'string' || body.projectId.length === 0) {
+  if (!hasAgent(body) || !hasText(body, 'projectId')) {
     return undefined;
   }
 
-  return {
+  const mutation: ProjectMutationBody = {
     agent: body.agent,
     projectId: body.projectId,
   };
+
+  return mutation;
 };
 
 const isRecentEditsBody = (body: object): body is RecentEditsBody => {
@@ -80,12 +81,7 @@ const isFileHistoryBody = (body: object): body is FileHistoryBody => {
     return false;
   }
 
-  return 'sessionId' in body
-    && typeof body.sessionId === 'string'
-    && body.sessionId.length > 0
-    && 'path' in body
-    && typeof body.path === 'string'
-    && body.path.length > 0;
+  return hasText(body, 'sessionId') && hasText(body, 'path');
 };
 
 const isSearchBody = (body: object): body is SearchBody => {
@@ -106,7 +102,7 @@ export const parseLoadSessionBody = (body: object): LoadSessionBody | undefined 
   const includeSidechain = 'includeSidechain' in body && body.includeSidechain === true;
   const agent = 'agent' in body && isAgent(body.agent) ? body.agent : undefined;
 
-  return agent == null
+  const loadSessionBody: LoadSessionBody | undefined = agent == null
     ? undefined
     : {
         filePath: body.filePath,
@@ -115,11 +111,13 @@ export const parseLoadSessionBody = (body: object): LoadSessionBody | undefined 
         limit,
         includeSidechain,
       };
+  return loadSessionBody;
 };
 
 export const handleListProjects = (deps?: EndpointDeps): Promise<Response> => {
   return withJsonErrors(async () => {
-    return jsonOk({ projects: await listAgentProjects(resolveEndpointRoots(deps)) });
+    const agentProjects = await listAgentProjects(resolveEndpointRoots(deps));
+    return jsonOk({ projects: agentProjects });
   });
 };
 
@@ -131,7 +129,8 @@ export const handleListSessions = async (request: Request, deps?: EndpointDeps):
       return jsonError(BAD_REQUEST, 'A non-empty projectId is required.');
     }
 
-    return jsonOk({ sessions: await listAgentSessions(resolveEndpointRoots(deps), body.agent, body.projectId) });
+    const agentSessions = await listAgentSessions(resolveEndpointRoots(deps), body.agent, body.projectId);
+    return jsonOk({ sessions: agentSessions });
   });
 };
 
@@ -144,11 +143,12 @@ export const handleLoadSession = async (request: Request, deps?: EndpointDeps): 
       return jsonError(BAD_REQUEST, 'A non-empty filePath is required.');
     }
 
+    const endpointRoots = resolveEndpointRoots(deps);
     const page = await loadSessionPage(parsed.filePath, {
       offset: clampOffset(parsed.offset),
       limit: clampLimit(parsed.limit),
       includeSidechain: parsed.includeSidechain === true,
-    }, parsed.agent, pathsFor(resolveEndpointRoots(deps), parsed.agent));
+    }, parsed.agent, pathsFor(endpointRoots, parsed.agent));
 
     if (page == null) {
       return jsonError(NOT_FOUND, 'Session file not found.');
@@ -166,7 +166,8 @@ export const handleSearch = async (request: Request, deps?: EndpointDeps): Promi
       return jsonError(BAD_REQUEST, 'A query string is required.');
     }
 
-    return jsonOk(await searchAgentHistory(resolveEndpointRoots(deps), body.query, body.projectId));
+    const agentHistory = await searchAgentHistory(resolveEndpointRoots(deps), body.query, body.projectId);
+    return jsonOk(agentHistory);
   });
 };
 
@@ -178,8 +179,9 @@ export const handleRecentEdits = async (request: Request, deps?: EndpointDeps): 
       return jsonError(BAD_REQUEST, 'A projectId must be a string and an agent must be known.');
     }
 
+    const recentEdits = await listRecentEdits(resolveEndpointRoots(deps), body.agent, body.projectId);
     return jsonOk({
-      files: await listRecentEdits(resolveEndpointRoots(deps), body.agent, body.projectId),
+      files: recentEdits,
     });
   });
 };
@@ -198,11 +200,13 @@ export const handleFileHistory = async (
     const history = await readFileHistory(body.sessionId, body.path, deps?.home);
     const wanted = body.version ?? history.versions.at(-1)?.version;
 
+    const diff = wanted == null
+      ? null
+      : await readVersionDiff(body.sessionId, body.path, wanted, deps?.home);
+
     return jsonOk({
       history,
-      diff: wanted == null
-        ? null
-        : await readVersionDiff(body.sessionId, body.path, wanted, deps?.home) ?? null,
+      diff: diff ?? null,
     });
   });
 };

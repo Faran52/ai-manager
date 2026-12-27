@@ -1,22 +1,22 @@
 import { useTranslation } from 'react-i18next';
 
-import { AgentSetupPanel } from '@features/agent-setup';
-import { AnalyticsView } from '@features/analytics';
-import { editsInSession, SessionViewer } from '@features/session-viewer';
+import { AgentSetupPanel } from '../../agent-setup';
+import { AnalyticsView } from '../../analytics';
+import { editsInSession, SessionViewer } from '../../session-viewer';
 
 import type { AgentId } from '@config/agents';
-import type { AppView } from '@features/app-header';
-import type {
-  useAgentSetup,
-  useProjectStats,
-  useRecentEdits,
-} from '@features/history-data';
 import type {
   HistoryEntry,
   ProjectSummary,
   SessionSummary,
 } from '@services/history/historyService';
 import type { ComponentProps, FC } from 'react';
+import type { AppView } from '../../app-header';
+import type {
+  useAgentSetup,
+  useProjectStats,
+  useRecentEdits,
+} from '../../history-data';
 
 export interface HistoryAppPaneProps {
   readonly view: AppView;

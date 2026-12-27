@@ -54,4 +54,8 @@ export const ENV_FIELDS: readonly (readonly [string, string])[] = [
  * Catalog prose that is the same every session. A carve per tag rather than one
  * regex: a lazy match to a backreferenced close backtracks super-linearly.
  */
-export const NOISE_BLOCKS = ['apps_instructions', 'plugins_instructions', 'skills_instructions'];
+export const NOISE_BLOCKS = [
+  'apps_instructions',
+  'plugins_instructions',
+  'skills_instructions',
+];

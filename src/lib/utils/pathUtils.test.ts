@@ -16,7 +16,8 @@ import {
 import { containedIn } from './pathUtils';
 
 const workspace = async (): Promise<string> => {
-  return mkdtemp(join(tmpdir(), 'containment-'));
+  const path = join(tmpdir(), 'containment-');
+  return mkdtemp(path);
 };
 
 describe('containedIn', () => {
@@ -27,24 +28,30 @@ describe('containedIn', () => {
     await mkdir(join(root, 'projects'), { recursive: true });
     await writeFile(file, '');
 
-    expect(await containedIn([root], file)).toBe(true);
-    expect(await containedIn([join(root, 'projects')], file)).toBe(true);
+    const secondContainedIn = await containedIn([root], file);
+    expect(secondContainedIn).toBe(true);
+    const projectsContainedIn = await containedIn([join(root, 'projects')], file);
+    expect(projectsContainedIn).toBe(true);
   });
 
   test('rejects paths outside every root', async () => {
     const root = await workspace();
-    const other = join(await workspace(), 'elsewhere.jsonl');
+    const secondWorkspace = await workspace();
+    const other = join(secondWorkspace, 'elsewhere.jsonl');
 
     await writeFile(other, '');
 
-    expect(await containedIn([root], other)).toBe(false);
+    const secondContainedIn = await containedIn([root], other);
+    expect(secondContainedIn).toBe(false);
   });
 
   test('rejects missing candidates and unusable roots', async () => {
     const root = await workspace();
 
-    expect(await containedIn([root], join(root, 'missing.jsonl'))).toBe(false);
-    expect(await containedIn([join(root, 'missing-dir')], root)).toBe(false);
+    const secondContainedIn = await containedIn([root], join(root, 'missing.jsonl'));
+    expect(secondContainedIn).toBe(false);
+    const missingDirContainedIn = await containedIn([join(root, 'missing-dir')], root);
+    expect(missingDirContainedIn).toBe(false);
   });
 
   test('follows symlinks to their real destination before judging', async () => {
@@ -55,6 +62,7 @@ describe('containedIn', () => {
     await writeFile(outside, '');
     await symlink(outside, join(root, 'link.jsonl'));
 
-    expect(await containedIn([root], join(root, 'link.jsonl'))).toBe(false);
+    const secondContainedIn = await containedIn([root], join(root, 'link.jsonl'));
+    expect(secondContainedIn).toBe(false);
   });
 });

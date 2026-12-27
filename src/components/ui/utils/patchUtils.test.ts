@@ -9,13 +9,14 @@ import { rowsOf } from './patchUtils';
 import type { PatchHunk } from '@services/history/historyService';
 
 const hunk = (lines: readonly string[]): PatchHunk => {
-  return {
+  const patchHunk: PatchHunk = {
     oldStart: 1,
     oldLines: lines.length,
     newStart: 1,
     newLines: lines.length,
     lines,
   };
+  return patchHunk;
 };
 
 describe('rowsOf', () => {
@@ -35,11 +36,18 @@ describe('rowsOf', () => {
   ];
 
   test('classifies added, removed, and context lines by their marker', () => {
-    expect(rowsOf(hunk(['+added', '-removed', ' same']))).toEqual(EXPECTED_ROWS);
+    const rows = rowsOf(hunk([
+      '+added',
+      '-removed',
+      ' same',
+    ]));
+    expect(rows).toEqual(EXPECTED_ROWS);
   });
 
   test('treats an empty line as context', () => {
-    expect(rowsOf(hunk(['']))).toEqual([{
+    const rows = rowsOf(hunk(['']));
+
+    expect(rows).toEqual([{
       kind: 'context',
       text: '',
     }]);

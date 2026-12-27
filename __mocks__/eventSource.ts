@@ -37,7 +37,9 @@ class TestEventSource {
 
 // Every list currently watching reloads, the way a write on disk would make it.
 export const emitChange = (): void => {
-  for (const listener of [...listeners]) {
+  const items = [...listeners];
+
+  for (const listener of items) {
     listener();
   }
 };

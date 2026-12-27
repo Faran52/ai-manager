@@ -25,7 +25,7 @@ export const staggerDelay = (index: number): number => {
 // The app root MotionConfig reducedMotion="user" strips the travel, so callers
 // need no check of their own.
 export const arriveInSequence = (index: number): ArrivalProps => {
-  return {
+  const arrivalProps: ArrivalProps = {
     initial: {
       opacity: 0,
       y: 4,
@@ -39,6 +39,7 @@ export const arriveInSequence = (index: number): ArrivalProps => {
       delay: staggerDelay(index),
     },
   };
+  return arrivalProps;
 };
 
 // Opacity alone has no distance to travel, so a spring would have nothing to
@@ -104,7 +105,12 @@ export const drawerTransition: Transition = {
 // overshoots shows a number the data does not support and then corrects.
 export const fillTransition: Transition = {
   duration: MOTION_DURATION_SLOW,
-  ease: [0.33, 1, 0.68, 1],
+  ease: [
+    0.33,
+    1,
+    0.68,
+    1,
+  ],
 };
 
 // Wheel easing. The factor is the share of the remaining distance covered in a

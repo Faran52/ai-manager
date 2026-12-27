@@ -29,10 +29,11 @@ interface Stream {
 }
 
 const streamFor = async (filePath: string, home: string, controller: AbortController): Promise<Response> => {
-  return handleChangeStream(new Request(
+  const request = new Request(
     `https://local/api/changes?file=${encodeURIComponent(filePath)}`,
     { signal: controller.signal },
-  ), { home });
+  );
+  return handleChangeStream(request, { home });
 };
 
 const reading = (response: Response): Stream => {
@@ -44,19 +45,22 @@ const reading = (response: Response): Stream => {
 
   const decoder = new TextDecoder();
 
-  return {
+  const stream: Stream = {
     next: async () => {
-      return decoder.decode((await reader.read()).value);
+      const outcome = (await reader.read());
+      return decoder.decode(outcome.value);
     },
     cancel: async () => {
       await reader.cancel();
     },
   };
+  return stream;
 };
 
 // A transcript somewhere the resolved roots will admit it.
 const session = async (): Promise<Session> => {
-  const home = await mkdtemp(join(tmpdir(), 'changes-home-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'changes-home-'));
   const directory = join(home, '.claude', 'projects', 'demo');
 
   await mkdir(directory, { recursive: true });
@@ -65,10 +69,11 @@ const session = async (): Promise<Session> => {
 
   await writeFile(filePath, '{}\n', 'utf8');
 
-  return {
+  const secondSession: Session = {
     home,
     filePath,
   };
+  return secondSession;
 };
 
 test('refuses a request that names no file', async () => {
@@ -83,7 +88,8 @@ test('refuses a request that names no file', async () => {
 test('refuses a file outside the agent roots rather than watching it', async () => {
   const { home } = await session();
   const controller = new AbortController();
-  const outside = await mkdtemp(join(tmpdir(), 'changes-outside-'));
+  const tempDir = tmpdir();
+  const outside = await mkdtemp(join(tempDir, 'changes-outside-'));
   const stray = join(outside, 'secret.jsonl');
 
   await writeFile(stray, 'x', 'utf8');
@@ -98,15 +104,18 @@ test('announces itself, then says so when the open conversation grows', async ()
   const controller = new AbortController();
   const response = await streamFor(filePath, home, controller);
 
-  expect(response.headers.get('content-type')).toBe('text/event-stream');
+  const found = response.headers.get('content-type');
+  expect(found).toBe('text/event-stream');
 
   const stream = reading(response);
 
-  expect(await stream.next()).toContain('event: ready');
+  const next = await stream.next();
+  expect(next).toContain('event: ready');
 
   await writeFile(filePath, '{}\n{"more":1}\n', 'utf8');
 
-  expect(await stream.next()).toBe('event: changed\ndata: 1\n\n');
+  const secondNext = await stream.next();
+  expect(secondNext).toBe('event: changed\ndata: 1\n\n');
 
   await stream.cancel();
   controller.abort();
@@ -125,11 +134,13 @@ test('ends the stream when the request is aborted', async () => {
   await reader.read();
   controller.abort();
 
-  expect((await reader.read()).done).toBe(true);
+  const outcome = (await reader.read());
+  expect(outcome.done).toBe(true);
 });
 
 test('watches a session held in a database, and shrugs at the absent sidecar', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'changes-db-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'changes-db-'));
   const directory = join(home, '.claude', 'projects', 'demo');
 
   await mkdir(directory, { recursive: true });
@@ -145,11 +156,13 @@ test('watches a session held in a database, and shrugs at the absent sidecar', a
   }), home, controller);
   const stream = reading(response);
 
-  expect(await stream.next()).toContain('event: ready');
+  const next = await stream.next();
+  expect(next).toContain('event: ready');
 
   await writeFile(databasePath, 'still not sqlite, but longer', 'utf8');
 
-  expect(await stream.next()).toBe('event: changed\ndata: 1\n\n');
+  const secondNext = await stream.next();
+  expect(secondNext).toBe('event: changed\ndata: 1\n\n');
 
   await stream.cancel();
   controller.abort();
@@ -169,7 +182,8 @@ test('keeps the connection warm while nothing is happening', async () => {
 
   vi.advanceTimersByTime(HEARTBEAT_MS);
 
-  expect(await stream.next()).toBe(': ping\n\n');
+  const next = await stream.next();
+  expect(next).toBe(': ping\n\n');
 
   vi.useRealTimers();
 

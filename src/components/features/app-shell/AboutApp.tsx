@@ -1,6 +1,6 @@
 import { initI18n } from '@i18n/index';
 
-import { useUpdateProbe } from '@features/updates';
+import { useUpdateProbe } from '../updates';
 
 import { useDesktop } from './hooks/useDesktop';
 import { AboutPanel } from './partials/AboutPanel';
@@ -24,7 +24,11 @@ export const AboutApp: FC = () => {
       "
       data-about-window
     >
-      <AboutPanel stage={probe.stage} version={probe.version} onCheck={desktop ? probe.check : undefined} />
+      <AboutPanel
+        stage={probe.stage}
+        version={probe.version}
+        onCheck={desktop ? probe.check : undefined}
+      />
     </main>
   );
 };

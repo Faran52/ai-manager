@@ -6,12 +6,11 @@ import {
   vi,
 } from 'vitest';
 
-import { CompanionPane } from './CompanionPane';
+import { CompanionPane, type CompanionPaneProps } from './CompanionPane';
 
 import type { EditedFile } from '@services/edits/editsService';
 import type { HistoryEntry } from '@services/history/historyService';
 import type { MessageFilters } from '../utils/messageFilterUtils';
-import type { CompanionPaneProps } from './CompanionPane';
 
 const filters: MessageFilters = {
   roles: {
@@ -66,22 +65,28 @@ const pane = (overrides: Partial<CompanionPaneProps> = {}): void => {
 test('draws nothing at all when no panel is open', () => {
   pane({ panel: 'none' });
 
-  expect(screen.queryByRole('complementary')).toBeNull();
+  const complementary = screen.queryByRole('complementary');
+  expect(complementary).toBeNull();
 });
 
 test('shows the edits this session made', () => {
   pane();
 
-  expect(screen.getByRole('complementary', { name: 'File edits' })).toBeDefined();
-  expect(screen.getByText('a.ts')).toBeDefined();
-  expect(screen.getByText('src')).toBeDefined();
+  const fileEditsComplementary = screen.getByRole('complementary', { name: 'File edits' });
+  expect(fileEditsComplementary).toBeDefined();
+  const aTsText = screen.getByText('a.ts');
+  expect(aTsText).toBeDefined();
+  const srcText = screen.getByText('src');
+  expect(srcText).toBeDefined();
 });
 
 test('shows the navigator instead, never both', () => {
   pane({ panel: 'navigator' });
 
-  expect(screen.getByRole('complementary', { name: 'Message navigator' })).toBeDefined();
-  expect(screen.queryByRole('complementary', { name: 'File edits' })).toBeNull();
+  const messageNavigatorComplementary = screen.getByRole('complementary', { name: 'Message navigator' });
+  expect(messageNavigatorComplementary).toBeDefined();
+  const fileEditsComplementary = screen.queryByRole('complementary', { name: 'File edits' });
+  expect(fileEditsComplementary).toBeNull();
 });
 
 test('passes the profile through to the navigator', () => {
@@ -102,13 +107,15 @@ test('passes the profile through to the navigator', () => {
     profile: 'Personal',
   });
 
-  expect(screen.getByLabelText('Claude Code Personal 1')).toBeDefined();
+  const claudeCodePersonalControl = screen.getByLabelText('Claude Code Personal 1');
+  expect(claudeCodePersonalControl).toBeDefined();
 });
 
 test('says so when the session changed no files', () => {
   pane({ editedFiles: [] });
 
-  expect(screen.getByText('This session edited no files.')).toBeDefined();
+  const thisSessionEditedText = screen.getByText('This session edited no files.');
+  expect(thisSessionEditedText).toBeDefined();
 });
 
 test('opens the edit that made a change', async () => {
@@ -127,7 +134,8 @@ test('waits for the edit scan rather than claiming nothing changed', () => {
     editsStatus: 'loading',
   });
 
-  expect(screen.queryByText('This session edited no files.')).toBeNull();
+  const thisSessionEditedText = screen.queryByText('This session edited no files.');
+  expect(thisSessionEditedText).toBeNull();
 });
 
 test('reports a failed edit scan', () => {
@@ -137,11 +145,13 @@ test('reports a failed edit scan', () => {
     editsError: 'transcripts unreadable',
   });
 
-  expect(screen.getByText('transcripts unreadable')).toBeDefined();
+  const transcriptsUnreadableText = screen.getByText('transcripts unreadable');
+  expect(transcriptsUnreadableText).toBeDefined();
 });
 
 test('keeps the whole directory of a path outside the project', () => {
   pane({ projectPath: undefined });
 
-  expect(screen.getByText('/repo/alpha/src')).toBeDefined();
+  const repoAlphaSrcText = screen.getByText('/repo/alpha/src');
+  expect(repoAlphaSrcText).toBeDefined();
 });

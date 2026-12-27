@@ -5,12 +5,19 @@ import { ReportSection } from './ReportSection';
 
 test('heads its content with the section name and what it counts', () => {
   render(
-    <ReportSection title="Cost" aside="tokens" index={1}>
+    <ReportSection
+      title="Cost"
+      aside="tokens"
+      index={1}
+    >
       <p>panel</p>
     </ReportSection>,
   );
 
-  expect(screen.getByRole('heading', { name: 'Cost' })).toBeDefined();
-  expect(screen.getByText('tokens')).toBeDefined();
-  expect(screen.getByText('panel')).toBeDefined();
+  const costHeading = screen.getByRole('heading', { name: 'Cost' });
+  expect(costHeading).toBeDefined();
+  const tokensText = screen.getByText('tokens');
+  expect(tokensText).toBeDefined();
+  const panelText = screen.getByText('panel');
+  expect(panelText).toBeDefined();
 });

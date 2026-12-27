@@ -10,14 +10,19 @@ test('names the control and explains it only when there is a hint', () => {
     </SettingRow>,
   );
 
-  expect(screen.getByText('Theme')).toBeDefined();
-  expect(screen.getByText('Follows the system by default')).toBeDefined();
-  expect(screen.getByRole('button', { name: 'Pick' })).toBeDefined();
+  const themeText = screen.getByText('Theme');
+  expect(themeText).toBeDefined();
+  const followsTheSystemText = screen.getByText('Follows the system by default');
+  expect(followsTheSystemText).toBeDefined();
+  const pickButton = screen.getByRole('button', { name: 'Pick' });
+  expect(pickButton).toBeDefined();
 
   rerender(
     <SettingRow label="Theme">
       <button type="button">Pick</button>
     </SettingRow>,
   );
-  expect(screen.queryByText('Follows the system by default')).toBeNull();
+
+  const secondFollowsTheSystemText = screen.queryByText('Follows the system by default');
+  expect(secondFollowsTheSystemText).toBeNull();
 });

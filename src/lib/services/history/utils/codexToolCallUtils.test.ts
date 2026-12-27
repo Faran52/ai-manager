@@ -7,7 +7,12 @@ import {
 import { decodeCodexTool } from './codexToolCallUtils';
 
 const patchLiteral = (...lines: readonly string[]): string => {
-  return `const patch = "${['*** Begin Patch', ...lines, '*** End Patch'].join('\\n')}";`;
+  const path = [
+    '*** Begin Patch',
+    ...lines,
+    '*** End Patch',
+  ].join('\\n');
+  return `const patch = "${path}";`;
 };
 
 describe('decodeCodexTool exec', () => {
@@ -27,6 +32,7 @@ describe('decodeCodexTool exec', () => {
         command: 'pnpm check',
       },
     });
+
     expect(bare.call.input).toMatchObject({
       kind: 'bash',
       command: 'git status',
@@ -50,7 +56,13 @@ describe('decodeCodexTool exec', () => {
     const noArgs = decodeCodexTool('exec', 'await tools.exec_command();', 'c5');
     const unterminated = decodeCodexTool('exec', 'await tools.exec_command({cmd:"oops', 'c6');
 
-    for (const decoded of [noValue, noArgs, unterminated]) {
+    const items = [
+      noValue,
+      noArgs,
+      unterminated,
+    ];
+
+    for (const decoded of items) {
       expect(decoded.call.input).toEqual({
         kind: 'bash',
         command: '',
@@ -76,6 +88,7 @@ describe('decodeCodexTool exec', () => {
       kind: 'bash',
       command: 'pwd',
     });
+
     expect(open.call.input).toMatchObject({
       kind: 'bash',
       command: 'ls -a',
@@ -100,11 +113,18 @@ describe('decodeCodexTool apply_patch', () => {
         path: '/repo/src/dncr.ts',
       },
     });
+
     expect(decoded.changed).toEqual([{
       path: '/repo/src/dncr.ts',
       added: false,
     }]);
-    expect(decoded.patch?.[0]?.lines).toEqual([' const a = 1;', '-const b = 2;', '+const b = 3;']);
+
+    expect(decoded.patch?.[0]?.lines).toEqual([
+      ' const a = 1;',
+      '-const b = 2;',
+      '+const b = 3;',
+    ]);
+
     expect(decoded.patch?.[0]?.file).toBeUndefined();
   });
 
@@ -115,6 +135,7 @@ describe('decodeCodexTool apply_patch', () => {
       path: '/repo/New.tsx',
       added: true,
     }]);
+
     expect(decoded.patch?.[0]).toMatchObject({
       newLines: 2,
       oldLines: 0,
@@ -125,6 +146,7 @@ describe('decodeCodexTool apply_patch', () => {
     const decoded = decodeCodexTool('exec', patchLiteral('*** Delete File: /repo/gone.ts'), 'p3');
 
     expect(decoded.patch).toBeUndefined();
+
     expect(decoded.changed).toEqual([{
       path: '/repo/gone.ts',
       added: false,
@@ -167,14 +189,26 @@ describe('decodeCodexTool apply_patch', () => {
 
     expect(decoded.call.input).toMatchObject(EXPECTED_INPUT_2);
     expect(decoded.changed).toEqual(EXPECTED_CHANGED);
-    expect(decoded.patch?.map((hunk) => {
-      return hunk.file;
-    })).toEqual(['/repo/a.ts', '/repo/b.ts']);
+
+    const mapped = decoded.patch
+      ?.map((hunk) => {
+        return hunk.file;
+      });
+    expect(mapped).toEqual(['/repo/a.ts', '/repo/b.ts']);
   });
 
   test('reads a patch that was not written as a string literal', () => {
-    const withEnd = ['*** Begin Patch', '*** Add File: /repo/raw.ts', '+line', '*** End Patch'].join('\n');
-    const truncated = ['*** Begin Patch', '*** Add File: /repo/cut.ts', '+half'].join('\n');
+    const withEnd = [
+      '*** Begin Patch',
+      '*** Add File: /repo/raw.ts',
+      '+line',
+      '*** End Patch',
+    ].join('\n');
+    const truncated = [
+      '*** Begin Patch',
+      '*** Add File: /repo/cut.ts',
+      '+half',
+    ].join('\n');
 
     expect(decodeCodexTool('exec', `apply_patch(${withEnd})`, 'p5').call).toMatchObject({
       input: {
@@ -182,6 +216,7 @@ describe('decodeCodexTool apply_patch', () => {
         path: '/repo/raw.ts',
       },
     });
+
     expect(decodeCodexTool('exec', truncated, 'p6').patch?.[0]?.lines).toEqual(['+half']);
   });
 });
@@ -250,6 +285,7 @@ describe('decodeCodexTool other helpers', () => {
     const empty = decodeCodexTool('exec', 'await tools.update_plan({explanation:"nothing planned"});', 'u2');
 
     expect(full.call.input).toEqual(EXPECTED_INPUT);
+
     expect(empty.call.input).toEqual({
       kind: 'todo-write',
       todos: [],
@@ -295,6 +331,7 @@ describe('decodeCodexTool other helpers', () => {
         rows: [],
       },
     });
+
     expect(nameless.call.name).toBe('tool');
   });
 
@@ -317,6 +354,7 @@ describe('decodeCodexTool other helpers', () => {
       kind: 'bash',
       command: 'pwd',
     });
+
     expect(wait.call).toMatchObject(EXPECTED_CALL);
   });
 });

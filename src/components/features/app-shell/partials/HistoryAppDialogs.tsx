@@ -1,4 +1,4 @@
-import { SearchDialog } from '@features/search';
+import { SearchDialog } from '../../search';
 
 import { ShortcutsDialog } from './ShortcutsDialog';
 

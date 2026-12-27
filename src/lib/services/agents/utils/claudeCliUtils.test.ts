@@ -21,7 +21,8 @@ afterEach(() => {
 });
 
 const stubbedClaude = async (script: string): Promise<string> => {
-  const bin = await mkdtemp(join(tmpdir(), 'claude-bin-'));
+  const tempDir = tmpdir();
+  const bin = await mkdtemp(join(tempDir, 'claude-bin-'));
   const executable = join(bin, 'claude');
 
   await writeFile(executable, `#!/bin/sh\n${script}\n`);
@@ -36,7 +37,9 @@ describe('runClaudeCli', () => {
 
     vi.stubEnv('PATH', bin);
 
-    await expect(runClaudeCli(['plugin', 'list'], { cwd: bin })).resolves.toEqual({
+    const claudeCli = runClaudeCli(['plugin', 'list'], { cwd: bin });
+
+    await expect(claudeCli).resolves.toEqual({
       ok: true,
       output: 'installed',
     });
@@ -47,7 +50,13 @@ describe('runClaudeCli', () => {
 
     vi.stubEnv('PATH', bin);
 
-    await expect(runClaudeCli(['plugin', 'enable', 'x'], { cwd: bin })).resolves.toEqual({
+    const claudeCli = runClaudeCli([
+      'plugin',
+      'enable',
+      'x',
+    ], { cwd: bin });
+
+    await expect(claudeCli).resolves.toEqual({
       ok: false,
       output: 'partial\nboom',
     });
@@ -68,31 +77,44 @@ describe('runClaudeCli', () => {
     const bin = await stubbedClaude('echo found');
     const missing = join(tmpdir(), 'claude-absent');
 
-    vi.stubEnv('PATH', ['', missing, bin].join(delimiter));
+    const path = [
+      '',
+      missing,
+      bin,
+    ].join(delimiter);
+    vi.stubEnv('PATH', path);
 
-    await expect(runClaudeCli(['plugin', 'list'], { cwd: bin })).resolves.toEqual({
+    const claudeCli = runClaudeCli(['plugin', 'list'], { cwd: bin });
+
+    await expect(claudeCli).resolves.toEqual({
       ok: true,
       output: 'found',
     });
   });
 
   test('reports a missing cli rather than spawning from the working directory', async () => {
-    const empty = await mkdtemp(join(tmpdir(), 'claude-empty-'));
+    const tempDir = tmpdir();
+    const empty = await mkdtemp(join(tempDir, 'claude-empty-'));
 
     vi.stubEnv('PATH', empty);
 
-    await expect(runClaudeCli(['plugin', 'list'], { cwd: empty })).resolves.toEqual({
+    const claudeCli = runClaudeCli(['plugin', 'list'], { cwd: empty });
+
+    await expect(claudeCli).resolves.toEqual({
       ok: false,
       output: 'The claude CLI was not found on PATH.',
     });
   });
 
   test('reports a missing cli when the environment carries no PATH at all', async () => {
-    const empty = await mkdtemp(join(tmpdir(), 'claude-nopath-'));
+    const tempDir = tmpdir();
+    const empty = await mkdtemp(join(tempDir, 'claude-nopath-'));
 
     vi.stubEnv('PATH', undefined);
 
-    await expect(runClaudeCli(['plugin', 'list'], { cwd: empty })).resolves.toEqual({
+    const claudeCli = runClaudeCli(['plugin', 'list'], { cwd: empty });
+
+    await expect(claudeCli).resolves.toEqual({
       ok: false,
       output: 'The claude CLI was not found on PATH.',
     });
@@ -105,10 +127,12 @@ describe('runClaudeCli for a sibling profile', () => {
 
     vi.stubEnv('PATH', bin);
 
-    await expect(runClaudeCli(['plugin', 'list'], {
+    const claudeCli = runClaudeCli(['plugin', 'list'], {
       cwd: bin,
       claudeDir: '/home/me/.claude-work',
-    })).resolves.toEqual({
+    });
+
+    await expect(claudeCli).resolves.toEqual({
       ok: true,
       output: '/home/me/.claude-work',
     });

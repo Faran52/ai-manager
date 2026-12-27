@@ -9,7 +9,7 @@ import { groupBySession } from './hitGroupUtils';
 import type { SearchHit } from '@services/search/searchService';
 
 const hit = (filePath: string, role: SearchHit['role'], match: string): SearchHit => {
-  return {
+  const searchHit: SearchHit = {
     agent: 'claude',
     filePath,
     projectId: 'project',
@@ -20,13 +20,16 @@ const hit = (filePath: string, role: SearchHit['role'], match: string): SearchHi
     match,
     after: '',
   };
+  return searchHit;
 };
 
 describe('groupBySession', () => {
   test('collects hits of one session into a single group', () => {
     const hits = [hit('a.jsonl', 'user', 'one'), hit('a.jsonl', 'assistant', 'two')];
 
-    expect(groupBySession(hits)).toEqual([{
+    const bySession = groupBySession(hits);
+
+    expect(bySession).toEqual([{
       filePath: 'a.jsonl',
       sessionId: 'session',
       first: hits[0],
@@ -41,14 +44,18 @@ describe('groupBySession', () => {
       hit('a.jsonl', 'summary', 'three'),
     ]);
 
-    expect(groups.map((group) => {
-      return group.filePath;
-    })).toEqual(['a.jsonl', 'b.jsonl']);
+    const mapped = groups
+      .map((group) => {
+        return group.filePath;
+      });
+    expect(mapped).toEqual(['a.jsonl', 'b.jsonl']);
+
     expect(groups[0]?.hits).toHaveLength(2);
     expect(groups[1]?.hits).toHaveLength(1);
   });
 
   test('returns no groups without hits', () => {
-    expect(groupBySession([])).toEqual([]);
+    const bySession = groupBySession([]);
+    expect(bySession).toEqual([]);
   });
 });

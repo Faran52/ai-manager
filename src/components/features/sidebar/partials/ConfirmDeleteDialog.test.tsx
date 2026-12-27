@@ -29,30 +29,56 @@ const SESSION: SessionSummary = {
 };
 
 test('mounts closed without a dialog', () => {
-  render(<ConfirmDeleteDialog sessions={[]} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />);
+  render(
+    <ConfirmDeleteDialog
+      sessions={[]}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
 
-  expect(screen.queryByRole('dialog')).toBeNull();
+  const dialog = screen.queryByRole('dialog');
+  expect(dialog).toBeNull();
 });
 
 test('confirms permanent deletion and keeps the last target through the exit', async () => {
   const onConfirm = vi.fn();
   const onClose = vi.fn();
+  const sessions = [SESSION];
   const { rerender } = render(
-    <ConfirmDeleteDialog sessions={[SESSION]} busy={false} onClose={onClose} onConfirm={onConfirm} />,
+    <ConfirmDeleteDialog
+      sessions={sessions}
+      busy={false}
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />,
   );
 
-  expect(screen.getByText(/Important/u)).toBeDefined();
+  const importantText = screen.getByText(/Important/u);
+  expect(importantText).toBeDefined();
   await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
   expect(onConfirm).toHaveBeenCalledWith([SESSION]);
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onClose).toHaveBeenCalled();
 
-  rerender(<ConfirmDeleteDialog sessions={[]} busy onClose={onClose} onConfirm={onConfirm} />);
-  expect(screen.getByRole('dialog')).toBeDefined();
-  expect(screen.getByText(/Important/u)).toBeDefined();
+  rerender(
+    <ConfirmDeleteDialog
+      sessions={[]}
+      busy
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />,
+  );
+
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toBeDefined();
+  const secondImportantText = screen.getByText(/Important/u);
+  expect(secondImportantText).toBeDefined();
 
   await waitFor(() => {
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const dialogDialog = screen.queryByRole('dialog');
+    expect(dialogDialog).toBeNull();
   });
 });
 
@@ -76,12 +102,19 @@ test('uses every non-title session label fallback', () => {
   ];
 
   for (const item of cases) {
+    const sessions = [item];
     const view = render(
-      <ConfirmDeleteDialog sessions={[item]} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />,
+      <ConfirmDeleteDialog
+        sessions={sessions}
+        busy={false}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
     );
     const label = item.summary ?? item.preview ?? item.actualSessionId;
 
-    expect(screen.getByText(`“${label}” will be permanently deleted.`)).toBeDefined();
+    const text = screen.getByText(`“${label}” will be permanently deleted.`);
+    expect(text).toBeDefined();
     view.unmount();
   }
 });
@@ -89,12 +122,14 @@ test('uses every non-title session label fallback', () => {
 test('keeps an oversized title readable in the confirmation', () => {
   const sprawling = `<environment_context>\n<cwd>/Users/a/Projects/app</cwd>\n${'<root>/x</root>'.repeat(200)}`;
 
+  const sessions = [{
+    ...SESSION,
+    title: sprawling,
+  }];
+
   render(
     <ConfirmDeleteDialog
-      sessions={[{
-        ...SESSION,
-        title: sprawling,
-      }]}
+      sessions={sessions}
       busy={false}
       onClose={vi.fn()}
       onConfirm={vi.fn()}
@@ -109,29 +144,43 @@ test('keeps an oversized title readable in the confirmation', () => {
 });
 
 test('states that deletion is irreversible', () => {
-  render(<ConfirmDeleteDialog sessions={[SESSION]} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />);
+  const sessions = [SESSION];
 
-  expect(screen.getByText(/cannot be undone\. If an agent is still running/u)).toBeDefined();
+  render(
+    <ConfirmDeleteDialog
+      sessions={sessions}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
+
+  const cannotBeUndoneText = screen.getByText(/cannot be undone\. If an agent is still running/u);
+  expect(cannotBeUndoneText).toBeDefined();
 });
 
 test('confirms deletion for multiple selected sessions', async () => {
   const onConfirm = vi.fn();
 
+  const sessions = [SESSION, {
+    ...SESSION,
+    id: 'two',
+    filePath: '/two.jsonl',
+  }];
+
   render(
     <ConfirmDeleteDialog
-      sessions={[SESSION, {
-        ...SESSION,
-        id: 'two',
-        filePath: '/two.jsonl',
-      }]}
+      sessions={sessions}
       busy={false}
       onClose={vi.fn()}
       onConfirm={onConfirm}
     />,
   );
 
-  expect(screen.getByRole('heading', { name: 'Delete 2 sessions permanently?' })).toBeDefined();
-  expect(screen.getByText('2 selected sessions will be permanently deleted.')).toBeDefined();
+  const deleteSessionsPermanentlyHeading = screen.getByRole('heading', { name: 'Delete 2 sessions permanently?' });
+  expect(deleteSessionsPermanentlyHeading).toBeDefined();
+  const selectedSessionsWillText = screen.getByText('2 selected sessions will be permanently deleted.');
+  expect(selectedSessionsWillText).toBeDefined();
   await userEvent.click(screen.getByRole('button', { name: 'Delete 2 permanently' }));
   expect(onConfirm).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ id: 's' })]));
 });

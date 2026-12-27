@@ -4,9 +4,11 @@ import {
   useState,
 } from 'react';
 
-import { runLoad } from '../utils/asyncResourceUtils';
-
-import type { AsyncResource, AsyncSnapshot } from '../utils/asyncResourceUtils';
+import {
+  type AsyncResource,
+  type AsyncSnapshot,
+  runLoad,
+} from '../utils/asyncResourceUtils';
 
 /*
  * `load` must be stable: a new identity refetches, which is how a changed
@@ -28,6 +30,7 @@ export const useAsyncResource = <T>(
     setPrevLoad(() => {
       return load;
     });
+
     setSnapshot({ status: 'loading' });
   }
 
@@ -47,22 +50,29 @@ export const useAsyncResource = <T>(
     return () => {
       active = false;
     };
-  }, [enabled, load, nonce]);
+  }, [
+    enabled,
+    load,
+    nonce,
+  ]);
 
   const reload = useCallback(() => {
     setSnapshot((current) => {
-      return {
+      const value = {
         ...current,
         status: current.data === undefined ? 'loading' : current.status,
       };
+      return value;
     });
+
     setNonce((value) => {
       return value + 1;
     });
   }, []);
 
-  return {
+  const asyncResource: AsyncResource<T> = {
     ...snapshot,
     reload,
   };
+  return asyncResource;
 };

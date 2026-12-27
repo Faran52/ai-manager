@@ -5,7 +5,7 @@ import { namedByFolder, projectsFromSessions } from './projectSummaryUtils';
 import type { SessionSummary } from '../types';
 
 const session = (id: string, projectId: string, lastTimestampMs: number, cwd?: string): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'cursor',
     actualSessionId: id,
     id,
@@ -18,6 +18,7 @@ const session = (id: string, projectId: string, lastTimestampMs: number, cwd?: s
     sizeBytes: 1,
     cwd,
   };
+  return sessionSummary;
 };
 
 test('folds sessions into projects by id, newest project first, named by a recorded folder', () => {

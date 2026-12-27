@@ -8,11 +8,19 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      'font-size': [{ text: ['eyebrow', 'figure', 'body', 'ui', 'value', 'metric'] }],
+      'font-size': [{ text: [
+        'eyebrow',
+        'figure',
+        'body',
+        'ui',
+        'value',
+        'metric',
+      ] }],
     },
   },
 });
 
 export const cn = (...inputs: readonly (string | false | null | undefined)[]): string => {
-  return twMerge(clsx(inputs));
+  const inputsClsx = clsx(inputs);
+  return twMerge(inputsClsx);
 };

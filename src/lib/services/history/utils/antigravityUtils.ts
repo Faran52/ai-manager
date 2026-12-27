@@ -14,6 +14,7 @@ import { appConfig } from '@config/appConfig';
 
 import {
   isJsonObject,
+  type JsonObject,
   numberAt,
   parseJsonContainer,
   trimmedTextAt,
@@ -31,7 +32,6 @@ import { conversationMessageCount, firstUserMessageText } from './outcomeUtils';
 import { namedByFolder, projectsFromSessions } from './projectSummaryUtils';
 
 import type { AgentId } from '@config/agents';
-import type { JsonObject } from '@utils/jsonUtils';
 import type {
   AssistantBlock,
   HistoryEntry,
@@ -138,7 +138,7 @@ const entryOf = (
   if (source === 'USER_EXPLICIT' || stepType === 'USER_INPUT') {
     const split = splitUserText(content);
 
-    return [{
+    const antigravityEntries: readonly AntigravityEntry[] = [{
       kind: 'user',
       uuid,
       timestamp,
@@ -148,6 +148,7 @@ const entryOf = (
       ...(split.injectedText == null ? {} : { injectedText: split.injectedText }),
       outcomes: [],
     }];
+    return antigravityEntries;
   }
 
   if (source !== 'MODEL') {
@@ -177,13 +178,14 @@ const entryOf = (
     text: content,
   });
 
-  return [{
+  const entries: readonly AntigravityEntry[] = [{
     kind: 'assistant',
     uuid,
     timestamp,
     sidechain: false,
     blocks,
   }];
+  return entries;
 };
 
 export const parseAntigravityTranscript = (
@@ -194,14 +196,17 @@ export const parseAntigravityTranscript = (
   const entries: AntigravityEntry[] = [];
   let lastMs = fallbackMs;
 
-  for (const [lineIndex, line] of content.split('\n').entries()) {
+  for (const [lineIndex, line] of content
+    .split('\n')
+    .entries()) {
     const record = parseJsonContainer(line);
 
     if (!isJsonObject(record)) {
       continue;
     }
 
-    lastMs = isoOf(trimmedTextAt(record, 'created_at')) ?? lastMs;
+    const value = trimmedTextAt(record, 'created_at');
+    lastMs = isoOf(value) ?? lastMs;
     entries.push(...entryOf(record, conversationId, lineIndex, lastMs));
   }
 
@@ -228,11 +233,12 @@ const sessionOf = async (
       return undefined;
     }
 
-    const stamps = entries.map((entry) => {
-      return Date.parse(entry.timestamp);
-    });
+    const stamps = entries
+      .map((entry) => {
+        return Date.parse(entry.timestamp);
+      });
 
-    return {
+    const antigravitySession: AntigravitySession | undefined = {
       conversationId,
       entries,
       filePath,
@@ -246,6 +252,7 @@ const sessionOf = async (
       title: placement?.display,
       workspace: placement?.workspace,
     };
+    return antigravitySession;
   }
   catch {
     return undefined;
@@ -253,27 +260,32 @@ const sessionOf = async (
 };
 
 const scanSessions = async (roots: readonly string[]): Promise<readonly AntigravitySession[]> => {
-  const found = await Promise.all(roots.map(async (root) => {
-    const index = await readIndex(root);
+  const found = await Promise.all(roots
+    .map(async (root) => {
+      const index = await readIndex(root);
 
-    try {
-      const dirs = await readdir(join(root, BRAIN_DIR), { withFileTypes: true });
-      const sessions = await Promise.all(dirs.filter((dir) => {
-        return dir.isDirectory();
-      }).map(async (dir) => {
-        return sessionOf(root, dir.name, index);
-      }));
+      try {
+        const dirs = await readdir(join(root, BRAIN_DIR), { withFileTypes: true });
+        const sessions = await Promise.all(dirs
+          .filter((dir) => {
+            return dir.isDirectory();
+          })
+          .map(async (dir) => {
+            return sessionOf(root, dir.name, index);
+          }));
 
-      return sessions;
-    }
-    catch {
-      return [];
-    }
-  }));
+        return sessions;
+      }
+      catch {
+        return [];
+      }
+    }));
 
-  return found.flat().filter((session): session is AntigravitySession => {
-    return session != null;
-  });
+  return found
+    .flat()
+    .filter((session): session is AntigravitySession => {
+      return session != null;
+    });
 };
 
 const projectIdOf = (session: AntigravitySession): string => {
@@ -281,7 +293,7 @@ const projectIdOf = (session: AntigravitySession): string => {
 };
 
 const summaryOf = (agent: AgentId, session: AntigravitySession): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent,
     id: session.conversationId,
     actualSessionId: session.conversationId,
@@ -298,6 +310,7 @@ const summaryOf = (agent: AgentId, session: AntigravitySession): SessionSummary 
     sizeBytes: session.sizeBytes,
     cwd: session.workspace,
   };
+  return sessionSummary;
 };
 
 export const listAntigravitySessions = async (
@@ -309,16 +322,20 @@ export const listAntigravitySessions = async (
     scanSessions(roots),
     listAntigravityDesktopSessions(agent, roots, projectId),
   ]);
-  const inProject = sessions.filter((session) => {
-    return projectId == null || projectIdOf(session) === projectId;
-  });
-  const summaries = inProject.map((session) => {
-    return summaryOf(agent, session);
-  });
+  const inProject = sessions
+    .filter((session) => {
+      return projectId == null || projectIdOf(session) === projectId;
+    });
+  const summaries = inProject
+    .map((session) => {
+      return summaryOf(agent, session);
+    });
 
-  return [...desktop, ...summaries].sort((left, right) => {
-    return right.lastTimestampMs - left.lastTimestampMs;
-  });
+  const sessionSummaries: readonly SessionSummary[] = [...desktop, ...summaries]
+    .sort((left, right) => {
+      return right.lastTimestampMs - left.lastTimestampMs;
+    });
+  return sessionSummaries;
 };
 
 export const listAntigravityProjects = async (
@@ -329,14 +346,17 @@ export const listAntigravityProjects = async (
     scanSessions(roots),
     listAntigravityDesktopProjects(agent, roots),
   ]);
-  const summaries = sessions.map((session) => {
-    return summaryOf(agent, session);
-  });
+  const summaries = sessions
+    .map((session) => {
+      return summaryOf(agent, session);
+    });
   const cli = projectsFromSessions(agent, summaries, namedByFolder('Unplaced conversations'));
 
-  return [...desktop, ...cli].sort((left, right) => {
-    return right.lastActivityMs - left.lastActivityMs;
-  });
+  const projectSummaries: readonly ProjectSummary[] = [...desktop, ...cli]
+    .sort((left, right) => {
+      return right.lastActivityMs - left.lastActivityMs;
+    });
+  return projectSummaries;
 };
 
 export const loadAntigravityEntries = async (

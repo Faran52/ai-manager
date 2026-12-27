@@ -1,3 +1,5 @@
+import { DAY_MS } from '@lib/utils/formatUtils';
+
 export type RecencyBucket = 'today' | 'week' | 'earlier';
 
 export interface RecencyGroup<T> {
@@ -22,7 +24,7 @@ interface MutableRecencyGroup<T> {
   count: number;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const DAYS_BEHIND_TODAY = 6;
 
 // A session started today, in the last week, or before that. The week is the
 // six days behind today so "this week" and "today" never overlap.
@@ -33,7 +35,7 @@ export const recencyBucket = (timestampMs: number, nowMs: number): RecencyBucket
     return 'today';
   }
 
-  return timestampMs >= startOfToday - 6 * DAY_MS ? 'week' : 'earlier';
+  return timestampMs >= startOfToday - DAYS_BEHIND_TODAY * DAY_MS ? 'week' : 'earlier';
 };
 
 // Buckets appear in the order the sort produces, so the grouping follows the

@@ -18,7 +18,7 @@ import type { HistoryEntry } from '@services/history/historyService';
 import type { TimelineRow } from './timelineUtils';
 
 const rowOf = (entry: HistoryEntry): TimelineRow => {
-  return {
+  const timelineRow: TimelineRow = {
     kind: 'entry',
     entry,
     key: 'k',
@@ -26,6 +26,7 @@ const rowOf = (entry: HistoryEntry): TimelineRow => {
     continues: false,
     timestamps: [],
   };
+  return timelineRow;
 };
 
 const userRow = (text: string): TimelineRow => {
@@ -41,29 +42,37 @@ const userRow = (text: string): TimelineRow => {
 };
 
 test('estimates each row kind by its own height', () => {
-  expect(estimateRow({
+  const row = estimateRow({
     kind: 'date',
     key: 'd',
     timestampMs: 0,
-  })).toBe(DATE_ROW_PX);
-  expect(estimateRow(userRow('q'))).toBe(USER_ROW_PX + PROSE_LINE_PX);
-  expect(estimateRow(rowOf({
+  });
+  expect(row).toBe(DATE_ROW_PX);
+
+  const qRow = estimateRow(userRow('q'));
+  expect(qRow).toBe(USER_ROW_PX + PROSE_LINE_PX);
+
+  const systemRow = estimateRow(rowOf({
     kind: 'system',
     uuid: 's',
     timestamp: 't',
     sidechain: false,
     text: 'hook',
-  }))).toBe(SYSTEM_ROW_PX);
-  expect(estimateRow(rowOf({
+  }));
+  expect(systemRow).toBe(SYSTEM_ROW_PX);
+
+  const summaryRow = estimateRow(rowOf({
     kind: 'summary',
     text: 'recap',
-  }))).toBe(SUMMARY_ROW_PX);
+  }));
+  expect(summaryRow).toBe(SUMMARY_ROW_PX);
 });
 
 test('estimates prose by the lines it wraps to, not the block it sits in', () => {
   const oneLine = estimateRow(userRow('q'));
   const threeHardLines = estimateRow(userRow('a\nb\nc'));
-  const oneLongLine = estimateRow(userRow('x'.repeat(PROSE_CHARS_PER_LINE * 3)));
+  const repeat = 'x'.repeat(PROSE_CHARS_PER_LINE * 3);
+  const oneLongLine = estimateRow(userRow(repeat));
 
   expect(threeHardLines).toBe(USER_ROW_PX + 3 * PROSE_LINE_PX);
   // A line too long for the width costs the same as the breaks it would need.
@@ -72,34 +81,40 @@ test('estimates prose by the lines it wraps to, not the block it sits in', () =>
 });
 
 test('estimates an assistant turn by its blocks, text by length and a run of calls as one line', () => {
-  expect(estimateRow(rowOf({
+  const row = estimateRow(rowOf({
     kind: 'assistant',
     uuid: 'a',
     timestamp: 't',
     sidechain: false,
-    blocks: [{
-      blockType: 'text',
-      text: 'a\nb',
-    }, { blockType: 'redacted' }, {
-      blockType: 'tool-use',
-      call: {
-        id: 'c',
-        name: 'Bash',
-        input: {
-          kind: 'bash',
-          command: 'ls',
+    blocks: [
+      {
+        blockType: 'text',
+        text: 'a\nb',
+      },
+      { blockType: 'redacted' },
+      {
+        blockType: 'tool-use',
+        call: {
+          id: 'c',
+          name: 'Bash',
+          input: {
+            kind: 'bash',
+            command: 'ls',
+          },
         },
       },
-    }, {
-      blockType: 'tool-use',
-      call: {
-        id: 'd',
-        name: 'Bash',
-        input: {
-          kind: 'bash',
-          command: 'pwd',
+      {
+        blockType: 'tool-use',
+        call: {
+          id: 'd',
+          name: 'Bash',
+          input: {
+            kind: 'bash',
+            command: 'pwd',
+          },
         },
       },
-    }],
-  }))).toBe(ASSISTANT_BASE_PX + 2 * PROSE_LINE_PX + ASSISTANT_BLOCK_PX + TOOL_USE_BLOCK_PX);
+    ],
+  }));
+  expect(row).toBe(ASSISTANT_BASE_PX + 2 * PROSE_LINE_PX + ASSISTANT_BLOCK_PX + TOOL_USE_BLOCK_PX);
 });

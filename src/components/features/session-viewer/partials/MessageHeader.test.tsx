@@ -6,47 +6,69 @@ import { MessageHeader } from './MessageHeader';
 test('names the role and shows a readable clock with the full date behind it', () => {
   render(<MessageHeader roleKey="user" timestamp="2026-06-01T14:32:00Z" />);
 
-  expect(screen.getByText('User')).toBeDefined();
+  const userText = screen.getByText('User');
+  expect(userText).toBeDefined();
 
   const time = document.querySelector('time');
 
   expect(time?.textContent).toMatch(/^\d{2}:\d{2}$/u);
-  expect(time?.getAttribute('datetime')).toBe('2026-06-01T14:32:00Z');
-  expect(time?.getAttribute('title')).toContain('2026');
+  const attribute = time?.getAttribute('datetime');
+  expect(attribute).toBe('2026-06-01T14:32:00Z');
+  const titleAttribute = time?.getAttribute('title');
+  expect(titleAttribute).toContain('2026');
 });
 
 test('omits the clock for a timestamp it cannot read', () => {
   render(<MessageHeader roleKey="user" timestamp="whenever" />);
 
-  expect(screen.getByText('User')).toBeDefined();
-  expect(document.querySelector('time')).toBeNull();
+  const userText = screen.getByText('User');
+  expect(userText).toBeDefined();
+  const timeElement = document.querySelector('time');
+  expect(timeElement).toBeNull();
 });
 
 test('shows a given name in place of the bare role', () => {
-  render(<MessageHeader roleKey="assistant" name="Claude Code" timestamp="whenever" />);
+  render(
+    <MessageHeader
+      roleKey="assistant"
+      name="Claude Code"
+      timestamp="whenever"
+    />,
+  );
 
-  expect(screen.getByText('Claude Code')).toBeDefined();
-  expect(screen.queryByText('Assistant')).toBeNull();
+  const claudeCodeText = screen.getByText('Claude Code');
+  expect(claudeCodeText).toBeDefined();
+  const assistantText = screen.queryByText('Assistant');
+  expect(assistantText).toBeNull();
 });
 
 test('marks a sidechain turn as a branch', () => {
-  render(<MessageHeader roleKey="assistant" timestamp="2026-06-01T14:32:00Z" sidechain />);
+  render(
+    <MessageHeader
+      roleKey="assistant"
+      timestamp="2026-06-01T14:32:00Z"
+      sidechain
+    />,
+  );
 
-  expect(screen.getByText('branch')).toBeDefined();
+  const branchText = screen.getByText('branch');
+  expect(branchText).toBeDefined();
 });
 
 test('shortens the model and puts its usage in the title', () => {
+  const usage = {
+    inputTokens: 11,
+    outputTokens: 22,
+    cacheCreationTokens: 0,
+    cacheReadTokens: 33,
+  };
+
   render(
     <MessageHeader
       roleKey="assistant"
       timestamp="2026-06-01T14:32:00Z"
       model="openrouter/anthropic/claude-opus-5"
-      usage={{
-        inputTokens: 11,
-        outputTokens: 22,
-        cacheCreationTokens: 0,
-        cacheReadTokens: 33,
-      }}
+      usage={usage}
       costUsd={0.25}
     />,
   );
@@ -62,23 +84,32 @@ test('shortens the model and puts its usage in the title', () => {
 });
 
 test('titles a model with no usage by its own name alone', () => {
-  render(<MessageHeader roleKey="assistant" timestamp="2026-06-01T14:32:00Z" model="opus" />);
-
-  expect(screen.getByText('opus').getAttribute('title')).toBe('opus');
-});
-
-test('leaves out a cost and cache that were never recorded', () => {
   render(
     <MessageHeader
       roleKey="assistant"
       timestamp="2026-06-01T14:32:00Z"
       model="opus"
-      usage={{
-        inputTokens: 1,
-        outputTokens: 2,
-        cacheCreationTokens: 0,
-        cacheReadTokens: 0,
-      }}
+    />,
+  );
+
+  const attribute = screen.getByText('opus').getAttribute('title');
+  expect(attribute).toBe('opus');
+});
+
+test('leaves out a cost and cache that were never recorded', () => {
+  const usage = {
+    inputTokens: 1,
+    outputTokens: 2,
+    cacheCreationTokens: 0,
+    cacheReadTokens: 0,
+  };
+
+  render(
+    <MessageHeader
+      roleKey="assistant"
+      timestamp="2026-06-01T14:32:00Z"
+      model="opus"
+      usage={usage}
       costUsd={0}
     />,
   );

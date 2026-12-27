@@ -20,7 +20,11 @@ export default getViteConfig({
      * every one of its tests would be collected again alongside ours and run
      * against whatever that branch happens to hold.
      */
-    exclude: ['**/node_modules/**', '**/dist/**', '.claude/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '.claude/**',
+    ],
     // Seven tests spawn a real child process; the slowest measured 2142ms of the
     // 5000ms default, which leaves a two-core runner no margin.
     testTimeout: 15_000,

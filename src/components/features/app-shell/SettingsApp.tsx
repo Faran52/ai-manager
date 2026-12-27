@@ -1,7 +1,7 @@
 import { initI18n } from '@i18n/index';
 
-import { SettingsPanes } from '@features/settings';
-import { useTheme } from '@features/theme';
+import { SettingsPanes } from '../settings';
+import { useTheme } from '../theme';
 
 import type { FC } from 'react';
 

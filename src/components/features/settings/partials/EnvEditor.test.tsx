@@ -22,14 +22,16 @@ test('lists the variables it was given', () => {
     value: 'opus',
   }]);
 
-  expect(screen.getByText('ANTHROPIC_MODEL')).toBeDefined();
+  const anthropicModelText = screen.getByText('ANTHROPIC_MODEL');
+  expect(anthropicModelText).toBeDefined();
   expect(screen.getByLabelText<HTMLInputElement>('Value for ANTHROPIC_MODEL').value).toBe('opus');
 });
 
 test('adds a variable and closes the field', async () => {
   const onChange = renderEditor([]);
 
-  expect(screen.queryByLabelText('Variable name')).toBeNull();
+  const variableNameControl = screen.queryByLabelText('Variable name');
+  expect(variableNameControl).toBeNull();
 
   await userEvent.click(screen.getByTitle('Add an environment variable'));
   await userEvent.type(screen.getByLabelText('Variable name'), '  A  ');
@@ -40,7 +42,9 @@ test('adds a variable and closes the field', async () => {
     name: 'A',
     value: 'b',
   }]);
-  expect(screen.queryByLabelText('Variable name')).toBeNull();
+
+  const variableNameVariableNameControl = screen.queryByLabelText('Variable name');
+  expect(variableNameVariableNameControl).toBeNull();
 });
 
 test('refuses a blank and a duplicate name, and cancels back out', async () => {
@@ -59,7 +63,8 @@ test('refuses a blank and a duplicate name, and cancels back out', async () => {
   expect(onChange).not.toHaveBeenCalled();
 
   await userEvent.click(screen.getByText('Cancel'));
-  expect(screen.queryByLabelText('Variable name')).toBeNull();
+  const variableNameControl = screen.queryByLabelText('Variable name');
+  expect(variableNameControl).toBeNull();
 });
 
 test('edits and removes an existing variable', async () => {
@@ -75,6 +80,7 @@ test('edits and removes an existing variable', async () => {
   ]);
 
   await userEvent.type(screen.getByLabelText('Value for A'), 'x');
+
   expect(onChange).toHaveBeenCalledWith([
     {
       name: 'A',
@@ -87,6 +93,7 @@ test('edits and removes an existing variable', async () => {
   ]);
 
   await userEvent.click(screen.getByLabelText('Remove C'));
+
   expect(onChange).toHaveBeenCalledWith([{
     name: 'A',
     value: 'b',

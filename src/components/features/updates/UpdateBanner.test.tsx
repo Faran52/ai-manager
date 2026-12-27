@@ -36,7 +36,8 @@ describe('UpdateBanner', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Later' }));
 
-    expect(screen.queryByText('Version 2.1.0 is available')).toBeNull();
+    const versionIsAvailableText = screen.queryByText('Version 2.1.0 is available');
+    expect(versionIsAvailableText).toBeNull();
   });
 
   test('stays hidden when there is nothing to install', async () => {
@@ -47,19 +48,22 @@ describe('UpdateBanner', () => {
     render(<UpdateBanner />);
 
     await waitFor(() => {
-      expect(document.querySelector('[data-update-banner]')).toBeNull();
+      const updateBanner = document.querySelector('[data-update-banner]');
+      expect(updateBanner).toBeNull();
     });
   });
 
   test('stays hidden when the check fails', async () => {
     stubUpdater(() => {
-      return Promise.reject(new Error('offline'));
+      const error = new Error('offline');
+      return Promise.reject(error);
     });
 
     render(<UpdateBanner />);
 
     await waitFor(() => {
-      expect(document.querySelector('[data-update-banner]')).toBeNull();
+      const updateBanner = document.querySelector('[data-update-banner]');
+      expect(updateBanner).toBeNull();
     });
   });
 
@@ -69,7 +73,8 @@ describe('UpdateBanner', () => {
     render(<UpdateBanner />);
 
     await waitFor(() => {
-      expect(document.querySelector('[data-update-banner]')).toBeNull();
+      const updateBanner = document.querySelector('[data-update-banner]');
+      expect(updateBanner).toBeNull();
     });
   });
 
@@ -96,12 +101,16 @@ describe('UpdateBanner', () => {
     await userEvent.click(install);
 
     await waitFor(() => {
-      expect(screen.getByText('Downloading update…')).not.toBeNull();
+      const downloadingUpdateText = screen.getByText('Downloading update…');
+      expect(downloadingUpdateText).not.toBeNull();
     });
+
     // The row holds the download rather than offering the buttons again.
-    expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+    const laterButton = screen.queryByRole('button', { name: 'Later' });
+    expect(laterButton).toBeNull();
     // Nothing to show until the shell reports a figure.
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    const progressbar = screen.queryByRole('progressbar');
+    expect(progressbar).toBeNull();
 
     act(() => {
       window.dispatchEvent(new CustomEvent('app-update-progress', { detail: 0.42 }));
@@ -109,8 +118,10 @@ describe('UpdateBanner', () => {
 
     const bar = await screen.findByRole('progressbar');
 
-    expect(bar.getAttribute('aria-valuenow')).toBe('42');
-    expect(screen.getByText('Downloading update… 42%')).not.toBeNull();
+    const attribute = bar.getAttribute('aria-valuenow');
+    expect(attribute).toBe('42');
+    const secondDownloadingUpdateText = screen.getByText('Downloading update… 42%');
+    expect(secondDownloadingUpdateText).not.toBeNull();
 
     settle();
   });
@@ -126,6 +137,7 @@ describe('UpdateBanner', () => {
     render(<UpdateBanner />);
 
     await screen.findByRole('button', { name: 'Later' });
-    expect(screen.queryByRole('button', { name: 'Install and restart' })).toBeNull();
+    const installAndRestartButton = screen.queryByRole('button', { name: 'Install and restart' });
+    expect(installAndRestartButton).toBeNull();
   });
 });

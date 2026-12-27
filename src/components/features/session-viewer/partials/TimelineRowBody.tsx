@@ -1,4 +1,4 @@
-import { visibleAssistantBlocks } from '../utils/messageFilterUtils';
+import { type MessageFilters, visibleAssistantBlocks } from '../utils/messageFilterUtils';
 
 import { AssistantTurn } from './AssistantTurn';
 import { DateDivider } from './DateDivider';
@@ -9,7 +9,6 @@ import { UserTurn } from './UserTurn';
 import type { AgentId } from '@config/agents';
 import type { ToolOutcome } from '@services/history/historyService';
 import type { FC } from 'react';
-import type { MessageFilters } from '../utils/messageFilterUtils';
 import type { TimelineRow } from '../utils/timelineUtils';
 
 export interface TimelineRowBodyProps {
@@ -48,6 +47,7 @@ export const TimelineRowBody: FC<TimelineRowBodyProps> = ({
           showHeader={!row.continues}
         />
       );
+
     case 'assistant': {
       const visible = visibleAssistantBlocks(entry.blocks, filters);
 
@@ -65,6 +65,7 @@ export const TimelineRowBody: FC<TimelineRowBodyProps> = ({
         />
       );
     }
+
     case 'system':
       return <SystemNotice entry={entry} />;
     case 'summary':

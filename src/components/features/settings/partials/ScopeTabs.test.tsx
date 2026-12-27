@@ -11,7 +11,7 @@ import { ScopeTabs } from './ScopeTabs';
 import type { ScopeSettings } from '@services/settings/settingsService';
 
 const scope = (overrides: Partial<ScopeSettings>): ScopeSettings => {
-  return {
+  const scopeSettings: ScopeSettings = {
     scope: 'user',
     path: '/home/settings.json',
     exists: true,
@@ -27,6 +27,7 @@ const scope = (overrides: Partial<ScopeSettings>): ScopeSettings => {
     preservedKeys: [],
     ...overrides,
   };
+  return scopeSettings;
 };
 
 test('counts what each file holds, marks a parked edit and switches on a click', async () => {
@@ -46,30 +47,34 @@ test('counts what each file holds, marks a parked edit and switches on a click',
     }),
   ];
 
+  const drafts = {
+    '/home/settings.json': {
+      permissions: {
+        allow: ['a', 'b'],
+        deny: [],
+        ask: [],
+        additionalDirectories: [],
+      },
+      env: [],
+    },
+  };
+
   render(
     <ScopeTabs
       scopes={scopes}
       active="user"
-      drafts={{
-        '/home/settings.json': {
-          permissions: {
-            allow: ['a', 'b'],
-            deny: [],
-            ask: [],
-            additionalDirectories: [],
-          },
-          env: [],
-        },
-      }}
+      drafts={drafts}
       onSelect={onSelect}
     />,
   );
 
   const user = screen.getByRole('button', { name: /User/u });
 
-  expect(user.getAttribute('aria-current')).toBe('true');
+  const attribute = user.getAttribute('aria-current');
+  expect(attribute).toBe('true');
   expect(user.textContent).toContain('2');
-  expect(user.querySelector('[title="Unsaved changes"]')).not.toBeNull();
+  const titleUnsavedChanges = user.querySelector('[title="Unsaved changes"]');
+  expect(titleUnsavedChanges).not.toBeNull();
   expect(screen.getByRole('button', { name: /Project/u }).textContent).toContain('—');
   expect(screen.getByRole('button', { name: /Local/u }).textContent).not.toContain('0');
 

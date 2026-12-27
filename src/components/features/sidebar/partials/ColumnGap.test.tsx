@@ -12,15 +12,30 @@ import { ColumnGap } from './ColumnGap';
 test('is a drag handle while the column is open and a spacer once folded', () => {
   const onResize = vi.fn();
   const { container, rerender } = render(
-    <ColumnGap resizable label="Resize" value={260} range={PROJECTS_WIDTH} onResize={onResize} />,
+    <ColumnGap
+      resizable
+      label="Resize"
+      value={260}
+      range={PROJECTS_WIDTH}
+      onResize={onResize}
+    />,
   );
 
-  expect(screen.getByRole('slider', { name: 'Resize' })).toBeDefined();
+  const resizeSlider = screen.getByRole('slider', { name: 'Resize' });
+  expect(resizeSlider).toBeDefined();
 
   rerender(
-    <ColumnGap resizable={false} label="Resize" value={260} range={PROJECTS_WIDTH} onResize={onResize} />,
+    <ColumnGap
+      resizable={false}
+      label="Resize"
+      value={260}
+      range={PROJECTS_WIDTH}
+      onResize={onResize}
+    />,
   );
 
-  expect(screen.queryByRole('slider')).toBeNull();
-  expect(container.querySelector('.w-2')).not.toBeNull();
+  const slider = screen.queryByRole('slider');
+  expect(slider).toBeNull();
+  const wElement = container.querySelector('.w-2');
+  expect(wElement).not.toBeNull();
 });

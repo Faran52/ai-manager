@@ -1,11 +1,9 @@
-import { useId } from 'react';
+import { type ReactElement, useId } from 'react';
 
 import { motion } from 'motion/react';
 
 import { controlTransition } from '../constants';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-
-import type { ReactElement } from 'react';
 
 export interface SegmentedOption<TValue extends string> {
   readonly value: TValue;
@@ -38,32 +36,33 @@ export const SegmentedControl = <TValue extends string>({
   return (
     <fieldset className="segmented">
       <legend className="sr-only">{label}</legend>
-      {options.map((option) => {
-        const checked = option.value === value;
+      {options
+        .map((option) => {
+          const checked = option.value === value;
 
-        return (
-          <label className="segmented-option" key={option.value}>
-            <input
-              type="radio"
-              name={groupId}
-              value={option.value}
-              checked={checked}
-              onChange={() => {
-                onChange(option.value);
-              }}
-            />
-            {checked && (
-              <motion.span
-                aria-hidden="true"
-                className="segmented-thumb"
-                layoutId={`${groupId}-thumb`}
-                transition={reduceMotion ? INSTANT : controlTransition}
+          return (
+            <label className="segmented-option" key={option.value}>
+              <input
+                type="radio"
+                name={groupId}
+                value={option.value}
+                checked={checked}
+                onChange={() => {
+                  onChange(option.value);
+                }}
               />
-            )}
-            <span className="segmented-label">{option.label}</span>
-          </label>
-        );
-      })}
+              {checked && (
+                <motion.span
+                  aria-hidden="true"
+                  className="segmented-thumb"
+                  layoutId={`${groupId}-thumb`}
+                  transition={reduceMotion ? INSTANT : controlTransition}
+                />
+              )}
+              <span className="segmented-label">{option.label}</span>
+            </label>
+          );
+        })}
     </fieldset>
   );
 };

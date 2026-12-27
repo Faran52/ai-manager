@@ -46,12 +46,14 @@ describe('TabsPanel', () => {
     host('two');
 
     expect(screen.getByRole('tabpanel').textContent).toBe('second body');
-    expect(screen.queryByText('first body')).toBeNull();
+    const firstBodyText = screen.queryByText('first body');
+    expect(firstBodyText).toBeNull();
   });
 
   test('names its panel with the tab that controls it', () => {
     host('one');
 
-    expect(screen.getByRole('tabpanel', { name: 'One' })).toBeDefined();
+    const oneTabpanel = screen.getByRole('tabpanel', { name: 'One' });
+    expect(oneTabpanel).toBeDefined();
   });
 });

@@ -76,7 +76,15 @@ export const COPILOT_URL_PATTERN = /https?:\/\/[^\s`)\]]+/iu;
 
 export const COPILOT_FILE_URL_PREFIX = 'file://';
 
-export const COPILOT_TRAILING_PUNCTUATION = new Set(['.', ',', ';', ':', '!', '?', ')']);
+export const COPILOT_TRAILING_PUNCTUATION = new Set([
+  '.',
+  ',',
+  ';',
+  ':',
+  '!',
+  '?',
+  ')',
+]);
 
 export const ANTIGRAVITY_BRAIN = 'brain';
 
@@ -89,7 +97,11 @@ export const ANTIGRAVITY_TASK = 'task.md';
 export const ANTIGRAVITY_UNPLACED = 'unplaced';
 
 /* Read in this order: the first heading found is the session's label. */
-export const ANTIGRAVITY_ARTIFACTS = ['task.md', 'implementation_plan.md', 'walkthrough.md'];
+export const ANTIGRAVITY_ARTIFACTS = [
+  'task.md',
+  'implementation_plan.md',
+  'walkthrough.md',
+];
 
 /*
  * The tool phrases Antigravity writes into a conversation's protobuf as plain text.
@@ -110,7 +122,11 @@ export const ANTIGRAVITY_PRINTABLE_MAX = 126;
 
 export const ANTIGRAVITY_SPACE = 32;
 
-export const ANTIGRAVITY_KEPT = new Set([9, 10, 13]);
+export const ANTIGRAVITY_KEPT = new Set([
+  9,
+  10,
+  13,
+]);
 
 export const CODEX_PATCH_OPEN = '*** Begin Patch';
 

@@ -56,7 +56,8 @@ describe('useAgentSetup', () => {
 
   test('reads every project when given no project path', async () => {
     const fetchSpy = vi.fn(() => {
-      return Promise.resolve(new Response(JSON.stringify(EXPECTED_DATA)));
+      const response = new Response(JSON.stringify(EXPECTED_DATA));
+      return Promise.resolve(response);
     });
     vi.stubGlobal('fetch', fetchSpy);
 
@@ -67,6 +68,7 @@ describe('useAgentSetup', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
+
     expect(result.current.data).toEqual(EXPECTED_DATA);
     // The empty path is the scope, so it goes to the server like any other.
     expect(fetchSpy).toHaveBeenCalled();
@@ -74,10 +76,11 @@ describe('useAgentSetup', () => {
 
   test('loads setup for a project', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response(JSON.stringify({
+      const json = JSON.stringify({
         setups: SETUPS,
         findings: [],
-      }));
+      });
+      return new Response(json);
     }));
 
     const { result } = renderHook(() => {
@@ -91,10 +94,11 @@ describe('useAgentSetup', () => {
 
   test('refetches when reloaded', async () => {
     const fetchSpy = vi.fn(() => {
-      return new Response(JSON.stringify({
+      const json = JSON.stringify({
         setups: SETUPS,
         findings: [],
-      }));
+      });
+      return new Response(json);
     });
 
     vi.stubGlobal('fetch', fetchSpy);
@@ -126,10 +130,11 @@ describe('useAgentSetup', () => {
     vi.stubGlobal('fetch', vi.fn(async () => {
       await pending;
 
-      return new Response(JSON.stringify({
+      const json = JSON.stringify({
         setups: SETUPS,
         findings: [],
-      }));
+      });
+      return new Response(json);
     }));
 
     const { result, unmount } = renderHook(() => {

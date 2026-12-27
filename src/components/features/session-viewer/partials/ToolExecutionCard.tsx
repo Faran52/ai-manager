@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import {
+  type FC,
+  type ReactNode,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -16,7 +20,7 @@ import { cn } from '@utils/cnUtils';
 import { Disclosure, PatchView } from '@ui/index';
 
 import { mcpToolIdentity } from '../utils/mcpToolUtils';
-import { toolSummary } from '../utils/toolSummaryUtils';
+import { toolSummary, type ToolTone } from '../utils/toolSummaryUtils';
 
 import { OutcomeBody } from './OutcomeBody';
 import { StatusBadge } from './StatusBadge';
@@ -27,8 +31,6 @@ import type {
   ToolOutcome,
   ToolStatus,
 } from '@services/history/historyService';
-import type { FC, ReactNode } from 'react';
-import type { ToolTone } from '../utils/toolSummaryUtils';
 
 export interface ToolExecutionCardProps {
   readonly call: ToolCall;
@@ -62,6 +64,8 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
   else if (call.input.kind === 'web-search' || call.input.kind === 'web-fetch') {
     outcomeKind = call.input.kind;
   }
+
+  const silentFailure = failed && outcome?.text == null && outcome?.patch == null;
 
   return (
     <div
@@ -122,7 +126,7 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
               patch to the outcome. */}
           {showOutcome && outcome.patch != null && <PatchView hunks={outcome.patch} />}
           {showOutcome && outcome.patch == null && <OutcomeBody outcome={outcome} kind={outcomeKind} />}
-          {failed && showOutcome && outcome.text == null && outcome.patch == null && (
+          {showOutcome && silentFailure && (
             <p className="flex items-center gap-1 text-body text-destructive">
               <AlertTriangle className="size-3.5" />
               {' '}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { maxOf } from '@utils/arrayUtils';
@@ -9,7 +9,6 @@ import { BarRow, Button } from '@ui/index';
 import { ROWS_SHOWN } from '../constants';
 
 import type { StatsModelUsage } from '@services/stats/statsService';
-import type { FC } from 'react';
 
 export interface ModelDistributionProps {
   readonly models: readonly StatsModelUsage[];
@@ -32,9 +31,10 @@ export const ModelDistribution: FC<ModelDistributionProps> = ({ models }) => {
   const { t } = useTranslation('analytics');
   const [expanded, setExpanded] = useState(false);
   // A model with no tokens is a synthetic placeholder and has nothing to show.
-  const used = models.filter((model) => {
-    return tokensOf(model) > 0;
-  });
+  const used = models
+    .filter((model) => {
+      return tokensOf(model) > 0;
+    });
   const shown = expanded ? used : used.slice(0, ROWS_SHOWN);
 
   if (used.length === 0) {
@@ -44,27 +44,28 @@ export const ModelDistribution: FC<ModelDistributionProps> = ({ models }) => {
   return (
     <>
       <ul className={COST_GRID} data-model-distribution>
-        {shown.map((model, index) => {
-          return (
-            <BarRow
-              index={index}
-              key={model.model}
-              label={model.model}
-              max={maxOf(used, tokensOf)}
-              value={tokensOf(model)}
-              formatValue={formatTokens}
-              trailing={(
-                <span className="
-                  text-end font-mono text-figure text-muted-foreground
-                  tabular-nums
-                "
-                >
-                  {model.costUsd == null ? null : formatCost(model.costUsd)}
-                </span>
-              )}
-            />
-          );
-        })}
+        {shown
+          .map((model, index) => {
+            return (
+              <BarRow
+                index={index}
+                key={model.model}
+                label={model.model}
+                max={maxOf(used, tokensOf)}
+                value={tokensOf(model)}
+                formatValue={formatTokens}
+                trailing={(
+                  <span className="
+                    text-end font-mono text-figure text-muted-foreground
+                    tabular-nums
+                  "
+                  >
+                    {model.costUsd == null ? null : formatCost(model.costUsd)}
+                  </span>
+                )}
+              />
+            );
+          })}
       </ul>
       {used.length > ROWS_SHOWN && (
         <div>

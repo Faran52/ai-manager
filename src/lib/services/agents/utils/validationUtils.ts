@@ -11,6 +11,7 @@ import { readJsonFile } from '@utils/jsonFileUtils';
 import {
   isJsonArray,
   isJsonObject,
+  type JsonValue,
   objectAt,
   valueAt,
 } from '@utils/jsonUtils';
@@ -20,7 +21,6 @@ import { CLAUDE_HOME_NAME, rootProfileLabel } from './rootsUtils';
 import { defaultClaudeDir } from './setupUtils';
 
 import type { AgentId } from '@config/agents';
-import type { JsonValue } from '@utils/jsonUtils';
 
 export interface SetupFinding {
   readonly agent: AgentId;
@@ -47,18 +47,21 @@ interface CodexMcpFields {
 const stringsAt = (parsed: JsonValue | undefined, key: string): readonly string[] => {
   const value = valueAt(parsed, key);
 
-  return (isJsonArray(value) ? value : []).flatMap((entry) => {
-    return typeof entry === 'string' ? [entry] : [];
-  });
+  return (isJsonArray(value) ? value : [])
+    .flatMap((entry) => {
+      const pair = typeof entry === 'string' ? [entry] : [];
+      return pair;
+    });
 };
 
 const QUOTES = ["'", '"'];
 
 const firstToken = (command: string): string | undefined => {
   const trimmed = command.trimStart();
-  const quote = QUOTES.find((candidate) => {
-    return trimmed.startsWith(candidate);
-  });
+  const quote = QUOTES
+    .find((candidate) => {
+      return trimmed.startsWith(candidate);
+    });
 
   if (quote == null) {
     return trimmed.split(/\s/u)[0];
@@ -77,40 +80,48 @@ const hookScriptPath = (command: string): string | undefined => {
 };
 
 const hookCommands = (settings: JsonValue): readonly string[] => {
-  return Object.values(objectAt(settings, 'hooks') ?? {}).flatMap((matchers) => {
-    return (isJsonArray(matchers) ? matchers : []).flatMap((matcher) => {
-      const entries = isJsonObject(matcher) ? matcher.hooks : undefined;
+  return Object.values(objectAt(settings, 'hooks') ?? {})
+    .flatMap((matchers) => {
+      return (isJsonArray(matchers) ? matchers : [])
+        .flatMap((matcher) => {
+          const entries = isJsonObject(matcher) ? matcher.hooks : undefined;
 
-      return (isJsonArray(entries) ? entries : []).flatMap((entry) => {
-        const command = isJsonObject(entry) ? entry.command : undefined;
+          return (isJsonArray(entries) ? entries : [])
+            .flatMap((entry) => {
+              const command = isJsonObject(entry) ? entry.command : undefined;
 
-        return typeof command === 'string' ? [command] : [];
-      });
+              const pair = typeof command === 'string' ? [command] : [];
+              return pair;
+            });
+        });
     });
-  });
 };
 
 const brokenHooks = async (settings: JsonValue): Promise<readonly SetupFinding[]> => {
-  const paths = hookCommands(settings).flatMap((command) => {
-    const path = hookScriptPath(command);
+  const paths = hookCommands(settings)
+    .flatMap((command) => {
+      const path = hookScriptPath(command);
 
-    return path == null ? [] : [path];
-  });
-  const checked = await Promise.all(paths.map(async (path) => {
-    try {
-      await access(path, constants.X_OK);
+      const pair = path == null ? [] : [path];
+      return pair;
+    });
+  const checked = await Promise.all(paths
+    .map(async (path) => {
+      try {
+        await access(path, constants.X_OK);
 
-      return [];
-    }
-    catch {
-      return [{
-        agent: 'claude' as const,
-        kind: 'hook' as const,
-        summary: 'Hook script is missing or not executable',
-        detail: path,
-      }];
-    }
-  }));
+        return [];
+      }
+      catch {
+        const pair = [{
+          agent: 'claude' as const,
+          kind: 'hook' as const,
+          summary: 'Hook script is missing or not executable',
+          detail: path,
+        }] as const;
+        return pair;
+      }
+    }));
 
   return checked.flat();
 };
@@ -122,20 +133,22 @@ const unknownMarketplaces = (settings: JsonValue, known: JsonValue): readonly Se
     ...Object.keys(objectAt(settings, 'extraKnownMarketplaces') ?? {}),
   ]);
 
-  return Object.keys(objectAt(settings, 'enabledPlugins') ?? {}).flatMap((entry) => {
-    const marketplace = entry.split('@')[1];
+  return Object.keys(objectAt(settings, 'enabledPlugins') ?? {})
+    .filter((entry) => {
+      const marketplace = entry.split('@')[1];
 
-    if (marketplace == null || names.has(marketplace)) {
-      return [];
-    }
+      return marketplace != null && !names.has(marketplace);
+    })
+    .map((entry) => {
+      const finding: SetupFinding = {
+        agent: 'claude',
+        kind: 'plugin',
+        summary: 'Plugin is enabled from a marketplace this machine does not know',
+        detail: entry,
+      };
 
-    return [{
-      agent: 'claude' as const,
-      kind: 'plugin' as const,
-      summary: 'Plugin is enabled from a marketplace this machine does not know',
-      detail: entry,
-    }];
-  });
+      return finding;
+    });
 };
 
 // A relative directory source resolves against the settings file that declared it.
@@ -144,31 +157,33 @@ const missingMarketplaceDirs = async (
   base: string,
 ): Promise<readonly SetupFinding[]> => {
   const entries = Object.entries(objectAt(settings, 'extraKnownMarketplaces') ?? {});
-  const checked = await Promise.all(entries.map(async ([name, value]) => {
-    const source = isJsonObject(value) ? value.source : undefined;
-    const kind = isJsonObject(source) ? source.source : undefined;
-    const path = isJsonObject(source) ? source.path : undefined;
+  const checked = await Promise.all(entries
+    .map(async ([name, value]) => {
+      const source = isJsonObject(value) ? value.source : undefined;
+      const kind = isJsonObject(source) ? source.source : undefined;
+      const path = isJsonObject(source) ? source.path : undefined;
 
-    if (kind !== 'directory' || typeof path !== 'string') {
-      return [];
-    }
+      if (kind !== 'directory' || typeof path !== 'string') {
+        return [];
+      }
 
-    const absolute = isAbsolute(path) ? path : resolve(base, path);
+      const absolute = isAbsolute(path) ? path : resolve(base, path);
 
-    try {
-      await access(absolute, constants.R_OK);
+      try {
+        await access(absolute, constants.R_OK);
 
-      return [];
-    }
-    catch {
-      return [{
-        agent: 'claude' as const,
-        kind: 'marketplace' as const,
-        summary: 'Marketplace folder no longer resolves',
-        detail: `${name} → ${absolute}`,
-      }];
-    }
-  }));
+        return [];
+      }
+      catch {
+        const pair = [{
+          agent: 'claude' as const,
+          kind: 'marketplace' as const,
+          summary: 'Marketplace folder no longer resolves',
+          detail: `${name} → ${absolute}`,
+        }] as const;
+        return pair;
+      }
+    }));
 
   return checked.flat();
 };
@@ -184,25 +199,28 @@ const unapprovedMcp = (projectMcp: JsonValue, userConfig: JsonValue, projectPath
   const approved = new Set(stringsAt(entry, 'enabledMcpjsonServers'));
   const refused = new Set(stringsAt(entry, 'disabledMcpjsonServers'));
 
-  return declared.flatMap((name) => {
-    return approved.has(name) || refused.has(name)
-      ? []
-      : [{
-          agent: 'claude' as const,
-          kind: 'mcp' as const,
-          summary: 'Project MCP server has never been approved, so it stays inactive',
-          detail: name,
-        }];
-  });
+  return declared
+    .flatMap((name) => {
+      const pair = approved.has(name) || refused.has(name)
+        ? []
+        : [{
+            agent: 'claude' as const,
+            kind: 'mcp' as const,
+            summary: 'Project MCP server has never been approved, so it stays inactive',
+            detail: name,
+          }];
+      return pair;
+    });
 };
 
 const TABLE = 'mcp_servers.';
 
 const unquoted = (value: string): string => {
   const trimmed = value.trim();
-  const quote = QUOTES.find((candidate) => {
-    return trimmed.startsWith(candidate);
-  });
+  const quote = QUOTES
+    .find((candidate) => {
+      return trimmed.startsWith(candidate);
+    });
 
   if (quote == null) {
     return trimmed;
@@ -263,20 +281,26 @@ const codexMcpServers = async (file: string): Promise<readonly CodexMcpServer[]>
           command: undefined,
           enabled: true,
         };
+
         servers.set(name, current);
       }
     }
     else if (current != null && split > 0) {
-      assign(current, trimmed.slice(0, split).trim(), trimmed.slice(split + 1));
+      assign(current, trimmed
+        .slice(0, split)
+        .trim(), trimmed.slice(split + 1));
     }
   }
 
-  return [...servers.entries()].map(([name, fields]) => {
-    return {
-      name,
-      ...fields,
-    };
-  });
+  const mcpServers: readonly CodexMcpServer[] = [...servers.entries()]
+    .map(([name, fields]) => {
+      const entry = {
+        name,
+        ...fields,
+      } as const;
+      return entry;
+    });
+  return mcpServers;
 };
 
 /*
@@ -285,25 +309,27 @@ const codexMcpServers = async (file: string): Promise<readonly CodexMcpServer[]>
  */
 const brokenCodexMcp = async (file: string): Promise<readonly SetupFinding[]> => {
   const servers = await codexMcpServers(file);
-  const checked = await Promise.all(servers.map(async (server) => {
-    if (!server.enabled || server.command == null || !isAbsolute(server.command)) {
-      return [];
-    }
+  const checked = await Promise.all(servers
+    .map(async (server) => {
+      if (!server.enabled || server.command == null || !isAbsolute(server.command)) {
+        return [];
+      }
 
-    try {
-      await access(server.command, constants.X_OK);
+      try {
+        await access(server.command, constants.X_OK);
 
-      return [];
-    }
-    catch {
-      return [{
-        agent: 'codex' as const,
-        kind: 'mcp' as const,
-        summary: 'MCP server command is missing or not executable',
-        detail: `${server.name} \u2192 ${server.command}`,
-      }];
-    }
-  }));
+        return [];
+      }
+      catch {
+        const pair = [{
+          agent: 'codex' as const,
+          kind: 'mcp' as const,
+          summary: 'MCP server command is missing or not executable',
+          detail: `${server.name} \u2192 ${server.command}`,
+        }] as const;
+        return pair;
+      }
+    }));
 
   return checked.flat();
 };
@@ -316,24 +342,39 @@ const validateClaudeSetup = async (
   const userConfigPath = claudeDir === defaultClaudeDir(home)
     ? join(home, '.claude.json')
     : join(claudeDir, '.claude.json');
-  const [userSettings, projectSettings, known, userConfig, projectMcp] = await Promise.all([
-    readJsonFile(join(claudeDir, 'settings.json')),
-    projectPath.length === 0
-      ? null
-      : readJsonFile(join(projectPath, '.claude', 'settings.json')),
-    readJsonFile(join(claudeDir, 'plugins', 'known_marketplaces.json')),
+  const path = join(claudeDir, 'settings.json');
+  const jsonFile = projectPath.length === 0
+    ? null
+    : readJsonFile(join(projectPath, '.claude', 'settings.json'));
+  const claudeDirPath = join(claudeDir, 'plugins', 'known_marketplaces.json');
+  const file = projectPath.length === 0 ? null : readJsonFile(join(projectPath, '.mcp.json'));
+  const [
+    userSettings,
+    projectSettings,
+    known,
+    userConfig,
+    projectMcp,
+  ] = await Promise.all([
+    readJsonFile(path),
+    jsonFile,
+    readJsonFile(claudeDirPath),
     readJsonFile(userConfigPath),
-    projectPath.length === 0 ? null : readJsonFile(join(projectPath, '.mcp.json')),
+    file,
   ]);
 
-  const [userHooks, projectHooks, userDirs, projectDirs] = await Promise.all([
+  const [
+    userHooks,
+    projectHooks,
+    userDirs,
+    projectDirs,
+  ] = await Promise.all([
     brokenHooks(userSettings),
     brokenHooks(projectSettings),
     missingMarketplaceDirs(userSettings, home),
     missingMarketplaceDirs(projectSettings, projectPath),
   ]);
 
-  return [
+  const setupFindings: readonly SetupFinding[] = [
     ...userHooks,
     ...projectHooks,
     ...userDirs,
@@ -342,6 +383,7 @@ const validateClaudeSetup = async (
     ...unknownMarketplaces(projectSettings, known),
     ...unapprovedMcp(projectMcp, userConfig, projectPath),
   ];
+  return setupFindings;
 };
 
 // Every finding names a file or entry the reader can fix; nothing here changes anything.
@@ -354,13 +396,18 @@ export const validateAgentSetup = async (
   if (agent === 'claude') {
     const profile = rootProfileLabel(claudeDir, CLAUDE_HOME_NAME);
 
-    return (await validateClaudeSetup(projectPath, home, claudeDir)).map((finding) => {
-      return {
-        ...finding,
-        profile,
-      };
-    });
+    const claudeSetup = (await validateClaudeSetup(projectPath, home, claudeDir));
+    return claudeSetup
+      .map((finding) => {
+        const entry = {
+          ...finding,
+          profile,
+        } as const;
+        return entry;
+      });
   }
 
-  return agent === 'codex' ? brokenCodexMcp(join(home, '.codex', 'config.toml')) : [];
+  const codexConfig = join(home, '.codex', 'config.toml');
+
+  return agent === 'codex' ? brokenCodexMcp(codexConfig) : [];
 };

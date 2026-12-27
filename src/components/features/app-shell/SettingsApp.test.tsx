@@ -17,9 +17,12 @@ afterEach(() => {
 test('fills its own window with the panes', () => {
   render(<SettingsApp />);
 
-  expect(document.querySelector('[data-settings-window]')).not.toBeNull();
-  expect(document.querySelector('[data-settings-rail]')).not.toBeNull();
-  expect(screen.getByRole('heading', { name: 'Appearance' })).toBeDefined();
+  const settingsWindow = document.querySelector('[data-settings-window]');
+  expect(settingsWindow).not.toBeNull();
+  const settingsRail = document.querySelector('[data-settings-rail]');
+  expect(settingsRail).not.toBeNull();
+  const appearanceHeading = screen.getByRole('heading', { name: 'Appearance' });
+  expect(appearanceHeading).toBeDefined();
 });
 
 test('reads the preferences for itself, sharing no memory with the window that opened it', async () => {
@@ -28,5 +31,6 @@ test('reads the preferences for itself, sharing no memory with the window that o
   await userEvent.click(screen.getByRole('radio', { name: 'Light' }));
 
   // What it writes is what the other window hears about.
-  expect(localStorage.getItem(themeStorageKey)).toBe('light');
+  const stored = localStorage.getItem(themeStorageKey);
+  expect(stored).toBe('light');
 });

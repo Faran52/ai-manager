@@ -19,13 +19,11 @@ import {
 import { appMenuEvent } from '@config/appCommands';
 import { messageNavigatorOpenStorageKey, sidebarWidthStorageKey } from '@config/storageKeys';
 
-import { findAgentProject } from '@services/history/historyService';
+import { findAgentProject, type ProjectSummary } from '@services/history/historyService';
 
 import { projectIdOf } from '@mocks/requestBodyFixtures';
 
 import { HistoryApp } from './HistoryApp';
-
-import type { ProjectSummary } from '@services/history/historyService';
 
 interface ProjectPayload {
   readonly projects: readonly ProjectSummary[];
@@ -62,7 +60,7 @@ const projectPayload: ProjectPayload = {
 };
 
 const sessionsPayload = (name: string, agent = 'claude') => {
-  return {
+  const value = {
     sessions: [
       {
         agent,
@@ -81,6 +79,7 @@ const sessionsPayload = (name: string, agent = 'claude') => {
       },
     ],
   };
+  return value;
 };
 
 const openProject = async (name: string): Promise<void> => {
@@ -184,7 +183,8 @@ describe('HistoryApp menu commands', () => {
     document.documentElement.dataset.desktop = 'darwin';
     await renderShell();
 
-    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+    const menuButton = screen.queryByRole('button', { name: 'Menu' });
+    expect(menuButton).toBeNull();
 
     delete document.documentElement.dataset.desktop;
   });
@@ -193,11 +193,14 @@ describe('HistoryApp menu commands', () => {
     await renderShell();
 
     command('viewHealth');
-    expect(screen.getByRole('button', { name: /Health/u }).getAttribute('aria-current')).toBe('page');
+    const attribute = screen.getByRole('button', { name: /Health/u }).getAttribute('aria-current');
+    expect(attribute).toBe('page');
 
     command('viewSessions');
+
     await waitFor(() => {
-      expect(document.querySelector('[data-viewer-empty], [data-session-viewer]')).not.toBeNull();
+      const viewerEmptySession = document.querySelector('[data-viewer-empty], [data-session-viewer]');
+      expect(viewerEmptySession).not.toBeNull();
     });
   });
 
@@ -217,22 +220,27 @@ describe('HistoryApp menu commands', () => {
     await renderShell();
 
     command('showShortcuts');
+
     await waitFor(() => {
-      expect(document.querySelector('[data-shortcut-list]')).not.toBeNull();
+      const shortcutList = document.querySelector('[data-shortcut-list]');
+      expect(shortcutList).not.toBeNull();
     });
 
     command('viewHealth');
     command('viewAnalytics');
-    expect(screen.getByRole('button', {
+
+    const attribute = screen.getByRole('button', {
       name: 'Analytics',
       hidden: true,
-    }).getAttribute('aria-current')).toBe('page');
+    }).getAttribute('aria-current');
+    expect(attribute).toBe('page');
   });
 });
 
 describe('HistoryApp', () => {
   test('restores and resizes the sidebar', async () => {
     localStorage.setItem(sidebarWidthStorageKey, '999');
+
     vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
       return toPath(url).endsWith('/projects') ? Response.json(projectPayload) : Response.json({ stats: null });
     }));
@@ -244,13 +252,17 @@ describe('HistoryApp', () => {
 
     const divider = screen.getByRole('slider', { name: 'Resize sidebar' });
 
-    expect(divider.getAttribute('aria-valuenow')).toBe('520');
+    const attribute = divider.getAttribute('aria-valuenow');
+    expect(attribute).toBe('520');
     divider.focus();
     await userEvent.keyboard('{ArrowLeft}');
 
-    expect(divider.getAttribute('aria-valuenow')).toBe('496');
+    const ariaValuenowAttribute = divider.getAttribute('aria-valuenow');
+    expect(ariaValuenowAttribute).toBe('496');
+
     await waitFor(() => {
-      expect(localStorage.getItem(sidebarWidthStorageKey)).toBe('496');
+      const stored = localStorage.getItem(sidebarWidthStorageKey);
+      expect(stored).toBe('496');
     });
   });
 
@@ -261,18 +273,23 @@ describe('HistoryApp', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/sessions')) {
-        return Response.json(sessionsPayload('a'));
+        const aSessionsPayload = sessionsPayload('a');
+        return Response.json(aSessionsPayload);
       }
+
       if (path.endsWith('/messages')) {
         return Response.json(messagesPayload);
       }
+
       if (path.endsWith('/search')) {
         return Response.json({
           hits: [],
           truncated: false,
         });
       }
+
       return Response.json({ stats: null });
     });
 
@@ -280,8 +297,10 @@ describe('HistoryApp', () => {
     render(<HistoryApp />);
 
     await waitFor(() => {
-      expect(screen.getByText('alpha')).toBeDefined();
+      const alphaText = screen.getByText('alpha');
+      expect(alphaText).toBeDefined();
     });
+
     expect(screen.getAllByRole('button', { name: /beta/ }).length).toBeGreaterThan(0);
 
     await openProject('alpha');
@@ -292,11 +311,16 @@ describe('HistoryApp', () => {
       await userEvent.click(target);
     }
 
-    expect(await screen.findByText('the question')).toBeDefined();
-    expect(await screen.findByText('the answer')).toBeDefined();
-    expect(fetchMock.mock.calls.some(([url]) => {
-      return toPath(url).endsWith('/messages');
-    })).toBe(true);
+    const theQuestionText = await screen.findByText('the question');
+    expect(theQuestionText).toBeDefined();
+    const theAnswerText = await screen.findByText('the answer');
+    expect(theAnswerText).toBeDefined();
+
+    const any = fetchMock.mock.calls
+      .some(([url]) => {
+        return toPath(url).endsWith('/messages');
+      });
+    expect(any).toBe(true);
   });
 
   test('opens search with the slash key and switches to analytics', async () => {
@@ -306,9 +330,11 @@ describe('HistoryApp', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/stats')) {
         return Response.json({ stats: null });
       }
+
       return Response.json({
         sessions: [],
         hits: [],
@@ -322,22 +348,28 @@ describe('HistoryApp', () => {
     await screen.findByText('alpha');
 
     await userEvent.keyboard('/');
-    expect(screen.getByLabelText('Search history')).toBeDefined();
+    const searchHistoryControl = screen.getByLabelText('Search history');
+    expect(searchHistoryControl).toBeDefined();
 
     await userEvent.keyboard('/');
-    expect(screen.getByLabelText('Search history')).toBeDefined();
+    const searchHistorySearchHistoryControl = screen.getByLabelText('Search history');
+    expect(searchHistorySearchHistoryControl).toBeDefined();
 
     fireEvent(window, new KeyboardEvent('keydown', { key: '/' }));
-    expect(screen.getByLabelText('Search history')).toBeDefined();
+    const secondSearchHistoryControl = screen.getByLabelText('Search history');
+    expect(secondSearchHistoryControl).toBeDefined();
 
     await userEvent.keyboard('{Escape}');
+
     await waitFor(() => {
-      expect(screen.queryByLabelText('Search history')).toBeNull();
+      const thirdSearchHistoryControl = screen.queryByLabelText('Search history');
+      expect(thirdSearchHistoryControl).toBeNull();
     });
 
     await userEvent.click(screen.getByRole('button', { name: /Analytics/ }));
 
-    expect(await screen.findByText(/No analytics for/)).toBeDefined();
+    const noAnalyticsForText = await screen.findByText(/No analytics for/);
+    expect(noAnalyticsForText).toBeDefined();
   });
 
   test('reads health for every project when none is selected', async () => {
@@ -348,6 +380,7 @@ describe('HistoryApp', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/agent-setup')) {
         bodies.push(typeof init?.body === 'string' ? init.body : '');
 
@@ -378,11 +411,14 @@ describe('HistoryApp', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Health/ }));
 
-    expect(await screen.findByText(/^Not set up: .*Claude Code/u)).toBeDefined();
-    expect(screen.queryByText('No project selected')).toBeNull();
+    const notSetUpText = await screen.findByText(/^Not set up: .*Claude Code/u);
+    expect(notSetUpText).toBeDefined();
+    const noProjectSelectedText = screen.queryByText('No project selected');
+    expect(noProjectSelectedText).toBeNull();
     // The empty path is the scope, and trust belongs to a project so none is claimed.
     expect(bodies).toContain(JSON.stringify({ projectPath: '' }));
-    expect(screen.queryByText('Trust unknown')).toBeNull();
+    const trustUnknownText = screen.queryByText('Trust unknown');
+    expect(trustUnknownText).toBeNull();
   });
 
   test('shows agent health for the selected project', async () => {
@@ -392,6 +428,7 @@ describe('HistoryApp', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/agent-setup')) {
         return Response.json({
           setups: [
@@ -413,6 +450,7 @@ describe('HistoryApp', () => {
           ],
         });
       }
+
       return Response.json({
         sessions: [],
         hits: [],
@@ -428,17 +466,21 @@ describe('HistoryApp', () => {
     await userEvent.click(screen.getByRole('button', { name: /Health/ }));
 
     await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([url]) => {
-        return toPath(url).endsWith('/agent-setup');
-      })).toBe(true);
+      const any = fetchMock.mock.calls
+        .some(([url]) => {
+          return toPath(url).endsWith('/agent-setup');
+        });
+      expect(any).toBe(true);
     });
 
-    await userEvent.click(await screen.findByRole('button', {
+    const claudeCodeButton = await screen.findByRole('button', {
       name: /Claude Code/u,
       expanded: false,
-    }));
+    });
+    await userEvent.click(claudeCodeButton);
 
-    expect(await screen.findByText('context7')).toBeDefined();
+    const context7Text = await screen.findByText('context7');
+    expect(context7Text).toBeDefined();
   });
 
   test('sends a plugin toggle for the open project and re-reads health after it', async () => {
@@ -449,6 +491,7 @@ describe('HistoryApp', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/agent-setup')) {
         return Response.json({
           setups: [{
@@ -471,11 +514,13 @@ describe('HistoryApp', () => {
           }],
         });
       }
+
       if (path.endsWith('/plugin-action')) {
         actionBody = typeof init?.body === 'string' ? init.body : '';
 
         return Response.json({ ok: true });
       }
+
       return Response.json({
         sessions: [],
         hits: [],
@@ -489,23 +534,32 @@ describe('HistoryApp', () => {
     await openProject('alpha');
 
     await userEvent.click(screen.getByRole('button', { name: /Health/ }));
-    await userEvent.click(await screen.findByRole('button', {
+
+    const claudeCodeButton = await screen.findByRole('button', {
       name: /Claude Code/u,
       expanded: false,
-    }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Plugins' }));
-    await userEvent.click(await screen.findByRole('switch', { name: 'review' }));
+    });
+    await userEvent.click(claudeCodeButton);
+
+    const pluginsButton = await screen.findByRole('button', { name: 'Plugins' });
+    await userEvent.click(pluginsButton);
+    const reviewSwitch = await screen.findByRole('switch', { name: 'review' });
+    await userEvent.click(reviewSwitch);
 
     await waitFor(() => {
-      expect(fetchMock.mock.calls.filter(([url], index) => {
-        const body = fetchMock.mock.calls[index]?.[1]?.body;
+      const kept = fetchMock.mock.calls
+        .filter(([url], index) => {
+          const body = fetchMock.mock.calls[index]?.[1]?.body;
 
-        return toPath(url).endsWith('/agent-setup')
-          && typeof body === 'string' && body.includes('/repo/alpha');
-      })).toHaveLength(2);
+          return toPath(url).endsWith('/agent-setup')
+            && typeof body === 'string' && body.includes('/repo/alpha');
+        });
+      expect(kept).toHaveLength(2);
     });
 
-    expect(JSON.parse(actionBody)).toEqual({
+    const parsed: unknown = JSON.parse(actionBody);
+
+    expect(parsed).toEqual({
       projectPath: '/repo/alpha',
       plugin: 'review@official',
       scope: 'user',
@@ -520,6 +574,7 @@ describe('HistoryApp', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/agent-setup')) {
         return Response.json({
           setups: [{
@@ -542,9 +597,11 @@ describe('HistoryApp', () => {
           }],
         });
       }
+
       if (path.endsWith('/plugin-action')) {
         return Response.json({ error: 'the cli refused' }, { status: 502 });
       }
+
       return Response.json({
         sessions: [],
         hits: [],
@@ -558,14 +615,20 @@ describe('HistoryApp', () => {
     await openProject('alpha');
 
     await userEvent.click(screen.getByRole('button', { name: /Health/ }));
-    await userEvent.click(await screen.findByRole('button', {
+
+    const claudeCodeButton = await screen.findByRole('button', {
       name: /Claude Code/u,
       expanded: false,
-    }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Plugins' }));
-    await userEvent.click(await screen.findByRole('switch', { name: 'review' }));
+    });
+    await userEvent.click(claudeCodeButton);
 
-    expect(await screen.findByText('the cli refused')).toBeDefined();
+    const pluginsButton = await screen.findByRole('button', { name: 'Plugins' });
+    await userEvent.click(pluginsButton);
+    const reviewSwitch = await screen.findByRole('switch', { name: 'review' });
+    await userEvent.click(reviewSwitch);
+
+    const theCliRefusedText = await screen.findByText('the cli refused');
+    expect(theCliRefusedText).toBeDefined();
   });
 });
 
@@ -577,6 +640,7 @@ describe('HistoryApp cross-view flows', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/stats')) {
         return Response.json({
           stats: {
@@ -608,12 +672,16 @@ describe('HistoryApp cross-view flows', () => {
           },
         });
       }
+
       if (path.endsWith('/sessions')) {
-        return Response.json(sessionsPayload('b'));
+        const bSessionsPayload = sessionsPayload('b');
+        return Response.json(bSessionsPayload);
       }
+
       if (path.endsWith('/messages')) {
         return Response.json(messagesPayload);
       }
+
       return Response.json({
         hits: [],
         truncated: false,
@@ -627,7 +695,8 @@ describe('HistoryApp cross-view flows', () => {
 
     await userEvent.click(betaHit);
 
-    expect(await screen.findByText('the question')).toBeDefined();
+    const theQuestionText = await screen.findByText('the question');
+    expect(theQuestionText).toBeDefined();
   });
 
   test('reports on the latest project until another is picked', async () => {
@@ -657,23 +726,30 @@ describe('HistoryApp cross-view flows', () => {
           ],
         });
       }
+
       if (path.endsWith('/stats')) {
         asked.push(init?.body);
       }
+
       return Response.json({
         sessions: [],
         stats: null,
       });
     }));
+
     render(<HistoryApp />);
 
-    expect(await screen.findByText(/No analytics for latest/u)).toBeDefined();
-    expect(screen.queryByRole('button', { name: /All projects/u })).toBeNull();
-    expect(asked.at(-1)).toContain('proj-latest');
+    const noAnalyticsForText = await screen.findByText(/No analytics for latest/u);
+    expect(noAnalyticsForText).toBeDefined();
+    const allProjectsButton = screen.queryByRole('button', { name: /All projects/u });
+    expect(allProjectsButton).toBeNull();
+    const item = asked.at(-1);
+    expect(item).toContain('proj-latest');
 
     await openProject('alpha');
 
-    expect(await screen.findByText(/No analytics for alpha/u)).toBeDefined();
+    const secondNoAnalyticsForText = await screen.findByText(/No analytics for alpha/u);
+    expect(secondNoAnalyticsForText).toBeDefined();
   });
 
   test("shows a report agent's sessions across every project on the Sessions tab", async () => {
@@ -683,11 +759,14 @@ describe('HistoryApp cross-view flows', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/sessions')) {
         const projectId = projectIdOf(init);
 
-        return Response.json(sessionsPayload(projectId === 'proj-a' ? 'a' : 'b'));
+        const projASessionsPayload = sessionsPayload(projectId === 'proj-a' ? 'a' : 'b');
+        return Response.json(projASessionsPayload);
       }
+
       return Response.json({
         stats: null,
         hits: [],
@@ -709,16 +788,22 @@ describe('HistoryApp cross-view flows', () => {
 
     expect(rows).toHaveLength(2);
 
-    const rowText = rows.map((row) => {
-      return row.closest('li')?.textContent ?? '';
-    });
+    const rowText = rows
+      .map((row) => {
+        return row.closest('li')?.textContent ?? '';
+      });
 
-    expect(rowText.some((text) => {
-      return text.includes('alpha');
-    })).toBe(true);
-    expect(rowText.some((text) => {
-      return text.includes('beta');
-    })).toBe(true);
+    const any = rowText
+      .some((text) => {
+        return text.includes('alpha');
+      });
+    expect(any).toBe(true);
+
+    const betaAny = rowText
+      .some((text) => {
+        return text.includes('beta');
+      });
+    expect(betaAny).toBe(true);
   });
 
   test('does not hijack slash while typing in a filter field', async () => {
@@ -729,12 +814,14 @@ describe('HistoryApp cross-view flows', () => {
       },
       ),
     );
+
     render(<HistoryApp />);
     await screen.findByText('alpha');
 
     await userEvent.type(screen.getByLabelText('Filter projects'), '/');
 
-    expect(screen.queryByLabelText('Search history')).toBeNull();
+    const searchHistoryControl = screen.queryByLabelText('Search history');
+    expect(searchHistoryControl).toBeNull();
   });
 });
 
@@ -746,6 +833,7 @@ describe('HistoryApp search jump flow', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/search')) {
         return Response.json({
           hits: [
@@ -763,12 +851,16 @@ describe('HistoryApp search jump flow', () => {
           truncated: false,
         });
       }
+
       if (path.endsWith('/sessions')) {
-        return Response.json(sessionsPayload('a'));
+        const aSessionsPayload = sessionsPayload('a');
+        return Response.json(aSessionsPayload);
       }
+
       if (path.endsWith('/messages')) {
         return Response.json(messagesPayload);
       }
+
       return Response.json({ stats: null });
     });
 
@@ -783,7 +875,8 @@ describe('HistoryApp search jump flow', () => {
 
     await userEvent.click(hitButton);
 
-    expect(await screen.findByText('the answer')).toBeDefined();
+    const theAnswerText = await screen.findByText('the answer');
+    expect(theAnswerText).toBeDefined();
   });
 });
 
@@ -801,9 +894,10 @@ describe('HistoryApp header actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Refresh conversation history' }));
 
     await waitFor(() => {
-      expect(fetchMock.mock.calls.filter(([url]) => {
-        return toPath(url).endsWith('/projects');
-      }).length).toBeGreaterThanOrEqual(2);
+      expect(fetchMock.mock.calls
+        .filter(([url]) => {
+          return toPath(url).endsWith('/projects');
+        }).length).toBeGreaterThanOrEqual(2);
     });
   });
 
@@ -815,6 +909,7 @@ describe('HistoryApp header actions', () => {
       },
       ),
     );
+
     render(<HistoryApp />);
     await screen.findByText('alpha');
 
@@ -822,16 +917,20 @@ describe('HistoryApp header actions', () => {
     await userEvent.keyboard('{Escape}');
 
     await waitFor(() => {
-      expect(screen.queryByLabelText('Search history')).toBeNull();
+      const searchHistoryControl = screen.queryByLabelText('Search history');
+      expect(searchHistoryControl).toBeNull();
     });
   });
 });
 
 describe('HistoryApp project and session mutations', () => {
   test('finds only matching agent projects', () => {
-    expect(findAgentProject(undefined, 'p', 'claude')).toBeNull();
-    expect(findAgentProject(projectPayload.projects, 'missing', 'claude')).toBeNull();
-    expect(findAgentProject(projectPayload.projects, 'proj-a', 'claude')).toMatchObject({ name: 'alpha' });
+    const agentProject = findAgentProject(undefined, 'p', 'claude');
+    expect(agentProject).toBeNull();
+    const secondAgentProject = findAgentProject(projectPayload.projects, 'missing', 'claude');
+    expect(secondAgentProject).toBeNull();
+    const thirdAgentProject = findAgentProject(projectPayload.projects, 'proj-a', 'claude');
+    expect(thirdAgentProject).toMatchObject({ name: 'alpha' });
   });
 
   test('clears the selected folder after deleting its history', async () => {
@@ -841,9 +940,12 @@ describe('HistoryApp project and session mutations', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/sessions')) {
-        return Response.json(sessionsPayload('a'));
+        const aSessionsPayload = sessionsPayload('a');
+        return Response.json(aSessionsPayload);
       }
+
       if (path.endsWith('/project-delete')) {
         return Response.json({ ok: true });
       }
@@ -860,11 +962,15 @@ describe('HistoryApp project and session mutations', () => {
     fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: alpha' }));
     await userEvent.click(screen.getByText('Delete project history'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
+
     await waitFor(() => {
-      expect(document.querySelector('[data-selected="true"]')).toBeNull();
+      const selectedTrue = document.querySelector('[data-selected="true"]');
+      expect(selectedTrue).toBeNull();
     });
   });
 
@@ -875,9 +981,12 @@ describe('HistoryApp project and session mutations', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       if (path.endsWith('/sessions')) {
-        return Response.json(sessionsPayload('a'));
+        const aSessionsPayload = sessionsPayload('a');
+        return Response.json(aSessionsPayload);
       }
+
       if (path.endsWith('/project-delete') || path.endsWith('/session-rename') || path.endsWith('/session-delete')) {
         return Response.json({ ok: true });
       }
@@ -891,19 +1000,27 @@ describe('HistoryApp project and session mutations', () => {
     fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: beta' }));
     await userEvent.click(screen.getByText('Delete project history'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+
     await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([url]) => {
-        return toPath(url).endsWith('/project-delete');
-      })).toBe(true);
+      const any = fetchMock.mock.calls
+        .some(([url]) => {
+          return toPath(url).endsWith('/project-delete');
+        });
+      expect(any).toBe(true);
     });
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
+
     fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: beta' }));
     await userEvent.click(screen.getByText('Delete project history'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
 
     await openProject('alpha');
@@ -913,29 +1030,38 @@ describe('HistoryApp project and session mutations', () => {
     fireEvent.contextMenu(screen.getAllByText('The chosen one')[0] ?? document.body);
     await userEvent.click(screen.getByText('Rename session in Claude Code'));
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
+
     await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([url]) => {
-        return toPath(url).endsWith('/session-rename');
-      })).toBe(true);
+      const any = fetchMock.mock.calls
+        .some(([url]) => {
+          return toPath(url).endsWith('/session-rename');
+        });
+      expect(any).toBe(true);
     });
 
     fireEvent.contextMenu(screen.getAllByText('The chosen one')[0] ?? document.body);
     await userEvent.click(screen.getByText('Delete session'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+
     await waitFor(() => {
-      expect(fetchMock.mock.calls.some(([url]) => {
-        return toPath(url).endsWith('/session-delete');
-      })).toBe(true);
+      const any = fetchMock.mock.calls
+        .some(([url]) => {
+          return toPath(url).endsWith('/session-delete');
+        });
+      expect(any).toBe(true);
     });
 
     await screen.findByText('The chosen one');
     fireEvent.contextMenu(screen.getAllByText('The chosen one')[0] ?? document.body);
     await userEvent.click(screen.getByText('Delete session'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+
     await waitFor(() => {
-      expect(fetchMock.mock.calls.filter(([url]) => {
-        return toPath(url).endsWith('/session-delete');
-      })).toHaveLength(2);
+      const kept = fetchMock.mock.calls
+        .filter(([url]) => {
+          return toPath(url).endsWith('/session-delete');
+        });
+      expect(kept).toHaveLength(2);
     });
   });
 });
@@ -949,11 +1075,14 @@ describe('HistoryApp degraded data', () => {
     render(<HistoryApp />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Refresh conversation history' })).toBeDefined();
+      const refreshConversationHistoryButton = screen.getByRole('button', { name: 'Refresh conversation history' });
+      expect(refreshConversationHistoryButton).toBeDefined();
     });
+
     await userEvent.click(screen.getByRole('button', { name: /Analytics/ }));
 
-    expect(await screen.findByText(/No analytics for/)).toBeDefined();
+    const noAnalyticsForText = await screen.findByText(/No analytics for/);
+    expect(noAnalyticsForText).toBeDefined();
   });
 });
 
@@ -967,9 +1096,11 @@ describe('HistoryApp keyboard shortcuts', () => {
         if (path.endsWith('/projects')) {
           return Response.json(projectPayload);
         }
+
         if (path.endsWith('/stats')) {
           return Response.json({ stats: null });
         }
+
         if (path.endsWith('/prompts')) {
           return Response.json({
             prompts: [],
@@ -977,6 +1108,7 @@ describe('HistoryApp keyboard shortcuts', () => {
             total: 0,
           });
         }
+
         if (path.endsWith('/storage')) {
           return Response.json({
             agents: [],
@@ -984,9 +1116,11 @@ describe('HistoryApp keyboard shortcuts', () => {
             partial: false,
           });
         }
+
         if (path.endsWith('/recent-edits')) {
           return Response.json({ files: [] });
         }
+
         if (path.endsWith('/settings')) {
           return Response.json({
             scopes: [{
@@ -1005,6 +1139,7 @@ describe('HistoryApp keyboard shortcuts', () => {
             }],
           });
         }
+
         if (path.endsWith('/agent-setup')) {
           return Response.json({
             setups: [],
@@ -1033,19 +1168,24 @@ describe('HistoryApp keyboard shortcuts', () => {
     await screen.findByText('alpha');
 
     await userEvent.keyboard('1');
-    expect(screen.getByText('No session selected')).toBeDefined();
+    const noSessionSelectedText = screen.getByText('No session selected');
+    expect(noSessionSelectedText).toBeDefined();
 
     await userEvent.keyboard('3');
-    expect(await screen.findByRole('button', { name: /Health/ })).toBeDefined();
+    const healthButton = await screen.findByRole('button', { name: /Health/ });
+    expect(healthButton).toBeDefined();
 
     await userEvent.keyboard('2');
-    expect(await screen.findByText(/No analytics for/)).toBeDefined();
+    const noAnalyticsForText = await screen.findByText(/No analytics for/);
+    expect(noAnalyticsForText).toBeDefined();
 
     const beforeReload = screen.getAllByText('alpha').length;
 
     await userEvent.keyboard('r');
+
     await waitFor(() => {
-      expect(screen.getAllByText('alpha')).toHaveLength(beforeReload);
+      const alphaTexts = screen.getAllByText('alpha');
+      expect(alphaTexts).toHaveLength(beforeReload);
     });
   });
 
@@ -1061,13 +1201,18 @@ describe('HistoryApp keyboard shortcuts', () => {
 
     const dialog = within(screen.getByRole('dialog'));
 
-    expect(dialog.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeDefined();
-    expect(dialog.getByText('Search all chats')).toBeDefined();
-    expect(dialog.getByText('Toggle message navigator')).toBeDefined();
+    const keyboardShortcutsHeading = dialog.getByRole('heading', { name: 'Keyboard shortcuts' });
+    expect(keyboardShortcutsHeading).toBeDefined();
+    const searchAllChatsText = dialog.getByText('Search all chats');
+    expect(searchAllChatsText).toBeDefined();
+    const toggleMessageNavigatorText = dialog.getByText('Toggle message navigator');
+    expect(toggleMessageNavigatorText).toBeDefined();
 
     await userEvent.keyboard('{Escape}');
+
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const dialog = screen.queryByRole('dialog');
+      expect(dialog).toBeNull();
     });
   });
 });
@@ -1082,9 +1227,12 @@ describe('HistoryApp file edits', () => {
         if (path.endsWith('/projects')) {
           return Response.json(projectPayload);
         }
+
         if (path.endsWith('/sessions')) {
-          return Response.json(sessionsPayload('alpha'));
+          const alphaSessionsPayload = sessionsPayload('alpha');
+          return Response.json(alphaSessionsPayload);
         }
+
         if (path.endsWith('/recent-edits')) {
           return Response.json({
             files: [{
@@ -1104,6 +1252,7 @@ describe('HistoryApp file edits', () => {
             }],
           });
         }
+
         if (path.endsWith('/messages')) {
           return Response.json(messagesPayload);
         }
@@ -1117,12 +1266,17 @@ describe('HistoryApp file edits', () => {
     await openProject('alpha');
 
     await userEvent.click(screen.getByRole('button', { name: /^Sessions/ }));
-    await userEvent.click(await screen.findByText('The chosen one'));
-    await userEvent.click(await screen.findByRole('button', { name: 'File edits' }));
-    await userEvent.click(await screen.findByText('a.ts'));
-    await userEvent.click(await screen.findByText('Login fix'));
+    const theChosenOneText = await screen.findByText('The chosen one');
+    await userEvent.click(theChosenOneText);
+    const fileEditsButton = await screen.findByRole('button', { name: 'File edits' });
+    await userEvent.click(fileEditsButton);
+    const aTsText = await screen.findByText('a.ts');
+    await userEvent.click(aTsText);
+    const loginFixText = await screen.findByText('Login fix');
+    await userEvent.click(loginFixText);
 
-    expect(await screen.findByText('the question')).toBeDefined();
+    const theQuestionText = await screen.findByText('the question');
+    expect(theQuestionText).toBeDefined();
   });
 });
 
@@ -1134,6 +1288,7 @@ describe('HistoryApp settings', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       return Response.json({
         sessions: [],
         stats: null,
@@ -1146,7 +1301,9 @@ describe('HistoryApp settings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
-    expect(screen.getByRole('button', { name: /All projects/u }).getAttribute('aria-pressed'))
+    const attribute = screen.getByRole('button', { name: /All projects/u }).getAttribute('aria-pressed');
+
+    expect(attribute)
       .toBe('true');
   });
 
@@ -1157,6 +1314,7 @@ describe('HistoryApp settings', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       return Response.json({
         sessions: [],
         stats: null,
@@ -1168,12 +1326,15 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    expect(screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed'))
+    const attribute = screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed');
+
+    expect(attribute)
       .toBe('true');
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
-    expect(screen.queryByRole('button', { name: /^alpha, Claude Code/u })).toBeNull();
+    const alphaClaudeCodeButton = screen.queryByRole('button', { name: /^alpha, Claude Code/u });
+    expect(alphaClaudeCodeButton).toBeNull();
   });
 
   test('deselects the previous project once a report agent chip is chosen', async () => {
@@ -1183,6 +1344,7 @@ describe('HistoryApp settings', () => {
       if (path.endsWith('/projects')) {
         return Response.json(projectPayload);
       }
+
       return Response.json({
         sessions: [],
         stats: null,
@@ -1194,12 +1356,16 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    expect(screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed'))
+    const attribute = screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed');
+
+    expect(attribute)
       .toBe('true');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Claude Code, 2 sessions' }));
+    const claudeCodeSessionsButton = await screen.findByRole('button', { name: 'Claude Code, 2 sessions' });
+    await userEvent.click(claudeCodeSessionsButton);
 
-    expect(screen.queryByRole('button', { name: /^alpha, Claude Code/u })).toBeNull();
+    const alphaClaudeCodeButton = screen.queryByRole('button', { name: /^alpha, Claude Code/u });
+    expect(alphaClaudeCodeButton).toBeNull();
   });
 
   test('reaches about from the title bar menu, where there is no menu bar to hold it', async () => {
@@ -1215,7 +1381,8 @@ describe('HistoryApp settings', () => {
     await screen.findByText('alpha');
 
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'About' }));
+    const aboutMenuitem = await screen.findByRole('menuitem', { name: 'About' });
+    await userEvent.click(aboutMenuitem);
 
     expect(open).toHaveBeenCalledWith('/about', 'ai-manager-about', expect.any(String));
   });

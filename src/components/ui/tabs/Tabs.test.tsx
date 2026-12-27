@@ -28,23 +28,36 @@ const ITEMS = [
 describe('Tabs', () => {
   test('marks the selected tab and shows only its panel', () => {
     render(
-      <Tabs items={ITEMS} label="Session panels" onChange={vi.fn()} value="navigator">
+      <Tabs
+        items={ITEMS}
+        label="Session panels"
+        onChange={vi.fn()}
+        value="navigator"
+      >
         <TabsPanel value="transcript">the transcript</TabsPanel>
         <TabsPanel value="navigator">the navigator</TabsPanel>
       </Tabs>,
     );
 
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Navigator');
-    expect(screen.getByText('the navigator')).toBeDefined();
-    expect(screen.queryByText('the transcript')).toBeNull();
+    const theNavigatorText = screen.getByText('the navigator');
+    expect(theNavigatorText).toBeDefined();
+    const theTranscriptText = screen.queryByText('the transcript');
+    expect(theTranscriptText).toBeNull();
   });
 
   test('reports the tab a click chose', async () => {
     const onChange = vi.fn();
 
     render(
-      <Tabs items={ITEMS} label="Session panels" onChange={onChange} value="transcript" />,
+      <Tabs
+        items={ITEMS}
+        label="Session panels"
+        onChange={onChange}
+        value="transcript"
+      />,
     );
+
     await userEvent.click(screen.getByRole('tab', { name: 'File edits' }));
 
     expect(onChange).toHaveBeenCalledWith('edits');
@@ -54,8 +67,14 @@ describe('Tabs', () => {
     const onChange = vi.fn();
 
     render(
-      <Tabs items={ITEMS} label="Session panels" onChange={onChange} value="transcript" />,
+      <Tabs
+        items={ITEMS}
+        label="Session panels"
+        onChange={onChange}
+        value="transcript"
+      />,
     );
+
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
 
@@ -73,6 +92,7 @@ describe('Tabs', () => {
       />,
     );
 
-    expect(screen.getByRole('tab', { name: 'Navigator' })).toBeDefined();
+    const navigatorTab = screen.getByRole('tab', { name: 'Navigator' });
+    expect(navigatorTab).toBeDefined();
   });
 });

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Faran52/linteljs/main/schemas/linteljs.config.v2.schema.json",
+  "schemaVersion": 2,
+  "layout": "single",
+  "packageManager": "pnpm",
+  "packageManagerVersion": "12.4.1",
+  "nodeVersion": "26.15.1",
+  "typeSafety": "strict",
+  "agents": [
+    "claude-code"
+  ],
+  "plugins": [
+    "ponytail",
+    "context7",
+    "frontend-design"
+  ],
+  "projects": [
+    {
+      "name": "ai-manager",
+      "target": "astro",
+      "hostedFramework": "react",
+      "testing": "vitest",
+      "e2e": "none",
+      "libraries": [
+        "es-toolkit"
+      ],
+      "styling": "tailwind",
+      "form": "astro-actions",
+      "data": "fetch",
+      "mocking": "local",
+      "languages": [
+        "en",
+        "ar",
+        "ja",
+        "ko",
+        "zh-CN",
+        "zh-TW"
+      ]
+    }
+  ]
+}

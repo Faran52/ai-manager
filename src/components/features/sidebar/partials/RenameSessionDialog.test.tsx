@@ -16,7 +16,7 @@ import { RenameSessionDialog } from './RenameSessionDialog';
 import type { SessionSummary } from '@services/history/historyService';
 
 const session = (agent: 'claude' | 'codex'): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent,
     actualSessionId: 's',
     id: 's',
@@ -29,6 +29,7 @@ const session = (agent: 'claude' | 'codex'): SessionSummary => {
     modifiedMs: 0,
     sizeBytes: 1,
   };
+  return sessionSummary;
 };
 
 test('submits a new native Claude title', async () => {
@@ -44,9 +45,12 @@ test('submits a new native Claude title', async () => {
       onConfirm={onConfirm}
     />,
   );
-  expect(screen.getByText('Rename in Claude Code')).toBeDefined();
+
+  const renameInClaudeText = screen.getByText('Rename in Claude Code');
+  expect(renameInClaudeText).toBeDefined();
   await userEvent.clear(screen.getByLabelText('Session title'));
-  expect(screen.getByRole('button', { name: 'Rename' }).hasAttribute('disabled')).toBe(true);
+  const attribute = screen.getByRole('button', { name: 'Rename' }).hasAttribute('disabled');
+  expect(attribute).toBe(true);
   await userEvent.type(screen.getByLabelText('Session title'), 'New');
   await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
   expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ agent: 'claude' }), 'New');
@@ -55,50 +59,90 @@ test('submits a new native Claude title', async () => {
 });
 
 test('names the profile the session came from', () => {
+  const secondSession = {
+    ...session('claude'),
+    profile: 'Personal',
+  };
+
   render(
     <RenameSessionDialog
       open
-      session={{
-        ...session('claude'),
-        profile: 'Personal',
-      }}
+      session={secondSession}
       busy={false}
       onClose={vi.fn()}
       onConfirm={vi.fn()}
     />,
   );
 
-  expect(screen.getByText('Rename in Claude Code Personal')).toBeDefined();
+  const renameInClaudeText = screen.getByText('Rename in Claude Code Personal');
+  expect(renameInClaudeText).toBeDefined();
 });
 
 test('mounts closed without a dialog', () => {
-  render(<RenameSessionDialog open={false} session={null} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />);
+  render(
+    <RenameSessionDialog
+      open={false}
+      session={null}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
 
-  expect(screen.queryByRole('dialog')).toBeNull();
+  const dialog = screen.queryByRole('dialog');
+  expect(dialog).toBeNull();
 });
 
 test('labels Codex native rename and its busy state', () => {
-  render(<RenameSessionDialog open session={session('codex')} busy onClose={vi.fn()} onConfirm={vi.fn()} />);
+  render(
+    <RenameSessionDialog
+      open
+      session={session('codex')}
+      busy
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
 
-  expect(screen.getByText('Rename in Codex CLI')).toBeDefined();
-  expect(screen.getByRole('button', { name: 'Renaming…' }).hasAttribute('disabled')).toBe(true);
+  const renameInCodexText = screen.getByText('Rename in Codex CLI');
+  expect(renameInCodexText).toBeDefined();
+  const attribute = screen.getByRole('button', { name: 'Renaming…' }).hasAttribute('disabled');
+  expect(attribute).toBe(true);
 });
 
 test('keeps the edited session through the exit animation', async () => {
   const { rerender } = render(
-    <RenameSessionDialog open session={session('claude')} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />,
+    <RenameSessionDialog
+      open
+      session={session('claude')}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
   );
   await userEvent.clear(screen.getByLabelText('Session title'));
   await userEvent.type(screen.getByLabelText('Session title'), 'Typed');
 
-  rerender(<RenameSessionDialog open={false} session={null} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />);
+  rerender(
+    <RenameSessionDialog
+      open={false}
+      session={null}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
 
-  expect(screen.getByRole('dialog')).toBeDefined();
-  expect(screen.getByText('Rename in Claude Code')).toBeDefined();
-  expect(screen.getByDisplayValue('Typed')).toBeDefined();
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toBeDefined();
+  const renameInClaudeText = screen.getByText('Rename in Claude Code');
+  expect(renameInClaudeText).toBeDefined();
+  const typedText = screen.getByDisplayValue('Typed');
+  expect(typedText).toBeDefined();
 
   await waitFor(() => {
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const dialogDialog = screen.queryByRole('dialog');
+    expect(dialogDialog).toBeNull();
   });
 });
 
@@ -114,13 +158,29 @@ test('reseeds the field when a different session is renamed', () => {
     title: 'Second',
   };
   const { rerender } = render(
-    <RenameSessionDialog open session={first} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />,
+    <RenameSessionDialog
+      open
+      session={first}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
   );
-  expect(screen.getByDisplayValue('First')).toBeDefined();
+  const firstText = screen.getByDisplayValue('First');
+  expect(firstText).toBeDefined();
 
-  rerender(<RenameSessionDialog open session={second} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />);
+  rerender(
+    <RenameSessionDialog
+      open
+      session={second}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
 
-  expect(screen.getByDisplayValue('Second')).toBeDefined();
+  const secondText = screen.getByDisplayValue('Second');
+  expect(secondText).toBeDefined();
 });
 
 test('uses summary, preview, and empty title fallbacks without submitting blanks', () => {
@@ -132,9 +192,16 @@ test('uses summary, preview, and empty title fallbacks without submitting blanks
     summary: 'Summary title',
   };
   const first = render(
-    <RenameSessionDialog open session={summarySession} busy={false} onClose={vi.fn()} onConfirm={onConfirm} />,
+    <RenameSessionDialog
+      open
+      session={summarySession}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={onConfirm}
+    />,
   );
-  expect(screen.getByDisplayValue('Summary title')).toBeDefined();
+  const summaryTitleText = screen.getByDisplayValue('Summary title');
+  expect(summaryTitleText).toBeDefined();
   first.unmount();
 
   const previewSession = {
@@ -143,16 +210,33 @@ test('uses summary, preview, and empty title fallbacks without submitting blanks
     preview: 'Preview title',
   };
   const second = render(
-    <RenameSessionDialog open session={previewSession} busy={false} onClose={vi.fn()} onConfirm={onConfirm} />,
+    <RenameSessionDialog
+      open
+      session={previewSession}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={onConfirm}
+    />,
   );
-  expect(screen.getByDisplayValue('Preview title')).toBeDefined();
+  const previewTitleText = screen.getByDisplayValue('Preview title');
+  expect(previewTitleText).toBeDefined();
   second.unmount();
 
   const untitled = {
     ...base,
     title: undefined,
   };
-  render(<RenameSessionDialog open session={untitled} busy={false} onClose={vi.fn()} onConfirm={onConfirm} />);
+
+  render(
+    <RenameSessionDialog
+      open
+      session={untitled}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={onConfirm}
+    />,
+  );
+
   fireEvent.submit(screen.getByRole('button', { name: 'Rename' }).closest('form') ?? document.body);
   expect(onConfirm).not.toHaveBeenCalled();
 });

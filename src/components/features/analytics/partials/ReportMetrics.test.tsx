@@ -33,42 +33,52 @@ const stats: ProjectStats = {
 test('shows the headline figures', () => {
   render(<ReportMetrics stats={stats} />);
 
-  expect(screen.getByText('3')).toBeDefined();
-  expect(screen.getByText('12k')).toBeDefined();
-  expect(screen.getByText('3.5k')).toBeDefined();
-  expect(screen.getByText('$0.40')).toBeDefined();
+  const text = screen.getByText('3');
+  expect(text).toBeDefined();
+  const secondText = screen.getByText('12k');
+  expect(secondText).toBeDefined();
+  const thirdText = screen.getByText('3.5k');
+  expect(thirdText).toBeDefined();
+  const fourthText = screen.getByText('$0.40');
+  expect(fourthText).toBeDefined();
 });
 
 test('invents no cost when no model has a price', () => {
+  const secondStats = {
+    ...stats,
+    models: [{
+      model: 'unpriced',
+      requests: 1,
+      inputTokens: 1,
+      outputTokens: 1,
+    }],
+  };
+
   render(
     <ReportMetrics
-      stats={{
-        ...stats,
-        models: [{
-          model: 'unpriced',
-          requests: 1,
-          inputTokens: 1,
-          outputTokens: 1,
-        }],
-      }}
+      stats={secondStats}
     />,
   );
 
-  expect(screen.queryByText('Cost, estimated')).toBeNull();
+  const costEstimatedText = screen.queryByText('Cost, estimated');
+  expect(costEstimatedText).toBeNull();
 });
 
 test('says so when the agent recorded no usage at all', () => {
+  const secondStats = {
+    ...stats,
+    totals: {
+      ...stats.totals,
+      usageRecorded: false,
+    },
+  };
+
   render(
     <ReportMetrics
-      stats={{
-        ...stats,
-        totals: {
-          ...stats.totals,
-          usageRecorded: false,
-        },
-      }}
+      stats={secondStats}
     />,
   );
 
-  expect(screen.getByText('Not recorded')).toBeDefined();
+  const notRecordedText = screen.getByText('Not recorded');
+  expect(notRecordedText).toBeDefined();
 });

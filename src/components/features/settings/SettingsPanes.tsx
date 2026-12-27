@@ -1,22 +1,24 @@
-import { useState } from 'react';
+import {
+  type FC,
+  type ReactNode,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HardDrive, Palette } from 'lucide-react';
 
 import { cn } from '@utils/cnUtils';
 
-import { useStorage } from '@features/history-data';
-import { LanguagePicker } from '@features/language';
+import { useStorage } from '../history-data';
+import { LanguagePicker } from '../language';
 import {
   AccentPicker,
   FontSizePicker,
+  type ThemeMode,
   ThemePicker,
-} from '@features/theme';
+} from '../theme';
 
 import { SettingRow, StoragePanel } from './partials';
-
-import type { ThemeMode } from '@features/theme';
-import type { FC, ReactNode } from 'react';
 
 type SettingsPane = 'appearance' | 'storage';
 
@@ -63,29 +65,30 @@ export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange
         data-settings-rail
         className="w-44 shrink-0 border-e border-border bg-background p-2"
       >
-        {PANES.map((destination) => {
-          const active = pane === destination.id;
+        {PANES
+          .map((destination) => {
+            const active = pane === destination.id;
 
-          return (
-            <button
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              data-settings-pane={destination.id}
-              key={destination.id}
-              onClick={() => {
-                setPane(destination.id);
-              }}
-              className={cn(ROW, active && `
-                bg-accent font-medium text-foreground
-              `)}
-            >
-              <span className={active ? 'text-primary' : 'text-faint'}>
-                {destination.icon}
-              </span>
-              {t(destination.labelKey)}
-            </button>
-          );
-        })}
+            return (
+              <button
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                data-settings-pane={destination.id}
+                key={destination.id}
+                onClick={() => {
+                  setPane(destination.id);
+                }}
+                className={cn(ROW, active && `
+                  bg-accent font-medium text-foreground
+                `)}
+              >
+                <span className={active ? 'text-primary' : 'text-faint'}>
+                  {destination.icon}
+                </span>
+                {t(destination.labelKey)}
+              </button>
+            );
+          })}
       </nav>
 
       <div className="min-w-0 flex-1 overflow-y-auto p-5">

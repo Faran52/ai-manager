@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import { appConfig } from '@config/appConfig';
 
+import { PERCENT } from '@lib/utils/formatUtils';
+
 import { Tooltip } from '@ui/index';
 
 import type { FC } from 'react';
@@ -39,24 +41,30 @@ export const UpdateMark: FC<UpdateMarkProps> = ({ stage, progress }) => {
   const taken = progress ?? 0;
   const label = progress == null
     ? t('downloading')
-    : t('downloadingPercent', { percent: Math.round(taken * 100) });
+    : t('downloadingPercent', { percent: Math.round(taken * PERCENT) });
 
+  const value = progress == null
+    ? {}
+    : {
+        'aria-valuenow': Math.round(taken * PERCENT),
+        'aria-valuemin': 0,
+        'aria-valuemax': 100,
+      };
   return (
     <Tooltip content={label} side="right">
       <span
         className="text-primary"
         role="progressbar"
         aria-label={label}
-        {...progress == null
-          ? {}
-          : {
-              'aria-valuenow': Math.round(taken * 100),
-              'aria-valuemin': 0,
-              'aria-valuemax': 100,
-            }}
+        {...value}
         data-update-mark="downloading"
       >
-        <svg width={SIZE} height={SIZE} viewBox={`0 0 ${String(SIZE)} ${String(SIZE)}`} aria-hidden="true">
+        <svg
+          width={SIZE}
+          height={SIZE}
+          viewBox={`0 0 ${String(SIZE)} ${String(SIZE)}`}
+          aria-hidden="true"
+        >
           <circle
             cx={CENTRE}
             cy={CENTRE}

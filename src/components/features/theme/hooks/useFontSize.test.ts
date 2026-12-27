@@ -52,11 +52,16 @@ describe('useFontSize', () => {
     });
 
     expect(result.current.fontSize).toBe('compact');
-    expect(localStorage.getItem('acm-font-size')).toBe('compact');
+    const stored = localStorage.getItem('acm-font-size');
+    expect(stored).toBe('compact');
     expect(document.documentElement.dataset.fontSize).toBe('compact');
   });
 
   test('offers every size the stylesheet defines', () => {
-    expect(fontSizes).toEqual(['compact', 'normal', 'large']);
+    expect(fontSizes).toEqual([
+      'compact',
+      'normal',
+      'large',
+    ]);
   });
 });

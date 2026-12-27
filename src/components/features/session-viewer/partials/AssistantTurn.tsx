@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EyeOff } from 'lucide-react';
 
-import { agentBadgeLabel } from '@config/agents';
+import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { MarkdownView } from '@ui/index';
 
@@ -13,7 +13,6 @@ import { ThinkingCard } from './ThinkingCard';
 import { ToolRun } from './ToolRun';
 import { TurnFrame } from './TurnFrame';
 
-import type { AgentId } from '@config/agents';
 import type {
   AssistantBlock,
   AssistantTurnEntry,
@@ -45,7 +44,11 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
 
   return (
     <article data-assistant-turn data-timestamp={entry.timestamp}>
-      <TurnFrame speaker="assistant" agent={agent} continued={!showHeader}>
+      <TurnFrame
+        speaker="assistant"
+        agent={agent}
+        continued={!showHeader}
+      >
         <div className="space-y-2">
           {entry.blocks.length > 0 && showHeader && (
             <MessageHeader
@@ -58,24 +61,37 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
               costUsd={entry.costUsd}
             />
           )}
-          {turnPartsOf(visibleBlocks, outcomeFor).map((part, index) => {
-            const key = `${entry.uuid}-${String(index)}`;
+          {turnPartsOf(visibleBlocks, outcomeFor)
+            .map((part, index) => {
+              const key = `${entry.uuid}-${String(index)}`;
 
-            if (part.kind === 'calls') {
-              return <ToolRun key={key} calls={part.calls} outcomeFor={outcomeFor} />;
-            }
+              if (part.kind === 'calls') {
+                return (
+                  <ToolRun
+                    key={key}
+                    calls={part.calls}
+                    outcomeFor={outcomeFor}
+                  />
+                );
+              }
 
-            const { block } = part;
+              const { block } = part;
 
-            switch (block.blockType) {
-              case 'text':
-                return <MarkdownView key={key} text={block.text} trusted />;
-              case 'thinking':
-                return <ThinkingCard key={key} thinking={block.thinking} />;
-              case 'redacted':
-                return <ThinkingCard key={key} thinking="[redacted]" />;
-            }
-          })}
+              switch (block.blockType) {
+                case 'text':
+                  return (
+                    <MarkdownView
+                      key={key}
+                      text={block.text}
+                      trusted
+                    />
+                  );
+                case 'thinking':
+                  return <ThinkingCard key={key} thinking={block.thinking} />;
+                case 'redacted':
+                  return <ThinkingCard key={key} thinking="[redacted]" />;
+              }
+            })}
           {hiddenCount > 0 && (
             <p
               className="

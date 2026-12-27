@@ -11,7 +11,9 @@ describe('SummaryDivider', () => {
   test('shows the summary text', () => {
     render(<SummaryDivider text="A recap" />);
 
-    expect(screen.getByText('A recap')).toBeDefined();
-    expect(screen.getByRole('separator', { name: 'A recap' })).toBeDefined();
+    const aRecapText = screen.getByText('A recap');
+    expect(aRecapText).toBeDefined();
+    const aRecapSeparator = screen.getByRole('separator', { name: 'A recap' });
+    expect(aRecapSeparator).toBeDefined();
   });
 });

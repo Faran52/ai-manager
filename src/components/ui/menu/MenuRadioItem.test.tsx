@@ -27,18 +27,28 @@ const OPTIONS = [
 const open = async (onChange = vi.fn()): Promise<void> => {
   render(
     <Menu label="Order" trigger={<button type="button">Open</button>}>
-      <MenuRadioGroup options={OPTIONS} value="newest" onChange={onChange} />
+      <MenuRadioGroup
+        options={OPTIONS}
+        value="newest"
+        onChange={onChange}
+      />
     </Menu>,
   );
+
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 };
 
 test('marks only the value in force', async () => {
   await open();
 
-  expect(screen.getByRole('menuitemradio', { name: 'Newest first' }).getAttribute('aria-checked'))
+  const attribute = screen.getByRole('menuitemradio', { name: 'Newest first' }).getAttribute('aria-checked');
+
+  expect(attribute)
     .toBe('true');
-  expect(screen.getByRole('menuitemradio', { name: 'Oldest first' }).getAttribute('aria-checked'))
+
+  const ariaCheckedAttribute = screen.getByRole('menuitemradio', { name: 'Oldest first' }).getAttribute('aria-checked');
+
+  expect(ariaCheckedAttribute)
     .toBe('false');
 });
 
@@ -49,7 +59,9 @@ test('reports the chosen value and closes', async () => {
   await userEvent.click(screen.getByRole('menuitemradio', { name: 'Oldest first' }));
 
   expect(onChange).toHaveBeenCalledWith('oldest');
+
   await waitFor(() => {
-    expect(screen.queryByRole('menu')).toBeNull();
+    const menu = screen.queryByRole('menu');
+    expect(menu).toBeNull();
   });
 });

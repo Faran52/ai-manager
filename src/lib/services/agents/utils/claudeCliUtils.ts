@@ -1,6 +1,8 @@
-import { resolveBinary, runBinary } from './binaryUtils';
-
-import type { BinaryRunResult } from './binaryUtils';
+import {
+  type BinaryRunResult,
+  resolveBinary,
+  runBinary,
+} from './binaryUtils';
 
 export type ClaudeCliResult = BinaryRunResult;
 
@@ -22,10 +24,11 @@ export const runClaudeCli = async (
   const binary = await resolveBinary('claude');
 
   if (binary == null) {
-    return {
+    const claudeCliResult: ClaudeCliResult = {
       ok: false,
       output: 'The claude CLI was not found on PATH.',
     };
+    return claudeCliResult;
   }
 
   return runBinary(binary, args, {

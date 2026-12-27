@@ -11,7 +11,12 @@ export interface LoaderProps {
 // opacity only; reduced motion stops both loops in global.css.
 export const Loader: FC<LoaderProps> = ({ label, icon }) => {
   return (
-    <div aria-label={label} className="loader" data-loader role="status">
+    <div
+      aria-label={label}
+      className="loader"
+      data-loader
+      role="status"
+    >
       <div className="loader-mark">
         {icon != null && (
           <span aria-hidden className="loader-glyph">

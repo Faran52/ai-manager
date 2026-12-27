@@ -61,13 +61,16 @@ interface Artifact {
 }
 
 const readable = (bytes: Uint8Array): string => {
-  const cleaned = bytes.map((byte) => {
-    const printable = byte >= ANTIGRAVITY_PRINTABLE_MIN && byte <= ANTIGRAVITY_PRINTABLE_MAX;
+  const cleaned = bytes
+    .map((byte) => {
+      const printable = byte >= ANTIGRAVITY_PRINTABLE_MIN && byte <= ANTIGRAVITY_PRINTABLE_MAX;
 
-    return printable || ANTIGRAVITY_KEPT.has(byte) ? byte : ANTIGRAVITY_SPACE;
-  });
+      return printable || ANTIGRAVITY_KEPT.has(byte) ? byte : ANTIGRAVITY_SPACE;
+    });
 
-  return Buffer.from(cleaned).toString('latin1').toLowerCase();
+  return Buffer.from(cleaned)
+    .toString('latin1')
+    .toLowerCase();
 };
 
 const occurrences = (text: string, phrase: string): number => {
@@ -76,24 +79,27 @@ const occurrences = (text: string, phrase: string): number => {
 
 const toolBlocks = async (root: string, id: string): Promise<readonly AssistantBlock[]> => {
   try {
-    const text = readable(await readFile(join(root, ANTIGRAVITY_CONVERSATIONS, `${id}.pb`)));
+    const file = await readFile(join(root, ANTIGRAVITY_CONVERSATIONS, `${id}.pb`));
+    const text = readable(file);
 
-    return ANTIGRAVITY_TOOL_PHRASES.flatMap(([phrase, name]) => {
-      return Array.from({ length: occurrences(text, phrase) }, (_unused, index) => {
-        return {
-          blockType: 'tool-use',
-          call: {
-            id: `${id}-${name}-${String(index)}`,
-            name,
-            input: {
-              kind: 'generic',
-              title: name,
-              rows: [],
+    return ANTIGRAVITY_TOOL_PHRASES
+      .flatMap(([phrase, name]) => {
+        return Array.from({ length: occurrences(text, phrase) }, (_unused, index) => {
+          const entry = {
+            blockType: 'tool-use',
+            call: {
+              id: `${id}-${name}-${String(index)}`,
+              name,
+              input: {
+                kind: 'generic',
+                title: name,
+                rows: [],
+              },
             },
-          },
-        } satisfies AssistantBlock;
+          } satisfies AssistantBlock;
+          return entry;
+        });
       });
-    });
   }
   catch {
     return [];
@@ -105,7 +111,9 @@ const headingOf = (text: string): string | undefined => {
     const trimmed = line.trim();
 
     if (trimmed.startsWith('#')) {
-      const heading = trimmed.replace(/^#+/, '').trim();
+      const heading = trimmed
+        .replace(/^#+/, '')
+        .trim();
 
       if (heading.length > 0) {
         return heading;
@@ -117,33 +125,37 @@ const headingOf = (text: string): string | undefined => {
 };
 
 const artifactsOf = async (dir: string): Promise<readonly Artifact[]> => {
-  const read = await Promise.all(ANTIGRAVITY_ARTIFACTS.map(async (name) => {
-    try {
-      const path = join(dir, name);
-      const [text, info] = await Promise.all([readFile(path, 'utf8'), stat(path)]);
-      const trimmed = text.trim();
+  const read = await Promise.all(ANTIGRAVITY_ARTIFACTS
+    .map(async (name) => {
+      try {
+        const path = join(dir, name);
+        const [text, info] = await Promise.all([readFile(path, 'utf8'), stat(path)]);
+        const trimmed = text.trim();
 
-      return trimmed.length === 0
-        ? undefined
-        : {
-            name,
-            text: trimmed,
-            modifiedMs: info.mtimeMs,
-          };
-    }
-    catch {
-      return undefined;
-    }
-  }));
+        const entry = trimmed.length === 0
+          ? undefined
+          : {
+              name,
+              text: trimmed,
+              modifiedMs: info.mtimeMs,
+            };
+        return entry;
+      }
+      catch {
+        return undefined;
+      }
+    }));
 
-  return read.filter((artifact): artifact is Artifact => {
-    return artifact != null;
-  });
+  return read
+    .filter((artifact): artifact is Artifact => {
+      return artifact != null;
+    });
 };
 
 const workspaceOf = async (dir: string): Promise<string | undefined> => {
   try {
-    const parsed = parseJsonContainer(await readFile(join(dir, ANTIGRAVITY_MANIFEST), 'utf8'));
+    const file = await readFile(join(dir, ANTIGRAVITY_MANIFEST), 'utf8');
+    const parsed = parseJsonContainer(file);
     const workspace = isJsonObject(parsed) ? parsed.workspace ?? parsed.workspacePath : undefined;
 
     return typeof workspace === 'string' && workspace.length > 0 ? workspace : undefined;
@@ -164,23 +176,27 @@ const entriesOf = (
   timestampMs: number,
 ): readonly HistoryEntry[] => {
   const timestamp = new Date(timestampMs).toISOString();
-  const task = artifacts.find((artifact) => {
-    return artifact.name === ANTIGRAVITY_TASK;
-  });
-  const produced = artifacts.filter((artifact) => {
-    return artifact.name !== ANTIGRAVITY_TASK;
-  });
+  const task = artifacts
+    .find((artifact) => {
+      return artifact.name === ANTIGRAVITY_TASK;
+    });
+  const produced = artifacts
+    .filter((artifact) => {
+      return artifact.name !== ANTIGRAVITY_TASK;
+    });
   const blocks: readonly AssistantBlock[] = [
-    ...produced.map((artifact) => {
-      return {
-        blockType: 'text',
-        text: artifact.text,
-      } satisfies AssistantBlock;
-    }),
+    ...produced
+      .map((artifact) => {
+        const entry = {
+          blockType: 'text',
+          text: artifact.text,
+        } satisfies AssistantBlock;
+        return entry;
+      }),
     ...tools,
   ];
 
-  return [
+  const historyEntries: readonly HistoryEntry[] = [
     ...(task == null
       ? []
       : [{
@@ -202,11 +218,16 @@ const entriesOf = (
         blocks,
       } satisfies HistoryEntry]),
   ];
+  return historyEntries;
 };
 
 const sessionOf = async (root: string, id: string): Promise<DesktopSession | undefined> => {
   const dir = join(root, ANTIGRAVITY_BRAIN, id);
-  const [artifacts, tools, workspace] = await Promise.all([
+  const [
+    artifacts,
+    tools,
+    workspace,
+  ] = await Promise.all([
     artifactsOf(dir),
     toolBlocks(root, id),
     workspaceOf(dir),
@@ -222,43 +243,52 @@ const sessionOf = async (root: string, id: string): Promise<DesktopSession | und
   });
   const entries = entriesOf(id, artifacts, tools, timestampMs);
 
-  return {
+  const desktopSession: DesktopSession | undefined = {
     id,
     dir,
     entries,
-    title: artifacts.reduce<string | undefined>((found, artifact) => {
-      return found ?? headingOf(artifact.text);
-    }, undefined),
-    preview: artifacts.map((artifact) => {
-      return artifact.text;
-    }).join('\n\n'),
+    title: artifacts
+      .reduce<string | undefined>((found, artifact) => {
+        return found ?? headingOf(artifact.text);
+      }, undefined),
+    preview: artifacts
+      .map((artifact) => {
+        return artifact.text;
+      })
+      .join('\n\n'),
     timestampMs,
     sizeBytes: sumBy(artifacts, (artifact) => {
       return artifact.text.length;
     }),
     workspace,
   };
+  return desktopSession;
 };
 
 const scan = async (roots: readonly string[]): Promise<readonly DesktopSession[]> => {
-  const found = await Promise.all(roots.map(async (root) => {
-    try {
-      const dirs = await readdir(join(root, ANTIGRAVITY_BRAIN), { withFileTypes: true });
+  const found = await Promise.all(roots
+    .map(async (root) => {
+      try {
+        const dirs = await readdir(join(root, ANTIGRAVITY_BRAIN), { withFileTypes: true });
 
-      return await Promise.all(dirs.filter((dir) => {
-        return dir.isDirectory();
-      }).map(async (dir) => {
-        return sessionOf(root, dir.name);
-      }));
-    }
-    catch {
-      return [];
-    }
-  }));
+        return await Promise.all(dirs
+          .filter((dir) => {
+            return dir.isDirectory();
+          })
+          .map(async (dir) => {
+            return sessionOf(root, dir.name);
+          }));
+      }
+      catch {
+        return [];
+      }
+    }));
 
-  return found.flat().filter((session): session is DesktopSession => {
-    return session != null;
-  });
+  return found
+    .flat()
+    .filter((session): session is DesktopSession => {
+      return session != null;
+    });
 };
 
 const projectIdOf = (session: DesktopSession): string => {
@@ -272,25 +302,28 @@ export const listAntigravityDesktopSessions = async (
 ): Promise<readonly SessionSummary[]> => {
   const sessions = await scan(roots);
 
-  return sessions.filter((session) => {
-    return projectId == null || projectIdOf(session) === projectId;
-  }).map((session) => {
-    return {
-      agent,
-      id: session.id,
-      actualSessionId: session.id,
-      filePath: session.dir,
-      projectId: projectIdOf(session),
-      title: session.title,
-      preview: humanPreview(session.preview, appConfig.previewLength),
-      messageCount: conversationMessageCount(session.entries),
-      firstTimestampMs: session.timestampMs,
-      lastTimestampMs: session.timestampMs,
-      modifiedMs: session.timestampMs,
-      sizeBytes: session.sizeBytes,
-      cwd: session.workspace,
-    } satisfies SessionSummary;
-  });
+  return sessions
+    .filter((session) => {
+      return projectId == null || projectIdOf(session) === projectId;
+    })
+    .map((session) => {
+      const entry = {
+        agent,
+        id: session.id,
+        actualSessionId: session.id,
+        filePath: session.dir,
+        projectId: projectIdOf(session),
+        title: session.title,
+        preview: humanPreview(session.preview, appConfig.previewLength),
+        messageCount: conversationMessageCount(session.entries),
+        firstTimestampMs: session.timestampMs,
+        lastTimestampMs: session.timestampMs,
+        modifiedMs: session.timestampMs,
+        sizeBytes: session.sizeBytes,
+        cwd: session.workspace,
+      } satisfies SessionSummary;
+      return entry;
+    });
 };
 
 export const listAntigravityDesktopProjects = async (
@@ -299,7 +332,8 @@ export const listAntigravityDesktopProjects = async (
 ): Promise<readonly ProjectSummary[]> => {
   const sessions = await listAntigravityDesktopSessions(agent, roots);
 
-  return projectsFromSessions(agent, sessions, namedByFolder('Unplaced conversations'));
+  const describe = namedByFolder('Unplaced conversations');
+  return projectsFromSessions(agent, sessions, describe);
 };
 
 // A desktop session is a directory of artifacts, where a CLI session is one file.
@@ -307,7 +341,9 @@ export const loadAntigravityDesktopEntries = async (
   dirPath: string,
 ): Promise<readonly HistoryEntry[] | undefined> => {
   try {
-    if (!(await stat(dirPath)).isDirectory()) {
+    const dirPathStat = (await stat(dirPath));
+
+    if (!dirPathStat.isDirectory()) {
       return undefined;
     }
   }
@@ -316,5 +352,6 @@ export const loadAntigravityDesktopEntries = async (
   }
 
   // Artifacts are what makes a session, so one that reads at all has entries.
-  return (await sessionOf(join(dirPath, '..', '..'), basename(dirPath)))?.entries;
+  const session = (await sessionOf(join(dirPath, '..', '..'), basename(dirPath)));
+  return session?.entries;
 };

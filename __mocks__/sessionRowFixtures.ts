@@ -4,7 +4,7 @@ import type { SessionSummary } from '@services/history/historyService';
 
 // Shared by the row, thread group and list tests: one session, one row, one silent context.
 export const fixtureSession = (id: string, overrides: Partial<SessionSummary> = {}): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: id,
     id,
@@ -18,10 +18,11 @@ export const fixtureSession = (id: string, overrides: Partial<SessionSummary> = 
     sizeBytes: 8,
     ...overrides,
   };
+  return sessionSummary;
 };
 
 export const fixtureRow = (id: string, overrides: Partial<SessionRow> = {}): SessionRow => {
-  return {
+  const sessionRow: SessionRow = {
     session: fixtureSession(id),
     threadKey: `thread-${id}`,
     partCount: 1,
@@ -29,6 +30,7 @@ export const fixtureRow = (id: string, overrides: Partial<SessionRow> = {}): Ses
     continuation: false,
     ...overrides,
   };
+  return sessionRow;
 };
 
 const noop = (): void => {
@@ -36,7 +38,7 @@ const noop = (): void => {
 };
 
 export const fixtureContext = (overrides: Partial<SessionRowContext> = {}): SessionRowContext => {
-  return {
+  const sessionRowContext: SessionRowContext = {
     selectedFilePath: null,
     selecting: false,
     selectedPaths: [],
@@ -49,4 +51,5 @@ export const fixtureContext = (overrides: Partial<SessionRowContext> = {}): Sess
     onOpenMenu: noop,
     ...overrides,
   };
+  return sessionRowContext;
 };

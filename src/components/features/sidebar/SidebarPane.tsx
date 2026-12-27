@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import {
+  type FC,
+  type MouseEvent,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AnimatePresence } from 'motion/react';
 
-import { agentBadgeLabel } from '@config/agents';
+import { agentBadgeLabel, type AgentId } from '@config/agents';
 
-import { useMutationRunner } from '@ui/index';
+import { type PopupPosition, useMutationRunner } from '@ui/index';
 
 import {
   PROJECTS_WIDTH,
@@ -22,14 +26,11 @@ import {
   RenameSessionDialog,
   SessionsColumn,
   SidebarContextMenu,
+  type SidebarMenuTarget,
 } from './partials';
 
-import type { AgentId } from '@config/agents';
-import type { AsyncStatus, ReportScope } from '@features/history-data';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
-import type { PopupPosition } from '@ui/index';
-import type { FC, MouseEvent } from 'react';
-import type { SidebarMenuTarget } from './partials';
+import type { AsyncStatus, ReportScope } from '../history-data';
 
 export interface SidebarPaneProps {
   readonly projects: readonly ProjectSummary[];
@@ -115,10 +116,12 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
 
   const openMenu = (event: MouseEvent, target: SidebarMenuTarget): void => {
     event.preventDefault();
+
     setMenuPosition({
       x: event.clientX,
       y: event.clientY,
     });
+
     setMenuTarget(target);
   };
 
@@ -135,27 +138,34 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
 
   // Each dialog closes itself only once its action settled cleanly.
   const runRename = async (session: SessionSummary, title: string): Promise<void> => {
-    if (await mutation.run(() => {
-      return onRenameSession(session, title);
-    })) {
+    const outcome = await mutation
+      .run(() => {
+        return onRenameSession(session, title);
+      });
+
+    if (outcome) {
       setRenameTarget(null);
     }
   };
 
   const runDeleteProject = async (project: ProjectSummary): Promise<void> => {
-    if (await mutation.run(() => {
-      return onDeleteProject(project);
-    })) {
+    const outcome = await mutation
+      .run(() => {
+        return onDeleteProject(project);
+      });
+
+    if (outcome) {
       setDeleteProjectTarget(null);
     }
   };
 
   const runDelete = async (targets: readonly SessionSummary[]): Promise<void> => {
-    const done = await mutation.run(async () => {
-      for (const session of targets) {
-        await onDeleteSession(session);
-      }
-    });
+    const done = await mutation
+      .run(async () => {
+        for (const session of targets) {
+          await onDeleteSession(session);
+        }
+      });
 
     if (done) {
       setDeleteTargets([]);

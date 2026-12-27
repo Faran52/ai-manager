@@ -17,14 +17,16 @@ export type ProjectDescriber = (id: string, members: readonly SessionSummary[]) 
 // The common case: a project is named for the first folder any of its sessions recorded.
 export const namedByFolder = (fallback: string): ProjectDescriber => {
   return (_id, members) => {
-    const folder = members.find((member) => {
-      return member.cwd != null;
-    })?.cwd;
+    const folder = members
+      .find((member) => {
+        return member.cwd != null;
+      })?.cwd;
 
-    return {
+    const value = {
       name: folder == null ? fallback : basename(folder),
       actualPath: folder,
     };
+    return value;
   };
 };
 
@@ -40,22 +42,25 @@ export const projectsFromSessions = (
   const grouped = Map.groupBy(sessions, (session) => {
     return session.projectId;
   });
-  const projects = [...grouped].map(([id, members]): ProjectSummary => {
-    return {
-      agent,
-      id,
-      ...describe(id, members),
-      sessionCount: members.length,
-      messageCount: sumBy(members, (member) => {
-        return member.messageCount;
-      }),
-      lastActivityMs: maxOf(members, (member) => {
-        return member.lastTimestampMs;
-      }),
-    };
-  });
+  const projects = [...grouped]
+    .map(([id, members]): ProjectSummary => {
+      const projectSummary: ProjectSummary = {
+        agent,
+        id,
+        ...describe(id, members),
+        sessionCount: members.length,
+        messageCount: sumBy(members, (member) => {
+          return member.messageCount;
+        }),
+        lastActivityMs: maxOf(members, (member) => {
+          return member.lastTimestampMs;
+        }),
+      };
+      return projectSummary;
+    });
 
-  return projects.sort((left, right) => {
-    return right.lastActivityMs - left.lastActivityMs;
-  });
+  return projects
+    .sort((left, right) => {
+      return right.lastActivityMs - left.lastActivityMs;
+    });
 };

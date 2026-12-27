@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { McpToolBody } from './McpToolBody';
 
 import type { ToolCall } from '@services/history/historyService';
+import type { ComponentProps } from 'react';
 
 const genericCall: ToolCall = {
   id: 'c1',
@@ -25,25 +26,31 @@ const identity = {
 test('names the server and tool and lists generic input rows', () => {
   render(<McpToolBody call={genericCall} identity={identity} />);
 
-  expect(screen.getByText('linear')).toBeDefined();
-  expect(screen.getByText('search')).toBeDefined();
-  expect(screen.getByText('open bugs')).toBeDefined();
+  const linearText = screen.getByText('linear');
+  expect(linearText).toBeDefined();
+  const searchText = screen.getByText('search');
+  expect(searchText).toBeDefined();
+  const openBugsText = screen.getByText('open bugs');
+  expect(openBugsText).toBeDefined();
 });
 
 test('omits rows for input the parser already typed', () => {
+  const call: ComponentProps<typeof McpToolBody>['call'] = {
+    id: 'c2',
+    name: 'mcp__linear__run',
+    input: {
+      kind: 'bash',
+      command: 'ls',
+    },
+  };
+
   render(
     <McpToolBody
-      call={{
-        id: 'c2',
-        name: 'mcp__linear__run',
-        input: {
-          kind: 'bash',
-          command: 'ls',
-        },
-      }}
+      call={call}
       identity={identity}
     />,
   );
 
-  expect(screen.queryByText('ls')).toBeNull();
+  const lsText = screen.queryByText('ls');
+  expect(lsText).toBeNull();
 });

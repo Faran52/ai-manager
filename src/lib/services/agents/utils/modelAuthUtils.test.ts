@@ -15,7 +15,8 @@ import {
 import { readModelAuth } from './modelAuthUtils';
 
 const workspace = async (): Promise<string> => {
-  const home = await mkdtemp(join(tmpdir(), 'model-auth-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'model-auth-'));
 
   await mkdir(home, { recursive: true });
 
@@ -26,7 +27,9 @@ describe('readModelAuth', () => {
   test('reports no model and no auth when Claude settings are absent', async () => {
     const home = await workspace();
 
-    expect(await readModelAuth('claude', home)).toEqual({
+    const modelAuth = await readModelAuth('claude', home);
+
+    expect(modelAuth).toEqual({
       format: 'claude',
       model: undefined,
       authMethod: 'none',
@@ -37,11 +40,14 @@ describe('readModelAuth', () => {
     const home = await workspace();
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       model: 'claude-sonnet-4-20250514',
     }));
 
-    expect(await readModelAuth('claude', home)).toEqual({
+    const modelAuth = await readModelAuth('claude', home);
+
+    expect(modelAuth).toEqual({
       format: 'claude',
       model: 'claude-sonnet-4-20250514',
       authMethod: 'none',
@@ -52,11 +58,14 @@ describe('readModelAuth', () => {
     const home = await workspace();
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       env: { ANTHROPIC_API_KEY: 'sk-ant-...' },
     }));
 
-    expect(await readModelAuth('claude', home)).toMatchObject({
+    const modelAuth = await readModelAuth('claude', home);
+
+    expect(modelAuth).toMatchObject({
       format: 'claude',
       authMethod: 'api-key',
     });
@@ -66,11 +75,14 @@ describe('readModelAuth', () => {
     const home = await workspace();
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       env: { ANTHROPIC_AUTH_TOKEN: 'oauth-token' },
     }));
 
-    expect(await readModelAuth('claude', home)).toMatchObject({
+    const modelAuth = await readModelAuth('claude', home);
+
+    expect(modelAuth).toMatchObject({
       format: 'claude',
       authMethod: 'oauth',
     });
@@ -80,16 +92,20 @@ describe('readModelAuth', () => {
     const home = await workspace();
 
     await mkdir(join(home, '.codex'), { recursive: true });
-    await writeFile(join(home, '.codex', 'config.toml'), [
+
+    const path = [
       '[model]',
       'provider = "openai"',
       'model = "o4-mini"',
       '',
       '[mcp_servers.context7]',
       'command = "npx"',
-    ].join('\n'));
+    ].join('\n');
+    await writeFile(join(home, '.codex', 'config.toml'), path);
 
-    expect(await readModelAuth('codex', home)).toEqual({
+    const modelAuth = await readModelAuth('codex', home);
+
+    expect(modelAuth).toEqual({
       format: 'codex',
       model: 'o4-mini',
       provider: 'openai',
@@ -101,11 +117,14 @@ describe('readModelAuth', () => {
     const home = await workspace();
 
     await mkdir(join(home, '.codex'), { recursive: true });
+
     await writeFile(join(home, '.codex', 'auth.json'), JSON.stringify({
       tokens: { access_token: 'xyz' },
     }));
 
-    expect(await readModelAuth('codex', home)).toMatchObject({
+    const modelAuth = await readModelAuth('codex', home);
+
+    expect(modelAuth).toMatchObject({
       format: 'codex',
       authMethod: 'oauth',
     });
@@ -115,11 +134,14 @@ describe('readModelAuth', () => {
     const home = await workspace();
 
     await mkdir(join(home, '.codex'), { recursive: true });
+
     await writeFile(join(home, '.codex', 'auth.json'), JSON.stringify({
       OPENAI_API_KEY: 'sk-...',
     }));
 
-    expect(await readModelAuth('codex', home)).toMatchObject({
+    const modelAuth = await readModelAuth('codex', home);
+
+    expect(modelAuth).toMatchObject({
       format: 'codex',
       authMethod: 'api-key',
     });
@@ -129,11 +151,14 @@ describe('readModelAuth', () => {
     const home = await workspace();
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       env: { SOME_VAR: 'value' },
     }));
 
-    expect(await readModelAuth('claude', home)).toMatchObject({
+    const modelAuth = await readModelAuth('claude', home);
+
+    expect(modelAuth).toMatchObject({
       format: 'claude',
       authMethod: 'env',
     });
@@ -142,7 +167,9 @@ describe('readModelAuth', () => {
   test('collapses to a format tag for a copilot-format agent', async () => {
     const home = await workspace();
 
-    expect(await readModelAuth('copilot', home)).toEqual({
+    const modelAuth = await readModelAuth('copilot', home);
+
+    expect(modelAuth).toEqual({
       format: 'copilot',
       model: undefined,
     });
@@ -151,7 +178,9 @@ describe('readModelAuth', () => {
   test('collapses to a format tag for an antigravity-format agent', async () => {
     const home = await workspace();
 
-    expect(await readModelAuth('antigravity', home)).toEqual({
+    const modelAuth = await readModelAuth('antigravity', home);
+
+    expect(modelAuth).toEqual({
       format: 'antigravity',
       model: undefined,
     });
@@ -160,6 +189,7 @@ describe('readModelAuth', () => {
   test('collapses to a format tag for a cursor-format agent', async () => {
     const home = await workspace();
 
-    expect(await readModelAuth('cursor', home)).toEqual({ format: 'cursor' });
+    const modelAuth = await readModelAuth('cursor', home);
+    expect(modelAuth).toEqual({ format: 'cursor' });
   });
 });

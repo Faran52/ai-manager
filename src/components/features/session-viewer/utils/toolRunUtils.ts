@@ -4,17 +4,21 @@ import type {
   ToolOutcome,
 } from '@services/history/historyService';
 
-type PlainBlock = Exclude<AssistantBlock, { readonly blockType: 'tool-use' }>;
+interface ToolUse {
+  readonly blockType: 'tool-use';
+}
 
-export type TurnPart
-  = | {
-    readonly kind: 'block';
-    readonly block: PlainBlock;
-  }
-  | {
-    readonly kind: 'calls';
-    readonly calls: readonly ToolCall[];
-  };
+interface BlockPart {
+  readonly kind: 'block';
+  readonly block: Exclude<AssistantBlock, ToolUse>;
+}
+
+interface CallsPart {
+  readonly kind: 'calls';
+  readonly calls: readonly ToolCall[];
+}
+
+export type TurnPart = BlockPart | CallsPart;
 
 // A failed, interrupted or unanswered call is news, so it never folds. A
 // checklist has no answer to wait for.
@@ -33,13 +37,20 @@ export const turnPartsOf = (
   for (const block of blocks) {
     if (block.blockType !== 'tool-use') {
       run = null;
+
       parts.push({
         kind: 'block',
         block,
       });
+
+      continue;
     }
-    else if (!isQuiet(block.call, outcomeFor(block.call.id))) {
+
+    const outcome = outcomeFor(block.call.id);
+
+    if (!isQuiet(block.call, outcome)) {
       run = null;
+
       parts.push({
         kind: 'calls',
         calls: [block.call],
@@ -47,6 +58,7 @@ export const turnPartsOf = (
     }
     else if (run == null) {
       run = [block.call];
+
       parts.push({
         kind: 'calls',
         calls: run,

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 
-import { appShortcuts } from '@config/shortcuts';
+import { appShortcuts, type ShortcutSpec } from '@config/shortcuts';
 
 import { isTypingTarget, matchesShortcut } from '@utils/shortcutUtils';
 
 import { openSettings } from '../utils/appWindowUtils';
 
-import type { ShortcutSpec } from '@config/shortcuts';
-import type { AppView } from '@features/app-header';
+import type { AppView } from '../../app-header';
 
 export interface AppShortcuts {
   readonly searchOpen: boolean;
@@ -70,10 +69,11 @@ export const useAppShortcuts = (
     };
   }, [reload, setView]);
 
-  return {
+  const shortcuts: AppShortcuts = {
     searchOpen,
     setSearchOpen,
     shortcutsOpen,
     setShortcutsOpen,
   };
+  return shortcuts;
 };

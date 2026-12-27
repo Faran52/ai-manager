@@ -40,7 +40,8 @@ export const languages: readonly LanguageOption[] = [
 export const fallbackLanguage = 'en';
 
 export const directionOf = (language: string): 'ltr' | 'rtl' => {
-  return languages.find((option) => {
-    return option.id === language;
-  })?.dir ?? 'ltr';
+  return languages
+    .find((option) => {
+      return option.id === language;
+    })?.dir ?? 'ltr';
 };

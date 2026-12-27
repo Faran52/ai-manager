@@ -13,9 +13,10 @@ export const setupKey = (setup: Pick<AgentSetup, 'agent' | 'profile'>): string =
 };
 
 export const setupByKey = (setups: readonly AgentSetup[], key: string | null): AgentSetup | null => {
-  return setups.find((setup) => {
-    return setupKey(setup) === key;
-  }) ?? null;
+  return setups
+    .find((setup) => {
+      return setupKey(setup) === key;
+    }) ?? null;
 };
 
 // Findings render inside the agent they name, so each card asks for its own.
@@ -23,9 +24,10 @@ export const findingsFor = (
   findings: readonly SetupFinding[],
   setup: Pick<AgentSetup, 'agent' | 'profile'>,
 ): readonly SetupFinding[] => {
-  return findings.filter((finding) => {
-    return finding.agent === setup.agent && finding.profile === setup.profile;
-  });
+  return findings
+    .filter((finding) => {
+      return finding.agent === setup.agent && finding.profile === setup.profile;
+    });
 };
 
 export const agentIsConfigured = (setup: AgentSetup): boolean => {
@@ -39,9 +41,10 @@ export const agentIsConfigured = (setup: AgentSetup): boolean => {
  * neither. Key presence keeps the table free of a switch every new agent grows.
  */
 export const modelSummaryOf = (state: AgentSetup['modelAuth']): ModelSummary => {
-  return {
+  const modelSummary: ModelSummary = {
     model: 'model' in state ? state.model : undefined,
     authMethod: 'authMethod' in state ? state.authMethod : undefined,
     provider: 'provider' in state ? state.provider : undefined,
   };
+  return modelSummary;
 };

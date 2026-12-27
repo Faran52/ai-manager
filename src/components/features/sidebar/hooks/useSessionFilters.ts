@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 
-import { withinDateFilter } from '../utils/dateFilterUtils';
+import { type DateFilter, withinDateFilter } from '../utils/dateFilterUtils';
 
 import type { SessionSummary } from '@services/history/historyService';
 import type { FunnelOrder } from '../partials/FunnelMenu';
-import type { DateFilter } from '../utils/dateFilterUtils';
 
 export interface SessionFilters {
   readonly text: string;
@@ -28,29 +27,39 @@ export const useSessionFilters = (
   const [order, setOrder] = useState<FunnelOrder>('newest');
 
   const visibleSessions = useMemo(() => {
-    const needle = text.trim().toLowerCase();
+    const needle = text
+      .trim()
+      .toLowerCase();
 
-    return sessions.filter((session) => {
-      if (!withinDateFilter(session.lastTimestampMs, dateFilter, nowMs)) {
-        return false;
-      }
+    return sessions
+      .filter((session) => {
+        if (!withinDateFilter(session.lastTimestampMs, dateFilter, nowMs)) {
+          return false;
+        }
 
-      if (needle.length === 0) {
-        return true;
-      }
+        if (needle.length === 0) {
+          return true;
+        }
 
-      const haystack = [
-        session.title,
-        session.summary,
-        session.preview,
-        session.gitBranch,
-      ].join(' ').toLowerCase();
+        const haystack = [
+          session.title,
+          session.summary,
+          session.preview,
+          session.gitBranch,
+        ]
+          .join(' ')
+          .toLowerCase();
 
-      return haystack.includes(needle);
-    });
-  }, [dateFilter, nowMs, sessions, text]);
+        return haystack.includes(needle);
+      });
+  }, [
+    dateFilter,
+    nowMs,
+    sessions,
+    text,
+  ]);
 
-  return {
+  const sessionFilters: SessionFilters = {
     text,
     setText,
     dateFilter,
@@ -60,4 +69,5 @@ export const useSessionFilters = (
     filtering: text.trim().length > 0,
     visibleSessions,
   };
+  return sessionFilters;
 };

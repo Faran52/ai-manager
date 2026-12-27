@@ -6,7 +6,7 @@ import { SettingsFilePath } from './SettingsFilePath';
 import type { ScopeSettings } from '@services/settings/settingsService';
 
 const scope = (overrides: Partial<ScopeSettings>): ScopeSettings => {
-  return {
+  const scopeSettings: ScopeSettings = {
     scope: 'user',
     path: '/home/me/.claude/settings.json',
     exists: true,
@@ -22,16 +22,20 @@ const scope = (overrides: Partial<ScopeSettings>): ScopeSettings => {
     preservedKeys: [],
     ...overrides,
   };
+  return scopeSettings;
 };
 
 test('prints the path with a break after each slash and says when the file is missing', () => {
   const { container, rerender } = render(<SettingsFilePath scope={scope({})} />);
 
-  expect(container.querySelectorAll('wbr')).toHaveLength(4);
-  expect(screen.queryByText(/will be created on save/u)).toBeNull();
+  const wbrs = container.querySelectorAll('wbr');
+  expect(wbrs).toHaveLength(4);
+  const willBeCreatedText = screen.queryByText(/will be created on save/u);
+  expect(willBeCreatedText).toBeNull();
 
   rerender(<SettingsFilePath scope={scope({ exists: false })} />);
-  expect(screen.getByText(/will be created on save/u)).toBeDefined();
+  const secondWillBeCreatedText = screen.getByText(/will be created on save/u);
+  expect(secondWillBeCreatedText).toBeDefined();
 
   rerender(
     <SettingsFilePath scope={scope({
@@ -40,5 +44,7 @@ test('prints the path with a break after each slash and says when the file is mi
     })}
     />,
   );
-  expect(screen.getByText(/not on disk/u)).toBeDefined();
+
+  const notOnDiskText = screen.getByText(/not on disk/u);
+  expect(notOnDiskText).toBeDefined();
 });

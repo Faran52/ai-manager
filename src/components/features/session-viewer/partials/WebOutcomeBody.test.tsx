@@ -13,9 +13,12 @@ test('lists the distinct hosts a result cites and keeps the text', () => {
   const links = screen.getAllByRole('link');
 
   expect(links).toHaveLength(2);
-  expect(links[0]?.getAttribute('href')).toBe('https://example.com/a');
-  expect(screen.getByText('docs.dev')).toBeDefined();
-  expect(screen.getByText(/see https/)).toBeDefined();
+  const attribute = links[0]?.getAttribute('href');
+  expect(attribute).toBe('https://example.com/a');
+  const docsDevText = screen.getByText('docs.dev');
+  expect(docsDevText).toBeDefined();
+  const seeHttpsText = screen.getByText(/see https/);
+  expect(seeHttpsText).toBeDefined();
 });
 
 test('drops an unparseable match and caps the list at six', () => {
@@ -25,13 +28,17 @@ test('drops an unparseable match and caps the list at six', () => {
 
   render(<WebOutcomeBody label="Result" text={`https://) ${many}`} />);
 
-  expect(screen.getAllByRole('link')).toHaveLength(6);
-  expect(screen.queryByText('host7.dev')).toBeNull();
+  const links = screen.getAllByRole('link');
+  expect(links).toHaveLength(6);
+  const host7DevText = screen.queryByText('host7.dev');
+  expect(host7DevText).toBeNull();
 });
 
 test('renders text alone when it cites nothing', () => {
   render(<WebOutcomeBody label="Result" text="no citations here" />);
 
-  expect(screen.queryByRole('link')).toBeNull();
-  expect(screen.getByText('no citations here')).toBeDefined();
+  const link = screen.queryByRole('link');
+  expect(link).toBeNull();
+  const noCitationsHereText = screen.getByText('no citations here');
+  expect(noCitationsHereText).toBeDefined();
 });

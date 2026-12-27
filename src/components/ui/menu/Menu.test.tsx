@@ -29,10 +29,12 @@ const menu = (onSelect = vi.fn()): ReturnType<typeof render> => {
 test('opens from its trigger and names itself', async () => {
   menu();
 
-  expect(screen.queryByRole('menu')).toBeNull();
+  const menuMenu = screen.queryByRole('menu');
+  expect(menuMenu).toBeNull();
   await open();
 
-  expect(screen.getByRole('menu', { name: 'Actions' })).toBeDefined();
+  const actionsMenu = screen.getByRole('menu', { name: 'Actions' });
+  expect(actionsMenu).toBeDefined();
 });
 
 test('runs an item and closes', async () => {
@@ -43,8 +45,10 @@ test('runs an item and closes', async () => {
   await userEvent.click(screen.getByRole('menuitem', { name: 'First' }));
 
   expect(onSelect).toHaveBeenCalledTimes(1);
+
   await waitFor(() => {
-    expect(screen.queryByRole('menu')).toBeNull();
+    const menuMenu = screen.queryByRole('menu');
+    expect(menuMenu).toBeNull();
   });
 });
 
@@ -72,20 +76,24 @@ test('closes on escape without running anything', async () => {
   await userEvent.keyboard('{Escape}');
 
   await waitFor(() => {
-    expect(screen.queryByRole('menu')).toBeNull();
+    const menuMenu = screen.queryByRole('menu');
+    expect(menuMenu).toBeNull();
   });
+
   expect(onSelect).not.toHaveBeenCalled();
 });
 
 test('anchors to a cursor point when given one', () => {
+  const position = {
+    x: 120,
+    y: 60,
+  };
+
   render(
     <Menu
       open
       label="Actions"
-      position={{
-        x: 120,
-        y: 60,
-      }}
+      position={position}
       trigger={<span aria-hidden />}
       onOpenChange={vi.fn()}
     >
@@ -95,6 +103,8 @@ test('anchors to a cursor point when given one', () => {
 
   const anchor = document.querySelector('[aria-haspopup="menu"]');
 
-  expect(anchor?.getAttribute('style')).toContain('left: 120px');
-  expect(anchor?.getAttribute('style')).toContain('top: 60px');
+  const attribute = anchor?.getAttribute('style');
+  expect(attribute).toContain('left: 120px');
+  const styleAttribute = anchor?.getAttribute('style');
+  expect(styleAttribute).toContain('top: 60px');
 });

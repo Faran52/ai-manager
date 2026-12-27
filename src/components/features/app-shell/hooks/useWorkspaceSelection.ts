@@ -1,13 +1,16 @@
 import { useCallback, useState } from 'react';
 
-import { findAgentProject } from '@services/history/historyService';
+import {
+  findAgentProject,
+  type ProjectSummary,
+  type SessionSummary,
+} from '@services/history/historyService';
 
 import type { AgentId } from '@config/agents';
-import type { ReportScope } from '@features/history-data';
 import type { FileEdit } from '@services/edits/editsService';
-import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 import type { SearchHit } from '@services/search/searchService';
 import type { SessionTokenTotals } from '@services/stats/statsService';
+import type { ReportScope } from '../../history-data';
 
 export interface WorkspaceSelection {
   readonly selectedProject: ProjectSummary | null;
@@ -67,13 +70,15 @@ export const useWorkspaceSelection = (
   const selectReportAgent = useCallback((agent: AgentId, profile?: string) => {
     setSelectedProject(null);
     clearOpenSession();
+
     setReportScope((current) => {
-      return current?.agent === agent && current.profile === profile
+      const value = current?.agent === agent && current.profile === profile
         ? null
         : {
             agent,
             profile,
           };
+      return value;
     });
   }, [clearOpenSession]);
 
@@ -105,7 +110,7 @@ export const useWorkspaceSelection = (
     setHighlightTimestamp(new Date(session.lastTimestampMs).toISOString());
   }, [projects, showSession]);
 
-  return {
+  const workspaceSelection: WorkspaceSelection = {
     selectedProject,
     selectedFilePath,
     reportScope,
@@ -120,4 +125,5 @@ export const useWorkspaceSelection = (
     openEditedSession,
     openStatsSession,
   };
+  return workspaceSelection;
 };

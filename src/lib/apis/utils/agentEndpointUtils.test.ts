@@ -27,8 +27,10 @@ stubAgentEnv();
 
 describe('handleAgentSetup', () => {
   test('reports every managed agent for a project', async () => {
-    const project = await mkdtemp(join(tmpdir(), 'setup-endpoint-'));
-    const home = await mkdtemp(join(tmpdir(), 'setup-home-'));
+    const tempDir = tmpdir();
+    const project = await mkdtemp(join(tempDir, 'setup-endpoint-'));
+    const secondTempDir = tmpdir();
+    const home = await mkdtemp(join(secondTempDir, 'setup-home-'));
 
     await writeFile(join(project, 'AGENTS.md'), 'rules');
 
@@ -36,6 +38,7 @@ describe('handleAgentSetup', () => {
     const body = await jsonOf(response);
 
     expect(response.status).toBe(200);
+
     expect(body).toMatchObject({
       setups: [
         {
@@ -80,11 +83,13 @@ describe('handleAgentSetup', () => {
   });
 
   test('rejects a body with no project path at all', async () => {
-    expect((await handleAgentSetup(post({}))).status).toBe(400);
+    const agentSetup = (await handleAgentSetup(post({})));
+    expect(agentSetup.status).toBe(400);
   });
 
   test('reads the machine-level half of every setup for an empty path', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'setup-global-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'setup-global-'));
 
     await mkdir(join(home, '.codex'), { recursive: true });
     await writeFile(join(home, '.codex', 'AGENTS.md'), 'user rules');
@@ -93,6 +98,7 @@ describe('handleAgentSetup', () => {
     const body = await jsonOf(response);
 
     expect(response.status).toBe(200);
+
     // Trust belongs to one project, so the whole-machine read has none.
     expect(body).toMatchObject({
       trust: {
@@ -101,22 +107,29 @@ describe('handleAgentSetup', () => {
         onboarded: false,
       },
     });
+
     // The user half is read and not one project-scoped location is looked for.
-    expect(JSON.stringify(body)).toContain('"scope":"user"');
-    expect(JSON.stringify(body)).not.toContain('"scope":"project"');
+    const json = JSON.stringify(body);
+    expect(json).toContain('"scope":"user"');
+    const secondJson = JSON.stringify(body);
+    expect(secondJson).not.toContain('"scope":"project"');
   });
 });
 
 describe('handlePluginAction', () => {
   test('rejects a body that names no runnable action', async () => {
-    expect((await handlePluginAction(post('"not an object"'))).status).toBe(400);
-    expect((await handlePluginAction(post({}))).status).toBe(400);
-    expect((await handlePluginAction(post({
+    const pluginAction = (await handlePluginAction(post('"not an object"')));
+    expect(pluginAction.status).toBe(400);
+    const secondPluginAction = (await handlePluginAction(post({})));
+    expect(secondPluginAction.status).toBe(400);
+
+    const projectsDemoPluginAction = (await handlePluginAction(post({
       projectPath: '/projects/demo',
       plugin: 'a@b',
       scope: 'user',
       action: 'uninstall',
-    }))).status).toBe(400);
+    })));
+    expect(projectsDemoPluginAction.status).toBe(400);
   });
 
   test('runs the requested action through the claude cli', async () => {
@@ -138,6 +151,7 @@ describe('handlePluginAction', () => {
     });
 
     expect(response.status).toBe(200);
+
     expect(run).toHaveBeenCalledWith([
       'plugin',
       'disable',
@@ -163,7 +177,8 @@ describe('handlePluginAction', () => {
     }), { pluginAction: run });
 
     expect(response.status).toBe(502);
-    expect(await response.text()).toContain('not installed');
+    const text = await response.text();
+    expect(text).toContain('not installed');
   });
 
   test('falls back to a message when a refused action printed nothing', async () => {
@@ -182,7 +197,8 @@ describe('handlePluginAction', () => {
     }), { pluginAction: run });
 
     expect(response.status).toBe(502);
-    expect(await response.text()).toContain('The Claude CLI rejected the plugin action.');
+    const text = await response.text();
+    expect(text).toContain('The Claude CLI rejected the plugin action.');
   });
 
   test('rejects a malformed action body', async () => {
@@ -193,57 +209,72 @@ describe('handlePluginAction', () => {
       });
     });
 
-    expect((await handlePluginAction(post({}))).status).toBe(400);
-    expect((await handlePluginAction(post({
+    const pluginAction = (await handlePluginAction(post({})));
+    expect(pluginAction.status).toBe(400);
+
+    const enablePluginAction = (await handlePluginAction(post({
       action: 'enable',
       plugin: 'a b',
       scope: 'user',
       projectPath: '/p',
-    }))).status).toBe(400);
-    expect((await handlePluginAction(post({
+    })));
+    expect(enablePluginAction.status).toBe(400);
+
+    const reinstallPluginAction = (await handlePluginAction(post({
       action: 'reinstall',
       plugin: 'a@b',
       scope: 'user',
       projectPath: '/p',
-    }))).status).toBe(400);
-    expect((await handlePluginAction(post({
+    })));
+    expect(reinstallPluginAction.status).toBe(400);
+
+    const secondPluginAction = (await handlePluginAction(post({
       action: 'enable',
       plugin: 'a@b',
       scope: 'local',
       projectPath: '/p',
-    }))).status).toBe(400);
-    expect((await handlePluginAction(post({
+    })));
+    expect(secondPluginAction.status).toBe(400);
+
+    const thirdPluginAction = (await handlePluginAction(post({
       action: 'enable',
       plugin: 'a@b',
       scope: 'user',
       projectPath: '',
-    }))).status).toBe(400);
+    })));
+    expect(thirdPluginAction.status).toBe(400);
+
     expect(run).not.toHaveBeenCalled();
   });
 });
 
 describe('Claude profiles on the health endpoint', () => {
   test('reports one Claude setup per config dir', async () => {
-    const project = await mkdtemp(join(tmpdir(), 'profile-project-'));
-    const home = await mkdtemp(join(tmpdir(), 'profile-home-'));
+    const tempDir = tmpdir();
+    const project = await mkdtemp(join(tempDir, 'profile-project-'));
+    const secondTempDir = tmpdir();
+    const home = await mkdtemp(join(secondTempDir, 'profile-home-'));
     const personal = join(home, '.claude-personal');
 
     await mkdir(join(home, '.claude'), { recursive: true });
     await mkdir(personal, { recursive: true });
     await writeFile(join(personal, 'CLAUDE.md'), 'personal rules');
 
-    const body = await jsonOf(await handleAgentSetup(post({ projectPath: project }), { home }));
+    const agentSetup = await handleAgentSetup(post({ projectPath: project }), { home });
+    const body = await jsonOf(agentSetup);
 
     if (body == null || !isAgentSetupResponse(body)) {
       throw new Error('the agent setup read answered without setups');
     }
 
-    const claude = body.setups.filter((setup) => {
-      return setup.agent === 'claude';
-    });
+    const claude = body.setups
+      .filter((setup) => {
+        return setup.agent === 'claude';
+      });
 
     expect(claude).toHaveLength(2);
     expect(claude[0]?.profile).toBeUndefined();
+
     expect(claude[1]).toMatchObject({
       profile: 'Personal',
       rules: [{ path: join(personal, 'CLAUDE.md') }],
@@ -253,11 +284,13 @@ describe('Claude profiles on the health endpoint', () => {
 
 describe('plugin endpoints for a Claude profile', () => {
   test('resolves the profile to its config dir for actions', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'plugin-profile-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'plugin-profile-'));
     const personal = join(home, '.claude-personal');
 
     await mkdir(join(home, '.claude'), { recursive: true });
     await mkdir(join(personal, 'plugins'), { recursive: true });
+
     await writeFile(join(personal, 'plugins', 'installed_plugins.json'), JSON.stringify({
       version: 2,
       plugins: {
@@ -267,6 +300,7 @@ describe('plugin endpoints for a Claude profile', () => {
         }],
       },
     }));
+
     await writeFile(join(personal, 'settings.json'), JSON.stringify({ enabledPlugins: { 'mine@own': true } }));
 
     const run = vi.fn(() => {
@@ -276,7 +310,7 @@ describe('plugin endpoints for a Claude profile', () => {
       });
     });
 
-    expect((await handlePluginAction(post({
+    const pluginAction = (await handlePluginAction(post({
       projectPath: '/projects/demo',
       plugin: 'mine@own',
       scope: 'user',
@@ -285,7 +319,9 @@ describe('plugin endpoints for a Claude profile', () => {
     }), {
       home,
       pluginAction: run,
-    })).status).toBe(200);
+    }));
+    expect(pluginAction.status).toBe(200);
+
     expect(run).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ claudeDir: personal }));
   });
 });

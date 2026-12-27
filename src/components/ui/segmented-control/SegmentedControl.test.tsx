@@ -31,22 +31,32 @@ const OPTIONS = [
 ];
 
 const control = (onChange = vi.fn(), value = 'dark'): void => {
-  render(<SegmentedControl label="Theme" options={OPTIONS} value={value} onChange={onChange} />);
+  render(
+    <SegmentedControl
+      label="Theme"
+      options={OPTIONS}
+      value={value}
+      onChange={onChange}
+    />,
+  );
 };
 
 test('marks only the value in force', () => {
   reducedMotion(false);
   control();
 
-  expect(screen.getByRole('radio', { name: 'Dark' })).toHaveProperty('checked', true);
-  expect(screen.getByRole('radio', { name: 'Light' })).toHaveProperty('checked', false);
+  const darkRadio = screen.getByRole('radio', { name: 'Dark' });
+  expect(darkRadio).toHaveProperty('checked', true);
+  const lightRadio = screen.getByRole('radio', { name: 'Light' });
+  expect(lightRadio).toHaveProperty('checked', false);
 });
 
 test('renders the selected fill without motion for a reduced-motion reader', () => {
   reducedMotion(true);
   control();
 
-  expect(screen.getByRole('radio', { name: 'Dark' })).toHaveProperty('checked', true);
+  const darkRadio = screen.getByRole('radio', { name: 'Dark' });
+  expect(darkRadio).toHaveProperty('checked', true);
 });
 
 test('reports the chosen value', async () => {
@@ -74,14 +84,25 @@ test('moves between segments with the arrow keys', async () => {
 test('keeps two controls on one pane apart', () => {
   render(
     <>
-      <SegmentedControl label="Theme" options={OPTIONS} value="dark" onChange={vi.fn()} />
-      <SegmentedControl label="Size" options={OPTIONS} value="light" onChange={vi.fn()} />
+      <SegmentedControl
+        label="Theme"
+        options={OPTIONS}
+        value="dark"
+        onChange={vi.fn()}
+      />
+      <SegmentedControl
+        label="Size"
+        options={OPTIONS}
+        value="light"
+        onChange={vi.fn()}
+      />
     </>,
   );
 
-  const groups = new Set(screen.getAllByRole('radio').map((radio) => {
-    return radio.getAttribute('name');
-  }));
+  const groups = new Set(screen.getAllByRole('radio')
+    .map((radio) => {
+      return radio.getAttribute('name');
+    }));
 
   expect(groups.size).toBe(2);
 });

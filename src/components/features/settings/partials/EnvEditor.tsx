@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Plus, X } from 'lucide-react';
@@ -6,7 +6,6 @@ import { Plus, X } from 'lucide-react';
 import { Button, TextInput } from '@ui/index';
 
 import type { EnvEntry } from '@services/settings/settingsService';
-import type { FC } from 'react';
 
 export interface EnvEditorProps {
   readonly entries: readonly EnvEntry[];
@@ -20,9 +19,10 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
   const [adding, setAdding] = useState(false);
   const trimmed = name.trim();
   // The disabled button is the only guard: a blank or duplicate name cannot reach `add`.
-  const canAdd = trimmed.length > 0 && !entries.some((entry) => {
-    return entry.name === trimmed;
-  });
+  const canAdd = trimmed.length > 0 && !entries
+    .some((entry) => {
+      return entry.name === trimmed;
+    });
 
   const close = (): void => {
     setAdding(false);
@@ -39,6 +39,7 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
       name: trimmed,
       value,
     }]);
+
     close();
   };
 
@@ -77,49 +78,53 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
       </header>
       {entries.length > 0 && (
         <ul className="grid gap-1">
-          {entries.map((entry) => {
-            return (
-              <li key={entry.name} className="flex items-center gap-2">
-                <span className="
-                  w-40 shrink-0 truncate font-mono text-body font-medium
-                  text-foreground
-                "
-                >
-                  {entry.name}
-                </span>
-                <TextInput
-                  value={entry.value}
-                  onInput={(next) => {
-                    onChange(entries.map((current) => {
-                      return current.name === entry.name
-                        ? {
-                            name: current.name,
-                            value: next,
-                          }
-                        : current;
-                    }));
-                  }}
-                  label={t('envValueFor', { name: entry.name })}
-                  className="min-w-0 flex-1"
-                />
-                <button
-                  type="button"
-                  aria-label={t('removeEnv', { name: entry.name })}
-                  onClick={() => {
-                    onChange(entries.filter((current) => {
-                      return current.name !== entry.name;
-                    }));
-                  }}
-                  className="
-                    rounded-sm p-1 text-muted-foreground
-                    hover:bg-accent hover:text-destructive
+          {entries
+            .map((entry) => {
+              return (
+                <li key={entry.name} className="flex items-center gap-2">
+                  <span className="
+                    w-40 shrink-0 truncate font-mono text-body font-medium
+                    text-foreground
                   "
-                >
-                  <X className="size-3" />
-                </button>
-              </li>
-            );
-          })}
+                  >
+                    {entry.name}
+                  </span>
+                  <TextInput
+                    value={entry.value}
+                    onInput={(next) => {
+                      onChange(entries
+                        .map((current) => {
+                          const nextEntry = current.name === entry.name
+                            ? {
+                                name: current.name,
+                                value: next,
+                              }
+                            : current;
+                          return nextEntry;
+                        }));
+                    }}
+                    label={t('envValueFor', { name: entry.name })}
+                    className="min-w-0 flex-1"
+                  />
+                  <button
+                    type="button"
+                    aria-label={t('removeEnv', { name: entry.name })}
+                    onClick={() => {
+                      onChange(entries
+                        .filter((current) => {
+                          return current.name !== entry.name;
+                        }));
+                    }}
+                    className="
+                      rounded-sm p-1 text-muted-foreground
+                      hover:bg-accent hover:text-destructive
+                    "
+                  >
+                    <X className="size-3" />
+                  </button>
+                </li>
+              );
+            })}
         </ul>
       )}
       {adding && (
@@ -140,10 +145,19 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
             placeholder={t('envValuePlaceholder')}
             className="min-w-0 flex-1"
           />
-          <Button size="sm" variant="primary" disabled={!canAdd} onClick={add}>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!canAdd}
+            onClick={add}
+          >
             {t('addEnv')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={close}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={close}
+          >
             {t('cancel', { ns: 'common' })}
           </Button>
         </div>

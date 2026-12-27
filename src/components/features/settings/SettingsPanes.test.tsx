@@ -23,7 +23,7 @@ const mount = (): ReturnType<typeof render> => {
 describe('SettingsPanes', () => {
   test('opens on Appearance and turns to disk space, read only once asked for', async () => {
     const fetched = vi.fn(() => {
-      return Promise.resolve(Response.json({
+      const body = Response.json({
         agents: [{
           agent: 'claude',
           label: 'Claude Code',
@@ -34,7 +34,8 @@ describe('SettingsPanes', () => {
         totalBytes: 2_048,
         reclaimableBytes: 0,
         partial: false,
-      }));
+      });
+      return Promise.resolve(body);
     });
 
     vi.stubGlobal('fetch', fetched);
@@ -42,32 +43,44 @@ describe('SettingsPanes', () => {
 
     const appearance = screen.getByRole('button', { name: 'Appearance' });
 
-    expect(appearance.getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('heading', { name: 'Appearance' })).toBeDefined();
+    const attribute = appearance.getAttribute('aria-current');
+    expect(attribute).toBe('page');
+    const appearanceHeading = screen.getByRole('heading', { name: 'Appearance' });
+    expect(appearanceHeading).toBeDefined();
     expect(fetched).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Disk space' }));
 
-    expect(appearance.getAttribute('aria-current')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Disk space' })).toBeDefined();
-    expect(await screen.findByText('2KB held by 1 agent')).toBeDefined();
+    const ariaCurrentAttribute = appearance.getAttribute('aria-current');
+    expect(ariaCurrentAttribute).toBeNull();
+    const diskSpaceHeading = screen.getByRole('heading', { name: 'Disk space' });
+    expect(diskSpaceHeading).toBeDefined();
+    const kbHeldByText = await screen.findByText('2KB held by 1 agent');
+    expect(kbHeldByText).toBeDefined();
     vi.unstubAllGlobals();
   });
 
   test('holds the look of the app rather than the header', () => {
     mount();
 
-    expect(screen.getByRole('radio', { name: 'Dark' })).toHaveProperty('checked', true);
-    expect(screen.getByRole('radio', { name: 'Normal' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Cobalt' })).toBeDefined();
-    expect(screen.getByRole('combobox')).toBeDefined();
+    const darkRadio = screen.getByRole('radio', { name: 'Dark' });
+    expect(darkRadio).toHaveProperty('checked', true);
+    const normalRadio = screen.getByRole('radio', { name: 'Normal' });
+    expect(normalRadio).toBeDefined();
+    const cobaltButton = screen.getByRole('button', { name: 'Cobalt' });
+    expect(cobaltButton).toBeDefined();
+    const combobox = screen.getByRole('combobox');
+    expect(combobox).toBeDefined();
   });
 
   test('leaves the build and its updates to the about window that carries them', () => {
     mount();
 
-    expect(screen.queryByText('Version')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'About' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'On launch' })).toBeNull();
+    const versionText = screen.queryByText('Version');
+    expect(versionText).toBeNull();
+    const aboutHeading = screen.queryByRole('heading', { name: 'About' });
+    expect(aboutHeading).toBeNull();
+    const onLaunchRadio = screen.queryByRole('radio', { name: 'On launch' });
+    expect(onLaunchRadio).toBeNull();
   });
 });

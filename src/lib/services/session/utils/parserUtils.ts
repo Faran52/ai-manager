@@ -63,16 +63,21 @@ export const splitUserText = (text: string): SplitUserText => {
   const boundary = injectionBoundary(text);
 
   if (boundary != null) {
-    const visible = text.slice(0, boundary).trimEnd();
+    const visible = text
+      .slice(0, boundary)
+      .trimEnd();
 
-    return {
+    const plainText: SplitUserText = {
       text: visible,
-      injectedText: text.slice(boundary).trim(),
+      injectedText: text
+        .slice(boundary)
+        .trim(),
       meta: visible.length === 0,
     };
+    return plainText;
   }
 
-  return wrapped
+  const splitText: SplitUserText = wrapped
     ? {
         text: '',
         injectedText: text,
@@ -82,6 +87,7 @@ export const splitUserText = (text: string): SplitUserText => {
         text,
         meta: false,
       };
+  return splitText;
 };
 
 const isRawHistoryLine = (value: unknown): value is RawHistoryLine => {
@@ -95,18 +101,19 @@ const nonEmpty = (value: string | undefined): string | undefined => {
 const parseUsage = (
   payload: RawMessagePayload,
 ): AssistantTurnEntry['usage'] => {
-  const usage = payload.usage;
+  const { usage } = payload;
 
   if (usage == null) {
     return undefined;
   }
 
-  return {
+  const turnUsage: AssistantTurnEntry['usage'] = {
     inputTokens: usage.input_tokens ?? 0,
     outputTokens: usage.output_tokens ?? 0,
     cacheCreationTokens: usage.cache_creation_input_tokens ?? 0,
     cacheReadTokens: usage.cache_read_input_tokens ?? 0,
   };
+  return turnUsage;
 };
 
 const asBlocks = (payload: RawMessagePayload): readonly RawContentBlock[] => {
@@ -126,26 +133,29 @@ const parseToolCall = (block: RawToolUseBlock): ToolCall | undefined => {
 
   const resolvedName = name ?? 'unknown';
 
-  return {
+  const toolCall: ToolCall | undefined = {
     id,
     name: resolvedName,
     ...(block.server_name == null ? {} : { serverName: block.server_name }),
     input: parseToolInput(resolvedName, input ?? {}),
   };
+  return toolCall;
 };
 
 const todoItems = (input: RawToolInput): readonly TodoItem[] => {
-  return (input.todos ?? []).flatMap((todo) => {
-    const content = todo.content ?? '';
+  return (input.todos ?? [])
+    .flatMap((todo) => {
+      const content = todo.content ?? '';
 
-    return content.length > 0
-      ? [{
-          content,
-          status: todo.status ?? 'pending',
-          activeForm: todo.activeForm,
-        }]
-      : [];
-  });
+      const pair = content.length > 0
+        ? [{
+            content,
+            status: todo.status ?? 'pending',
+            activeForm: todo.activeForm,
+          }]
+        : [];
+      return pair;
+    });
 };
 
 // Keys `parseToolInput` already renders through a typed shape, so a generic row would repeat them.
@@ -176,14 +186,16 @@ const genericRows = (input: RawToolInput): readonly ToolInputRow[] => {
     ['skill', input.skill],
   ];
 
-  const rows = candidates.flatMap<ToolInputRow>(([label, value]) => {
-    return typeof value === 'string' && value.length > 0
-      ? [{
-          label,
-          value,
-        }]
-      : [];
-  });
+  const rows = candidates
+    .flatMap<ToolInputRow>(([label, value]) => {
+      const pair = typeof value === 'string' && value.length > 0
+        ? [{
+            label,
+            value,
+          }]
+        : [];
+      return pair;
+    });
 
   if (typeof input.limit === 'number') {
     rows.push({
@@ -226,100 +238,140 @@ const pathOf = (input: RawToolInput): string => {
 };
 
 const editOf = (edit: RawSingleEdit): SingleEdit => {
-  return {
+  const singleEdit: SingleEdit = {
     oldString: edit.old_string ?? edit.oldString ?? '',
     newString: edit.new_string ?? edit.newString ?? '',
     replaceAll: (edit.replace_all ?? edit.replaceAll) === true,
   };
+  return singleEdit;
 };
 
 export const parseToolInput = (name: string, input: RawToolInput): ToolCallInput => {
   switch (name) {
-    case 'Bash':
-      return {
+    case 'Bash': {
+      const toolCallInput: ToolCallInput = {
         kind: 'bash',
         command: input.command ?? '',
         description: input.description,
       };
-    case 'Write':
-      return {
+      return toolCallInput;
+    }
+
+    case 'Write': {
+      const toolCallInput: ToolCallInput = {
         kind: 'file-write',
         path: pathOf(input),
         content: input.content ?? '',
       };
+      return toolCallInput;
+    }
+
     case 'Edit': {
-      return {
+      const toolCallInput: ToolCallInput = {
         kind: 'file-edit',
         path: pathOf(input),
         ...editOf(input),
       };
+      return toolCallInput;
     }
+
     case 'MultiEdit': {
-      return {
+      const toolCallInput: ToolCallInput = {
         kind: 'multi-edit',
         path: pathOf(input),
         edits: (input.edits ?? []).map(editOf),
       };
+      return toolCallInput;
     }
-    case 'Read':
-      return {
+
+    case 'Read': {
+      const toolCallInput: ToolCallInput = {
         kind: 'file-read',
         path: pathOf(input),
         offset: input.offset,
         limit: input.limit,
       };
-    case 'Glob':
-      return {
+      return toolCallInput;
+    }
+
+    case 'Glob': {
+      const toolCallInput: ToolCallInput = {
         kind: 'search-files',
         tool: 'glob',
         pattern: input.pattern ?? '',
         searchPath: input.path,
       };
-    case 'Grep':
-      return {
+      return toolCallInput;
+    }
+
+    case 'Grep': {
+      const toolCallInput: ToolCallInput = {
         kind: 'search-files',
         tool: 'grep',
         pattern: input.pattern ?? '',
         searchPath: input.path,
       };
+      return toolCallInput;
+    }
+
     case 'WebSearch':
-    case 'web_search':
-      return {
+
+    case 'web_search': {
+      const toolCallInput: ToolCallInput = {
         kind: 'web-search',
         query: input.query ?? '',
       };
+      return toolCallInput;
+    }
+
     case 'WebFetch':
-    case 'web_fetch':
-      return {
+
+    case 'web_fetch': {
+      const toolCallInput: ToolCallInput = {
         kind: 'web-fetch',
         url: input.url ?? '',
         prompt: input.prompt,
       };
-    case 'TodoWrite':
-      return {
+      return toolCallInput;
+    }
+
+    case 'TodoWrite': {
+      const toolCallInput: ToolCallInput = {
         kind: 'todo-write',
         todos: todoItems(input),
       };
+      return toolCallInput;
+    }
+
     case 'Task':
-    case 'Agent':
-      return {
+
+    case 'Agent': {
+      const toolCallInput: ToolCallInput = {
         kind: 'task',
         agentType: input.subagent_type,
         description: input.description,
         prompt: input.prompt,
       };
-    case 'Skill':
-      return {
+      return toolCallInput;
+    }
+
+    case 'Skill': {
+      const toolCallInput: ToolCallInput = {
         kind: 'skill',
         skill: input.skill,
         prompt: input.prompt,
       };
-    default:
-      return {
+      return toolCallInput;
+    }
+
+    default: {
+      const toolCallInput: ToolCallInput = {
         kind: 'generic',
         title: name,
         rows: genericRows(input),
       };
+      return toolCallInput;
+    }
   }
 };
 
@@ -335,7 +387,14 @@ const resultPartText = (part: RawResultPart): string => {
   }
 
   if (part.url != null) {
-    return [part.title, part.url, part.page_age].filter(Boolean).join('\n');
+    const text: string = [
+      part.title,
+      part.url,
+      part.page_age,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return text;
   }
 
   if (typeof part.content === 'string') {
@@ -354,45 +413,51 @@ const resultPartText = (part: RawResultPart): string => {
 };
 
 const partText = (parts: readonly RawResultPart[]): string => {
-  const texts = parts.map(resultPartText).filter((text) => {
-    return text.length > 0;
-  });
+  const texts = parts
+    .map(resultPartText)
+    .filter((text) => {
+      return text.length > 0;
+    });
 
   return texts.join('\n\n');
 };
 
 const attachedImages = (blocks: readonly RawContentBlock[]): readonly ResultImage[] => {
-  return blocks.flatMap((block) => {
-    if (block.type !== 'image') {
-      return [];
-    }
+  return blocks
+    .flatMap((block) => {
+      if (block.type !== 'image') {
+        return [];
+      }
 
-    const source = block.source;
+      const { source } = block;
 
-    return source?.media_type == null
-      ? []
-      : [{
-          mediaType: source.media_type,
-          data: source.data,
-          url: source.url,
-        }];
-  });
+      const pair = source?.media_type == null
+        ? []
+        : [{
+            mediaType: source.media_type,
+            data: source.data,
+            url: source.url,
+          }];
+      return pair;
+    });
 };
 
 const partImages = (parts: readonly RawResultPart[]): readonly ResultImage[] => {
-  return parts.flatMap((part) => {
-    const source = part.source;
+  return parts
+    .flatMap((part) => {
+      const { source } = part;
 
-    if (source?.media_type == null) {
-      return [];
-    }
+      if (source?.media_type == null) {
+        return [];
+      }
 
-    return [{
-      mediaType: source.media_type,
-      data: source.data,
-      url: source.url,
-    }];
-  });
+      const pair = [{
+        mediaType: source.media_type,
+        data: source.data,
+        url: source.url,
+      }];
+      return pair;
+    });
 };
 
 const outcomeStatus = (block: RawToolResultBlock, sideChannel: RawToolUseResult | undefined): ToolStatus => {
@@ -419,28 +484,30 @@ const outcomeFromBlock = (
   block: RawToolResultBlock,
   sideChannel: RawToolUseResult | undefined,
 ): ToolOutcome => {
-  const content = block.content;
+  const { content } = block;
   const parts = isResultPartList(content) ? content : [];
   const text = outcomeText(content);
   const images = partImages(parts);
-  const patch = (sideChannel?.structuredPatch ?? []).flatMap((hunk) => {
-    const lines = hunk.lines ?? [];
+  const patch = (sideChannel?.structuredPatch ?? [])
+    .flatMap((hunk) => {
+      const lines = hunk.lines ?? [];
 
-    return lines.length > 0
-      ? [
-          {
-            oldStart: hunk.oldStart ?? 0,
-            oldLines: hunk.oldLines ?? lines.length,
-            newStart: hunk.newStart ?? 0,
-            newLines: hunk.newLines ?? lines.length,
-            lines,
-          },
-        ]
-      : [];
-  });
+      const pair = lines.length > 0
+        ? [
+            {
+              oldStart: hunk.oldStart ?? 0,
+              oldLines: hunk.oldLines ?? lines.length,
+              newStart: hunk.newStart ?? 0,
+              newLines: hunk.newLines ?? lines.length,
+              lines,
+            },
+          ]
+        : [];
+      return pair;
+    });
   const status = outcomeStatus(block, sideChannel);
 
-  return {
+  const toolOutcome: ToolOutcome = {
     toolUseId: block.tool_use_id ?? '',
     status,
     text: nonEmpty(text),
@@ -450,6 +517,7 @@ const outcomeFromBlock = (
     stderr: nonEmpty(sideChannel?.stderr),
     filePath: nonEmpty(sideChannel?.filePath),
   };
+  return toolOutcome;
 };
 
 const commandLabel = (text: string): string | undefined => {
@@ -459,7 +527,9 @@ const commandLabel = (text: string): string | undefined => {
     return undefined;
   }
 
-  const args = COMMAND_ARGS.exec(text)?.[1]?.trim() ?? '';
+  const args = COMMAND_ARGS
+    .exec(text)?.[1]
+    ?.trim() ?? '';
 
   return args.length > 0 ? `${name} ${args}` : name;
 };
@@ -469,11 +539,13 @@ const userText = (content: string | undefined, blocks: readonly RawContentBlock[
     return content;
   }
 
-  const texts = blocks.map((block) => {
-    return block.type === 'text' ? (block.text ?? '') : '';
-  }).filter((text) => {
-    return text.length > 0;
-  });
+  const texts = blocks
+    .map((block) => {
+      return block.type === 'text' ? (block.text ?? '') : '';
+    })
+    .filter((text) => {
+      return text.length > 0;
+    });
 
   return texts.join('\n\n');
 };
@@ -486,19 +558,21 @@ const parseUserTurn = (raw: RawHistoryLine): UserTurnEntry | undefined => {
   }
 
   const blocks = asBlocks(payload);
-  const outcomeBlocks = blocks.filter((block): block is RawToolResultBlock => {
-    return block.type === 'tool_result'
-      || block.type === 'mcp_tool_result'
-      || block.type === 'web_search_tool_result'
-      || block.type === 'web_fetch_tool_result';
-  });
+  const outcomeBlocks = blocks
+    .filter((block): block is RawToolResultBlock => {
+      return block.type === 'tool_result'
+        || block.type === 'mcp_tool_result'
+        || block.type === 'web_search_tool_result'
+        || block.type === 'web_fetch_tool_result';
+    });
   const sideChannel = typeof raw.toolUseResult === 'string' ? undefined : raw.toolUseResult;
-  const outcomes = outcomeBlocks.map((block) => {
-    return outcomeFromBlock(
-      block,
-      outcomeBlocks.length === 1 ? sideChannel : undefined,
-    );
-  });
+  const outcomes = outcomeBlocks
+    .map((block) => {
+      return outcomeFromBlock(
+        block,
+        outcomeBlocks.length === 1 ? sideChannel : undefined,
+      );
+    });
   const rawText = userText(
     typeof payload.content === 'string' ? payload.content : undefined,
     blocks,
@@ -508,9 +582,13 @@ const parseUserTurn = (raw: RawHistoryLine): UserTurnEntry | undefined => {
   // A slash command's stdout is real text, so it is unwrapped and dimmed; its
   // caveat and <command-*> echo are noise the chip already covers, so they go.
   const isOutput = COMMAND_OUTPUT.test(rawText);
-  const stripped = rawText.replace(COMMAND_ECHO, '').trim();
+  const stripped = rawText
+    .replace(COMMAND_ECHO, '')
+    .trim();
   const text = isOutput
-    ? rawText.replace(COMMAND_OUTPUT_TAGS, '').trim()
+    ? rawText
+        .replace(COMMAND_OUTPUT_TAGS, '')
+        .trim()
     : stripped;
   // A turn left with nothing after stripping command scaffolding, and no chip of
   // its own to stand in for it, has nothing to render.
@@ -523,7 +601,7 @@ const parseUserTurn = (raw: RawHistoryLine): UserTurnEntry | undefined => {
 
   const splitText = splitUserText(text);
 
-  return {
+  const userTurnEntry: UserTurnEntry | undefined = {
     kind: 'user',
     uuid: raw.uuid ?? '',
     timestamp: raw.timestamp ?? '',
@@ -535,6 +613,7 @@ const parseUserTurn = (raw: RawHistoryLine): UserTurnEntry | undefined => {
     ...(images.length === 0 ? {} : { images }),
     outcomes,
   };
+  return userTurnEntry;
 };
 
 const parseAssistantTurn = (raw: RawHistoryLine): AssistantTurnEntry | undefined => {
@@ -557,8 +636,10 @@ const parseAssistantTurn = (raw: RawHistoryLine): AssistantTurnEntry | undefined
             text,
           });
         }
+
         break;
       }
+
       case 'thinking': {
         const thinking = block.thinking ?? '';
 
@@ -568,13 +649,16 @@ const parseAssistantTurn = (raw: RawHistoryLine): AssistantTurnEntry | undefined
             thinking,
           });
         }
+
         break;
       }
+
       case 'redacted_thinking':
         blocks.push({ blockType: 'redacted' });
         break;
       case 'tool_use':
       case 'mcp_tool_use':
+
       case 'server_tool_use': {
         const call = parseToolCall(block);
 
@@ -584,14 +668,16 @@ const parseAssistantTurn = (raw: RawHistoryLine): AssistantTurnEntry | undefined
             call,
           });
         }
+
         break;
       }
+
       default:
         break;
     }
   }
 
-  return {
+  const assistantTurnEntry: AssistantTurnEntry | undefined = {
     kind: 'assistant',
     uuid: raw.uuid ?? '',
     timestamp: raw.timestamp ?? '',
@@ -603,17 +689,20 @@ const parseAssistantTurn = (raw: RawHistoryLine): AssistantTurnEntry | undefined
     durationMs: raw.durationMs,
     blocks,
   };
+  return assistantTurnEntry;
 };
 
 const systemText = (raw: RawHistoryLine): string => {
-  const content = raw.content;
+  const { content } = raw;
 
   if (typeof content !== 'string') {
     return '';
   }
 
   return COMMAND_OUTPUT.test(content)
-    ? content.replace(COMMAND_OUTPUT_TAGS, '').trim()
+    ? content
+        .replace(COMMAND_OUTPUT_TAGS, '')
+        .trim()
     : content;
 };
 
@@ -626,7 +715,7 @@ const parseSystemTurn = (raw: RawHistoryLine): SystemTurnEntry | undefined => {
     return undefined;
   }
 
-  return {
+  const systemTurnEntry: SystemTurnEntry | undefined = {
     kind: 'system',
     uuid: raw.uuid ?? '',
     timestamp: raw.timestamp ?? '',
@@ -635,6 +724,7 @@ const parseSystemTurn = (raw: RawHistoryLine): SystemTurnEntry | undefined => {
     subtype: raw.subtype,
     text,
   };
+  return systemTurnEntry;
 };
 
 const fromRawLine = (raw: RawHistoryLine): HistoryEntry | undefined => {
@@ -645,16 +735,19 @@ const fromRawLine = (raw: RawHistoryLine): HistoryEntry | undefined => {
       return parseAssistantTurn(raw);
     case 'system':
       return parseSystemTurn(raw);
+
     case 'summary': {
       const text = raw.summary ?? '';
 
-      return text.length > 0
+      const historyEntry: HistoryEntry | undefined = text.length > 0
         ? {
             kind: 'summary',
             text,
           }
         : undefined;
+      return historyEntry;
     }
+
     default:
       return undefined;
   }

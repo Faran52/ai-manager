@@ -10,6 +10,7 @@ import {
 import { MessageTimeline } from './MessageTimeline';
 
 import type { HistoryEntry } from '@services/history/historyService';
+import type { ComponentProps } from 'react';
 
 const entries: HistoryEntry[] = [
   {
@@ -64,9 +65,12 @@ describe('MessageTimeline', () => {
   test('orders turns and dims sidechain content', () => {
     render(<MessageTimeline agent="claude" entries={entries} />);
 
-    expect(screen.getByText('question')).toBeDefined();
-    expect(screen.getByText('answer')).toBeDefined();
-    expect(screen.getByText('recap line')).toBeDefined();
+    const questionText = screen.getByText('question');
+    expect(questionText).toBeDefined();
+    const answerText = screen.getByText('answer');
+    expect(answerText).toBeDefined();
+    const recapLineText = screen.getByText('recap line');
+    expect(recapLineText).toBeDefined();
 
     const wrappers = document.querySelectorAll('[data-message-timeline] [data-index]');
 
@@ -85,9 +89,16 @@ describe('MessageTimeline', () => {
       }],
     }];
 
-    render(<MessageTimeline agent="claude" profile="Personal" entries={soloEntries} />);
+    render(
+      <MessageTimeline
+        agent="claude"
+        profile="Personal"
+        entries={soloEntries}
+      />,
+    );
 
-    expect(screen.getByText('Claude Code Personal')).toBeDefined();
+    const claudeCodePersonalText = screen.getByText('Claude Code Personal');
+    expect(claudeCodePersonalText).toBeDefined();
   });
 
   test('pairs tool results onto their calls inside the timeline', async () => {
@@ -98,34 +109,39 @@ describe('MessageTimeline', () => {
       await userEvent.click(button);
     }
 
-    expect(screen.getByText('Error')).toBeDefined();
-    expect(document.querySelector('[data-empty-user-turn]')).toBeNull();
+    const errorText = screen.getByText('Error');
+    expect(errorText).toBeDefined();
+    const emptyUserTurn = document.querySelector('[data-empty-user-turn]');
+    expect(emptyUserTurn).toBeNull();
   });
 
   test('renders named outcomes whose calls are missing', () => {
+    const secondEntries: ComponentProps<typeof MessageTimeline>['entries'] = [
+      {
+        kind: 'user',
+        uuid: 'orphan',
+        timestamp: 't',
+        sidechain: false,
+        meta: true,
+        text: '',
+        outcomes: [{
+          toolUseId: 'missing',
+          status: 'error',
+          text: 'unmatched result',
+          images: [],
+        }],
+      },
+    ];
+
     render(
       <MessageTimeline
         agent="claude"
-        entries={[
-          {
-            kind: 'user',
-            uuid: 'orphan',
-            timestamp: 't',
-            sidechain: false,
-            meta: true,
-            text: '',
-            outcomes: [{
-              toolUseId: 'missing',
-              status: 'error',
-              text: 'unmatched result',
-              images: [],
-            }],
-          },
-        ]}
+        entries={secondEntries}
       />,
     );
 
-    expect(screen.getByText('unmatched result')).toBeDefined();
+    const unmatchedResultText = screen.getByText('unmatched result');
+    expect(unmatchedResultText).toBeDefined();
   });
 });
 
@@ -156,27 +172,40 @@ describe('MessageTimeline extra kinds', () => {
 
     render(<MessageTimeline agent="claude" entries={extended} />);
 
-    expect(screen.getByText('notice')).toBeDefined();
+    const noticeText = screen.getByText('notice');
+    expect(noticeText).toBeDefined();
   });
 });
 
 describe('MessageTimeline navigation', () => {
   test('snaps to a navigated row for a reduced-motion reader', () => {
     vi.stubGlobal('matchMedia', () => {
-      return {
+      const value = {
         matches: true,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       };
+      return value;
     });
-    const scrollSpy = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {
-      return undefined;
-    });
+
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollTo')
+      .mockImplementation(() => {
+        return undefined;
+      });
 
     try {
-      render(<MessageTimeline agent="claude" entries={entries} navigation={{ index: 1 }} />);
+      const navigation: ComponentProps<typeof MessageTimeline>['navigation'] = { index: 1 };
 
-      expect(screen.getByText('question')).toBeDefined();
+      render(
+        <MessageTimeline
+          agent="claude"
+          entries={entries}
+          navigation={navigation}
+        />,
+      );
+
+      const questionText = screen.getByText('question');
+      expect(questionText).toBeDefined();
     }
     finally {
       scrollSpy.mockRestore();
@@ -190,37 +219,44 @@ describe('MessageTimeline summary keys', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(vi.fn());
 
     try {
+      const secondEntries: ComponentProps<typeof MessageTimeline>['entries'] = [
+        {
+          kind: 'user',
+          uuid: 'u1',
+          timestamp: 't1',
+          sidechain: false,
+          meta: false,
+          text: 'hi',
+          outcomes: [],
+        },
+        {
+          kind: 'summary',
+          text: 'Conversation compacted',
+        },
+        {
+          kind: 'summary',
+          text: 'Conversation compacted',
+        },
+      ];
+
       render(
         <MessageTimeline
           agent="claude"
-          entries={[
-            {
-              kind: 'user',
-              uuid: 'u1',
-              timestamp: 't1',
-              sidechain: false,
-              meta: false,
-              text: 'hi',
-              outcomes: [],
-            },
-            {
-              kind: 'summary',
-              text: 'Conversation compacted',
-            },
-            {
-              kind: 'summary',
-              text: 'Conversation compacted',
-            },
-          ]}
+          entries={secondEntries}
         />,
       );
 
-      expect(screen.getAllByText('Conversation compacted')).toHaveLength(2);
-      expect(errorSpy.mock.calls.filter((call) => {
-        return call.some((argument) => {
-          return typeof argument === 'string' && argument.includes('same key');
+      const conversationCompactedTexts = screen.getAllByText('Conversation compacted');
+      expect(conversationCompactedTexts).toHaveLength(2);
+
+      const kept = errorSpy.mock.calls
+        .filter((call) => {
+          return call
+            .some((argument) => {
+              return typeof argument === 'string' && argument.includes('same key');
+            });
         });
-      })).toEqual([]);
+      expect(kept).toEqual([]);
     }
     finally {
       errorSpy.mockRestore();

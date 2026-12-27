@@ -1,4 +1,4 @@
-import { watch } from 'node:fs';
+import { type FSWatcher, watch } from 'node:fs';
 
 import { decodeReference } from '@services/history/utils/cursorStoreUtils';
 import { containedIn } from '@utils/pathUtils';
@@ -9,13 +9,12 @@ import {
   HEARTBEAT_MS,
 } from '../constants';
 
-import { resolveEndpointRoots } from './endpointDepsUtils';
-
-import type { FSWatcher } from 'node:fs';
-import type { EndpointDeps } from './endpointDepsUtils';
+import { type EndpointDeps, resolveEndpointRoots } from './endpointDepsUtils';
 
 const agentRoots = (deps: EndpointDeps | undefined): readonly string[] => {
-  return [...new Set(Object.values(resolveEndpointRoots(deps)).flat() as readonly string[])];
+  const endpointRoots = resolveEndpointRoots(deps);
+  const texts: readonly string[] = [...new Set(Object.values(endpointRoots).flat() as readonly string[])];
+  return texts;
 };
 
 // A transcript is its own file. A session in a database is that database plus
@@ -23,9 +22,10 @@ const agentRoots = (deps: EndpointDeps | undefined): readonly string[] => {
 const watchTargets = (filePath: string): readonly [string, ...string[]] => {
   const reference = decodeReference(filePath);
 
-  return reference == null
+  const items: readonly [string, ...string[]] = reference == null
     ? [filePath]
     : [reference.databasePath, `${reference.databasePath}-wal`];
+  return items;
 };
 
 /**
@@ -49,7 +49,9 @@ export const handleChangeStream = async (
 
   // The page names the file, so the name is checked: unchecked, this watches
   // any path on the machine and reports back what it finds.
-  if (!await containedIn(agentRoots(deps), targets[0])) {
+  const isContained = await containedIn(agentRoots(deps), targets[0]);
+
+  if (!isContained) {
     return new Response(null, { status: BAD_REQUEST });
   }
 
@@ -88,39 +90,45 @@ export const handleChangeStream = async (
       // An agent writes a turn in pieces, and each one refetches the same tail.
       const announce = (): void => {
         clearTimeout(debounce);
+
         debounce = setTimeout(() => {
           send('event: changed\ndata: 1\n\n');
         }, CHANGE_DEBOUNCE_MS);
+
         debounce.unref();
       };
 
-      watchers = targets.flatMap((target) => {
-        try {
-          return [watch(target, announce)];
-        }
-        catch {
-          // A sidecar that is not there, which is the usual case.
-          return [];
-        }
-      });
+      watchers = targets
+        .flatMap((target) => {
+          try {
+            const pair = [watch(target, announce)];
+            return pair;
+          }
+          catch {
+            // A sidecar that is not there, which is the usual case.
+            return [];
+          }
+        });
 
       // A comment line, which EventSource ignores. An idle stream otherwise
       // looks dead to whatever sits between page and server.
       heartbeat = setInterval(() => {
         send(': ping\n\n');
       }, HEARTBEAT_MS);
+
       heartbeat.unref();
 
       send('event: ready\ndata: 1\n\n');
 
-      request.signal.addEventListener('abort', () => {
-        if (!live) {
-          return;
-        }
+      request.signal
+        .addEventListener('abort', () => {
+          if (!live) {
+            return;
+          }
 
-        release();
-        controller.close();
-      });
+          release();
+          controller.close();
+        });
     },
     cancel: release,
   });

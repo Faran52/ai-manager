@@ -1,8 +1,7 @@
-import { withinDateFilter } from './dateFilterUtils';
+import { type DateFilter, withinDateFilter } from './dateFilterUtils';
 
 import type { AgentId } from '@config/agents';
 import type { ProjectSummary } from '@services/history/historyService';
-import type { DateFilter } from './dateFilterUtils';
 
 export interface TreeAgentBranch {
   readonly agent: AgentId;
@@ -44,9 +43,11 @@ const groupKeyOf = (project: ProjectSummary): string => {
 };
 
 const baseNameOf = (path: string): string => {
-  const segments = path.split('/').filter((segment) => {
-    return segment.length > 0;
-  });
+  const segments = path
+    .split('/')
+    .filter((segment) => {
+      return segment.length > 0;
+    });
 
   return segments.at(-1) ?? path;
 };
@@ -55,14 +56,17 @@ export const buildProjectTree = (
   projects: readonly ProjectSummary[],
   options: BuildProjectTreeOptions,
 ): readonly TreeProjectGroup[] => {
-  const needle = options.textFilter.trim().toLowerCase();
+  const needle = options.textFilter
+    .trim()
+    .toLowerCase();
   const dateFilter = options.dateFilter ?? 'all';
   const nowMs = options.nowMs ?? Date.now();
 
-  const grouped = Map.groupBy(projects.filter((project) => {
-    return (options.agentFilter.length === 0 || options.agentFilter.includes(project.agent))
-      && withinDateFilter(project.lastActivityMs, dateFilter, nowMs);
-  }), groupKeyOf);
+  const grouped = Map.groupBy(projects
+    .filter((project) => {
+      return (options.agentFilter.length === 0 || options.agentFilter.includes(project.agent))
+        && withinDateFilter(project.lastActivityMs, dateFilter, nowMs);
+    }), groupKeyOf);
 
   const groups: TreeProjectGroup[] = [];
 
@@ -87,9 +91,10 @@ export const buildProjectTree = (
       });
     }
 
-    branches.sort((left, right) => {
-      return right.lastActivityMs - left.lastActivityMs;
-    });
+    branches
+      .sort((left, right) => {
+        return right.lastActivityMs - left.lastActivityMs;
+      });
 
     const first = members[0];
 
@@ -98,14 +103,17 @@ export const buildProjectTree = (
       continue;
     }
 
-    const repoPath = members.find((project) => {
-      return project.repoPath != null;
-    })?.repoPath;
+    const repoPath = members
+      .find((project) => {
+        return project.repoPath != null;
+      })?.repoPath;
     const groupPath = repoPath ?? first.actualPath;
     const groupName = repoPath == null ? first.name : baseNameOf(repoPath);
-    const haystack = `${groupName} ${groupPath ?? ''} ${branches.map((branch) => {
-      return `${branch.agent} ${branch.worktree ?? ''}`;
-    }).join(' ')}`.toLowerCase();
+    const haystack = `${groupName} ${groupPath ?? ''} ${branches
+      .map((branch) => {
+        return `${branch.agent} ${branch.worktree ?? ''}`;
+      })
+      .join(' ')}`.toLowerCase();
 
     groups.push({
       key,
@@ -119,11 +127,12 @@ export const buildProjectTree = (
     });
   }
 
-  groups.sort((left, right) => {
-    return options.order === 'oldest'
-      ? left.lastActivityMs - right.lastActivityMs
-      : right.lastActivityMs - left.lastActivityMs;
-  });
+  groups
+    .sort((left, right) => {
+      return options.order === 'oldest'
+        ? left.lastActivityMs - right.lastActivityMs
+        : right.lastActivityMs - left.lastActivityMs;
+    });
 
   return groups;
 };

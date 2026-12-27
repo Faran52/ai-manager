@@ -1,4 +1,5 @@
 import {
+  type AgentRoots,
   listAgentSessions,
   listNewestSessions,
   loadAgentEntries,
@@ -7,7 +8,6 @@ import {
 import { sessionLabel } from '../history/utils/lookupUtils';
 
 import type { AgentId } from '@config/agents';
-import type { AgentRoots } from '../agents/agentsService';
 import type { HistoryEntry, ToolCallInput } from '../history/types';
 
 export type EditKind = 'edit' | 'write';
@@ -58,24 +58,33 @@ const targetOf = (input: ToolCallInput): EditTarget | undefined => {
   }
 
   switch (input.kind) {
-    case 'file-edit':
-      return {
+    case 'file-edit': {
+      const editTarget: EditTarget | undefined = {
         path: input.path,
         kind: 'edit',
         changes: 1,
       };
-    case 'multi-edit':
-      return {
+      return editTarget;
+    }
+
+    case 'multi-edit': {
+      const editTarget: EditTarget | undefined = {
         path: input.path,
         kind: 'edit',
         changes: input.edits.length,
       };
-    case 'file-write':
-      return {
+      return editTarget;
+    }
+
+    case 'file-write': {
+      const editTarget: EditTarget | undefined = {
         path: input.path,
         kind: 'write',
         changes: 1,
       };
+      return editTarget;
+    }
+
     default:
       return undefined;
   }
@@ -87,30 +96,35 @@ const targetOf = (input: ToolCallInput): EditTarget | undefined => {
  */
 const editsInEntry = (entry: HistoryEntry): readonly EditTarget[] => {
   if (entry.kind === 'user') {
-    return entry.outcomes.flatMap((outcome) => {
-      return (outcome.changed ?? []).map((file) => {
-        return {
-          path: file.path,
-          kind: file.added ? 'write' : 'edit',
-          changes: 1,
-        };
+    return entry.outcomes
+      .flatMap((outcome) => {
+        return (outcome.changed ?? [])
+          .map((file) => {
+            const entry = {
+              path: file.path,
+              kind: file.added ? 'write' : 'edit',
+              changes: 1,
+            } as const;
+            return entry;
+          });
       });
-    });
   }
 
   if (entry.kind !== 'assistant') {
     return [];
   }
 
-  return entry.blocks.flatMap((block) => {
-    if (block.blockType !== 'tool-use') {
-      return [];
-    }
+  return entry.blocks
+    .flatMap((block) => {
+      if (block.blockType !== 'tool-use') {
+        return [];
+      }
 
-    const target = targetOf(block.call.input);
+      const target = targetOf(block.call.input);
 
-    return target == null ? [] : [target];
-  });
+      const pair = target == null ? [] : [target];
+      return pair;
+    });
 };
 
 const record = (
@@ -144,24 +158,28 @@ export const listRecentEdits = async (
   agent?: AgentId,
   projectId?: string,
 ): Promise<readonly EditedFile[]> => {
-  const sessions = agent == null || projectId == null
+  const found = agent == null || projectId == null
     ? await listNewestSessions(roots, SESSION_SCAN_LIMIT)
-    : [...await listAgentSessions(roots, agent, projectId)]
-        .sort((left, right) => {
-          return right.lastTimestampMs - left.lastTimestampMs;
-        })
-        .slice(0, SESSION_SCAN_LIMIT);
+    : await listAgentSessions(roots, agent, projectId);
+  const sessions = [...found]
+    .sort((left, right) => {
+      return right.lastTimestampMs - left.lastTimestampMs;
+    })
+    .slice(0, SESSION_SCAN_LIMIT);
   const files = new Map<string, FileAccumulator>();
-  const loaded = await Promise.all(sessions.map(async (session) => {
-    return {
-      session,
-      entries: await loadAgentEntries(
+  const loaded = await Promise.all(sessions
+    .map(async (session) => {
+      const agentEntries = await loadAgentEntries(
         session.filePath,
         session.agent,
         pathsFor(roots, session.agent),
-      ) ?? [],
-    };
-  }));
+      );
+      const entry = {
+        session,
+        entries: agentEntries ?? [],
+      };
+      return entry;
+    }));
 
   for (const { session, entries } of loaded) {
     const title = sessionLabel(session);
@@ -182,22 +200,26 @@ export const listRecentEdits = async (
     }
   }
 
-  const newestFirst = [...files.values()].sort((left, right) => {
-    return right.lastEditedMs - left.lastEditedMs;
-  });
+  const newestFirst = [...files.values()]
+    .sort((left, right) => {
+      return right.lastEditedMs - left.lastEditedMs;
+    });
 
-  return newestFirst.slice(0, MAX_FILES).map((file) => {
-    return {
-      path: file.path,
-      edits: file.edits,
-      writes: file.writes,
-      sessionCount: file.sessions.size,
-      lastEditedMs: file.lastEditedMs,
-      recent: [...file.recent]
-        .sort((left, right) => {
-          return right.timestampMs - left.timestampMs;
-        })
-        .slice(0, RECENT_PER_FILE),
-    };
-  });
+  return newestFirst
+    .slice(0, MAX_FILES)
+    .map((file) => {
+      const entry = {
+        path: file.path,
+        edits: file.edits,
+        writes: file.writes,
+        sessionCount: file.sessions.size,
+        lastEditedMs: file.lastEditedMs,
+        recent: [...file.recent]
+          .sort((left, right) => {
+            return right.timestampMs - left.timestampMs;
+          })
+          .slice(0, RECENT_PER_FILE),
+      };
+      return entry;
+    });
 };

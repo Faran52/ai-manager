@@ -46,10 +46,11 @@ const setup = (): Harness => {
     return useWorkspaceSelection([PROJECT], showSession);
   });
 
-  return {
+  const harness: Harness = {
     ...hook,
     showSession,
   };
+  return harness;
 };
 
 describe('useWorkspaceSelection', () => {
@@ -59,14 +60,17 @@ describe('useWorkspaceSelection', () => {
     act(() => {
       result.current.selectSession(SESSION);
     });
+
     expect(result.current.selectedProject).toEqual(PROJECT);
     expect(result.current.selectedFilePath).toBe(SESSION.filePath);
 
     act(() => {
       result.current.selectReportAgent('codex');
     });
+
     expect(result.current.selectedProject).toBeNull();
     expect(result.current.selectedFilePath).toBeNull();
+
     expect(result.current.reportScope).toEqual({
       agent: 'codex',
       profile: undefined,
@@ -75,18 +79,21 @@ describe('useWorkspaceSelection', () => {
     act(() => {
       result.current.selectReportAgent('codex');
     });
+
     expect(result.current.reportScope).toBeNull();
 
     act(() => {
       result.current.selectReportAgent('claude', 'work');
       result.current.selectProject(PROJECT);
     });
+
     expect(result.current.reportScope).toBeNull();
     expect(result.current.selectedProject).toEqual(PROJECT);
 
     act(() => {
       result.current.selectAllProjects();
     });
+
     expect(result.current.selectedProject).toBeNull();
   });
 
@@ -106,6 +113,7 @@ describe('useWorkspaceSelection', () => {
         after: '',
       });
     });
+
     expect(result.current.selectedProject).toEqual(PROJECT);
     expect(result.current.highlightTimestamp).toBe(new Date(STAMP).toISOString());
 
@@ -119,6 +127,7 @@ describe('useWorkspaceSelection', () => {
         changes: 1,
       });
     });
+
     expect(result.current.selectedFilePath).toBe('/r/e.jsonl');
 
     act(() => {
@@ -132,6 +141,7 @@ describe('useWorkspaceSelection', () => {
         agent: 'claude',
       });
     });
+
     expect(result.current.selectedProject).toBeNull();
     expect(result.current.selectedFilePath).toBe('/r/t.jsonl');
     expect(showSession).toHaveBeenCalledTimes(3);

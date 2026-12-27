@@ -16,4 +16,3 @@ minimumReleaseAgeExclude:
 peerDependencyRules:
   allowedVersions:
     'eslint-plugin-import>eslint': '10'
-    'eslint-plugin-jsx-a11y>eslint': '10'

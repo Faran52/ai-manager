@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import { agentOptions } from '@config/agents';
+import { type AgentId, agentOptions } from '@config/agents';
 
 import { containedIn } from '@utils/pathUtils';
 
@@ -35,18 +35,17 @@ import { parseHistoryLine } from '../session/utils/parserUtils';
 
 import { compareProjects } from './utils/orderUtils';
 import {
+  type AgentPathMap,
   CLAUDE_HOME_NAME,
   CODEX_HOME_NAME,
   rootProfileLabel,
 } from './utils/rootsUtils';
 
-import type { AgentId } from '@config/agents';
 import type {
   HistoryEntry,
   ProjectSummary,
   SessionSummary,
 } from '../history/types';
-import type { AgentPathMap } from './utils/rootsUtils';
 
 export type AgentRoots = AgentPathMap;
 
@@ -108,27 +107,30 @@ export const claudePathsFor = (
   roots: AgentRoots,
   profile: string | undefined,
 ): readonly string[] => {
-  return pathsFor(roots, 'claude').filter((root) => {
-    return rootProfileLabel(root, CLAUDE_HOME_NAME) === profile;
-  });
+  return pathsFor(roots, 'claude')
+    .filter((root) => {
+      return rootProfileLabel(root, CLAUDE_HOME_NAME) === profile;
+    });
 };
 
 const PROJECT_ID_PATTERN = /^[^/\\]+$/u;
 
 const withProjectAgent = (agent: AgentId, project: ProjectSummary, profile?: string): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     ...project,
     agent,
     profile,
   };
+  return projectSummary;
 };
 
 const withSessionAgent = (agent: AgentId, session: SessionSummary, profile?: string): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     ...session,
     agent,
     profile,
   };
+  return sessionSummary;
 };
 
 // Claude and Codex keep one root per profile, so a root's listings are tagged with
@@ -140,13 +142,16 @@ const perRootWithProfile = async <T>(
   tag: (agent: AgentId, item: T, profile?: string) => T,
 ): Promise<readonly T[]> => {
   const homeName = PROFILE_HOME_NAME[agent] ?? '';
-  const perPath = await Promise.all(paths.map(async (path) => {
-    const profile = rootProfileLabel(path, homeName);
+  const perPath = await Promise.all(paths
+    .map(async (path) => {
+      const profile = rootProfileLabel(path, homeName);
 
-    return (await list(path)).map((item) => {
-      return tag(agent, item, profile);
-    });
-  }));
+      const outcome = (await list(path));
+      return outcome
+        .map((item) => {
+          return tag(agent, item, profile);
+        });
+    }));
 
   return perPath.flat();
 };
@@ -156,9 +161,11 @@ const sessionsUnder = (
   ids: readonly string[],
 ) => {
   return async (path: string): Promise<readonly SessionSummary[]> => {
-    return (await Promise.all(ids.map((id) => {
-      return list(path, id);
-    }))).flat();
+    const results = (await Promise.all(ids
+      .map((id) => {
+        return list(path, id);
+      })));
+    return results.flat();
   };
 };
 
@@ -171,25 +178,34 @@ const claudeRoutes: AgentRoutes = {
       return [];
     }
 
+    const projects = projectId == null ? await claudeRoutes.projects(agent, paths) : [];
     const allIds = projectId == null
-      ? (await claudeRoutes.projects(agent, paths)).map((project) => {
-          return project.id;
-        })
+      ? projects
+          .map((project) => {
+            return project.id;
+          })
       : [projectId];
 
-    return perRootWithProfile(agent, paths, sessionsUnder(listSessions, allIds), withSessionAgent);
+    const list = sessionsUnder(listSessions, allIds);
+    return perRootWithProfile(agent, paths, list, withSessionAgent);
   },
   entries: async (filePath, allowedRoots) => {
-    if (!await containedIn(allowedRoots, filePath)) {
+    const allowedRootsIn = await containedIn(allowedRoots, filePath);
+
+    if (!allowedRootsIn) {
       return undefined;
     }
 
     try {
-      return (await readFile(filePath, 'utf8')).split('\n').flatMap((line) => {
-        const entry = parseHistoryLine(line);
+      const file = (await readFile(filePath, 'utf8'));
+      return file
+        .split('\n')
+        .flatMap((line) => {
+          const entry = parseHistoryLine(line);
 
-        return entry == null ? [] : [entry];
-      });
+          const pair = entry == null ? [] : [entry];
+          return pair;
+        });
     }
     catch {
       return undefined;
@@ -202,21 +218,27 @@ const codexRoutes: AgentRoutes = {
     return perRootWithProfile(agent, paths, listCodexProjects, withProjectAgent);
   },
   sessions: async (agent, paths, projectId) => {
+    const projects = projectId == null ? await codexRoutes.projects(agent, paths) : [];
     const ids = projectId == null
-      ? (await codexRoutes.projects(agent, paths)).map((project) => {
-          return project.id;
-        })
+      ? projects
+          .map((project) => {
+            return project.id;
+          })
       : [projectId];
 
-    return perRootWithProfile(agent, paths, sessionsUnder(listCodexSessions, ids), withSessionAgent);
+    const list = sessionsUnder(listCodexSessions, ids);
+    return perRootWithProfile(agent, paths, list, withSessionAgent);
   },
   entries: async (filePath, allowedRoots) => {
-    if (!await containedIn(allowedRoots, filePath)) {
+    const allowedRootsIn = await containedIn(allowedRoots, filePath);
+
+    if (!allowedRootsIn) {
       return undefined;
     }
 
     try {
-      return parseCodexHistory(await readFile(filePath, 'utf8')).entries;
+      const file = await readFile(filePath, 'utf8');
+      return parseCodexHistory(file).entries;
     }
     catch {
       return undefined;
@@ -228,7 +250,9 @@ const antigravityEntries = async (
   filePath: string,
   allowedRoots: readonly string[],
 ): Promise<readonly HistoryEntry[] | undefined> => {
-  if (!await containedIn(allowedRoots, filePath)) {
+  const allowedRootsIn = await containedIn(allowedRoots, filePath);
+
+  if (!allowedRootsIn) {
     return undefined;
   }
 
@@ -239,7 +263,9 @@ const copilotEntries = async (
   filePath: string,
   allowedRoots: readonly string[],
 ): Promise<readonly HistoryEntry[] | undefined> => {
-  if (!await containedIn(allowedRoots, filePath)) {
+  const allowedRootsIn = await containedIn(allowedRoots, filePath);
+
+  if (!allowedRootsIn) {
     return undefined;
   }
 
@@ -250,7 +276,9 @@ const piEntries = async (
   filePath: string,
   allowedRoots: readonly string[],
 ): Promise<readonly HistoryEntry[] | undefined> => {
-  if (!await containedIn(allowedRoots, filePath)) {
+  const allowedRootsIn = await containedIn(allowedRoots, filePath);
+
+  if (!allowedRootsIn) {
     return undefined;
   }
 
@@ -299,7 +327,8 @@ export const listAgentProjects = async (roots: AgentRoots): Promise<readonly Pro
   // readers, which all report a folder without knowing what owns it.
   const tagged = await withRepoRoots(projects.flat());
 
-  return [...tagged].sort(compareProjects);
+  const projectSummaries: readonly ProjectSummary[] = [...tagged].sort(compareProjects);
+  return projectSummaries;
 };
 
 /*
@@ -311,13 +340,16 @@ export const listNewestSessions = async (
   limit: number,
 ): Promise<readonly SessionSummary[]> => {
   const projects = await listAgentProjects(roots);
-  const found = await Promise.all(projects.map(async (project) => {
-    return ROUTES[project.agent].sessions(project.agent, roots[project.agent], project.id);
-  }));
+  const found = await Promise.all(projects
+    .map(async (project) => {
+      return ROUTES[project.agent].sessions(project.agent, roots[project.agent], project.id);
+    }));
 
-  const newestFirst = found.flat().sort((left, right) => {
-    return right.lastTimestampMs - left.lastTimestampMs;
-  });
+  const newestFirst = found
+    .flat()
+    .sort((left, right) => {
+      return right.lastTimestampMs - left.lastTimestampMs;
+    });
 
   return newestFirst.slice(0, limit);
 };

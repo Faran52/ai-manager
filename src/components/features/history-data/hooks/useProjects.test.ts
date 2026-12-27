@@ -16,7 +16,7 @@ import { useProjects } from './useProjects';
 import type { ProjectSummary } from '@services/history/historyService';
 
 const project = (id: string): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent: 'claude',
     id,
     name: id,
@@ -24,6 +24,7 @@ const project = (id: string): ProjectSummary => {
     messageCount: 2,
     lastActivityMs: 0,
   };
+  return projectSummary;
 };
 
 afterEach(() => {
@@ -33,7 +34,8 @@ afterEach(() => {
 describe('useProjects', () => {
   test('loads projects after mount', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response(JSON.stringify({ projects: [project('p')] }));
+      const json = JSON.stringify({ projects: [project('p')] });
+      return new Response(json);
     }));
 
     const { result } = renderHook(() => {
@@ -43,6 +45,7 @@ describe('useProjects', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
+
     expect(result.current.data?.at(0)?.id).toBe('p');
   });
 
@@ -58,12 +61,14 @@ describe('useProjects', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('error');
     });
+
     expect(result.current.error).toBe('nope');
 
     vi.stubGlobal(
       'fetch',
       vi.fn((): Promise<Response> => {
-        return Promise.resolve(new Response(JSON.stringify({ projects: [project('q')] })));
+        const response = new Response(JSON.stringify({ projects: [project('q')] }));
+        return Promise.resolve(response);
       }),
     );
 
@@ -80,6 +85,7 @@ describe('useProjects', () => {
 describe('useProjects lifecycle', () => {
   test('ignores resolutions after unmount', () => {
     let resolveFetch!: (value: Response) => void;
+
     vi.stubGlobal(
       'fetch',
       vi.fn(

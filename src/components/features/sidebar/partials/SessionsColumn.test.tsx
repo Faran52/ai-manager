@@ -14,11 +14,10 @@ import { fixtureSession } from '@mocks/sessionRowFixtures';
 import { useSessionFilters } from '../hooks/useSessionFilters';
 import { useSessionSelection } from '../hooks/useSessionSelection';
 
-import { SessionsColumn } from './SessionsColumn';
+import { SessionsColumn, type SessionsColumnProps } from './SessionsColumn';
 
 import type { SessionSummary } from '@services/history/historyService';
 import type { FC } from 'react';
-import type { SessionsColumnProps } from './SessionsColumn';
 
 interface HarnessSessions {
   readonly sessions?: readonly SessionSummary[];
@@ -34,8 +33,10 @@ const noop = (): void => {
 // fixture a second before midnight UTC is Today here and Yesterday on a runner.
 const NOW = new Date(2026, 0, 3, 12).getTime();
 
+const NO_SESSIONS: readonly SessionSummary[] = [];
+
 const Harness: FC<HarnessProps> = ({
-  sessions = [],
+  sessions = NO_SESSIONS,
   ...overrides
 }) => {
   const filters = useSessionFilters(sessions, NOW);
@@ -79,7 +80,8 @@ describe('SessionsColumn', () => {
     });
 
     await userEvent.type(screen.getByLabelText('Filter sessions'), 'dep');
-    expect(screen.queryByText('Tests')).toBeNull();
+    const testsText = screen.queryByText('Tests');
+    expect(testsText).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /Deploy/ }));
 
     expect(onSelectSession).toHaveBeenCalledWith(sessions[0]);
@@ -101,7 +103,8 @@ describe('SessionsColumn', () => {
     expect(onDeleteSessions).toHaveBeenCalledWith([sessions[0]]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel session selection' }));
-    expect(screen.getByRole('button', { name: 'Select sessions' })).toBeDefined();
+    const selectSessionsButton = screen.getByRole('button', { name: 'Select sessions' });
+    expect(selectSessionsButton).toBeDefined();
   });
 
   test('opens a thread to its parts and folds a recency group away', async () => {
@@ -122,12 +125,15 @@ describe('SessionsColumn', () => {
 
     render({ sessions });
 
-    expect(screen.getAllByText('Thread')).toHaveLength(1);
+    const threadTexts = screen.getAllByText('Thread');
+    expect(threadTexts).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: '2 parts' }));
-    expect(screen.getAllByText('Thread')).toHaveLength(2);
+    const threadThreadTexts = screen.getAllByText('Thread');
+    expect(threadThreadTexts).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', { name: /Today/ }));
-    expect(screen.queryByText('Thread')).toBeNull();
+    const threadText = screen.queryByText('Thread');
+    expect(threadText).toBeNull();
   });
 
   test('folded, its strip carries every row and unfolds on request', async () => {
@@ -141,6 +147,7 @@ describe('SessionsColumn', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Show sessions' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Deploy' })).toBeDefined();
+    const deployButton = screen.getByRole('button', { name: 'Deploy' });
+    expect(deployButton).toBeDefined();
   });
 });

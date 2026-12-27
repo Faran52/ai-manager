@@ -26,18 +26,20 @@ export const ToolUsageList: FC<ToolUsageListProps> = ({ tools }) => {
 
   return (
     <ul className={BAR_LIST_GRID} data-tool-usage>
-      {tools.slice(0, ROWS_SHOWN).map((entry, index) => {
-        return (
-          <BarRow
-            index={index}
-            key={entry.tool}
-            label={entry.tool}
-            value={entry.count}
-            max={max}
-            formatValue={formatTokens}
-          />
-        );
-      })}
+      {tools
+        .slice(0, ROWS_SHOWN)
+        .map((entry, index) => {
+          return (
+            <BarRow
+              index={index}
+              key={entry.tool}
+              label={entry.tool}
+              value={entry.count}
+              max={max}
+              formatValue={formatTokens}
+            />
+          );
+        })}
     </ul>
   );
 };

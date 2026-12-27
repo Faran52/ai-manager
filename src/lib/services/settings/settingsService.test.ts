@@ -20,12 +20,12 @@ import {
   isSettingsScope,
   projectScopedAgents,
   readAgentSettings,
+  type ScopeSettings,
+  type SettingsPatch,
   settingsSurfacesFor,
   surfacedAgents,
   writeScopeSettings,
 } from './settingsService';
-
-import type { ScopeSettings, SettingsPatch } from './settingsService';
 
 interface Workspace {
   readonly home: string;
@@ -54,36 +54,50 @@ const claudeUser = async (project: string, home: string): Promise<ScopeSettings>
 };
 
 const newProject = async (): Promise<Workspace> => {
-  const home = await mkdtemp(join(tmpdir(), 'settings-home-'));
-  const project = await mkdtemp(join(tmpdir(), 'settings-project-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'settings-home-'));
+  const secondTempDir = tmpdir();
+  const project = await mkdtemp(join(secondTempDir, 'settings-project-'));
 
-  return {
+  const workspace: Workspace = {
     home,
     project,
   };
+  return workspace;
 };
 
 test('the project prompt is offered to exactly the agents that read one', () => {
-  expect([...projectScopedAgents].sort((left, right) => {
-    return left.localeCompare(right);
-  })).toEqual([...projectScopedSettingsAgents].sort((left, right) => {
-    return left.localeCompare(right);
-  }));
+  const sorted = [...projectScopedAgents]
+    .sort((left, right) => {
+      return left.localeCompare(right);
+    });
+  const secondSorted = [...projectScopedSettingsAgents]
+    .sort((left, right) => {
+      return left.localeCompare(right);
+    });
+  expect(sorted).toEqual(secondSorted);
 });
 
 test('the picker offers exactly the agents SURFACES covers', () => {
-  expect([...surfacedAgents].sort((left, right) => {
-    return left.localeCompare(right);
-  })).toEqual([...settingsAgents].sort((left, right) => {
-    return left.localeCompare(right);
-  }));
+  const sorted = [...surfacedAgents]
+    .sort((left, right) => {
+      return left.localeCompare(right);
+    });
+  const secondSorted = [...settingsAgents]
+    .sort((left, right) => {
+      return left.localeCompare(right);
+    });
+  expect(sorted).toEqual(secondSorted);
 });
 
 describe('settingsSurfacesFor', () => {
   test('names the three files Claude Code merges', () => {
-    expect(settingsSurfacesFor('claude', '/repo', '/home').map((surface) => {
-      return surface.path;
-    })).toEqual([
+    const mapped = settingsSurfacesFor('claude', '/repo', '/home')
+      .map((surface) => {
+        return surface.path;
+      });
+
+    expect(mapped).toEqual([
       '/home/.claude/settings.json',
       '/repo/.claude/settings.json',
       '/repo/.claude/settings.local.json',
@@ -91,16 +105,23 @@ describe('settingsSurfacesFor', () => {
   });
 
   test('drops the project scopes when no project is open', () => {
-    expect(settingsSurfacesFor('claude', '', '/home').map((surface) => {
-      return surface.scope;
-    })).toEqual(['user']);
+    const mapped = settingsSurfacesFor('claude', '', '/home')
+      .map((surface) => {
+        return surface.scope;
+      });
+    expect(mapped).toEqual(['user']);
   });
 
   test('marks every agent but Claude read-only, and names its format', () => {
-    expect(settingsSurfacesFor('claude', '/repo', '/home').every((surface) => {
-      return surface.editable && surface.format === 'json';
-    })).toBe(true);
-    expect(settingsSurfacesFor('codex', '/repo', '/home')).toEqual([{
+    const every = settingsSurfacesFor('claude', '/repo', '/home')
+      .every((surface) => {
+        return surface.editable && surface.format === 'json';
+      });
+    expect(every).toBe(true);
+
+    const settingsSurfaces = settingsSurfacesFor('codex', '/repo', '/home');
+
+    expect(settingsSurfaces).toEqual([{
       scope: 'user',
       format: 'toml',
       editable: false,
@@ -109,16 +130,21 @@ describe('settingsSurfacesFor', () => {
   });
 
   test('offers nothing for an agent with no settings file of its own', () => {
-    expect(hasAgentSettings('claude')).toBe(true);
-    expect(hasAgentSettings('copilot')).toBe(false);
-    expect(settingsSurfacesFor('copilot', '/repo', '/home')).toEqual([]);
+    const agentSettings = hasAgentSettings('claude');
+    expect(agentSettings).toBe(true);
+    const copilotAgentSettings = hasAgentSettings('copilot');
+    expect(copilotAgentSettings).toBe(false);
+    const settingsSurfaces = settingsSurfacesFor('copilot', '/repo', '/home');
+    expect(settingsSurfaces).toEqual([]);
     expect(surfacedAgents).toContain('claude');
     expect(surfacedAgents).not.toContain('copilot');
   });
 
   test('recognises only the three scopes', () => {
-    expect(isSettingsScope('user')).toBe(true);
-    expect(isSettingsScope('global')).toBe(false);
+    const settingsScope = isSettingsScope('user');
+    expect(settingsScope).toBe(true);
+    const globalSettingsScope = isSettingsScope('global');
+    expect(globalSettingsScope).toBe(false);
   });
 });
 
@@ -138,6 +164,7 @@ describe('readAgentSettings', () => {
     const { home, project } = await newProject();
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       permissions: {
         allow: ['Bash(ls:*)', 7],
@@ -158,10 +185,12 @@ describe('readAgentSettings', () => {
     expect(scope.permissions.allow).toEqual(['Bash(ls:*)']);
     expect(scope.permissions.deny).toEqual(['Read(./secrets/**)']);
     expect(scope.permissions.additionalDirectories).toEqual(['../shared']);
+
     expect(scope.env).toEqual([{
       name: 'ANTHROPIC_MODEL',
       value: 'opus',
     }]);
+
     expect(scope.preservedKeys).toEqual([
       {
         name: 'hooks',
@@ -178,6 +207,7 @@ describe('readAgentSettings', () => {
     const { home, project } = await newProject();
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       model: 'opus',
       retries: 3,
@@ -247,7 +277,8 @@ describe('readAgentSettings', () => {
 
     await mkdir(join(home, '.claude'), { recursive: true });
     await writeFile(join(home, '.claude', 'settings.json'), '[1, 2]', 'utf8');
-    expect((await claudeUser(project, home)).readable).toBe(false);
+    const secondClaudeUser = (await claudeUser(project, home));
+    expect(secondClaudeUser.readable).toBe(false);
 
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       permissions: 'none',
@@ -265,19 +296,32 @@ describe('readAgentSettings across agents', () => {
   test('returns three scopes with a project and one without', async () => {
     const { home, project } = await newProject();
 
-    expect((await readAgentSettings('claude', project, home)).map((scope) => {
-      return scope.scope;
-    })).toEqual(['user', 'project', 'local']);
-    expect((await readAgentSettings('claude', '', home)).map((scope) => {
-      return scope.scope;
-    })).toEqual(['user']);
+    const agentSettings = (await readAgentSettings('claude', project, home));
+    const mapped = agentSettings
+      .map((scope) => {
+        return scope.scope;
+      });
+
+    expect(mapped).toEqual([
+      'user',
+      'project',
+      'local',
+    ]);
+
+    const claudeAgentSettings = (await readAgentSettings('claude', '', home));
+    const secondMapped = claudeAgentSettings
+      .map((scope) => {
+        return scope.scope;
+      });
+    expect(secondMapped).toEqual(['user']);
   });
 
   test('names the sections and root keys a toml config holds', async () => {
     const { home, project } = await newProject();
 
     await mkdir(join(home, '.codex'), { recursive: true });
-    await writeFile(join(home, '.codex', 'config.toml'), [
+
+    const path = [
       '# a comment',
       '',
       'model = "gpt-5.4"',
@@ -285,13 +329,15 @@ describe('readAgentSettings across agents', () => {
       'name = "OpenAI"',
       '[mcp_servers.webstorm]',
       'command = "/usr/local/bin/mcp"',
-    ].join('\n'), 'utf8');
+    ].join('\n');
+    await writeFile(join(home, '.codex', 'config.toml'), path, 'utf8');
 
     const [scope] = await readAgentSettings('codex', project, home);
 
     expect(scope?.exists).toBe(true);
     expect(scope?.format).toBe('toml');
     expect(scope?.editable).toBe(false);
+
     expect(scope?.preservedKeys).toEqual([
       { name: 'model' },
       { name: 'model_providers' },
@@ -303,12 +349,14 @@ describe('readAgentSettings across agents', () => {
     const { home, project } = await newProject();
 
     await mkdir(join(home, '.codex'), { recursive: true });
-    await writeFile(join(home, '.codex', 'config.toml'), [
+
+    const path = [
       '= orphaned',
       '[]',
       '[[profiles]]',
       'name = "one"',
-    ].join('\n'), 'utf8');
+    ].join('\n');
+    await writeFile(join(home, '.codex', 'config.toml'), path, 'utf8');
 
     const [scope] = await readAgentSettings('codex', project, home);
 
@@ -327,9 +375,14 @@ describe('readAgentSettings across agents', () => {
   test('refuses to write a surface whose schema is not Claude\'s', async () => {
     const { home, project } = await newProject();
 
-    await expect(writeScopeSettings('user', project, EMPTY_PATCH, home, 'codex'))
+    const scopeSettings = writeScopeSettings('user', project, EMPTY_PATCH, home, 'codex');
+
+    await expect(scopeSettings)
       .rejects.toThrow('read-only');
-    await expect(writeScopeSettings('local', project, EMPTY_PATCH, home, 'codex'))
+
+    const localScopeSettings = writeScopeSettings('local', project, EMPTY_PATCH, home, 'codex');
+
+    await expect(localScopeSettings)
       .rejects.toThrow('no settings file for that scope');
   });
 });
@@ -339,6 +392,7 @@ describe('writeScopeSettings', () => {
     const { home, project } = await newProject();
 
     await mkdir(join(project, '.claude'), { recursive: true });
+
     await writeFile(join(project, '.claude', 'settings.json'), JSON.stringify({
       hooks: { Stop: ['echo done'] },
       permissions: { allow: ['Bash(old:*)'] },
@@ -346,7 +400,11 @@ describe('writeScopeSettings', () => {
 
     const written = await writeScopeSettings('project', project, {
       permissions: {
-        allow: ['  Bash(git status:*)  ', 'Bash(git status:*)', ''],
+        allow: [
+          '  Bash(git status:*)  ',
+          'Bash(git status:*)',
+          '',
+        ],
         deny: [],
         ask: ['Bash(rm:*)'],
         additionalDirectories: [],
@@ -365,6 +423,7 @@ describe('writeScopeSettings', () => {
 
     expect(written.permissions.allow).toEqual(['Bash(git status:*)']);
     expect(written.permissions.ask).toEqual(['Bash(rm:*)']);
+
     expect(written.env).toEqual([{
       name: 'ANTHROPIC_MODEL',
       value: 'opus',
@@ -373,7 +432,8 @@ describe('writeScopeSettings', () => {
     const raw = await readFile(join(project, '.claude', 'settings.json'), 'utf8');
 
     expect(raw).toContain('"hooks"');
-    expect(raw.endsWith('\n')).toBe(true);
+    const endsWith = raw.endsWith('\n');
+    expect(endsWith).toBe(true);
   });
 
   test('creates the folder and file for a scope that has none', async () => {
@@ -394,6 +454,7 @@ describe('writeScopeSettings', () => {
     const { home, project } = await newProject();
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude', 'settings.json'), JSON.stringify({
       permissions: { allow: ['Bash(ls:*)'] },
       env: { A: 'b' },
@@ -404,6 +465,7 @@ describe('writeScopeSettings', () => {
 
     expect(written.permissions.allow).toEqual([]);
     expect(written.env).toEqual([]);
+
     expect(written.preservedKeys).toEqual([{
       name: 'model',
       value: 'opus',
@@ -413,13 +475,17 @@ describe('writeScopeSettings', () => {
   test('refuses a project scope with no project and a file it cannot parse', async () => {
     const { home, project } = await newProject();
 
-    await expect(writeScopeSettings('project', '', EMPTY_PATCH, home))
+    const scopeSettings = writeScopeSettings('project', '', EMPTY_PATCH, home);
+
+    await expect(scopeSettings)
       .rejects.toThrow('Select a project');
 
     await mkdir(join(project, '.claude'), { recursive: true });
     await writeFile(join(project, '.claude', 'settings.json'), '{ broken', 'utf8');
 
-    await expect(writeScopeSettings('project', project, EMPTY_PATCH, home))
+    const projectScopeSettings = writeScopeSettings('project', project, EMPTY_PATCH, home);
+
+    await expect(projectScopeSettings)
       .rejects.toThrow('not valid JSON');
   });
 
@@ -444,9 +510,12 @@ describe('writeScopeSettings', () => {
 });
 
 test('a sibling profile reads its user settings from its own config dir', () => {
-  expect(settingsSurfacesFor('claude', '/repo', '/home', '/home/.claude-personal').map((surface) => {
-    return surface.path;
-  })).toEqual([
+  const mapped = settingsSurfacesFor('claude', '/repo', '/home', '/home/.claude-personal')
+    .map((surface) => {
+      return surface.path;
+    });
+
+  expect(mapped).toEqual([
     '/home/.claude-personal/settings.json',
     '/repo/.claude/settings.json',
     '/repo/.claude/settings.local.json',

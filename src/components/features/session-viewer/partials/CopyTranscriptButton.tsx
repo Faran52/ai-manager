@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Check, Clipboard } from 'lucide-react';
@@ -7,7 +7,6 @@ import { entriesToMarkdown } from '@services/export/exportService';
 import { copyTextToClipboard } from '@utils/browserFilesUtils';
 
 import type { HistoryEntry } from '@services/history/historyService';
-import type { FC } from 'react';
 
 export interface CopyTranscriptButtonProps {
   readonly entries: readonly HistoryEntry[];
@@ -43,7 +42,8 @@ export const CopyTranscriptButton: FC<CopyTranscriptButtonProps> = ({
               entries,
             );
 
-            setCopied(await copyTextToClipboard(markdown));
+            const textToClipboard = await copyTextToClipboard(markdown);
+            setCopied(textToClipboard);
           })();
         }}
       >

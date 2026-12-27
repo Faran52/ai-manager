@@ -21,7 +21,7 @@ const PROJECT: ProjectSummary = {
 };
 
 const session = (): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: 's',
     id: 's',
@@ -33,6 +33,7 @@ const session = (): SessionSummary => {
     modifiedMs: 5,
     sizeBytes: 10,
   };
+  return sessionSummary;
 };
 
 afterEach(() => {
@@ -51,13 +52,15 @@ describe('useSessions', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
+
     expect(result.current.data).toEqual([]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   test('fetches sessions for the selected project', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response(JSON.stringify({ sessions: [session()] }));
+      const json = JSON.stringify({ sessions: [session()] });
+      return new Response(json);
     }));
 
     const { result } = renderHook(() => {
@@ -71,13 +74,14 @@ describe('useSessions', () => {
 
   test('keeps only the sessions from the project\'s own profile', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response(JSON.stringify({
+      const json = JSON.stringify({
         sessions: [session(), {
           ...session(),
           filePath: '/personal.jsonl',
           profile: 'Personal',
         }],
-      }));
+      });
+      return new Response(json);
     }));
 
     const { result } = renderHook(() => {
@@ -87,9 +91,12 @@ describe('useSessions', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
-    expect(result.current.data?.map((entry) => {
-      return entry.filePath;
-    })).toEqual(['/f.jsonl']);
+
+    const mapped = result.current.data
+      ?.map((entry) => {
+        return entry.filePath;
+      });
+    expect(mapped).toEqual(['/f.jsonl']);
   });
 
   test('reports failures through the error field', async () => {

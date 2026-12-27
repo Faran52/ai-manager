@@ -12,11 +12,14 @@ const linesOf = (before: string, after: string): readonly string[] => {
 
 describe('diffLines', () => {
   test('reports nothing when the two versions are the same', () => {
-    expect(diffLines('one\ntwo', 'one\ntwo')).toEqual([]);
+    const oneTwoDiffLines = diffLines('one\ntwo', 'one\ntwo');
+    expect(oneTwoDiffLines).toEqual([]);
   });
 
   test('shows a replaced line with the lines around it', () => {
-    expect(linesOf('a\nb\nc\nd\ne', 'a\nb\nC\nd\ne')).toEqual([
+    const lines = linesOf('a\nb\nc\nd\ne', 'a\nb\nC\nd\ne');
+
+    expect(lines).toEqual([
       ' a',
       ' b',
       '-c',
@@ -36,7 +39,9 @@ describe('diffLines', () => {
   });
 
   test('reads an addition as an addition rather than a rewrite', () => {
-    expect(linesOf('a\nb\nc', 'a\nb\nnew\nc')).toEqual([
+    const lines = linesOf('a\nb\nc', 'a\nb\nnew\nc');
+
+    expect(lines).toEqual([
       ' a',
       ' b',
       '+new',
@@ -45,7 +50,9 @@ describe('diffLines', () => {
   });
 
   test('reads a deletion as a deletion', () => {
-    expect(linesOf('a\ngone\nb', 'a\nb')).toEqual([
+    const lines = linesOf('a\ngone\nb', 'a\nb');
+
+    expect(lines).toEqual([
       ' a',
       '-gone',
       ' b',
@@ -53,7 +60,9 @@ describe('diffLines', () => {
   });
 
   test('handles a file that had nothing in it before', () => {
-    expect(linesOf('', 'first\nsecond')).toEqual([
+    const lines = linesOf('', 'first\nsecond');
+
+    expect(lines).toEqual([
       '-',
       '+first',
       '+second',
@@ -61,7 +70,9 @@ describe('diffLines', () => {
   });
 
   test('reads an insertion before a matching line as an insertion', () => {
-    expect(linesOf('x\ny', 'a\nx\nb\ny')).toEqual([
+    const lines = linesOf('x\ny', 'a\nx\nb\ny');
+
+    expect(lines).toEqual([
       '+a',
       ' x',
       '+b',
@@ -70,7 +81,9 @@ describe('diffLines', () => {
   });
 
   test('keeps both sides in order when neither is a subsequence of the other', () => {
-    expect(linesOf('a\nb\nc', 'c\nb\na')).toEqual([
+    const lines = linesOf('a\nb\nc', 'c\nb\na');
+
+    expect(lines).toEqual([
       '-a',
       '-b',
       ' c',
@@ -96,7 +109,7 @@ describe('diffLines', () => {
 
 describe('parseUnifiedDiff', () => {
   test('reads back the hunks an agent recorded', () => {
-    const hunks = parseUnifiedDiff([
+    const path = [
       'Index: /repo/a.ts',
       '===================================================================',
       '--- /repo/a.ts',
@@ -107,16 +120,23 @@ describe('parseUnifiedDiff', () => {
       '+added',
       '@@ -100,2 +100,3 @@',
       '+one more',
-    ].join('\n'));
+    ].join('\n');
+    const hunks = parseUnifiedDiff(path);
 
     expect(hunks).toHaveLength(2);
+
     expect(hunks[0]).toEqual({
       oldStart: 33,
       oldLines: 9,
       newStart: 33,
       newLines: 9,
-      lines: [' kept', '-gone', '+added'],
+      lines: [
+        ' kept',
+        '-gone',
+        '+added',
+      ],
     });
+
     expect(hunks[1]?.newStart).toBe(100);
   });
 
@@ -131,10 +151,12 @@ describe('parseUnifiedDiff', () => {
   });
 
   test('ignores a hunk that turned out to hold nothing', () => {
-    expect(parseUnifiedDiff('@@ -1,0 +1,0 @@\nnot a diff line')).toEqual([]);
+    const unifiedDiff = parseUnifiedDiff('@@ -1,0 +1,0 @@\nnot a diff line');
+    expect(unifiedDiff).toEqual([]);
   });
 
   test('reports nothing for text that is not a diff', () => {
-    expect(parseUnifiedDiff('just some output')).toEqual([]);
+    const unifiedDiff = parseUnifiedDiff('just some output');
+    expect(unifiedDiff).toEqual([]);
   });
 });

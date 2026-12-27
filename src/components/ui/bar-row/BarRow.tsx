@@ -1,6 +1,8 @@
 import { clamp } from 'es-toolkit';
 import { motion } from 'motion/react';
 
+import { PERCENT } from '@lib/utils/formatUtils';
+
 import { fillTransition, MOTION_STAGGER } from '../constants';
 import { Tooltip } from '../tooltip/Tooltip';
 
@@ -14,12 +16,12 @@ export interface BarRowProps {
   // Position in its list, so a list fills top to bottom rather than all at once.
   readonly index?: number | undefined;
   // A second figure, in its own column. The list adds the column to its grid.
-  readonly trailing?: ReactNode | undefined;
+  readonly trailing?: ReactNode;
   /*
    * A mark qualifying the label, inside the label's own cell: a pricing basis,
    * a plugin that disambiguates a skill name. Not a figure, so not a column.
    */
-  readonly qualifier?: ReactNode | undefined;
+  readonly qualifier?: ReactNode;
 }
 
 /*
@@ -46,8 +48,14 @@ export const BarRow: FC<BarRowProps> = ({
 }) => {
   // The bar animates from empty, so its scale mid-flight is not the proportion.
   // data-bar-fill carries the settled figure for tests and for reading the DOM.
-  const percent = clamp(max === 0 ? 0 : Math.round((value / max) * 100), 0, 100);
+  const percent = clamp(max === 0 ? 0 : Math.round((value / max) * PERCENT), 0, PERCENT);
 
+  const animate = { scaleX: percent / PERCENT };
+  const initial = { scaleX: 0 };
+  const transition = {
+    ...fillTransition,
+    delay: index * MOTION_STAGGER,
+  };
   return (
     <li className="contents" data-bar-row={label}>
       <span className="flex min-w-0 items-center gap-1.5">
@@ -65,17 +73,14 @@ export const BarRow: FC<BarRowProps> = ({
       <Tooltip content={`${label}: ${formatValue(value)}`}>
         <span className="block h-1.5 overflow-hidden rounded-full bg-recess">
           <motion.span
-            animate={{ scaleX: percent / 100 }}
+            animate={animate}
             className="
               block h-full origin-left bg-primary
               rtl:origin-right
             "
             data-bar-fill={percent}
-            initial={{ scaleX: 0 }}
-            transition={{
-              ...fillTransition,
-              delay: index * MOTION_STAGGER,
-            }}
+            initial={initial}
+            transition={transition}
           />
         </span>
       </Tooltip>

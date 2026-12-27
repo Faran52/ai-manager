@@ -19,9 +19,11 @@ test('renders its icon beside its label and reports a selection', async () => {
       </MenuItem>
     </Menu>,
   );
+
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 
-  expect(screen.getByTestId('icon')).toBeDefined();
+  const iconText = screen.getByTestId('icon');
+  expect(iconText).toBeDefined();
 
   await userEvent.click(screen.getByRole('menuitem', { name: 'Copy path' }));
 

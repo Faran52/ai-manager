@@ -20,7 +20,8 @@ import type { RawHistoryLine } from './claudeRawUtils';
 type FixtureLine = RawHistoryLine | string;
 
 const newDir = async (): Promise<string> => {
-  return mkdtemp(join(tmpdir(), 'reader-'));
+  const path = join(tmpdir(), 'reader-');
+  return mkdtemp(path);
 };
 
 const writeSession = async (
@@ -36,13 +37,15 @@ const writeSession = async (
 };
 
 const jsonl = (lines: readonly FixtureLine[]): string => {
-  return lines.map((line) => {
-    return JSON.stringify(line);
-  }).join('\n');
+  return lines
+    .map((line) => {
+      return JSON.stringify(line);
+    })
+    .join('\n');
 };
 
 const turn = (text: string, extra: RawHistoryLine = {}): RawHistoryLine => {
-  return {
+  const rawHistoryLine: RawHistoryLine = {
     type: 'user',
     uuid: `u-${text.slice(0, 8)}`,
     timestamp: '2026-03-05T12:00:00Z',
@@ -53,13 +56,15 @@ const turn = (text: string, extra: RawHistoryLine = {}): RawHistoryLine => {
     },
     ...extra,
   };
+  return rawHistoryLine;
 };
 
 describe('listSessions', () => {
   test('returns empty for a missing project directory', async () => {
     const dir = await newDir();
 
-    await expect(listSessions(dir, 'ghost')).resolves.toEqual([]);
+    const sessions = listSessions(dir, 'ghost');
+    await expect(sessions).resolves.toEqual([]);
   });
 
   const EXPECTED_SESSIONS = {
@@ -75,40 +80,44 @@ describe('listSessions', () => {
   test('summarises sessions with titles, summaries and previews', async () => {
     const dir = await newDir();
 
+    const path = [
+      '',
+      ...[
+        {
+          type: 'mode',
+          mode: 'normal',
+        },
+        {
+          type: 'summary',
+          summary: 'Fixing the login flow',
+        },
+        turn('please fix the bug'),
+        {
+          type: 'assistant',
+          uuid: 'a1',
+          timestamp: '2026-03-05T12:01:00Z',
+          message: {
+            role: 'assistant',
+            content: [{
+              type: 'text',
+              text: 'done',
+            }],
+          },
+        },
+      ]
+        .map((line) => {
+          return JSON.stringify(line);
+        }),
+      '{"type":"custom-title","customTitle":"Login fix"}',
+    ].join('\n');
+
     await writeSession(
       dir,
       '-repo-main-app',
       'aaa.jsonl',
-      [
-        '',
-        ...[
-          {
-            type: 'mode',
-            mode: 'normal',
-          },
-          {
-            type: 'summary',
-            summary: 'Fixing the login flow',
-          },
-          turn('please fix the bug'),
-          {
-            type: 'assistant',
-            uuid: 'a1',
-            timestamp: '2026-03-05T12:01:00Z',
-            message: {
-              role: 'assistant',
-              content: [{
-                type: 'text',
-                text: 'done',
-              }],
-            },
-          },
-        ].map((line) => {
-          return JSON.stringify(line);
-        }),
-        '{"type":"custom-title","customTitle":"Login fix"}',
-      ].join('\n'),
+      path,
     );
+
     await writeSession(dir, '-repo-main-app', 'notes.txt', 'ignored');
 
     const sessions = await listSessions(dir, '-repo-main-app');
@@ -124,12 +133,14 @@ describe('listSessions', () => {
       type: 'mode',
       mode: 'bypass',
     }]));
+
     await writeSession(
       dir,
       'p',
       'old.jsonl',
       jsonl([turn('early', { timestamp: '2026-01-01T00:00:00Z' })]),
     );
+
     await writeSession(
       dir,
       'p',
@@ -139,9 +150,11 @@ describe('listSessions', () => {
 
     const sessions = await listSessions(dir, 'p');
 
-    expect(sessions.map((session) => {
-      return session.id;
-    })).toEqual(['new', 'old']);
+    const mapped = sessions
+      .map((session) => {
+        return session.id;
+      });
+    expect(mapped).toEqual(['new', 'old']);
   });
 
   test('ignores sidechain turns in the message count and previews', async () => {
@@ -185,18 +198,21 @@ describe('file URL labels', () => {
   test('reduces file URL title, summary and preview to their file names', async () => {
     const dir = await newDir();
 
+    const fileUsersTurn = turn('file:///Users/dev/docs/notes.pdf');
+    const path = [
+      JSON.stringify({
+        type: 'summary',
+        summary: 'file:///Users/dev/pics/photo shot.png',
+      }),
+      JSON.stringify(fileUsersTurn),
+      '{"type":"custom-title","customTitle":"file:///Users/dev/pics/cover.png"}',
+    ].join('\n');
+
     await writeSession(
       dir,
       'p',
       'urls.jsonl',
-      [
-        JSON.stringify({
-          type: 'summary',
-          summary: 'file:///Users/dev/pics/photo shot.png',
-        }),
-        JSON.stringify(turn('file:///Users/dev/docs/notes.pdf')),
-        '{"type":"custom-title","customTitle":"file:///Users/dev/pics/cover.png"}',
-      ].join('\n'),
+      path,
     );
 
     const sessions = await listSessions(dir, 'p');
@@ -259,8 +275,10 @@ describe('preview selection', () => {
     const sessions = await listSessions(dir, 'p');
 
     expect(sessions[0]?.preview?.length).toBeLessThanOrEqual(140);
-    expect(sessions[0]?.preview?.includes('\n')).toBe(false);
-    expect(sessions[0]?.preview?.endsWith('…')).toBe(true);
+    const included = sessions[0]?.preview?.includes('\n');
+    expect(included).toBe(false);
+    const endsWith = sessions[0]?.preview?.endsWith('…');
+    expect(endsWith).toBe(true);
   });
 });
 
@@ -268,7 +286,8 @@ describe('listProjects', () => {
   test('returns empty when the projects root is missing', async () => {
     const dir = await newDir();
 
-    await expect(listProjects(dir)).resolves.toEqual([]);
+    const projects = listProjects(dir);
+    await expect(projects).resolves.toEqual([]);
   });
 
   test('names projects from the most recent cwd and aggregates counts', async () => {
@@ -297,6 +316,7 @@ describe('listProjects', () => {
         },
       ]),
     );
+
     await writeSession(
       dir,
       '-home-dev-other',
@@ -310,6 +330,7 @@ describe('listProjects', () => {
     const projects = await listProjects(dir);
 
     expect(projects).toHaveLength(2);
+
     expect(projects[0]).toMatchObject({
       id: '-home-dev-other',
       name: 'other',
@@ -317,6 +338,7 @@ describe('listProjects', () => {
       sessionCount: 1,
       messageCount: 1,
     });
+
     expect(projects[1]).toMatchObject({
       id: '-home-dev-webapp',
       name: 'webapp',
@@ -349,7 +371,8 @@ describe('listProjects', () => {
       mode: 'normal',
     }]));
 
-    await expect(listProjects(dir)).resolves.toEqual([]);
+    const projects = listProjects(dir);
+    await expect(projects).resolves.toEqual([]);
   });
 
   test('ignores plain files inside projects directory', async () => {
@@ -359,7 +382,8 @@ describe('listProjects', () => {
     await mkdir(root, { recursive: true });
     await writeFile(join(root, 'stray.txt'), 'nope', 'utf8');
 
-    await expect(listProjects(dir)).resolves.toEqual([]);
+    const projects = listProjects(dir);
+    await expect(projects).resolves.toEqual([]);
   });
 });
 
@@ -373,9 +397,11 @@ describe('reader robustness', () => {
 
     const sessions = await listSessions(dir, 'p');
 
-    expect(sessions.map((s) => {
-      return s.id;
-    })).toEqual(['real']);
+    const mapped = sessions
+      .map((s) => {
+        return s.id;
+      });
+    expect(mapped).toEqual(['real']);
   });
 
   test('derives the fallback name from a bare dash id', async () => {
@@ -435,9 +461,11 @@ describe('reader stat failures', () => {
 
     const sessions = await listSessions(dir, 'p');
 
-    expect(sessions.map((s) => {
-      return s.id;
-    })).toEqual(['real']);
+    const mapped = sessions
+      .map((s) => {
+        return s.id;
+      });
+    expect(mapped).toEqual(['real']);
   });
 });
 
@@ -477,11 +505,13 @@ describe('quoted-value and marker edge fixtures', () => {
   test('drops empty custom titles', async () => {
     const dir = await newDir();
 
+    const path = ['{"type":"custom-title","customTitle":""}', jsonl([turn('hi')])].join('\n');
+
     await writeSession(
       dir,
       'p',
       's.jsonl',
-      ['{"type":"custom-title","customTitle":""}', jsonl([turn('hi')])].join('\n'),
+      path,
     );
 
     const sessions = await listSessions(dir, 'p');
@@ -492,11 +522,13 @@ describe('quoted-value and marker edge fixtures', () => {
   test('treats a JSON-string marker line as a non-title', async () => {
     const dir = await newDir();
 
+    const path = ['"a string mentioning \\"customTitle\\" here"', jsonl([turn('hello')])].join('\n');
+
     await writeSession(
       dir,
       'p',
       's.jsonl',
-      ['"a string mentioning \\"customTitle\\" here"', jsonl([turn('hello')])].join('\n'),
+      path,
     );
 
     const sessions = await listSessions(dir, 'p');

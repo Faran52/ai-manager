@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { sumBy } from 'es-toolkit';
@@ -8,22 +8,23 @@ import {
   Users,
 } from 'lucide-react';
 
-import { agentOptions } from '@config/agents';
+import { type AgentId, agentOptions } from '@config/agents';
 
 import {
   Menu,
   MenuCheckboxItem,
   MenuLabel,
   MenuRadioGroup,
+  type MenuRadioOption,
   MenuSeparator,
   MenuSub,
 } from '@ui/index';
 
-import { DATE_FILTER_LABEL, DATE_FILTERS } from '../utils/dateFilterUtils';
-
-import type { AgentId } from '@config/agents';
-import type { FC } from 'react';
-import type { DateFilter } from '../utils/dateFilterUtils';
+import {
+  DATE_FILTER_LABEL,
+  DATE_FILTERS,
+  type DateFilter,
+} from '../utils/dateFilterUtils';
 
 export type FunnelOrder = 'newest' | 'oldest';
 
@@ -74,10 +75,11 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
     ? []
     : agentOptions
         .map((option) => {
-          return {
+          const entry = {
             option,
             count: agents.counts.get(option.id) ?? 0,
           };
+          return entry;
         })
         .sort((left, right) => {
           return Number(right.count > 0) - Number(left.count > 0);
@@ -86,6 +88,16 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
     return entry.count;
   });
 
+  const options: readonly MenuRadioOption<FunnelOrder>[] = [
+    {
+      value: 'newest',
+      label: t('newestFirst'),
+    },
+    {
+      value: 'oldest',
+      label: t('oldestFirst'),
+    },
+  ];
   return (
     <div className="shrink-0" data-funnel>
       <Menu
@@ -113,32 +125,37 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
             value={allAgents ? t('allAgents') : t('agentCount', { count: active.length })}
           >
             <div className="max-h-72 overflow-y-auto">
-              <MenuCheckboxItem checked={allAgents} hint={totalCount} onChange={agents.onClear}>
+              <MenuCheckboxItem
+                checked={allAgents}
+                hint={totalCount}
+                onChange={agents.onClear}
+              >
                 {t('allAgents')}
               </MenuCheckboxItem>
               <MenuSeparator />
-              {offered.map(({ option, count }) => {
-                return (
-                  <MenuCheckboxItem
-                    key={option.id}
-                    checked={allAgents || active.includes(option.id)}
-                    disabled={count === 0}
-                    hint={count}
-                    onChange={() => {
-                      agents.onToggle(option.id);
-                    }}
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        data-agent={option.id}
-                        className="agent-dot size-1.5 shrink-0 rounded-full"
-                        aria-hidden
-                      />
-                      {option.label}
-                    </span>
-                  </MenuCheckboxItem>
-                );
-              })}
+              {offered
+                .map(({ option, count }) => {
+                  return (
+                    <MenuCheckboxItem
+                      key={option.id}
+                      checked={allAgents || active.includes(option.id)}
+                      disabled={count === 0}
+                      hint={count}
+                      onChange={() => {
+                        agents.onToggle(option.id);
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          data-agent={option.id}
+                          className="agent-dot size-1.5 shrink-0 rounded-full"
+                          aria-hidden
+                        />
+                        {option.label}
+                      </span>
+                    </MenuCheckboxItem>
+                  );
+                })}
             </div>
           </MenuSub>
         )}
@@ -150,12 +167,14 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
           <MenuRadioGroup
             value={dateFilter}
             onChange={onDateFilterChange}
-            options={DATE_FILTERS.map((filter) => {
-              return {
-                value: filter,
-                label: t(DATE_FILTER_LABEL[filter]),
-              };
-            })}
+            options={DATE_FILTERS
+              .map((filter) => {
+                const entry = {
+                  value: filter,
+                  label: t(DATE_FILTER_LABEL[filter]),
+                };
+                return entry;
+              })}
           />
         </MenuSub>
         <MenuSeparator />
@@ -163,16 +182,7 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
         <MenuRadioGroup
           value={order}
           onChange={onOrderChange}
-          options={[
-            {
-              value: 'newest',
-              label: t('newestFirst'),
-            },
-            {
-              value: 'oldest',
-              label: t('oldestFirst'),
-            },
-          ]}
+          options={options}
         />
       </Menu>
     </div>

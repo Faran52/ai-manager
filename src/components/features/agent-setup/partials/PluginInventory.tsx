@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@utils/cnUtils';
@@ -8,7 +8,6 @@ import { Switch, useMutationRunner } from '@ui/index';
 import { versionIn } from '../utils/pluginTableUtils';
 
 import type { InstalledPlugin } from '@services/agents/agentsService';
-import type { FC } from 'react';
 
 export interface PluginInventoryProps {
   readonly plugins: readonly InstalledPlugin[];
@@ -21,15 +20,19 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
   const [busyId, setBusyId] = useState<string | null>(null);
   const mutation = useMutationRunner();
   // By name, never by state: a plugin keeps its row when toggled.
-  const listed = [...plugins].sort((left, right) => {
-    return left.id.localeCompare(right.id);
-  });
+  const listed = [...plugins]
+    .sort((left, right) => {
+      return left.id.localeCompare(right.id);
+    });
 
   const toggle = async (plugin: InstalledPlugin): Promise<void> => {
     setBusyId(plugin.id);
-    await mutation.run(() => {
-      return onToggle(plugin);
-    });
+
+    await mutation
+      .run(() => {
+        return onToggle(plugin);
+      });
+
     setBusyId(null);
   };
 
@@ -40,47 +43,51 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
   return (
     <section>
       <ul className="divide-y divide-hair" data-plugin-list>
-        {listed.map((plugin) => {
+        {listed
+          .map((plugin) => {
           /* v8 ignore next -- splitting on a literal separator always yields index 0 */
-          const name = plugin.id.split('@')[0] ?? plugin.id;
+            const name = plugin.id.split('@')[0] ?? plugin.id;
 
-          return (
-            <li key={plugin.id} className="flex items-center gap-3 py-2 text-ui">
-              <span
-                className={cn('min-w-0 flex-1 truncate', !plugin.enabled && `
-                  text-muted-foreground
-                `)}
-                title={plugin.marketplace}
+            return (
+              <li
+                key={plugin.id}
+                className="flex items-center gap-3 py-2 text-ui"
               >
-                {name}
-              </span>
-              {/* Nearly every plugin shares one marketplace, so only an
-                  unrecognised one is named. */}
-              {!plugin.knownMarketplace && (
-                <span className="truncate text-figure text-warn">
-                  {`${plugin.marketplace} ?`}
+                <span
+                  className={cn('min-w-0 flex-1 truncate', !plugin.enabled && `
+                    text-muted-foreground
+                  `)}
+                  title={plugin.marketplace}
+                >
+                  {name}
                 </span>
-              )}
-              <span
-                className="
-                  shrink-0 font-mono text-figure text-muted-foreground
-                  tabular-nums
-                "
-                title={plugin.version}
-              >
-                {versionIn(plugin.version)}
-              </span>
-              <Switch
-                checked={plugin.enabled}
-                disabled={busyId === plugin.id}
-                onChange={() => {
-                  void toggle(plugin);
-                }}
-                label={name}
-              />
-            </li>
-          );
-        })}
+                {/* Nearly every plugin shares one marketplace, so only an
+                  unrecognised one is named. */}
+                {!plugin.knownMarketplace && (
+                  <span className="truncate text-figure text-warn">
+                    {`${plugin.marketplace} ?`}
+                  </span>
+                )}
+                <span
+                  className="
+                    shrink-0 font-mono text-figure text-muted-foreground
+                    tabular-nums
+                  "
+                  title={plugin.version}
+                >
+                  {versionIn(plugin.version)}
+                </span>
+                <Switch
+                  checked={plugin.enabled}
+                  disabled={busyId === plugin.id}
+                  onChange={() => {
+                    void toggle(plugin);
+                  }}
+                  label={name}
+                />
+              </li>
+            );
+          })}
       </ul>
       {mutation.error.length > 0 && (
         <p className="mt-1 text-xs text-warn">{mutation.error}</p>

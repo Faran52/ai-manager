@@ -59,20 +59,24 @@ const runFrames = (count: number): void => {
 beforeEach(() => {
   frames = [];
   cancelled = [];
+
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     frames.push(callback);
 
     return frames.length;
   });
+
   vi.stubGlobal('cancelAnimationFrame', (handle: number) => {
     cancelled.push(handle);
   });
+
   vi.stubGlobal('matchMedia', vi.fn(() => {
-    return {
+    const value = {
       matches: false,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     };
+    return value;
   }));
 });
 
@@ -91,7 +95,8 @@ describe('useSmoothScroll', () => {
 
   test('leaves scrolling alone for a reader who asked for reduced motion', () => {
     vi.stubGlobal('matchMedia', vi.fn(() => {
-      return { matches: true };
+      const value = { matches: true };
+      return value;
     }));
 
     const element = scrollable();
@@ -99,6 +104,7 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, { deltaY: 100 });
 
     expect(frames).toHaveLength(0);
@@ -111,6 +117,7 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, { deltaY: 400 });
 
     runFrames(1);
@@ -129,6 +136,7 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, { deltaY: 1 });
     runFrames(200);
 
@@ -158,10 +166,12 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(lines);
     });
+
     wheel(lines, {
       deltaY: 3,
       deltaMode: 1,
     });
+
     runFrames(200);
     expect(lines.scrollTop).toBe(48);
 
@@ -170,10 +180,12 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(pages);
     });
+
     wheel(pages, {
       deltaY: 1,
       deltaMode: 2,
     });
+
     runFrames(200);
     expect(pages.scrollTop).toBe(500);
   });
@@ -184,10 +196,12 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, {
       deltaY: 100,
       modifier: 'ctrl',
     });
+
     wheel(element, {
       deltaY: 100,
       modifier: 'meta',
@@ -202,6 +216,7 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, { deltaY: 100 });
     wheel(element, { deltaY: 100 });
     wheel(element, { deltaY: 100 });
@@ -235,6 +250,7 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, { deltaY: 400 });
     runFrames(1);
 
@@ -253,6 +269,7 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, { deltaY: 400 });
     runFrames(1);
 
@@ -272,6 +289,7 @@ describe('useSmoothScroll', () => {
     renderHook(() => {
       useSmoothScroll(element);
     });
+
     wheel(element, { deltaY: 1_000 });
 
     frames.shift()?.(0);

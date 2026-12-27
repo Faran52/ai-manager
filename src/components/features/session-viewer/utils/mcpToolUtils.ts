@@ -5,30 +5,35 @@ export interface McpToolIdentity {
   readonly tool: string;
 }
 
+const MCP_PREFIX = 'mcp__';
+
 export const mcpToolIdentity = (call: ToolCall): McpToolIdentity | undefined => {
   if (call.serverName != null) {
-    return {
+    const toolIdentity: McpToolIdentity | undefined = {
       server: call.serverName,
       tool: call.name,
     };
+    return toolIdentity;
   }
 
-  if (!call.name.startsWith('mcp__')) {
+  if (!call.name.startsWith(MCP_PREFIX)) {
     return undefined;
   }
 
-  const suffix = call.name.slice(5);
+  const suffix = call.name.slice(MCP_PREFIX.length);
   const separator = suffix.indexOf('__');
 
   if (separator < 0) {
-    return {
+    const toolIdentity: McpToolIdentity | undefined = {
       server: suffix,
       tool: call.name,
     };
+    return toolIdentity;
   }
 
-  return {
+  const identity: McpToolIdentity | undefined = {
     server: suffix.slice(0, separator),
     tool: suffix.slice(separator + 2),
   };
+  return identity;
 };

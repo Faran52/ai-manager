@@ -31,10 +31,12 @@ const ready = (value: string) => {
 describe('useLiveList', () => {
   test('loads for its key and reports the result', async () => {
     const { result } = renderHook(() => {
-      return useLiveList('one', ready('first'));
+      const firstReady = ready('first');
+      return useLiveList('one', firstReady);
     });
 
     expect(result.current.status).toBe('loading');
+
     await waitFor(() => {
       expect(result.current.data).toBe('first');
     });
@@ -43,7 +45,8 @@ describe('useLiveList', () => {
   test('reports a failed load through the error field', async () => {
     const { result } = renderHook(() => {
       return useLiveList('one', () => {
-        return Promise.reject(new Error('bad key'));
+        const error = new Error('bad key');
+        return Promise.reject(error);
       });
     });
 
@@ -65,6 +68,7 @@ describe('useLiveList', () => {
     rerender({ key: 'two' });
 
     expect(result.current.status).toBe('loading');
+
     await waitFor(() => {
       expect(result.current.data).toBe('second');
     });

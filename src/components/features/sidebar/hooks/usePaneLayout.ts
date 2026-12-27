@@ -9,9 +9,7 @@ import {
   sidebarWidthStorageKey,
 } from '@config/storageKeys';
 
-import { storedWidth } from '@ui/index';
-
-import type { WidthRange } from '@ui/index';
+import { storedWidth, type WidthRange } from '@ui/index';
 
 export interface PaneLayout {
   readonly projectsWidth: number;
@@ -62,9 +60,14 @@ export const usePaneLayout = (): PaneLayout => {
     localStorage.setItem(sidebarWidthStorageKey, String(sessionsWidth));
     localStorage.setItem(projectsDrawerStorageKey, String(projectsOpen));
     localStorage.setItem(sessionsListStorageKey, String(sessionsOpen));
-  }, [projectsOpen, projectsWidth, sessionsOpen, sessionsWidth]);
+  }, [
+    projectsOpen,
+    projectsWidth,
+    sessionsOpen,
+    sessionsWidth,
+  ]);
 
-  return {
+  const paneLayout: PaneLayout = {
     projectsWidth,
     sessionsWidth,
     projectsOpen,
@@ -82,4 +85,5 @@ export const usePaneLayout = (): PaneLayout => {
       });
     },
   };
+  return paneLayout;
 };

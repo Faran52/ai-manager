@@ -36,23 +36,24 @@ const stubPage = (): void => {
   vi.stubGlobal(
     'fetch',
     vi.fn(() => {
+      const json = JSON.stringify({
+        entries: [
+          {
+            kind: 'user',
+            uuid: 'u1',
+            timestamp: '2026-05-05T10:00:00Z',
+            sidechain: false,
+            meta: false,
+            text: 'the question',
+            outcomes: [],
+          },
+        ],
+        total: 4,
+        hasMore: true,
+        nextOffset: 1,
+      });
       return new Response(
-        JSON.stringify({
-          entries: [
-            {
-              kind: 'user',
-              uuid: 'u1',
-              timestamp: '2026-05-05T10:00:00Z',
-              sidechain: false,
-              meta: false,
-              text: 'the question',
-              outcomes: [],
-            },
-          ],
-          total: 4,
-          hasMore: true,
-          nextOffset: 1,
-        }),
+        json,
       );
     },
     ),
@@ -61,13 +62,21 @@ const stubPage = (): void => {
 
 describe('SessionViewer', () => {
   test('shows the empty state without a file', () => {
-    render(<SessionViewer filePath={null} sessionTitle={undefined} highlightTimestamp={undefined} />);
+    render(
+      <SessionViewer
+        filePath={null}
+        sessionTitle={undefined}
+        highlightTimestamp={undefined}
+      />,
+    );
 
-    expect(screen.getByText('No session selected')).toBeDefined();
+    const noSessionSelectedText = screen.getByText('No session selected');
+    expect(noSessionSelectedText).toBeDefined();
   });
 
   test('names the agent and the branch the session was working on', async () => {
     stubPage();
+
     render(
       <SessionViewer
         filePath="/sessions/s.jsonl"
@@ -77,12 +86,15 @@ describe('SessionViewer', () => {
       />,
     );
 
-    expect(await screen.findByText('feat/login')).toBeDefined();
-    expect(screen.getByText('Claude Code')).toBeDefined();
+    const featLoginText = await screen.findByText('feat/login');
+    expect(featLoginText).toBeDefined();
+    const claudeCodeText = screen.getByText('Claude Code');
+    expect(claudeCodeText).toBeDefined();
   });
 
   test('names the profile a session came from', async () => {
     stubPage();
+
     render(
       <SessionViewer
         filePath="/sessions/s.jsonl"
@@ -92,11 +104,13 @@ describe('SessionViewer', () => {
       />,
     );
 
-    expect(await screen.findByText('Claude Code Personal')).toBeDefined();
+    const claudeCodePersonalText = await screen.findByText('Claude Code Personal');
+    expect(claudeCodePersonalText).toBeDefined();
   });
 
   test('loads a feed with toolbar metadata and load-more', async () => {
     stubPage();
+
     render(
       <SessionViewer
         filePath="/sessions/s.jsonl"
@@ -106,10 +120,14 @@ describe('SessionViewer', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('the question')).toBeDefined();
+      const theQuestionText = screen.getByText('the question');
+      expect(theQuestionText).toBeDefined();
     });
-    expect(screen.getByText('Login fix')).toBeDefined();
-    expect(screen.getByText(/Load more/)).toBeDefined();
+
+    const loginFixText = screen.getByText('Login fix');
+    expect(loginFixText).toBeDefined();
+    const loadMoreText = screen.getByText(/Load more/);
+    expect(loadMoreText).toBeDefined();
   });
 
   test('appends the next page when load more is pressed', async () => {
@@ -121,40 +139,50 @@ describe('SessionViewer', () => {
         callCount += 1;
         const first = callCount === 1;
 
+        const json = JSON.stringify({
+          entries: [
+            {
+              kind: 'user',
+              uuid: first ? 'u1' : 'u2',
+              timestamp: 't',
+              sidechain: false,
+              meta: false,
+              text: first ? 'first chunk' : 'second chunk',
+              outcomes: [],
+            },
+          ],
+          total: 2,
+          hasMore: first,
+          nextOffset: first ? 1 : 2,
+        });
         return new Response(
-          JSON.stringify({
-            entries: [
-              {
-                kind: 'user',
-                uuid: first ? 'u1' : 'u2',
-                timestamp: 't',
-                sidechain: false,
-                meta: false,
-                text: first ? 'first chunk' : 'second chunk',
-                outcomes: [],
-              },
-            ],
-            total: 2,
-            hasMore: first,
-            nextOffset: first ? 1 : 2,
-          }),
+          json,
         );
       }),
     );
 
     render(
-      <SessionViewer filePath="/f.jsonl" sessionTitle={undefined} highlightTimestamp={undefined} />,
+      <SessionViewer
+        filePath="/f.jsonl"
+        sessionTitle={undefined}
+        highlightTimestamp={undefined}
+      />,
     );
+
     await waitFor(() => {
-      expect(screen.getByText('first chunk')).toBeDefined();
+      const firstChunkText = screen.getByText('first chunk');
+      expect(firstChunkText).toBeDefined();
     });
 
     await userEvent.click(screen.getByText(/Load more/));
 
     await waitFor(() => {
-      expect(screen.getByText('second chunk')).toBeDefined();
+      const secondChunkText = screen.getByText('second chunk');
+      expect(secondChunkText).toBeDefined();
     });
-    expect(screen.queryByText(/Load more/)).toBeNull();
+
+    const loadMoreText = screen.queryByText(/Load more/);
+    expect(loadMoreText).toBeNull();
   });
 
   test('appends the next page when the end of the loaded rows comes into view', async () => {
@@ -166,46 +194,58 @@ describe('SessionViewer', () => {
         callCount += 1;
         const first = callCount === 1;
 
+        const json = JSON.stringify({
+          entries: [
+            {
+              kind: 'user',
+              uuid: first ? 'u1' : 'u2',
+              timestamp: 't',
+              sidechain: false,
+              meta: false,
+              text: first ? 'first chunk' : 'second chunk',
+              outcomes: [],
+            },
+          ],
+          total: 2,
+          hasMore: first,
+          nextOffset: first ? 1 : 2,
+        });
         return new Response(
-          JSON.stringify({
-            entries: [
-              {
-                kind: 'user',
-                uuid: first ? 'u1' : 'u2',
-                timestamp: 't',
-                sidechain: false,
-                meta: false,
-                text: first ? 'first chunk' : 'second chunk',
-                outcomes: [],
-              },
-            ],
-            total: 2,
-            hasMore: first,
-            nextOffset: first ? 1 : 2,
-          }),
+          json,
         );
       }),
     );
 
     render(
-      <SessionViewer filePath="/f.jsonl" sessionTitle={undefined} highlightTimestamp={undefined} />,
+      <SessionViewer
+        filePath="/f.jsonl"
+        sessionTitle={undefined}
+        highlightTimestamp={undefined}
+      />,
     );
+
     await waitFor(() => {
-      expect(screen.getByText('first chunk')).toBeDefined();
+      const firstChunkText = screen.getByText('first chunk');
+      expect(firstChunkText).toBeDefined();
     });
 
-    expect(document.querySelector('[data-load-more]')).not.toBeNull();
+    const loadMore = document.querySelector('[data-load-more]');
+    expect(loadMore).not.toBeNull();
 
     // Nothing is loaded while the end is still below the fold.
     intersect(false);
-    expect(screen.queryByText('second chunk')).toBeNull();
+    const secondChunkText = screen.queryByText('second chunk');
+    expect(secondChunkText).toBeNull();
 
     intersect(true);
 
     await waitFor(() => {
-      expect(screen.getByText('second chunk')).toBeDefined();
+      const secondSecondChunkText = screen.getByText('second chunk');
+      expect(secondSecondChunkText).toBeDefined();
     });
-    expect(screen.queryByText(/Load more/)).toBeNull();
+
+    const loadMoreText = screen.queryByText(/Load more/);
+    expect(loadMoreText).toBeNull();
   });
 });
 
@@ -223,7 +263,8 @@ describe('SessionViewer states', () => {
       />,
     );
 
-    expect(await screen.findByText('vanished')).toBeDefined();
+    const vanishedText = await screen.findByText('vanished');
+    expect(vanishedText).toBeDefined();
   });
 
   test('toggles sidechain visibility and refetches', async () => {
@@ -249,6 +290,7 @@ describe('SessionViewer states', () => {
     );
 
     vi.stubGlobal('fetch', fetchMock);
+
     render(
       <SessionViewer
         filePath="/f.jsonl"
@@ -256,8 +298,10 @@ describe('SessionViewer states', () => {
         highlightTimestamp={undefined}
       />,
     );
+
     await screen.findByText('main line');
-    expect(screen.getByText('1 message')).toBeDefined();
+    const messageText = screen.getByText('1 message');
+    expect(messageText).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: 'Include subagent activity' }));
 
@@ -275,16 +319,19 @@ describe('SessionViewer states', () => {
         highlightTimestamp={undefined}
       />,
     );
+
     await screen.findByText('the question');
 
-    expect(screen.queryByRole('button', { name: 'Include subagent activity' })).toBeNull();
+    const includeSubagentActivityButton = screen.queryByRole('button', { name: 'Include subagent activity' });
+    expect(includeSubagentActivityButton).toBeNull();
   });
 
   test('scrolls to a highlighted timestamp once entries exist', async () => {
     stubPage();
-    const scrollSpy = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {
-      return undefined;
-    });
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollTo')
+      .mockImplementation(() => {
+        return undefined;
+      });
 
     render(
       <SessionViewer
@@ -293,6 +340,7 @@ describe('SessionViewer states', () => {
         highlightTimestamp="2026-05-05T10:00:00Z"
       />,
     );
+
     await screen.findByText('the question');
 
     await waitFor(() => {
@@ -302,9 +350,10 @@ describe('SessionViewer states', () => {
 
   test('does not re-scroll for an already-scrolled highlight', async () => {
     stubPage();
-    const scrollSpy = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {
-      return undefined;
-    });
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollTo')
+      .mockImplementation(() => {
+        return undefined;
+      });
 
     const view = render(
       <SessionViewer
@@ -322,6 +371,7 @@ describe('SessionViewer states', () => {
         highlightTimestamp={undefined}
       />,
     );
+
     view.rerender(
       <SessionViewer
         filePath="/f.jsonl"
@@ -360,7 +410,8 @@ describe('SessionViewer remaining states', () => {
       />,
     );
 
-    expect(screen.getByRole('status')).toBeDefined();
+    const status = screen.getByRole('status');
+    expect(status).toBeDefined();
   });
 });
 
@@ -368,14 +419,22 @@ describe('SessionViewer feedback', () => {
   test('toggles the sidechain filter state from the header', async () => {
     stubPage();
 
-    render(<SessionViewer filePath="/f.jsonl" sessionTitle="T" highlightTimestamp={undefined} />);
+    render(
+      <SessionViewer
+        filePath="/f.jsonl"
+        sessionTitle="T"
+        highlightTimestamp={undefined}
+      />,
+    );
+
     await screen.findByText('the question');
 
     const sidechainButton = screen.getByRole('button', { name: 'Include subagent activity' });
 
     await userEvent.click(sidechainButton);
 
-    expect(sidechainButton.getAttribute('aria-pressed')).toBe('true');
+    const attribute = sidechainButton.getAttribute('aria-pressed');
+    expect(attribute).toBe('true');
   });
 });
 
@@ -439,30 +498,49 @@ describe('SessionViewer conversation filters', () => {
       });
     }));
 
-    render(<SessionViewer filePath="/f.jsonl" sessionTitle="T" highlightTimestamp={undefined} />);
+    render(
+      <SessionViewer
+        filePath="/f.jsonl"
+        sessionTitle="T"
+        highlightTimestamp={undefined}
+      />,
+    );
+
     await screen.findByText('visible answer');
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter messages' }));
 
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Participants/ }));
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Assistant messages' }));
-    expect(screen.queryByText('visible answer')).toBeNull();
+    const participantsMenuitem = await screen.findByRole('menuitem', { name: /Participants/ });
+    await userEvent.click(participantsMenuitem);
+    const assistantItem = await screen.findByRole('menuitemcheckbox', { name: 'Assistant messages' });
+    await userEvent.click(assistantItem);
+    const visibleAnswerText = screen.queryByText('visible answer');
+    expect(visibleAnswerText).toBeNull();
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'User messages' }));
-    expect(screen.queryByText('visible question')).toBeNull();
+    const visibleQuestionText = screen.queryByText('visible question');
+    expect(visibleQuestionText).toBeNull();
 
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Content/ }));
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Thinking' }));
-    expect(screen.queryByText('private reasoning')).toBeNull();
+    const contentMenuitem = await screen.findByRole('menuitem', { name: /Content/ });
+    await userEvent.click(contentMenuitem);
+    const thinkingMenuitemcheckbox = await screen.findByRole('menuitemcheckbox', { name: 'Thinking' });
+    await userEvent.click(thinkingMenuitemcheckbox);
+    const privateReasoningText = screen.queryByText('private reasoning');
+    expect(privateReasoningText).toBeNull();
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Tool activity' }));
-    expect(screen.queryByText('Read')).toBeNull();
+    const readText = screen.queryByText('Read');
+    expect(readText).toBeNull();
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Commands' }));
-    expect(screen.queryByText('/review')).toBeNull();
+    const reviewText = screen.queryByText('/review');
+    expect(reviewText).toBeNull();
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Text messages' }));
-    expect(screen.queryByText('visible answer')).toBeNull();
+    const secondVisibleAnswerText = screen.queryByText('visible answer');
+    expect(secondVisibleAnswerText).toBeNull();
 
     await userEvent.click(screen.getByRole('menuitem', { name: /Reset filters/ }));
-    expect(screen.getByText('visible question')).toBeDefined();
-    expect(screen.getByText('visible answer')).toBeDefined();
+    const secondVisibleQuestionText = screen.getByText('visible question');
+    expect(secondVisibleQuestionText).toBeDefined();
+    const thirdVisibleAnswerText = screen.getByText('visible answer');
+    expect(thirdVisibleAnswerText).toBeDefined();
   });
 });
 
@@ -470,9 +548,16 @@ describe('SessionViewer title fallbacks', () => {
   test('uses the generic title when the file path has no basename', async () => {
     stubPage();
 
-    render(<SessionViewer filePath="/" sessionTitle={undefined} highlightTimestamp={undefined} />);
+    render(
+      <SessionViewer
+        filePath="/"
+        sessionTitle={undefined}
+        highlightTimestamp={undefined}
+      />,
+    );
 
-    expect(screen.getByText('Session')).toBeDefined();
+    const sessionText = screen.getByText('Session');
+    expect(sessionText).toBeDefined();
     await screen.findByText('the question');
   });
 });
@@ -494,15 +579,19 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Message navigator')).toBeDefined();
+      const messageNavigatorControl = screen.getByLabelText('Message navigator');
+      expect(messageNavigatorControl).toBeDefined();
     });
 
     await userEvent.click(screen.getByLabelText('Close message navigator'));
-    expect(screen.queryByLabelText('Message navigator')).toBeNull();
-    expect(localStorage.getItem(messageNavigatorOpenStorageKey)).toBe('false');
+    const secondMessageNavigatorControl = screen.queryByLabelText('Message navigator');
+    expect(secondMessageNavigatorControl).toBeNull();
+    const stored = localStorage.getItem(messageNavigatorOpenStorageKey);
+    expect(stored).toBe('false');
 
     await userEvent.click(screen.getByRole('button', { name: 'Navigator' }));
-    expect(screen.getByLabelText('Message navigator')).toBeDefined();
+    const thirdMessageNavigatorControl = screen.getByLabelText('Message navigator');
+    expect(thirdMessageNavigatorControl).toBeDefined();
   });
 
   test('swaps between the navigator and the file edits, and closes either', async () => {
@@ -511,21 +600,27 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Message navigator')).toBeDefined();
+      const messageNavigatorControl = screen.getByLabelText('Message navigator');
+      expect(messageNavigatorControl).toBeDefined();
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'File edits' }));
-    expect(screen.getByRole('complementary', { name: 'File edits' })).toBeDefined();
-    expect(screen.queryByLabelText('Message navigator')).toBeNull();
+    const fileEditsComplementary = screen.getByRole('complementary', { name: 'File edits' });
+    expect(fileEditsComplementary).toBeDefined();
+    const secondMessageNavigatorControl = screen.queryByLabelText('Message navigator');
+    expect(secondMessageNavigatorControl).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'File edits' }));
-    expect(screen.queryByRole('complementary', { name: 'File edits' })).toBeNull();
+    const secondFileEditsComplementary = screen.queryByRole('complementary', { name: 'File edits' });
+    expect(secondFileEditsComplementary).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Navigator' }));
-    expect(screen.getByLabelText('Message navigator')).toBeDefined();
+    const thirdMessageNavigatorControl = screen.getByLabelText('Message navigator');
+    expect(thirdMessageNavigatorControl).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: 'Navigator' }));
-    expect(screen.queryByLabelText('Message navigator')).toBeNull();
+    const fourthMessageNavigatorControl = screen.queryByLabelText('Message navigator');
+    expect(fourthMessageNavigatorControl).toBeNull();
   });
 
   test('toggles with the keyboard shortcut and ignores other keys', async () => {
@@ -533,7 +628,8 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Navigator' })).toBeDefined();
+      const navigatorButton = screen.getByRole('button', { name: 'Navigator' });
+      expect(navigatorButton).toBeDefined();
     });
 
     fireEvent.keyDown(window, {
@@ -541,22 +637,28 @@ describe('SessionViewer message navigator', () => {
       ctrlKey: true,
       shiftKey: true,
     });
-    expect(screen.getByLabelText('Message navigator')).toBeDefined();
+
+    const messageNavigatorControl = screen.getByLabelText('Message navigator');
+    expect(messageNavigatorControl).toBeDefined();
 
     fireEvent.keyDown(window, {
       key: 'm',
       metaKey: true,
       shiftKey: true,
     });
+
     await waitFor(() => {
-      expect(screen.queryByLabelText('Message navigator')).toBeNull();
+      const secondMessageNavigatorControl = screen.queryByLabelText('Message navigator');
+      expect(secondMessageNavigatorControl).toBeNull();
     });
 
     fireEvent.keyDown(window, {
       key: 'm',
       shiftKey: true,
     });
-    expect(screen.queryByLabelText('Message navigator')).toBeNull();
+
+    const thirdMessageNavigatorControl = screen.queryByLabelText('Message navigator');
+    expect(thirdMessageNavigatorControl).toBeNull();
   });
 
   test('scrolls the timeline to the entry the navigator picked', async () => {
@@ -565,12 +667,16 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(screen.getByLabelText('User 1')).toBeDefined();
+      const userControl = screen.getByLabelText('User 1');
+      expect(userControl).toBeDefined();
     });
+
     // The timeline it scrolls is not mounted until the loader clears.
     await waitFor(() => {
-      expect(document.querySelector('[data-viewer-loading]')).toBeNull();
+      const viewerLoading = document.querySelector('[data-viewer-loading]');
+      expect(viewerLoading).toBeNull();
     });
+
     await userEvent.click(screen.getByLabelText('User 1'));
 
     expect(screen.getAllByText('the question').length).toBeGreaterThan(1);
@@ -591,6 +697,7 @@ describe('SessionViewer message navigator', () => {
     divider.setPointerCapture = (): void => {
       return undefined;
     };
+
     divider.hasPointerCapture = (): boolean => {
       return true;
     };
@@ -599,13 +706,15 @@ describe('SessionViewer message navigator', () => {
       pointerId: 1,
       clientX: 100,
     });
+
     fireEvent.pointerMove(divider, {
       pointerId: 1,
       clientX: 140,
     });
 
     expect(screen.getByLabelText('Message navigator').style.width).toBe('380px');
-    expect(localStorage.getItem(messageNavigatorWidthStorageKey)).toBe('380');
+    const stored = localStorage.getItem(messageNavigatorWidthStorageKey);
+    expect(stored).toBe('380');
   });
 
   test('falls back to the default width when nothing usable is stored', async () => {
@@ -625,6 +734,7 @@ describe('SessionViewer live watching', () => {
     let releaseRefresh = (): void => {
       return undefined;
     };
+
     let calls = 0;
 
     vi.stubGlobal(
@@ -648,7 +758,8 @@ describe('SessionViewer live watching', () => {
         });
 
         if (calls === 1) {
-          return Promise.resolve(new Response(payload));
+          const response = new Response(payload);
+          return Promise.resolve(response);
         }
 
         return new Promise<Response>((resolve) => {
@@ -669,7 +780,8 @@ describe('SessionViewer live watching', () => {
     );
 
     await screen.findByText('the question');
-    expect(screen.getByTitle('Watching for transcript updates')).toBeDefined();
+    const watchingForTranscriptTitled = screen.getByTitle('Watching for transcript updates');
+    expect(watchingForTranscriptTitled).toBeDefined();
 
     rerender(
       <SessionViewer
@@ -681,12 +793,15 @@ describe('SessionViewer live watching', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTitle('Checking for transcript updates')).toBeDefined();
+      const checkingForTranscriptTitled = screen.getByTitle('Checking for transcript updates');
+      expect(checkingForTranscriptTitled).toBeDefined();
     });
 
     releaseRefresh();
+
     await waitFor(() => {
-      expect(screen.getByTitle('Watching for transcript updates')).toBeDefined();
+      const secondWatchingForTranscriptTitled = screen.getByTitle('Watching for transcript updates');
+      expect(secondWatchingForTranscriptTitled).toBeDefined();
     });
   });
 });
@@ -694,6 +809,7 @@ describe('SessionViewer live watching', () => {
 describe('SessionViewer filter menu', () => {
   test('opens from the header funnel and marks itself when a filter is on', async () => {
     stubPage();
+
     render(
       <SessionViewer
         filePath="/sessions/s.jsonl"
@@ -707,8 +823,10 @@ describe('SessionViewer filter menu', () => {
     expect(trigger.dataset.active).toBe('false');
 
     await userEvent.click(trigger);
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Content/ }));
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Thinking' }));
+    const contentMenuitem = await screen.findByRole('menuitem', { name: /Content/ });
+    await userEvent.click(contentMenuitem);
+    const thinkingMenuitemcheckbox = await screen.findByRole('menuitemcheckbox', { name: 'Thinking' });
+    await userEvent.click(thinkingMenuitemcheckbox);
 
     expect(screen.getByRole('button', { name: 'Filter messages' }).dataset.active).toBe('true');
   });

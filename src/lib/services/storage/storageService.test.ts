@@ -30,14 +30,16 @@ const fill = async (path: string, bytes: number): Promise<void> => {
 };
 
 const newHome = async (): Promise<string> => {
-  return mkdtemp(join(tmpdir(), 'storage-'));
+  const path = join(tmpdir(), 'storage-');
+  return mkdtemp(path);
 };
 
 const options = (home: string): ResolveOptions => {
-  return {
+  const resolveOptions: ResolveOptions = {
     env: {},
     home,
   };
+  return resolveOptions;
 };
 
 describe('readStorageReport', () => {
@@ -48,9 +50,10 @@ describe('readStorageReport', () => {
     await fill(join(home, '.claude', 'history.jsonl'), 100);
 
     const report = await readStorageReport(options(home));
-    const claude = report.agents.find((agent) => {
-      return agent.agent === 'claude';
-    });
+    const claude = report.agents
+      .find((agent) => {
+        return agent.agent === 'claude';
+      });
 
     expect(claude?.label).toBe('Claude Code');
     expect(claude?.bytes).toBeGreaterThanOrEqual(4_100);
@@ -67,9 +70,12 @@ describe('readStorageReport', () => {
 
     const report = await readStorageReport(options(home));
 
-    expect(report.agents.map((agent) => {
-      return agent.agent;
-    }).slice(0, 2)).toEqual(['codex', 'claude']);
+    const slice = report.agents
+      .map((agent) => {
+        return agent.agent;
+      })
+      .slice(0, 2);
+    expect(slice).toEqual(['codex', 'claude']);
   });
 
   test('leaves out agents that store nothing', async () => {
@@ -79,9 +85,11 @@ describe('readStorageReport', () => {
 
     const report = await readStorageReport(options(home));
 
-    expect(report.agents.map((agent) => {
-      return agent.agent;
-    })).toEqual(['claude']);
+    const mapped = report.agents
+      .map((agent) => {
+        return agent.agent;
+      });
+    expect(mapped).toEqual(['claude']);
   });
 
   test('refuses to count a source tree as agent storage', async () => {
@@ -99,7 +107,8 @@ describe('readStorageReport', () => {
   });
 
   test('reports nothing for a home with no agents in it', async () => {
-    const report = await readStorageReport(options(await newHome()));
+    const home = await newHome();
+    const report = await readStorageReport(options(home));
 
     expect(report).toEqual({
       agents: [],
@@ -131,9 +140,10 @@ describe('readStorageReport', () => {
     await chmod(locked, 0o000);
 
     const report = await readStorageReport(options(home));
-    const claude = report.agents.find((agent) => {
-      return agent.agent === 'claude';
-    });
+    const claude = report.agents
+      .find((agent) => {
+        return agent.agent === 'claude';
+      });
 
     await chmod(locked, 0o755);
 
@@ -150,9 +160,10 @@ describe('readStorageReport', () => {
     await chmod(guarded, 0o600);
 
     const report = await readStorageReport(options(home));
-    const claude = report.agents.find((agent) => {
-      return agent.agent === 'claude';
-    });
+    const claude = report.agents
+      .find((agent) => {
+        return agent.agent === 'claude';
+      });
 
     await chmod(guarded, 0o700);
 
@@ -162,12 +173,14 @@ describe('readStorageReport', () => {
   test('measures a root that is a single file rather than a directory', async () => {
     const home = await newHome();
 
-    await fill(resolveAgentPaths(options(home)).cursor[0] ?? '', 700);
+    const secondOptions = options(home);
+    await fill(resolveAgentPaths(secondOptions).cursor[0] ?? '', 700);
 
     const report = await readStorageReport(options(home));
-    const cursor = report.agents.find((agent) => {
-      return agent.agent === 'cursor';
-    });
+    const cursor = report.agents
+      .find((agent) => {
+        return agent.agent === 'cursor';
+      });
 
     expect(cursor?.bytes).toBe(700);
     expect(cursor?.entries).toEqual([]);
@@ -184,9 +197,11 @@ describe('readStorageReport', () => {
 
     await chmod(root, 0o755);
 
-    expect(report.agents.some((agent) => {
-      return agent.agent === 'claude';
-    })).toBe(false);
+    const any = report.agents
+      .some((agent) => {
+        return agent.agent === 'claude';
+      });
+    expect(any).toBe(false);
   });
 
   test('counts a link as nothing, however large what it points at is', async () => {
@@ -198,9 +213,10 @@ describe('readStorageReport', () => {
     await symlink(join(home, '.claude', 'absent.jsonl'), join(home, '.claude', 'dangling.jsonl'));
 
     const report = await readStorageReport(options(home));
-    const claude = report.agents.find((agent) => {
-      return agent.agent === 'claude';
-    });
+    const claude = report.agents
+      .find((agent) => {
+        return agent.agent === 'claude';
+      });
 
     expect(claude?.bytes).toBe(400);
   });
@@ -208,7 +224,8 @@ describe('readStorageReport', () => {
   test('falls back to the real home when none is given', async () => {
     const report = await readStorageReport({ env: {} }, 1);
 
-    expect(Array.isArray(report.agents)).toBe(true);
+    const array = Array.isArray(report.agents);
+    expect(array).toBe(true);
     expect(typeof report.totalBytes).toBe('number');
   });
 
@@ -219,9 +236,10 @@ describe('readStorageReport', () => {
     await fill(join(home, '.claude', 'shallow.jsonl'), 60);
 
     const report = await readStorageReport(options(home));
-    const claude = report.agents.find((agent) => {
-      return agent.agent === 'claude';
-    });
+    const claude = report.agents
+      .find((agent) => {
+        return agent.agent === 'claude';
+      });
 
     expect(claude?.bytes).toBeLessThan(8_000);
     expect(claude?.bytes).toBeGreaterThanOrEqual(60);
@@ -247,15 +265,20 @@ describe('reclaimStorage', () => {
     await fill(join(home, '.claude', 'projects', 'a.jsonl'), 100);
 
     const report = await readStorageReport(options(home));
-    const claude = report.agents.find((agent) => {
-      return agent.agent === 'claude';
-    });
-    const byName = new Map((claude?.entries ?? []).map((entry) => {
-      return [entry.name, entry.reclaimable];
-    }));
+    const claude = report.agents
+      .find((agent) => {
+        return agent.agent === 'claude';
+      });
+    const byName = new Map((claude?.entries ?? [])
+      .map((entry) => {
+        const pair = [entry.name, entry.reclaimable] as const;
+        return pair;
+      }));
 
-    expect(byName.get('cache')).toBe(true);
-    expect(byName.get('projects')).toBe(false);
+    const found = byName.get('cache');
+    expect(found).toBe(true);
+    const projectsFound = byName.get('projects');
+    expect(projectsFound).toBe(false);
     expect(claude?.reclaimableBytes).toBe(900);
     expect(report.reclaimableBytes).toBe(900);
   });
@@ -272,8 +295,10 @@ describe('reclaimStorage', () => {
     expect(result.removed).toEqual([cache]);
     expect(result.freedBytes).toBe(900);
     expect(result.refused).toEqual([]);
-    expect(await gone(cache)).toBe(true);
-    expect(await gone(join(home, '.claude', 'projects', 'a.jsonl'))).toBe(false);
+    const secondGone = await gone(cache);
+    expect(secondGone).toBe(true);
+    const claudeGone = await gone(join(home, '.claude', 'projects', 'a.jsonl'));
+    expect(claudeGone).toBe(false);
   });
 
   test('refuses a path that is not a rebuildable name', async () => {
@@ -287,7 +312,8 @@ describe('reclaimStorage', () => {
     expect(result.removed).toEqual([]);
     expect(result.refused).toEqual([projects]);
     expect(result.freedBytes).toBe(0);
-    expect(await gone(projects)).toBe(false);
+    const secondGone = await gone(projects);
+    expect(secondGone).toBe(false);
   });
 
   test('refuses a path outside every root it knows about', async () => {
@@ -300,7 +326,8 @@ describe('reclaimStorage', () => {
     const result = await reclaimStorage([outside], options(home));
 
     expect(result.refused).toEqual([outside]);
-    expect(await gone(outside)).toBe(false);
+    const secondGone = await gone(outside);
+    expect(secondGone).toBe(false);
   });
 
   test('refuses a nested path even under a root it knows', async () => {
@@ -312,7 +339,8 @@ describe('reclaimStorage', () => {
     const result = await reclaimStorage([nested], options(home));
 
     expect(result.refused).toEqual([nested]);
-    expect(await gone(nested)).toBe(false);
+    const secondGone = await gone(nested);
+    expect(secondGone).toBe(false);
   });
 
   test('treats a log database and its companions as rebuildable', async () => {
@@ -325,8 +353,10 @@ describe('reclaimStorage', () => {
     const result = await reclaimStorage([database], options(home));
 
     expect(result.removed).toEqual([database]);
-    expect(await gone(database)).toBe(true);
-    expect(await gone(join(home, '.codex', 'sessions', 'keep.jsonl'))).toBe(false);
+    const secondGone = await gone(database);
+    expect(secondGone).toBe(true);
+    const codexGone = await gone(join(home, '.codex', 'sessions', 'keep.jsonl'));
+    expect(codexGone).toBe(false);
   });
 
   test('reports a path it could not remove rather than claiming it did', async () => {

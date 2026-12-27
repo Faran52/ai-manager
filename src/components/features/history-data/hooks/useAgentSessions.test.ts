@@ -14,7 +14,7 @@ import { useAgentSessions } from './useAgentSessions';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 
 const project = (id: string): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent: 'claude',
     id,
     name: id,
@@ -22,6 +22,7 @@ const project = (id: string): ProjectSummary => {
     messageCount: 3,
     lastActivityMs: 5,
   };
+  return projectSummary;
 };
 
 const PROJECTS: readonly ProjectSummary[] = [
@@ -34,7 +35,7 @@ const PROJECTS: readonly ProjectSummary[] = [
 ];
 
 const session = (projectId: string, filePath: string): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: filePath,
     id: filePath,
@@ -46,6 +47,7 @@ const session = (projectId: string, filePath: string): SessionSummary => {
     modifiedMs: 5,
     sizeBytes: 10,
   };
+  return sessionSummary;
 };
 
 afterEach(() => {
@@ -64,6 +66,7 @@ describe('useAgentSessions', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
+
     expect(result.current.data).toEqual([]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -72,7 +75,8 @@ describe('useAgentSessions', () => {
     const fetchMock = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
       const projectId = projectIdOf(init);
 
-      return new Response(JSON.stringify({ sessions: [session(projectId, `/${projectId}.jsonl`)] }));
+      const json = JSON.stringify({ sessions: [session(projectId, `/${projectId}.jsonl`)] });
+      return new Response(json);
     });
 
     vi.stubGlobal('fetch', fetchMock);
@@ -84,9 +88,14 @@ describe('useAgentSessions', () => {
     await waitFor(() => {
       expect(result.current.data).toHaveLength(2);
     });
-    expect(result.current.data?.map((entry) => {
-      return entry.projectId;
-    }).sort()).toEqual(['a', 'b']);
+
+    const sorted = result.current.data
+      ?.map((entry) => {
+        return entry.projectId;
+      })
+      .sort();
+    expect(sorted).toEqual(['a', 'b']);
+
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -113,7 +122,8 @@ describe('useAgentSessions', () => {
           ]
         : [session(projectId, `/${projectId}.jsonl`)];
 
-      return new Response(JSON.stringify({ sessions }));
+      const json = JSON.stringify({ sessions });
+      return new Response(json);
     });
 
     vi.stubGlobal('fetch', fetchMock);
@@ -128,6 +138,7 @@ describe('useAgentSessions', () => {
     await waitFor(() => {
       expect(result.current.data).toHaveLength(1);
     });
+
     expect(result.current.data?.[0]?.filePath).toBe('/d.jsonl');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

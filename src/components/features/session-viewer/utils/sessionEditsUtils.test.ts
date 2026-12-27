@@ -5,7 +5,7 @@ import type { EditedFile, EditKind } from '@services/edits/editsService';
 const NOW = Date.parse('2026-08-28T12:00:00Z');
 
 const edited = (kind: EditKind, sessionFilePath: string, changes: number) => {
-  return {
+  const value = {
     kind,
     sessionId: sessionFilePath,
     sessionTitle: sessionFilePath,
@@ -13,6 +13,7 @@ const edited = (kind: EditKind, sessionFilePath: string, changes: number) => {
     timestampMs: NOW,
     changes,
   };
+  return value;
 };
 
 const editedFile: EditedFile = {
@@ -25,11 +26,14 @@ const editedFile: EditedFile = {
 };
 
 test('hands back every file when no session is open', () => {
-  expect(editsInSession([editedFile], undefined)).toEqual([editedFile]);
+  const secondEditsInSession = editsInSession([editedFile], undefined);
+  expect(secondEditsInSession).toEqual([editedFile]);
 });
 
 test('keeps only what the open session changed and recounts it', () => {
-  expect(editsInSession([editedFile], '/sessions/mine.jsonl')).toEqual([{
+  const secondEditsInSession = editsInSession([editedFile], '/sessions/mine.jsonl');
+
+  expect(secondEditsInSession).toEqual([{
     ...editedFile,
     edits: 3,
     writes: 0,
@@ -40,27 +44,42 @@ test('keeps only what the open session changed and recounts it', () => {
 });
 
 test('drops a file the open session never touched', () => {
-  expect(editsInSession([editedFile], '/sessions/nobody.jsonl')).toEqual([]);
+  const secondEditsInSession = editsInSession([editedFile], '/sessions/nobody.jsonl');
+  expect(secondEditsInSession).toEqual([]);
 });
 
 test('splits a path into its name and the directory relative to the project', () => {
-  expect(splitPath('/repo/src/a.ts', '/repo')).toEqual({
+  const repoSrcSplitPath = splitPath('/repo/src/a.ts', '/repo');
+
+  expect(repoSrcSplitPath).toEqual({
     name: 'a.ts',
     directory: 'src',
   });
-  expect(splitPath('/repo/src/a.ts', '/elsewhere')).toEqual({
+
+  const secondSplitPath = splitPath('/repo/src/a.ts', '/elsewhere');
+
+  expect(secondSplitPath).toEqual({
     name: 'a.ts',
     directory: '/repo/src',
   });
-  expect(splitPath('/repo/src/a.ts', undefined)).toEqual({
+
+  const thirdSplitPath = splitPath('/repo/src/a.ts', undefined);
+
+  expect(thirdSplitPath).toEqual({
     name: 'a.ts',
     directory: '/repo/src',
   });
-  expect(splitPath('/repo/README.md', '/repo')).toEqual({
+
+  const repoReadmeSplitPath = splitPath('/repo/README.md', '/repo');
+
+  expect(repoReadmeSplitPath).toEqual({
     name: 'README.md',
     directory: '',
   });
-  expect(splitPath('README.md', undefined)).toEqual({
+
+  const readmeMdSplitPath = splitPath('README.md', undefined);
+
+  expect(readmeMdSplitPath).toEqual({
     name: 'README.md',
     directory: '',
   });

@@ -7,12 +7,14 @@ test('draws the agent initials on the agent hue', () => {
 
   const mark = screen.getByText('CC');
 
-  expect(mark.getAttribute('data-agent')).toBe('claude');
+  const attribute = mark.getAttribute('data-agent');
+  expect(attribute).toBe('claude');
   expect(mark.className).toContain('size-7');
 });
 
 test('keeps two letters of a single-word agent name', () => {
   render(<AgentMark agent="cursor" />);
 
-  expect(screen.getByText('Cu')).toBeDefined();
+  const cuText = screen.getByText('Cu');
+  expect(cuText).toBeDefined();
 });

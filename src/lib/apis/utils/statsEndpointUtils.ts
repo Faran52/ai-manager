@@ -9,9 +9,11 @@ import {
 } from '../apiHandler';
 import { BAD_REQUEST } from '../constants';
 
-import { isSessionsBody, resolveEndpointRoots } from './endpointDepsUtils';
-
-import type { EndpointDeps } from './endpointDepsUtils';
+import {
+  type EndpointDeps,
+  isSessionsBody,
+  resolveEndpointRoots,
+} from './endpointDepsUtils';
 
 export const handleProjectStats = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
   return withJsonErrors(async () => {

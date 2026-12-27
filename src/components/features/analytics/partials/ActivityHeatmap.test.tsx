@@ -9,36 +9,61 @@ import {
 import { ActivityHeatmap } from './ActivityHeatmap';
 
 import type { DayActivity } from '@services/stats/statsService';
+import type { ComponentProps } from 'react';
 
 describe('ActivityHeatmap', () => {
   test('maps token volume onto four intensity levels', () => {
     const today = new Date();
+
     const day = (offset: number, tokens: number): DayActivity => {
       const date = new Date(today);
 
       date.setUTCDate(date.getUTCDate() - offset);
 
-      return {
-        date: date.toISOString().slice(0, 10),
+      const dayActivity: DayActivity = {
+        date: date
+          .toISOString()
+          .slice(0, 10),
         messages: 1,
         tokens,
       };
+      return dayActivity;
     };
+
+    const activity: ComponentProps<typeof ActivityHeatmap>['activity'] = [
+      day(1, 400),
+      day(2, 200),
+      day(3, 50),
+      day(4, 10),
+      day(5, 0),
+    ];
 
     render(
       <ActivityHeatmap
-        activity={[day(1, 400), day(2, 200), day(3, 50), day(4, 10), day(5, 0)]}
+        activity={activity}
       />,
     );
 
     const cells = document.querySelectorAll('[data-activity-heatmap] span[data-level]');
-    const levels = new Map([...cells].map((cell) => {
-      return [cell.getAttribute('data-level'), true];
-    }));
+    const mapped = [...cells]
+      .map((cell) => {
+        const pair: [string | null, boolean] = [cell.getAttribute('data-level'), true];
+        return pair;
+      });
+    const levels = new Map(mapped);
 
-    for (const level of ['0', '1', '2', '3']) {
-      expect(levels.has(level)).toBe(true);
+    const items = [
+      '0',
+      '1',
+      '2',
+      '3',
+    ] as const;
+
+    for (const level of items) {
+      const present = levels.has(level);
+      expect(present).toBe(true);
     }
+
     expect(cells).toHaveLength(9 * 7);
   });
 });
@@ -50,9 +75,12 @@ describe('ActivityHeatmap idle grid', () => {
     const cells = document.querySelectorAll('[data-activity-heatmap] span[data-level]');
 
     expect(cells.length).toBeGreaterThan(0);
-    expect([...cells].every((cell) => {
-      return cell.getAttribute('data-level') === '0';
-    })).toBe(true);
+
+    const every = [...cells]
+      .every((cell) => {
+        return cell.getAttribute('data-level') === '0';
+      });
+    expect(every).toBe(true);
   });
 });
 
@@ -71,16 +99,26 @@ describe('ActivityHeatmap reference points', () => {
     expect(labels).toContain('Mon');
     expect(labels).toContain('Wed');
     expect(labels).toContain('Fri');
-    expect(labels.filter((text) => {
-      return /^[A-Z][a-z]{2}$/u.test(text) && !['Mon', 'Wed', 'Fri'].includes(text);
-    }).length).toBeGreaterThan(1);
+
+    const shownDays = [
+      'Mon',
+      'Wed',
+      'Fri',
+    ];
+
+    expect(labels
+      .filter((text) => {
+        return /^[A-Z][a-z]{2}$/u.test(text) && !shownDays.includes(text);
+      }).length).toBeGreaterThan(1);
   });
 
   test('says which end of the scale is which', () => {
     render(<ActivityHeatmap activity={[]} />);
 
-    expect(screen.getByText('Less')).toBeDefined();
-    expect(screen.getByText('More')).toBeDefined();
+    const lessText = screen.getByText('Less');
+    expect(lessText).toBeDefined();
+    const moreText = screen.getByText('More');
+    expect(moreText).toBeDefined();
   });
 });
 
@@ -91,29 +129,35 @@ describe('ActivityHeatmap hover', () => {
     const date = new Date(today);
 
     date.setUTCDate(date.getUTCDate() - 1);
-    const iso = date.toISOString().slice(0, 10);
+    const iso = date
+      .toISOString()
+      .slice(0, 10);
+
+    const activity: ComponentProps<typeof ActivityHeatmap>['activity'] = [{
+      date: iso,
+      messages: 1,
+      tokens: 400,
+    }];
 
     render(
-      <ActivityHeatmap activity={[{
-        date: iso,
-        messages: 1,
-        tokens: 400,
-      }]}
-      />,
+      <ActivityHeatmap activity={activity} />,
     );
 
     const cell = document.querySelector(`[data-date="${iso}"]`);
 
     expect(cell).not.toBeNull();
+
     if (cell == null) {
       throw new Error('cell not found');
     }
 
     await user.hover(cell);
-    expect((await screen.findByRole('tooltip')).textContent).toBe(`${iso} · 400 tokens`);
+    const tooltip = (await screen.findByRole('tooltip'));
+    expect(tooltip.textContent).toBe(`${iso} · 400 tokens`);
 
     await user.unhover(screen.getByRole('img', { name: 'daily activity heatmap' }));
 
-    expect(screen.queryByRole('tooltip')).toBeNull();
+    const tooltipTooltip = screen.queryByRole('tooltip');
+    expect(tooltipTooltip).toBeNull();
   });
 });

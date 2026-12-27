@@ -16,7 +16,7 @@ const project = (
   path: string | undefined,
   lastActivityMs: number,
 ): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent,
     id,
     name,
@@ -25,6 +25,7 @@ const project = (
     messageCount: 5,
     lastActivityMs,
   };
+  return projectSummary;
 };
 
 describe('buildProjectTree', () => {
@@ -43,9 +44,12 @@ describe('buildProjectTree', () => {
     expect(tree).toHaveLength(1);
     expect(tree[0]?.agentCount).toBe(2);
     expect(tree[0]?.sessionCount).toBe(4);
-    expect(tree[0]?.agents.map((branch) => {
-      return branch.agent;
-    })).toEqual(['claude', 'codex']);
+
+    const mapped = tree[0]?.agents
+      .map((branch) => {
+        return branch.agent;
+      });
+    expect(mapped).toEqual(['claude', 'codex']);
   });
 
   test('sorts folders and branches by activity and falls back to names', () => {
@@ -61,9 +65,12 @@ describe('buildProjectTree', () => {
       },
     );
 
-    expect(tree.map((group) => {
-      return group.name;
-    })).toEqual(['latest', 'shared']);
+    const mapped = tree
+      .map((group) => {
+        return group.name;
+      });
+    expect(mapped).toEqual(['latest', 'shared']);
+
     expect(tree[1]?.agents[0]?.agent).toBe('codex');
   });
 
@@ -98,9 +105,11 @@ describe('buildProjectTree', () => {
       nowMs,
     });
 
-    expect(tree.map((group) => {
-      return group.name;
-    })).toEqual(['fresh']);
+    const mapped = tree
+      .map((group) => {
+        return group.name;
+      });
+    expect(mapped).toEqual(['fresh']);
   });
 
   test('reads the list oldest first when asked', () => {
@@ -116,9 +125,11 @@ describe('buildProjectTree', () => {
       },
     );
 
-    expect(tree.map((group) => {
-      return group.name;
-    })).toEqual(['older', 'newer']);
+    const mapped = tree
+      .map((group) => {
+        return group.name;
+      });
+    expect(mapped).toEqual(['older', 'newer']);
   });
 
   test('marks a folder name match and rejects an absent match', () => {
@@ -128,6 +139,7 @@ describe('buildProjectTree', () => {
       agentFilter: [],
       textFilter: 'WORK',
     })[0]?.matchesFilter).toBe(true);
+
     expect(buildProjectTree(projects, {
       agentFilter: [],
       textFilter: 'absent',
@@ -142,10 +154,13 @@ describe('worktrees', () => {
     path: string,
     repoPath: string,
   ): ProjectSummary => {
-    return {
-      ...project(agent, id, path.split('/').at(-1) ?? id, path, 5),
+    const projectSummary: ProjectSummary = {
+      ...project(agent, id, path
+        .split('/')
+        .at(-1) ?? id, path, 5),
       repoPath,
     };
+    return projectSummary;
   };
 
   test('gathers a worktree under the repository it belongs to', () => {
@@ -161,9 +176,12 @@ describe('worktrees', () => {
     expect(groups[0]?.name).toBe('app');
     expect(groups[0]?.actualPath).toBe('/repo/app');
     expect(groups[0]?.sessionCount).toBe(4);
-    expect(groups[0]?.agents.map((branch) => {
-      return branch.worktree;
-    })).toEqual([undefined, 'app-feature-x']);
+
+    const mapped = groups[0]?.agents
+      .map((branch) => {
+        return branch.worktree;
+      });
+    expect(mapped).toEqual([undefined, 'app-feature-x']);
   });
 
   test('names the group after the repository even with no main tree present', () => {
@@ -202,12 +220,13 @@ describe('worktrees', () => {
   });
 
   test('leaves two unrelated repositories apart', () => {
-    expect(buildProjectTree([
+    const projectTree = buildProjectTree([
       worktree('claude', 'a', '/checkouts/one', '/repo/alpha'),
       worktree('claude', 'b', '/checkouts/two', '/repo/beta'),
     ], {
       agentFilter: [],
       textFilter: '',
-    })).toHaveLength(2);
+    });
+    expect(projectTree).toHaveLength(2);
   });
 });

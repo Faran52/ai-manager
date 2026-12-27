@@ -14,16 +14,17 @@ export interface KeyChipsProps {
 export const KeyChips: FC<KeyChipsProps> = ({ keys, label }) => {
   const chips = (
     <div className="flex flex-wrap gap-1">
-      {keys.map((key) => {
-        return (
-          <Badge key={key.name}>
-            {key.name}
-            {key.value != null && key.value.length > 0 && (
-              <span className="font-mono opacity-70">{key.value}</span>
-            )}
-          </Badge>
-        );
-      })}
+      {keys
+        .map((key) => {
+          return (
+            <Badge key={key.name}>
+              {key.name}
+              {key.value != null && key.value.length > 0 && (
+                <span className="font-mono opacity-70">{key.value}</span>
+              )}
+            </Badge>
+          );
+        })}
     </div>
   );
 

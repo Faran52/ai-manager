@@ -1,3 +1,5 @@
+import { isObject } from '@lib/utils/jsonUtils';
+
 import type {
   AgentSetupResponse,
   FileHistoryResponse,
@@ -62,16 +64,14 @@ const hasFiles = (value: object): value is RecentEditsResponse => {
 
 const hasReclaimResult = (value: object): value is ReclaimResponse => {
   return 'result' in value
-    && typeof value.result === 'object'
-    && value.result !== null
+    && isObject(value.result)
     && 'removed' in value.result
     && Array.isArray(value.result.removed);
 };
 
 const hasHistory = (value: object): value is FileHistoryResponse => {
   return 'history' in value
-    && typeof value.history === 'object'
-    && value.history !== null
+    && isObject(value.history)
     && 'versions' in value.history
     && Array.isArray(value.history.versions);
 };
@@ -81,7 +81,7 @@ export const hasScopes = (value: object): value is SettingsResponse => {
 };
 
 const isWrittenScope = (value: object): value is WriteSettingsResponse => {
-  return 'scope' in value && typeof value.scope === 'object' && value.scope !== null;
+  return 'scope' in value && isObject(value.scope);
 };
 
 export const PROJECTS: EndpointDefinition<ProjectsResponse> = {
@@ -167,6 +167,8 @@ export const RENAME_SESSION: EndpointDefinition<MutationResponse> = {
 
 // The two statuses every handler answers with when it refuses a request.
 export const BAD_REQUEST = 400;
+export const SERVER_ERROR = 500;
+export const BAD_GATEWAY = 502;
 export const NOT_FOUND = 404;
 
 // A write to a session file fires a burst of watch events; the page reloads the

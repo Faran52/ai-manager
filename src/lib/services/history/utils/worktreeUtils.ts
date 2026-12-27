@@ -20,22 +20,26 @@ const WORKTREE_SEGMENT = '/worktrees/';
 // unreadable: all three mean the project groups under its own path.
 export const repoRootOf = async (projectPath: string): Promise<string | undefined> => {
   try {
-    const marker = (await readFile(join(projectPath, '.git'), 'utf8')).trim();
+    const file = (await readFile(join(projectPath, '.git'), 'utf8'));
+    const marker = file.trim();
 
     if (!marker.startsWith(GITDIR_PREFIX)) {
       return undefined;
     }
 
-    const gitDir = marker.slice(GITDIR_PREFIX.length).trim();
+    const gitDir = marker
+      .slice(GITDIR_PREFIX.length)
+      .trim();
     const cut = gitDir.lastIndexOf(WORKTREE_SEGMENT);
 
     /*
      * What follows the segment is the worktree's own name, so a further slash means
      * some other path containing the word. What precedes it is the repo's git dir.
      */
-    return cut === -1 || gitDir.includes('/', cut + WORKTREE_SEGMENT.length)
+    const text: string | undefined = cut === -1 || gitDir.includes('/', cut + WORKTREE_SEGMENT.length)
       ? undefined
       : dirname(gitDir.slice(0, cut));
+    return text;
   }
   catch {
     return undefined;
@@ -49,21 +53,26 @@ export const repoRootOf = async (projectPath: string): Promise<string | undefine
 export const withRepoRoots = async (
   projects: readonly ProjectSummary[],
 ): Promise<readonly ProjectSummary[]> => {
-  const paths = [...new Set(projects.flatMap((project) => {
-    return project.actualPath == null ? [] : [project.actualPath];
-  }))];
+  const flattened = projects
+    .flatMap((project) => {
+      const pair = project.actualPath == null ? [] : [project.actualPath];
+      return pair;
+    });
+  const paths = [...new Set(flattened)];
 
-  const resolved = await Promise.all(paths.map(async (path): Promise<ResolvedRoot | undefined> => {
-    const repoPath = await repoRootOf(path);
+  const resolved = await Promise.all(paths
+    .map(async (path): Promise<ResolvedRoot | undefined> => {
+      const repoPath = await repoRootOf(path);
 
-    // A main tree resolves to itself, which is no grouping at all.
-    return repoPath == null || repoPath === path
-      ? undefined
-      : {
-          path,
-          repoPath,
-        };
-  }));
+      // A main tree resolves to itself, which is no grouping at all.
+      const resolvedRoot: ResolvedRoot | undefined = repoPath == null || repoPath === path
+        ? undefined
+        : {
+            path,
+            repoPath,
+          };
+      return resolvedRoot;
+    }));
 
   const pairs: (readonly [string, string])[] = [];
 
@@ -79,14 +88,16 @@ export const withRepoRoots = async (
 
   const byPath = new Map(pairs);
 
-  return projects.map((project) => {
-    const repoPath = project.actualPath == null ? undefined : byPath.get(project.actualPath);
+  return projects
+    .map((project) => {
+      const repoPath = project.actualPath == null ? undefined : byPath.get(project.actualPath);
 
-    return repoPath == null
-      ? project
-      : {
-          ...project,
-          repoPath,
-        };
-  });
+      const entry = repoPath == null
+        ? project
+        : {
+            ...project,
+            repoPath,
+          };
+      return entry;
+    });
 };

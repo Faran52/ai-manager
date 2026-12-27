@@ -12,7 +12,7 @@ const listeners = new Set<() => void>();
 
 const stubMatchMedia = (matches: boolean): void => {
   vi.stubGlobal('matchMedia', () => {
-    return {
+    const value = {
       matches,
       addEventListener: (_type: string, listener: () => void) => {
         listeners.add(listener);
@@ -21,6 +21,7 @@ const stubMatchMedia = (matches: boolean): void => {
         listeners.delete(listener);
       },
     };
+    return value;
   });
 };
 

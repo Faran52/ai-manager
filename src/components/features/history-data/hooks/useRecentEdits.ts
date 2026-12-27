@@ -5,13 +5,15 @@ import {
 } from 'react';
 
 import { fetchRecentEdits } from '@lib/apis/apiClient';
-import { projectKeyOf } from '@services/history/historyService';
+import { projectKeyOf, type ProjectSummary } from '@services/history/historyService';
 
-import { runLoad } from '../utils/asyncResourceUtils';
+import {
+  type AsyncResource,
+  type AsyncSnapshot,
+  runLoad,
+} from '../utils/asyncResourceUtils';
 
 import type { EditedFile } from '@services/edits/editsService';
-import type { ProjectSummary } from '@services/history/historyService';
-import type { AsyncResource, AsyncSnapshot } from '../utils/asyncResourceUtils';
 
 const EMPTY: readonly EditedFile[] = [];
 
@@ -43,12 +45,14 @@ export const useRecentEdits = (
           return EMPTY;
         }
 
-        return (await fetchRecentEdits(project == null
+        const value = project == null
           ? {}
           : {
               agent: project.agent,
               projectId: project.id,
-            })).files;
+            };
+        const recentEdits = (await fetchRecentEdits(value));
+        return recentEdits.files;
       },
       (next) => {
         if (active) {
@@ -60,7 +64,11 @@ export const useRecentEdits = (
     return () => {
       active = false;
     };
-  }, [enabled, nonce, project]);
+  }, [
+    enabled,
+    nonce,
+    project,
+  ]);
 
   const reload = useCallback(() => {
     setNonce((value) => {
@@ -68,8 +76,9 @@ export const useRecentEdits = (
     });
   }, []);
 
-  return {
+  const asyncResource: AsyncResource<readonly EditedFile[]> = {
     ...snapshot,
     reload,
   };
+  return asyncResource;
 };

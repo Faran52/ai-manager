@@ -19,9 +19,10 @@ export const findAgentProject = (
   agent: ProjectSummary['agent'],
   profile?: string,
 ): ProjectSummary | null => {
-  return projects?.find((project) => {
-    return project.agent === agent && project.id === projectId && project.profile === profile;
-  }) ?? null;
+  return projects
+    ?.find((project) => {
+      return project.agent === agent && project.id === projectId && project.profile === profile;
+    }) ?? null;
 };
 
 // A session is named by whatever it carries, and every agent carries a different one of these.

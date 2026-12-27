@@ -7,10 +7,11 @@ import { vi } from 'vitest';
  */
 export const reducedMotion = (matches: boolean): void => {
   vi.stubGlobal('matchMedia', () => {
-    return {
+    const value = {
       matches,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     };
+    return value;
   });
 };

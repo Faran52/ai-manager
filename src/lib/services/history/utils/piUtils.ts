@@ -11,6 +11,8 @@ import { maxOf, minOf } from '@utils/arrayUtils';
 import {
   isJsonArray,
   isJsonObject,
+  type JsonObject,
+  type JsonValue,
   numberAt,
   objectAt,
   parseJsonContainer,
@@ -25,7 +27,6 @@ import { namedByFolder, projectsFromSessions } from './projectSummaryUtils';
 import { listTree } from './treeUtils';
 
 import type { AgentId } from '@config/agents';
-import type { JsonObject, JsonValue } from '@utils/jsonUtils';
 import type {
   AssistantBlock,
   HistoryEntry,
@@ -58,7 +59,11 @@ const TOOL_NAMES = new Map([
   ['write', 'Write'],
 ]);
 
-const FILE_TOOLS = new Set(['Edit', 'Read', 'Write']);
+const FILE_TOOLS = new Set([
+  'Edit',
+  'Read',
+  'Write',
+]);
 
 const EDIT_KEYS = new Map([
   ['newText', 'new_string'],
@@ -73,47 +78,56 @@ const toolName = (recorded: string, input: JsonObject): string => {
 
 const toolInput = (name: string, input: JsonObject): JsonObject => {
   if (name === 'Glob') {
-    return {
+    const jsonObject: JsonObject = {
       ...input,
       pattern: input.pattern ?? input.path ?? '',
     };
+    return jsonObject;
   }
 
-  return FILE_TOOLS.has(name)
-    ? Object.fromEntries(Object.entries(input).map(([key, value]) => {
-        return [EDIT_KEYS.get(key) ?? key, value];
-      }))
+  const object: JsonObject = FILE_TOOLS.has(name)
+    ? Object.fromEntries(Object.entries(input)
+        .map(([key, value]) => {
+          const pair: [string, JsonValue] = [EDIT_KEYS.get(key) ?? key, value];
+          return pair;
+        }))
     : input;
+  return object;
 };
 
 const partsOf = (content: JsonValue | undefined): readonly JsonObject[] => {
   if (typeof content === 'string') {
-    return [{
+    const jsonObjects: readonly JsonObject[] = [{
       type: 'text',
       text: content,
     }];
+    return jsonObjects;
   }
 
   return isJsonArray(content) ? content.filter(isJsonObject) : [];
 };
 
 const textOf = (parts: readonly JsonObject[]): string => {
-  return parts.flatMap((part) => {
-    return part.type === 'text' ? textAt(part, 'text') ?? [] : [];
-  }).join('\n');
+  return parts
+    .flatMap((part) => {
+      return part.type === 'text' ? textAt(part, 'text') ?? [] : [];
+    })
+    .join('\n');
 };
 
 const imagesOf = (parts: readonly JsonObject[]): readonly ResultImage[] => {
-  return parts.flatMap((part) => {
-    const data = textAt(part, 'data');
+  return parts
+    .flatMap((part) => {
+      const data = textAt(part, 'data');
 
-    return part.type !== 'image' || data == null || data.startsWith(BLOB_REFERENCE)
-      ? []
-      : [{
-          data,
-          mediaType: textAt(part, 'mimeType'),
-        }];
-  });
+      const pair = part.type !== 'image' || data == null || data.startsWith(BLOB_REFERENCE)
+        ? []
+        : [{
+            data,
+            mediaType: textAt(part, 'mimeType'),
+          }];
+      return pair;
+    });
 };
 
 const assistantBlock = (part: JsonObject): readonly AssistantBlock[] => {
@@ -123,17 +137,19 @@ const assistantBlock = (part: JsonObject): readonly AssistantBlock[] => {
   const recorded = textAt(part, 'name');
 
   if (part.type === 'text' && text != null) {
-    return [{
+    const assistantBlocks: readonly AssistantBlock[] = [{
       blockType: 'text',
       text,
     }];
+    return assistantBlocks;
   }
 
   if (part.type === 'thinking' && thinking != null) {
-    return [{
+    const assistantBlocks: readonly AssistantBlock[] = [{
       blockType: 'thinking',
       thinking,
     }];
+    return assistantBlocks;
   }
 
   if (part.type !== 'toolCall' || id == null || recorded == null) {
@@ -143,23 +159,26 @@ const assistantBlock = (part: JsonObject): readonly AssistantBlock[] => {
   const input = objectAt(part, 'arguments') ?? {};
   const name = toolName(recorded, input);
 
-  return [{
+  const nameInput = toolInput(name, input);
+  const blocks: readonly AssistantBlock[] = [{
     blockType: 'tool-use',
     call: {
       id,
       name,
-      input: parseToolInput(name, toolInput(name, input)),
+      input: parseToolInput(name, nameInput),
     },
   }];
+  return blocks;
 };
 
 const usageOf = (usage: JsonObject): TokenUsage => {
-  return {
+  const tokenUsage: TokenUsage = {
     inputTokens: numberAt(usage, 'input') ?? 0,
     outputTokens: numberAt(usage, 'output') ?? 0,
     cacheCreationTokens: numberAt(usage, 'cacheWrite') ?? 0,
     cacheReadTokens: numberAt(usage, 'cacheRead') ?? 0,
   };
+  return tokenUsage;
 };
 
 const messageEntry = (line: JsonObject, uuid: string, timestamp: string): readonly HistoryEntry[] => {
@@ -175,7 +194,8 @@ const messageEntry = (line: JsonObject, uuid: string, timestamp: string): readon
     const blocks = parts.flatMap(assistantBlock);
     const usage = objectAt(message, 'usage');
 
-    return blocks.length === 0 && usage == null
+    const cost = objectAt(usage, 'cost');
+    const historyEntries: readonly HistoryEntry[] = blocks.length === 0 && usage == null
       ? []
       : [{
           ...turn,
@@ -183,16 +203,17 @@ const messageEntry = (line: JsonObject, uuid: string, timestamp: string): readon
           model: textAt(message, 'model'),
           stopReason: textAt(message, 'stopReason'),
           usage: usage == null ? undefined : usageOf(usage),
-          costUsd: numberAt(objectAt(usage, 'cost'), 'total'),
+          costUsd: numberAt(cost, 'total'),
           blocks,
         }];
+    return historyEntries;
   }
 
   const text = textOf(parts);
   const images = imagesOf(parts);
 
   if (message.role === 'toolResult') {
-    return [{
+    const historyEntries: readonly HistoryEntry[] = [{
       ...turn,
       kind: 'user',
       meta: true,
@@ -204,29 +225,32 @@ const messageEntry = (line: JsonObject, uuid: string, timestamp: string): readon
         images,
       }],
     }];
+    return historyEntries;
   }
 
   if (message.role !== 'user' || (text.length === 0 && images.length === 0)) {
     return [];
   }
 
-  return [{
+  const entries: readonly HistoryEntry[] = [{
     ...turn,
     ...splitUserText(text),
     kind: 'user',
     images,
     outcomes: [],
   }];
+  return entries;
 };
 
 const entriesOf = (line: JsonObject, index: number): readonly HistoryEntry[] => {
   const summary = textAt(line, 'summary');
 
   if (summary != null && (line.type === 'compaction' || line.type === 'branch_summary')) {
-    return [{
+    const historyEntries: readonly HistoryEntry[] = [{
       kind: 'summary',
       text: summary,
     }];
+    return historyEntries;
   }
 
   const timestamp = textAt(line, 'timestamp');
@@ -247,24 +271,32 @@ const titleOf = (line: JsonObject): string | undefined => {
 };
 
 export const parsePiSession = (content: string): PiSession => {
-  const lines = content.split('\n').map(parseJsonContainer).filter(isJsonObject);
-  const header = lines.find((line) => {
-    return line.type === 'session';
-  });
+  const lines = content
+    .split('\n')
+    .map(parseJsonContainer)
+    .filter(isJsonObject);
+  const header = lines
+    .find((line) => {
+      return line.type === 'session';
+    });
 
-  return {
+  const piSession: PiSession = {
     entries: lines.flatMap(entriesOf),
     id: textAt(header, 'id'),
     cwd: textAt(header, 'cwd'),
-    title: lines.map(titleOf).findLast((title) => {
-      return title != null && title.length > 0;
-    }),
+    title: lines
+      .map(titleOf)
+      .findLast((title) => {
+        return title != null && title.length > 0;
+      }),
   };
+  return piSession;
 };
 
 export const loadPiEntries = async (filePath: string): Promise<readonly HistoryEntry[] | undefined> => {
   try {
-    return parsePiSession(await readFile(filePath, 'utf8')).entries;
+    const file = await readFile(filePath, 'utf8');
+    return parsePiSession(file).entries;
   }
   catch {
     return undefined;
@@ -275,9 +307,12 @@ const sessionSummary = async (agent: AgentId, filePath: string): Promise<readonl
   try {
     const [content, facts] = await Promise.all([readFile(filePath, 'utf8'), stat(filePath)]);
     const session = parsePiSession(content);
-    const stamps = session.entries.flatMap((entry) => {
-      return entry.kind === 'summary' ? [] : [Date.parse(entry.timestamp)];
-    }).filter(Number.isFinite);
+    const stamps = session.entries
+      .flatMap((entry) => {
+        const pair = entry.kind === 'summary' ? [] : [Date.parse(entry.timestamp)];
+        return pair;
+      })
+      .filter(Number.isFinite);
 
     if (stamps.length === 0) {
       return [];
@@ -286,12 +321,13 @@ const sessionSummary = async (agent: AgentId, filePath: string): Promise<readonl
     const id = session.id ?? basename(filePath, '.jsonl');
     const preview = firstUserMessageText(session.entries);
 
-    return [{
+    const filePathDirname = dirname(filePath);
+    const sessionSummaries: readonly SessionSummary[] = [{
       agent,
       actualSessionId: id,
       id,
       filePath,
-      projectId: basename(dirname(filePath)),
+      projectId: basename(filePathDirname),
       title: session.title,
       preview: preview == null ? undefined : humanPreview(preview, appConfig.previewLength),
       messageCount: conversationMessageCount(session.entries),
@@ -301,6 +337,7 @@ const sessionSummary = async (agent: AgentId, filePath: string): Promise<readonl
       sizeBytes: facts.size,
       cwd: session.cwd,
     }];
+    return sessionSummaries;
   }
   catch {
     return [];
@@ -312,26 +349,36 @@ export const listPiSessions = async (
   roots: readonly string[],
   projectId?: string,
 ): Promise<readonly SessionSummary[]> => {
-  const files = (await Promise.all(roots.map((root) => {
-    return listTree(root, SESSION_DEPTH);
-  }))).flat().filter((filePath) => {
-    return extname(filePath) === '.jsonl'
-      && (projectId == null || basename(dirname(filePath)) === projectId);
-  });
-  const sessions = (await Promise.all(files.map((filePath) => {
-    return sessionSummary(agent, filePath);
-  }))).flat();
+  const trees = (await Promise.all(roots
+    .map((root) => {
+      return listTree(root, SESSION_DEPTH);
+    })));
+  const files = trees
+    .flat()
+    .filter((filePath) => {
+      const folder = dirname(filePath);
 
-  return sessions.sort((left, right) => {
-    return right.lastTimestampMs - left.lastTimestampMs;
-  });
+      return extname(filePath) === '.jsonl'
+        && (projectId == null || basename(folder) === projectId);
+    });
+  const summaries = (await Promise.all(files
+    .map((filePath) => {
+      return sessionSummary(agent, filePath);
+    })));
+  const sessions = summaries.flat();
+
+  return sessions
+    .sort((left, right) => {
+      return right.lastTimestampMs - left.lastTimestampMs;
+    });
 };
 
 export const listPiProjects = async (
   agent: AgentId,
   roots: readonly string[],
 ): Promise<readonly ProjectSummary[]> => {
-  return projectsFromSessions(agent, await listPiSessions(agent, roots), (id, members) => {
+  const piSessions = await listPiSessions(agent, roots);
+  return projectsFromSessions(agent, piSessions, (id, members) => {
     return namedByFolder(id)(id, members);
   });
 };

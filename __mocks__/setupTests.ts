@@ -1,7 +1,8 @@
 // Global test setup, wired from `vitest.config.ts`. Every global mock belongs here.
 
-import { initI18n } from '@i18n/index';
 import { MotionGlobalConfig } from 'motion/react';
+
+import { initI18n } from '@i18n/index';
 
 import { installEventSource } from './eventSource';
 import { installIntersectionObserver } from './intersectionObserver';
@@ -78,7 +79,7 @@ Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
 Element.prototype.getBoundingClientRect = function getBoundingClientRect(this: Element): DOMRect {
   const height = this.hasAttribute('data-index') ? ROW_PX : VIEWPORT_PX;
 
-  return {
+  const dOMRect: DOMRect = {
     x: 0,
     y: 0,
     top: 0,
@@ -91,6 +92,7 @@ Element.prototype.getBoundingClientRect = function getBoundingClientRect(this: E
       return {};
     },
   };
+  return dOMRect;
 };
 
 export {};

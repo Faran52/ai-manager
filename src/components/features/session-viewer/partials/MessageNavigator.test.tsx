@@ -118,27 +118,38 @@ const renderNavigator = (onNavigate = noop, profile?: string): void => {
 test('previews every entry kind and collapses whitespace', () => {
   renderNavigator();
 
-  expect(screen.getByText('the question')).toBeDefined();
-  expect(screen.getByText('/review')).toBeDefined();
-  expect(screen.getByText('the answer')).toBeDefined();
-  expect(screen.getByText('Bash')).toBeDefined();
-  expect(screen.getByText('hook ran')).toBeDefined();
-  expect(screen.getByText('the recap')).toBeDefined();
-  expect(screen.getByText('injected context')).toBeDefined();
-  expect(screen.getByText('9')).toBeDefined();
+  const theQuestionText = screen.getByText('the question');
+  expect(theQuestionText).toBeDefined();
+  const reviewText = screen.getByText('/review');
+  expect(reviewText).toBeDefined();
+  const theAnswerText = screen.getByText('the answer');
+  expect(theAnswerText).toBeDefined();
+  const bashText = screen.getByText('Bash');
+  expect(bashText).toBeDefined();
+  const hookRanText = screen.getByText('hook ran');
+  expect(hookRanText).toBeDefined();
+  const theRecapText = screen.getByText('the recap');
+  expect(theRecapText).toBeDefined();
+  const injectedContextText = screen.getByText('injected context');
+  expect(injectedContextText).toBeDefined();
+  const text = screen.getByText('9');
+  expect(text).toBeDefined();
 });
 
 test('labels an entry with no preview by its kind', () => {
   renderNavigator();
 
-  expect(screen.getByLabelText('Claude Code 5')).toBeDefined();
-  expect(screen.getByLabelText('User 8')).toBeDefined();
+  const claudeCodeControl = screen.getByLabelText('Claude Code 5');
+  expect(claudeCodeControl).toBeDefined();
+  const userControl = screen.getByLabelText('User 8');
+  expect(userControl).toBeDefined();
 });
 
 test('names the profile a session came from', () => {
   renderNavigator(noop, 'Personal');
 
-  expect(screen.getByLabelText('Claude Code Personal 5')).toBeDefined();
+  const claudeCodePersonalControl = screen.getByLabelText('Claude Code Personal 5');
+  expect(claudeCodePersonalControl).toBeDefined();
 });
 
 test('jumps to the row it was asked for, counting the day separator', async () => {
@@ -156,16 +167,20 @@ test('filters by preview text and by kind, and reports no match', async () => {
   const search = screen.getByLabelText('Search loaded messages');
 
   await userEvent.type(search, 'ANSWER');
-  expect(screen.getByText('the answer')).toBeDefined();
-  expect(screen.queryByText('the question')).toBeNull();
+  const theAnswerText = screen.getByText('the answer');
+  expect(theAnswerText).toBeDefined();
+  const theQuestionText = screen.queryByText('the question');
+  expect(theQuestionText).toBeNull();
 
   await userEvent.clear(search);
   await userEvent.type(search, 'summary');
-  expect(screen.getByText('the recap')).toBeDefined();
+  const theRecapText = screen.getByText('the recap');
+  expect(theRecapText).toBeDefined();
 
   await userEvent.clear(search);
   await userEvent.type(search, 'nothing here');
-  expect(screen.getByText('No matching messages')).toBeDefined();
+  const noMatchingMessagesText = screen.getByText('No matching messages');
+  expect(noMatchingMessagesText).toBeDefined();
 });
 
 test('closes on request', async () => {
@@ -181,6 +196,7 @@ test('closes on request', async () => {
       onClose={onClose}
     />,
   );
+
   await userEvent.click(screen.getByLabelText('Close message navigator'));
 
   expect(onClose).toHaveBeenCalledTimes(1);

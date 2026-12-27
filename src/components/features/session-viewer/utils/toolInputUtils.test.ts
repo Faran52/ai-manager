@@ -4,49 +4,60 @@ import {
   test,
 } from 'vitest';
 
-import { changeOf, inputRows } from './toolInputUtils';
-
-import type { RowedInput } from './toolInputUtils';
+import {
+  changeOf,
+  inputRows,
+  type RowedInput,
+} from './toolInputUtils';
 
 const rowsOf = (input: RowedInput): readonly string[] => {
-  return inputRows(input).map((row) => {
-    return `${row.label}: ${row.value}`;
-  });
+  return inputRows(input)
+    .map((row) => {
+      return `${row.label}: ${row.value}`;
+    });
 };
 
 describe('inputRows', () => {
   test('flattens a file read to its path', () => {
-    expect(rowsOf({
+    const rows = rowsOf({
       kind: 'file-read',
       path: '/a.md',
-    })).toEqual(['read: /a.md']);
+    });
+    expect(rows).toEqual(['read: /a.md']);
   });
 
   test('pairs the search tool with its pattern and optional scope', () => {
-    expect(rowsOf({
+    const rows = rowsOf({
       kind: 'search-files',
       tool: 'grep',
       pattern: 'foo',
-    })).toEqual([
+    });
+
+    expect(rows).toEqual([
       'grep: foo',
     ]);
-    expect(rowsOf({
+
+    const searchFilesRows = rowsOf({
       kind: 'search-files',
       tool: 'glob',
       pattern: '*.ts',
       searchPath: '/src',
-    })).toEqual(['glob: *.ts', 'in: /src']);
+    });
+    expect(searchFilesRows).toEqual(['glob: *.ts', 'in: /src']);
   });
 
   test('reduces web calls to query and url', () => {
-    expect(rowsOf({
+    const rows = rowsOf({
       kind: 'web-search',
       query: 'astro',
-    })).toEqual(['query: astro']);
-    expect(rowsOf({
+    });
+    expect(rows).toEqual(['query: astro']);
+
+    const webFetchRows = rowsOf({
       kind: 'web-fetch',
       url: 'https://x.y',
-    })).toEqual(['url: https://x.y']);
+    });
+    expect(webFetchRows).toEqual(['url: https://x.y']);
   });
 
   test('omits absent task fields and truncates long prompts', () => {
@@ -61,52 +72,70 @@ describe('inputRows', () => {
       prompt: 'p'.repeat(400),
     });
 
-    expect(full.map((row) => {
-      return row.label;
-    })).toEqual(['agent', 'task', 'prompt']);
+    const mapped = full
+      .map((row) => {
+        return row.label;
+      });
+
+    expect(mapped).toEqual([
+      'agent',
+      'task',
+      'prompt',
+    ]);
+
     expect(full[2]?.value).toHaveLength(300);
   });
 
   test('rows a skill by its name and the prompt it was handed', () => {
-    expect(rowsOf({
+    const rows = rowsOf({
       kind: 'skill',
       skill: 'code-review',
       prompt: 'look at the diff',
-    })).toEqual(['skill: code-review', 'prompt: look at the diff']);
-    expect(rowsOf({ kind: 'skill' })).toEqual([]);
+    });
+    expect(rows).toEqual(['skill: code-review', 'prompt: look at the diff']);
+
+    const skillRows = rowsOf({ kind: 'skill' });
+    expect(skillRows).toEqual([]);
   });
 
   test('passes generic rows through', () => {
-    expect(rowsOf({
+    const rows = rowsOf({
       kind: 'generic',
       title: 'Tool',
       rows: [{
         label: 'mode',
         value: 'fast',
       }],
-    })).toEqual(['mode: fast']);
+    });
+    expect(rows).toEqual(['mode: fast']);
   });
 });
 
 describe('changeOf', () => {
   test('reads a written file as additions, an edit as a replacement, and a batch as every edit', () => {
-    expect(changeOf({
+    const flattened = changeOf({
       kind: 'file-write',
       path: '/repo/new.ts',
       content: 'first',
-    }).flatMap((hunk) => {
-      return hunk.lines;
-    })).toContain('+first');
-    expect(changeOf({
+    })
+      .flatMap((hunk) => {
+        return hunk.lines;
+      });
+    expect(flattened).toContain('+first');
+
+    const secondFlattened = changeOf({
       kind: 'file-edit',
       path: '/repo/a.ts',
       oldString: 'a',
       newString: 'b',
       replaceAll: false,
-    }).flatMap((hunk) => {
-      return hunk.lines;
-    })).toEqual(['-a', '+b']);
-    expect(changeOf({
+    })
+      .flatMap((hunk) => {
+        return hunk.lines;
+      });
+    expect(secondFlattened).toEqual(['-a', '+b']);
+
+    const change = changeOf({
       kind: 'multi-edit',
       path: '/repo/a.ts',
       edits: [{
@@ -118,6 +147,7 @@ describe('changeOf', () => {
         newString: 'd',
         replaceAll: false,
       }],
-    })).toHaveLength(2);
+    });
+    expect(change).toHaveLength(2);
   });
 });

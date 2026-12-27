@@ -16,19 +16,22 @@ const childrenOf = async (dir: string): Promise<readonly Dirent[]> => {
 // Siblings are read together: walking thousands of directories one await at a time
 // is what made the scan slow, not the work at any one of them.
 const walkDir = async (dir: string, depth: number): Promise<readonly string[]> => {
-  const found = await Promise.all((await childrenOf(dir)).map(async (dirent) => {
-    if (SKIPPED_SCAN_DIRS.has(dirent.name)) {
-      return [];
-    }
+  const children = (await childrenOf(dir));
+  const found = await Promise.all(children
+    .map(async (dirent) => {
+      if (SKIPPED_SCAN_DIRS.has(dirent.name)) {
+        return [];
+      }
 
-    const child = `${dir}/${dirent.name}`;
+      const child = `${dir}/${dirent.name}`;
 
-    if (dirent.isFile()) {
-      return [child];
-    }
+      if (dirent.isFile()) {
+        const pair = [child];
+        return pair;
+      }
 
-    return dirent.isDirectory() && depth > 0 ? walkDir(child, depth - 1) : [];
-  }));
+      return dirent.isDirectory() && depth > 0 ? walkDir(child, depth - 1) : [];
+    }));
 
   return found.flat();
 };
@@ -49,7 +52,8 @@ export const listTree = async (root: string, maxDepth: number): Promise<readonly
     try {
       const info = await stat(root);
 
-      return info.isFile() ? [root] : await walkDir(root, maxDepth);
+      const texts: readonly string[] = info.isFile() ? [root] : await walkDir(root, maxDepth);
+      return texts;
     }
     catch {
       return [];

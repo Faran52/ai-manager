@@ -6,6 +6,8 @@ import { DividerLabel } from './DividerLabel';
 test('names the break it draws, for a screen reader as well as the eye', () => {
   render(<DividerLabel label="today" />);
 
-  expect(screen.getByRole('separator', { name: 'today' })).toBeDefined();
-  expect(screen.getByText('today')).toBeDefined();
+  const todaySeparator = screen.getByRole('separator', { name: 'today' });
+  expect(todaySeparator).toBeDefined();
+  const todayText = screen.getByText('today');
+  expect(todayText).toBeDefined();
 });

@@ -8,14 +8,17 @@ import { shellQuote } from './shellQuoteUtils';
 
 describe('shellQuote', () => {
   test('wraps plain values in single quotes', () => {
-    expect(shellQuote('abc')).toBe('\'abc\'');
+    const abcShellQuote = shellQuote('abc');
+    expect(abcShellQuote).toBe('\'abc\'');
   });
 
   test('escapes embedded single quotes the POSIX way', () => {
-    expect(shellQuote("it's")).toBe('\'it\'\\\'\'s\'');
+    const itSShellQuote = shellQuote("it's");
+    expect(itSShellQuote).toBe('\'it\'\\\'\'s\'');
   });
 
   test('keeps shell metacharacters literal', () => {
-    expect(shellQuote('a b;c | d')).toBe('\'a b;c | d\'');
+    const aBShellQuote = shellQuote('a b;c | d');
+    expect(aBShellQuote).toBe('\'a b;c | d\'');
   });
 });

@@ -50,20 +50,24 @@ const groupKey = (session: SessionSummary): string => {
 
 // Parts overlap, so the fullest part is the thread's message count, not their sum.
 const threadFrom = (key: string, run: Run): SessionThread => {
-  return {
+  const sessionThread: SessionThread = {
     key,
-    parts: [...run.parts].sort((left, right) => {
-      return right.messageCount - left.messageCount;
-    }),
+    parts: [...run.parts]
+      .sort((left, right) => {
+        return right.messageCount - left.messageCount;
+      }),
     head: run.head,
     messageCount: run.head.messageCount,
-    firstTimestampMs: Math.min(...run.parts.map((part) => {
-      return part.firstTimestampMs;
-    })),
-    lastTimestampMs: Math.max(...run.parts.map((part) => {
-      return part.lastTimestampMs;
-    })),
+    firstTimestampMs: Math.min(...run.parts
+      .map((part) => {
+        return part.firstTimestampMs;
+      })),
+    lastTimestampMs: Math.max(...run.parts
+      .map((part) => {
+        return part.lastTimestampMs;
+      })),
   };
+  return sessionThread;
 };
 
 // Groups a project's sessions into the conversations they actually were, then
@@ -83,6 +87,7 @@ export const buildSessionThreads = (
         head: session,
         parts: [session],
       });
+
       continue;
     }
 
@@ -93,13 +98,16 @@ export const buildSessionThreads = (
     }
   }
 
-  return [...runs].map(([key, run]) => {
-    return threadFrom(key, run);
-  }).sort((left, right) => {
-    return order === 'newest'
-      ? right.lastTimestampMs - left.lastTimestampMs
-      : left.lastTimestampMs - right.lastTimestampMs;
-  });
+  const sessionThreads: readonly SessionThread[] = [...runs]
+    .map(([key, run]) => {
+      return threadFrom(key, run);
+    })
+    .sort((left, right) => {
+      return order === 'newest'
+        ? right.lastTimestampMs - left.lastTimestampMs
+        : left.lastTimestampMs - right.lastTimestampMs;
+    });
+  return sessionThreads;
 };
 
 // A head row and the continuation rows after it, together, so a part reads as

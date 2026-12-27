@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
+import {
+  type FC,
+  useEffect,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Download } from 'lucide-react';
 
+import { PERCENT } from '@lib/utils/formatUtils';
+
 import { Button } from '@ui/index';
 
 import { useUpdateProbe } from './hooks/useUpdateProbe';
-
-import type { FC } from 'react';
 
 /*
  * The launch check, the only one the reader never asks for. Nothing but an
@@ -33,7 +37,9 @@ export const UpdateBanner: FC = () => {
     return null;
   }
 
-  const percent = progress == null ? undefined : Math.round(progress * 100);
+  const percent = progress == null ? undefined : Math.round(progress * PERCENT);
+
+  const progressStyle = percent == null ? undefined : { width: `${String(percent)}%` };
 
   let line = t('available', { version });
 
@@ -54,7 +60,11 @@ export const UpdateBanner: FC = () => {
         {line}
       </span>
       {stage === 'available' && install != null && (
-        <Button size="sm" variant="primary" onClick={install}>
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={install}
+        >
           {t('install')}
         </Button>
       )}
@@ -78,7 +88,7 @@ export const UpdateBanner: FC = () => {
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
-          style={{ width: `${String(percent)}%` }}
+          style={progressStyle}
         />
       )}
     </div>

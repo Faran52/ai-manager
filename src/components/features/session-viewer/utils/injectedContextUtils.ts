@@ -27,6 +27,8 @@ interface Carved {
   readonly rest: string;
 }
 
+const MAX_NESTING = 3;
+
 // An indexOf walk rather than a regex: a lazy match between a tag and its
 // backreferenced close is the shape that backtracks super-linearly.
 const unwrapOnce = (text: string): string => {
@@ -36,7 +38,8 @@ const unwrapOnce = (text: string): string => {
   for (let open = text.indexOf('<', cursor); open !== -1; open = text.indexOf('<', cursor)) {
     const nameEnd = text.indexOf('>', open);
     const name = nameEnd === -1 ? '' : text.slice(open + 1, nameEnd);
-    const close = WRAPPER_NAME.test(name) ? text.indexOf(`</${name}>`, nameEnd) : -1;
+    const closeTag = `</${name}>`;
+    const close = WRAPPER_NAME.test(name) ? text.indexOf(closeTag, nameEnd) : -1;
 
     if (close === -1) {
       result += text.slice(cursor, open + 1);
@@ -44,8 +47,11 @@ const unwrapOnce = (text: string): string => {
       continue;
     }
 
-    result += text.slice(cursor, open) + text.slice(nameEnd + 1, close).trim();
-    cursor = close + name.length + 3;
+    result += text.slice(cursor, open) + text
+      .slice(nameEnd + 1, close)
+      .trim();
+
+    cursor = close + closeTag.length;
   }
 
   return result + text.slice(cursor);
@@ -59,7 +65,7 @@ const unwrapOnce = (text: string): string => {
 export const stripEnvelopes = (text: string): string => {
   let current = unwrapFileRefs(text);
 
-  for (let pass = 0; pass < 3; pass += 1) {
+  for (let pass = 0; pass < MAX_NESTING; pass += 1) {
     const next = unwrapOnce(current);
 
     if (next === current) {
@@ -69,7 +75,10 @@ export const stripEnvelopes = (text: string): string => {
     current = next;
   }
 
-  return current.replace(LONE_WRAPPER, '').replace(/\n{3,}/gu, '\n\n').trim();
+  return current
+    .replace(LONE_WRAPPER, '')
+    .replace(/\n{3,}/gu, '\n\n')
+    .trim();
 };
 
 // The text between the first `open`/`close` pair, and the source with that
@@ -79,22 +88,25 @@ const carve = (source: string, open: string, close: string): Carved => {
   const end = start < 0 ? -1 : source.indexOf(close, start + open.length);
 
   if (end < 0) {
-    return {
+    const carved: Carved = {
       inner: '',
       rest: source,
     };
+    return carved;
   }
 
-  return {
+  const carving: Carved = {
     inner: source.slice(start + open.length, end),
     rest: source.slice(0, start) + source.slice(end + close.length),
   };
+  return carving;
 };
 
 const dropNoise = (source: string): string => {
-  return NOISE_BLOCKS.reduce((acc, tag) => {
-    return carve(acc, `<${tag}>`, `</${tag}>`).rest;
-  }, source);
+  return NOISE_BLOCKS
+    .reduce((acc, tag) => {
+      return carve(acc, `<${tag}>`, `</${tag}>`).rest;
+    }, source);
 };
 
 const fieldValue = (block: string, tag: string): string => {
@@ -102,20 +114,26 @@ const fieldValue = (block: string, tag: string): string => {
   const start = block.indexOf(open);
   const end = start < 0 ? -1 : block.indexOf(`</${tag}>`, start + open.length);
 
-  return end < 0 ? '' : block.slice(start + open.length, end).trim();
+  return end < 0
+    ? ''
+    : block
+        .slice(start + open.length, end)
+        .trim();
 };
 
 const environmentRows = (block: string): readonly ToolInputRow[] => {
-  return ENV_FIELDS.flatMap(([label, tag]) => {
-    const value = fieldValue(block, tag);
+  return ENV_FIELDS
+    .flatMap(([label, tag]) => {
+      const value = fieldValue(block, tag);
 
-    return value.length > 0
-      ? [{
-          label,
-          value,
-        }]
-      : [];
-  });
+      const pair = value.length > 0
+        ? [{
+            label,
+            value,
+          }]
+        : [];
+      return pair;
+    });
 };
 
 // "Airtable (airtable@openai-curated-remote)" -> "Airtable". The id in the
@@ -128,10 +146,12 @@ const pluginName = (line: string): string => {
 };
 
 const pluginNames = (block: string): readonly string[] => {
-  return [...block.matchAll(PLUGIN_LINE)].map((match) => {
-    /* v8 ignore next -- PLUGIN_LINE always captures group 1 when it matches */
-    return pluginName(match[1] ?? '');
-  });
+  const texts: readonly string[] = [...block.matchAll(PLUGIN_LINE)]
+    .map((match) => {
+      /* v8 ignore next -- PLUGIN_LINE always captures group 1 when it matches */
+      return pluginName(match[1] ?? '');
+    });
+  return texts;
 };
 
 /*
@@ -149,7 +169,9 @@ export const parseInjectedContext = (text: string): ParsedInjectedContext | unde
   // With no <INSTRUCTIONS> wrapper the body is whatever follows a header line at
   // the very start; the header itself is then just a label the section replaces.
   let instructions = wrapped.inner.trim();
-  let rest = remainder.replace(HEADER, '').trim();
+  let rest = remainder
+    .replace(HEADER, '')
+    .trim();
 
   if (instructions.length === 0 && HEADER.test(remainder)) {
     instructions = rest;
@@ -160,10 +182,11 @@ export const parseInjectedContext = (text: string): ParsedInjectedContext | unde
     return undefined;
   }
 
-  return {
+  const parsedInjectedContext: ParsedInjectedContext | undefined = {
     ...(instructions.length === 0 ? {} : { instructions }),
     ...(environment.length === 0 ? {} : { environment }),
     ...(plugins.length === 0 ? {} : { plugins }),
     ...(rest.length === 0 ? {} : { rest }),
   };
+  return parsedInjectedContext;
 };

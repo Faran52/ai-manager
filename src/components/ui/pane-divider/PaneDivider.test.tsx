@@ -33,6 +33,7 @@ const dragging = (element: HTMLElement, held: boolean): void => {
   element.setPointerCapture = (): void => {
     return undefined;
   };
+
   element.hasPointerCapture = (): boolean => {
     return held;
   };
@@ -43,9 +44,12 @@ test('announces the size it currently sets', () => {
 
   const divider = screen.getByRole('slider');
 
-  expect(divider.getAttribute('aria-valuenow')).toBe('200');
-  expect(divider.getAttribute('aria-valuemin')).toBe('100');
-  expect(divider.getAttribute('aria-valuemax')).toBe('600');
+  const attribute = divider.getAttribute('aria-valuenow');
+  expect(attribute).toBe('200');
+  const ariaValueminAttribute = divider.getAttribute('aria-valuemin');
+  expect(ariaValueminAttribute).toBe('100');
+  const ariaValuemaxAttribute = divider.getAttribute('aria-valuemax');
+  expect(ariaValuemaxAttribute).toBe('600');
 });
 
 test('resizes by dragging', () => {
@@ -53,10 +57,12 @@ test('resizes by dragging', () => {
   const divider = screen.getByRole('slider');
 
   dragging(divider, true);
+
   fireEvent.pointerDown(divider, {
     pointerId: 1,
     clientY: 100,
   });
+
   fireEvent.pointerMove(divider, {
     pointerId: 1,
     clientY: 130,
@@ -70,14 +76,17 @@ test('splits a drag into per-move deltas', () => {
   const divider = screen.getByRole('slider');
 
   dragging(divider, true);
+
   fireEvent.pointerDown(divider, {
     pointerId: 1,
     clientY: 100,
   });
+
   fireEvent.pointerMove(divider, {
     pointerId: 1,
     clientY: 115,
   });
+
   fireEvent.pointerMove(divider, {
     pointerId: 1,
     clientY: 140,
@@ -92,6 +101,7 @@ test('ignores movement when no drag is in progress', () => {
   const divider = screen.getByRole('slider');
 
   dragging(divider, false);
+
   fireEvent.pointerMove(divider, {
     pointerId: 1,
     movementY: 30,
@@ -136,18 +146,22 @@ test('resizes width using horizontal pointer and keyboard movement', async () =>
   const divider = screen.getByRole('slider');
 
   dragging(divider, true);
+
   fireEvent.pointerDown(divider, {
     pointerId: 1,
     clientX: 100,
   });
+
   fireEvent.pointerMove(divider, {
     pointerId: 1,
     clientX: 130,
   });
+
   divider.focus();
   await userEvent.keyboard('{ArrowRight}{ArrowLeft}');
 
-  expect(divider.getAttribute('aria-orientation')).toBe('horizontal');
+  const attribute = divider.getAttribute('aria-orientation');
+  expect(attribute).toBe('horizontal');
   expect(onResize).toHaveBeenNthCalledWith(1, 30);
   expect(onResize).toHaveBeenNthCalledWith(2, 24);
   expect(onResize).toHaveBeenNthCalledWith(3, -24);

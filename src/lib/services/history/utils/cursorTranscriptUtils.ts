@@ -11,6 +11,8 @@ import { appConfig } from '@config/appConfig';
 import {
   isJsonArray,
   isJsonObject,
+  type JsonObject,
+  type JsonValue,
   objectAt,
   parseJsonContainer,
   textAt,
@@ -22,7 +24,6 @@ import { parseToolInput, splitUserText } from '../../session/utils/parserUtils';
 import { conversationMessageCount, firstUserMessageText } from './outcomeUtils';
 import { listTree } from './treeUtils';
 
-import type { JsonObject, JsonValue } from '@utils/jsonUtils';
 import type {
   AssistantBlock,
   HistoryEntry,
@@ -43,19 +44,23 @@ const INPUT_KEYS = new Map([
 const USER_QUERY_TAG = /<\/?user_query>/gu;
 
 const toolInput = (input: JsonObject | undefined): JsonObject => {
-  return Object.fromEntries(Object.entries(input ?? {}).map(([key, value]) => {
-    return [INPUT_KEYS.get(key) ?? key, value];
-  }));
+  const mapped = Object.entries(input ?? {})
+    .map(([key, value]) => {
+      const pair: [string, JsonValue] = [INPUT_KEYS.get(key) ?? key, value];
+      return pair;
+    });
+  return Object.fromEntries(mapped);
 };
 
 const assistantBlock = (part: JsonObject, id: string): readonly AssistantBlock[] => {
   const text = textAt(part, 'text');
 
   if (part.type === 'text' && text != null) {
-    return [{
+    const assistantBlocks: readonly AssistantBlock[] = [{
       blockType: 'text',
       text,
     }];
+    return assistantBlocks;
   }
 
   const recorded = textAt(part, 'name');
@@ -66,14 +71,16 @@ const assistantBlock = (part: JsonObject, id: string): readonly AssistantBlock[]
 
   const name = TOOL_NAMES.get(recorded) ?? recorded;
 
-  return [{
+  const input = toolInput(objectAt(part, 'input'));
+  const blocks: readonly AssistantBlock[] = [{
     blockType: 'tool-use',
     call: {
       id,
       name,
-      input: parseToolInput(name, toolInput(objectAt(part, 'input'))),
+      input: parseToolInput(name, input),
     },
   }];
+  return blocks;
 };
 
 const entryFrom = (line: JsonValue, index: number, timestamp: string): readonly HistoryEntry[] => {
@@ -86,41 +93,53 @@ const entryFrom = (line: JsonValue, index: number, timestamp: string): readonly 
   };
 
   if (textAt(line, 'role') === 'assistant') {
-    const blocks = parts.flatMap((part, position) => {
-      return assistantBlock(part, `${turn.uuid}-${String(position)}`);
-    });
+    const blocks = parts
+      .flatMap((part, position) => {
+        return assistantBlock(part, `${turn.uuid}-${String(position)}`);
+      });
 
-    return blocks.length === 0
+    const historyEntries: readonly HistoryEntry[] = blocks.length === 0
       ? []
       : [{
           ...turn,
           kind: 'assistant',
           blocks,
         }];
+    return historyEntries;
   }
 
-  const text = parts.flatMap((part) => {
-    return textAt(part, 'text') ?? [];
-  }).join('\n').trim();
+  const text = parts
+    .flatMap((part) => {
+      return textAt(part, 'text') ?? [];
+    })
+    .join('\n')
+    .trim();
 
   if (textAt(line, 'role') !== 'user' || text.length === 0) {
     return [];
   }
 
-  return [{
+  const trimmed = text
+    .replaceAll(USER_QUERY_TAG, '')
+    .trim();
+  const entries: readonly HistoryEntry[] = [{
     ...turn,
-    ...splitUserText(text.replaceAll(USER_QUERY_TAG, '').trim()),
+    ...splitUserText(trimmed),
     kind: 'user',
     outcomes: [],
   }];
+  return entries;
 };
 
 export const parseCursorTranscript = (content: string, timestampMs: number): readonly HistoryEntry[] => {
   const timestamp = new Date(timestampMs).toISOString();
 
-  return content.split('\n').flatMap((line, index) => {
-    return entryFrom(parseJsonContainer(line), index, timestamp);
-  });
+  return content
+    .split('\n')
+    .flatMap((line, index) => {
+      const jsonContainer = parseJsonContainer(line);
+      return entryFrom(jsonContainer, index, timestamp);
+    });
 };
 
 export const loadCursorTranscript = async (
@@ -139,10 +158,11 @@ export const loadCursorTranscript = async (
 // Each transcript is <project>/agent-transcripts/<id>/<id>.jsonl.
 const isTranscript = (filePath: string): boolean => {
   const folder = dirname(filePath);
+  const parent = dirname(folder);
 
   return extname(filePath) === '.jsonl'
     && basename(filePath, '.jsonl') === basename(folder)
-    && basename(dirname(folder)) === TRANSCRIPTS;
+    && basename(parent) === TRANSCRIPTS;
 };
 
 const transcriptSummary = async (filePath: string): Promise<readonly SessionSummary[]> => {
@@ -156,12 +176,14 @@ const transcriptSummary = async (filePath: string): Promise<readonly SessionSumm
   const id = basename(filePath, '.jsonl');
   const preview = firstUserMessageText(entries);
 
-  return [{
+  const filePathDirname = dirname(filePath);
+  const projectFolder = dirname(dirname(filePathDirname));
+  const sessionSummaries: readonly SessionSummary[] = [{
     agent: 'cursor',
     actualSessionId: id,
     id,
     filePath,
-    projectId: basename(dirname(dirname(dirname(filePath)))),
+    projectId: basename(projectFolder),
     preview: preview == null ? undefined : humanPreview(preview, appConfig.previewLength),
     messageCount: conversationMessageCount(entries),
     firstTimestampMs: facts.mtimeMs,
@@ -169,15 +191,21 @@ const transcriptSummary = async (filePath: string): Promise<readonly SessionSumm
     modifiedMs: facts.mtimeMs,
     sizeBytes: facts.size,
   }];
+  return sessionSummaries;
 };
 
 export const listCursorTranscripts = async (
   roots: readonly string[],
 ): Promise<readonly SessionSummary[]> => {
-  const files = await Promise.all(roots.map((root) => {
-    return listTree(join(root, 'projects'), TRANSCRIPT_DEPTH);
-  }));
-  const summaries = await Promise.all(files.flat().filter(isTranscript).map(transcriptSummary));
+  const files = await Promise.all(roots
+    .map((root) => {
+      const path = join(root, 'projects');
+      return listTree(path, TRANSCRIPT_DEPTH);
+    }));
+  const summaries = await Promise.all(files
+    .flat()
+    .filter(isTranscript)
+    .map(transcriptSummary));
 
   return summaries.flat();
 };

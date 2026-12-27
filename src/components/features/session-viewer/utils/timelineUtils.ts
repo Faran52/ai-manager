@@ -1,14 +1,17 @@
-import { pairToolOutcomes } from '@services/history/historyService';
+import { ISO_DATE_LENGTH } from '@lib/utils/formatUtils';
+import {
+  type AssistantTurnEntry,
+  type HistoryEntry,
+  pairToolOutcomes,
+  type ToolOutcome,
+} from '@services/history/historyService';
 import { uniqueKeys } from '@utils/reactKeyUtils';
 
-import { entryIsVisible, visibleAssistantBlocks } from './messageFilterUtils';
-
-import type {
-  AssistantTurnEntry,
-  HistoryEntry,
-  ToolOutcome,
-} from '@services/history/historyService';
-import type { MessageFilters } from './messageFilterUtils';
+import {
+  entryIsVisible,
+  type MessageFilters,
+  visibleAssistantBlocks,
+} from './messageFilterUtils';
 
 export interface TimelineEntryRow {
   readonly kind: 'entry';
@@ -52,12 +55,15 @@ const dayOf = (entry: HistoryEntry): EntryDay | undefined => {
 
   const timestampMs = Date.parse(entry.timestamp);
 
-  return Number.isNaN(timestampMs)
+  const entryDay: EntryDay | undefined = Number.isNaN(timestampMs)
     ? undefined
     : {
-        key: new Date(timestampMs).toISOString().slice(0, 10),
+        key: new Date(timestampMs)
+          .toISOString()
+          .slice(0, ISO_DATE_LENGTH),
         timestampMs,
       };
+  return entryDay;
 };
 
 // A run of tool calls arrives as one assistant entry each, and a speaker, clock
@@ -85,16 +91,18 @@ const joinCalls = (
   }
 
   const endsInCall = visibleAssistantBlocks(row.entry.blocks, filters).blocks.at(-1)?.blockType === 'tool-use';
-  const onlyCalls = visibleAssistantBlocks(entry.blocks, filters).blocks.every((block) => {
-    return block.blockType === 'tool-use';
-  });
+  const onlyCalls = visibleAssistantBlocks(entry.blocks, filters).blocks
+    .every((block) => {
+      return block.blockType === 'tool-use';
+    });
 
-  return endsInCall && onlyCalls
+  const assistantTurnEntry: AssistantTurnEntry | null = endsInCall && onlyCalls
     ? {
         ...row.entry,
         blocks: [...row.entry.blocks, ...entry.blocks],
       }
     : null;
+  return assistantTurnEntry;
 };
 
 const orphansOf = (
@@ -108,9 +116,10 @@ const orphansOf = (
       continue;
     }
 
-    map.set(entry.uuid, entry.outcomes.filter((outcome) => {
-      return !pairs.has(outcome.toolUseId);
-    }));
+    map.set(entry.uuid, entry.outcomes
+      .filter((outcome) => {
+        return !pairs.has(outcome.toolUseId);
+      }));
   }
 
   return map;
@@ -141,6 +150,7 @@ export const buildTimelineModel = (
 
     if (openedDay) {
       drawnDay = day.key;
+
       rows.push({
         kind: 'date',
         key: `date-${day.key}`,
@@ -161,6 +171,7 @@ export const buildTimelineModel = (
         entry: joined,
         timestamps: [...last.timestamps, ...timestamps],
       };
+
       continue;
     }
 
@@ -175,11 +186,12 @@ export const buildTimelineModel = (
     });
   }
 
-  return {
+  const timelineModel: TimelineModel = {
     rows,
     pairs,
     orphans: orphansOf(entries, pairs),
   };
+  return timelineModel;
 };
 
 // The search jump lands on a timestamp, but a virtualizer scrolls to an index,
@@ -192,9 +204,10 @@ export const rowIndexForTimestamp = (
     return -1;
   }
 
-  return rows.findIndex((row) => {
-    return row.kind === 'entry' && row.timestamps.includes(timestamp);
-  });
+  return rows
+    .findIndex((row) => {
+      return row.kind === 'entry' && row.timestamps.includes(timestamp);
+    });
 };
 
 // The floating date follows whatever row the viewport starts on, and a

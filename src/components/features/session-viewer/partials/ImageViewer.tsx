@@ -1,7 +1,10 @@
 import {
+  type FC,
+  type PointerEvent as ReactPointerEvent,
   useEffect,
   useRef,
   useState,
+  type WheelEvent as ReactWheelEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,15 +17,10 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 
+import { PERCENT } from '@lib/utils/formatUtils';
 import { cn } from '@utils/cnUtils';
 
 import { fadeTransition } from '@ui/index';
-
-import type {
-  FC,
-  PointerEvent as ReactPointerEvent,
-  WheelEvent as ReactWheelEvent,
-} from 'react';
 
 export interface ImageViewerProps {
   readonly src: string;
@@ -44,7 +42,8 @@ const MAX_ZOOM = 5;
 const ZOOM_STEP = 0.5;
 
 const boundedZoom = (value: number): number => {
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+  const largest = Math.max(MIN_ZOOM, value);
+  return Math.min(MAX_ZOOM, largest);
 };
 
 export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
@@ -60,6 +59,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
 
   const resetView = (): void => {
     setZoom(MIN_ZOOM);
+
     setOffset({
       x: 0,
       y: 0,
@@ -115,12 +115,14 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
     }
 
     event.currentTarget.setPointerCapture(event.pointerId);
+
     panStartRef.current = {
       pointerX: event.clientX,
       pointerY: event.clientY,
       x: offset.x,
       y: offset.y,
     };
+
     setDragging(true);
   };
 
@@ -147,6 +149,11 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
     changeZoom(event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP);
   };
 
+  const initial = { opacity: 0 };
+  const animate = { opacity: 1 };
+  const exit = { opacity: 0 };
+  const style = { transform: `translate(${String(offset.x)}px, ${String(offset.y)}px) scale(${String(zoom)})` };
+  const rounded = Math.round(zoom * PERCENT);
   return createPortal(
     <motion.div
       ref={dialogRef}
@@ -154,9 +161,9 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
       aria-modal="true"
       aria-label={t('imageViewer')}
       tabIndex={-1}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      initial={initial}
+      animate={animate}
+      exit={exit}
       transition={fadeTransition}
       className="
         fixed inset-0 z-70 overflow-hidden bg-black/90 backdrop-blur-md
@@ -201,7 +208,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
             max-h-full max-w-full rounded-md object-contain shadow-2xl
             will-change-transform
           "
-          style={{ transform: `translate(${String(offset.x)}px, ${String(offset.y)}px) scale(${String(zoom)})` }}
+          style={style}
         />
       </div>
       <div className="
@@ -237,7 +244,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
           "
         >
           <Maximize2 className="size-3.5" />
-          {`${String(Math.round(zoom * 100))}%`}
+          {`${String(rounded)}%`}
         </button>
         <button
           type="button"

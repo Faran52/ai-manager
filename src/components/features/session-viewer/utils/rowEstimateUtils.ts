@@ -21,9 +21,12 @@ import type { TimelineRow } from './timelineUtils';
  * what it mounts. Check a real transcript before anything cleverer.
  */
 const estimateText = (text: string): number => {
-  const lines = text.split('\n').reduce((total, line) => {
-    return total + Math.max(1, Math.ceil(line.length / PROSE_CHARS_PER_LINE));
-  }, 0);
+  const lines = text
+    .split('\n')
+    .reduce((total, line) => {
+      const rounded = Math.ceil(line.length / PROSE_CHARS_PER_LINE);
+      return total + Math.max(1, rounded);
+    }, 0);
 
   return lines * PROSE_LINE_PX;
 };
@@ -61,12 +64,13 @@ export const estimateRow = (row: TimelineRow | undefined): number => {
     case 'user':
       return USER_ROW_PX + estimateText(row.entry.text);
     case 'assistant':
-      return ASSISTANT_BASE_PX + row.entry.blocks.reduce((total, block, index, blocks) => {
-        // Calls in a row fold into one line, so only the first takes any height.
-        const folded = block.blockType === 'tool-use' && blocks[index - 1]?.blockType === 'tool-use';
+      return ASSISTANT_BASE_PX + row.entry.blocks
+        .reduce((total, block, index, blocks) => {
+          // Calls in a row fold into one line, so only the first takes any height.
+          const folded = block.blockType === 'tool-use' && blocks[index - 1]?.blockType === 'tool-use';
 
-        return folded ? total : total + estimateBlock(block);
-      }, 0);
+          return folded ? total : total + estimateBlock(block);
+        }, 0);
     case 'system':
       return SYSTEM_ROW_PX;
     case 'summary':

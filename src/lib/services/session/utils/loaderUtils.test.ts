@@ -23,15 +23,17 @@ import { loadSessionEntriesOrEmpty, loadSessionPage } from './loaderUtils';
 import type { RawHistoryLine } from '../../history/utils/claudeRawUtils';
 
 const claudeDir = async (): Promise<string> => {
-  return mkdtemp(join(tmpdir(), 'loader-'));
+  const path = join(tmpdir(), 'loader-');
+  return mkdtemp(path);
 };
 
 const rootsFor = (dir: string): readonly string[] => {
-  return [dir];
+  const texts: readonly string[] = [dir];
+  return texts;
 };
 
 const userLine = (text: string, sidechain = false): RawHistoryLine => {
-  return {
+  const rawHistoryLine: RawHistoryLine = {
     type: 'user',
     uuid: `u-${text}`,
     timestamp: '2026-01-01T10:00:00Z',
@@ -41,12 +43,15 @@ const userLine = (text: string, sidechain = false): RawHistoryLine => {
       content: text,
     },
   };
+  return rawHistoryLine;
 };
 
 describe('loadSessionEntriesOrEmpty', () => {
   test('returns nothing for a missing file', async () => {
+    const sessionEntriesOrEmpty = loadSessionEntriesOrEmpty('/nonexistent/session.jsonl', 'claude', rootsFor('/tmp'));
+
     await expect(
-      loadSessionEntriesOrEmpty('/nonexistent/session.jsonl', 'claude', rootsFor('/tmp')),
+      sessionEntriesOrEmpty,
     ).resolves.toEqual([]);
   });
 
@@ -74,8 +79,10 @@ describe('loadSessionEntriesOrEmpty', () => {
     ].join('\n');
 
     await writeFile(filePath, content);
-    expect(await loadSessionEntriesOrEmpty(filePath, 'codex', rootsFor(dir))).toHaveLength(1);
-    expect(await loadSessionEntriesOrEmpty(filePath, 'codex', rootsFor(dir))).toHaveLength(1);
+    const sessionEntriesOrEmpty = await loadSessionEntriesOrEmpty(filePath, 'codex', rootsFor(dir));
+    expect(sessionEntriesOrEmpty).toHaveLength(1);
+    const secondSessionEntriesOrEmpty = await loadSessionEntriesOrEmpty(filePath, 'codex', rootsFor(dir));
+    expect(secondSessionEntriesOrEmpty).toHaveLength(1);
   });
 
   test('returns every parsable entry in file order', async () => {
@@ -103,9 +110,11 @@ describe('loadSessionEntriesOrEmpty', () => {
 
     const entries = await loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir));
 
-    expect(entries.map((entry) => {
-      return entry.kind;
-    })).toEqual(['user', 'assistant']);
+    const mapped = entries
+      .map((entry) => {
+        return entry.kind;
+      });
+    expect(mapped).toEqual(['user', 'assistant']);
   });
 
   test('treats an unreadable file as empty', async () => {
@@ -117,20 +126,25 @@ describe('loadSessionEntriesOrEmpty', () => {
 
     await mkdir(filePath);
 
-    await expect(loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir))).resolves.toEqual([]);
+    const sessionEntriesOrEmpty = loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir));
+    await expect(sessionEntriesOrEmpty).resolves.toEqual([]);
   });
 
   test('re-reads a file whose size changed', async () => {
     const dir = await claudeDir();
     const filePath = await writeSession(dir, 'p3', 's3.jsonl', [userLine('first')]);
 
-    await expect(loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir))).resolves.toHaveLength(1);
-    await writeFile(filePath, `${JSON.stringify(userLine('second'))}\n`, 'utf8');
+    const sessionEntriesOrEmpty = loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir));
+    await expect(sessionEntriesOrEmpty).resolves.toHaveLength(1);
+    const secondUserLine = userLine('second');
+    await writeFile(filePath, `${JSON.stringify(secondUserLine)}\n`, 'utf8');
     const reloaded = await loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir));
 
-    expect(reloaded.some((entry) => {
-      return entry.kind === 'user' && entry.text === 'second';
-    })).toBe(true);
+    const any = reloaded
+      .some((entry) => {
+        return entry.kind === 'user' && entry.text === 'second';
+      });
+    expect(any).toBe(true);
   });
 
   test('leaves the cache alone, so a sweep never serves what it read', async () => {
@@ -140,13 +154,16 @@ describe('loadSessionEntriesOrEmpty', () => {
 
     await utimes(filePath, pinned, pinned);
     await loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir));
-    await writeFile(filePath, JSON.stringify(userLine('omega')), 'utf8');
+    const omegaUserLine = userLine('omega');
+    await writeFile(filePath, JSON.stringify(omegaUserLine), 'utf8');
     await utimes(filePath, pinned, pinned);
     const second = await loadSessionEntriesOrEmpty(filePath, 'claude', rootsFor(dir));
 
-    expect(second.some((entry) => {
-      return entry.kind === 'user' && entry.text === 'omega';
-    })).toBe(true);
+    const any = second
+      .some((entry) => {
+        return entry.kind === 'user' && entry.text === 'omega';
+      });
+    expect(any).toBe(true);
   });
 
   test('serves a page from cache when the file is unchanged', async () => {
@@ -161,13 +178,16 @@ describe('loadSessionEntriesOrEmpty', () => {
 
     await utimes(filePath, pinned, pinned);
     await loadSessionPage(filePath, page, 'claude', rootsFor(dir));
-    await writeFile(filePath, JSON.stringify(userLine('omega')), 'utf8');
+    const omegaUserLine = userLine('omega');
+    await writeFile(filePath, JSON.stringify(omegaUserLine), 'utf8');
     await utimes(filePath, pinned, pinned);
     const second = await loadSessionPage(filePath, page, 'claude', rootsFor(dir));
 
-    expect(second?.entries.some((entry) => {
-      return entry.kind === 'user' && entry.text === 'alpha';
-    })).toBe(true);
+    const any = second?.entries
+      .some((entry) => {
+        return entry.kind === 'user' && entry.text === 'alpha';
+      });
+    expect(any).toBe(true);
   });
 });
 
@@ -193,9 +213,12 @@ describe('loadSessionPage', () => {
       hasMore: true,
       nextOffset: 3,
     });
-    expect(middle?.entries.map((entry) => {
-      return entry.kind === 'user' ? entry.text : '';
-    })).toEqual(['two', 'three']);
+
+    const mapped = middle?.entries
+      .map((entry) => {
+        return entry.kind === 'user' ? entry.text : '';
+      });
+    expect(mapped).toEqual(['two', 'three']);
 
     const last = await loadSessionPage(filePath, {
       offset: 3,
@@ -257,7 +280,7 @@ describe('loadSessionPage', () => {
   });
 
   test('returns nothing for a missing file', async () => {
-    await expect(loadSessionPage(
+    const sessionPage = loadSessionPage(
       '/nonexistent/x.jsonl',
       {
         offset: 0,
@@ -266,7 +289,8 @@ describe('loadSessionPage', () => {
       },
       'claude',
       rootsFor('/tmp'),
-    )).resolves.toBeUndefined();
+    );
+    await expect(sessionPage).resolves.toBeUndefined();
   });
 });
 
@@ -276,19 +300,26 @@ test('loads a page of a session kept in the Cursor store', async () => {
   const database = new DatabaseSync(filePath);
 
   database.exec('CREATE TABLE cursorDiskKV (key TEXT, value TEXT)');
-  database.prepare('INSERT INTO cursorDiskKV VALUES (?, ?)').run('composerData:c1', JSON.stringify({
-    composerId: 'c1',
-    createdAt: 1_000,
-    fullConversationHeadersOnly: [{
-      bubbleId: 'b1',
+
+  database
+    .prepare('INSERT INTO cursorDiskKV VALUES (?, ?)')
+    .run('composerData:c1', JSON.stringify({
+      composerId: 'c1',
+      createdAt: 1_000,
+      fullConversationHeadersOnly: [{
+        bubbleId: 'b1',
+        type: 1,
+      }],
+    }));
+
+  database
+    .prepare('INSERT INTO cursorDiskKV VALUES (?, ?)')
+    .run('bubbleId:c1:b1', JSON.stringify({
       type: 1,
-    }],
-  }));
-  database.prepare('INSERT INTO cursorDiskKV VALUES (?, ?)').run('bubbleId:c1:b1', JSON.stringify({
-    type: 1,
-    text: 'Question',
-    createdAt: 1_000,
-  }));
+      text: 'Question',
+      createdAt: 1_000,
+    }));
+
   database.close();
 
   const sessions = await listCursorSessions([filePath]);
@@ -313,7 +344,7 @@ test('does not count metadata, tool calls, or tool-result envelopes as messages'
   const root = await claudeDir();
   const filePath = join(root, 'semantic-count.jsonl');
 
-  await writeFile(filePath, [
+  const path = [
     JSON.stringify({
       type: 'user',
       uuid: 'u1',
@@ -362,7 +393,8 @@ test('does not count metadata, tool calls, or tool-result envelopes as messages'
         }],
       },
     }),
-  ].join('\n'));
+  ].join('\n');
+  await writeFile(filePath, path);
 
   const page = await loadSessionPage(
     filePath,

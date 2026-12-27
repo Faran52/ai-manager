@@ -1,9 +1,8 @@
-import { agentOption } from '@config/agents';
+import { type AgentId, agentOption } from '@config/agents';
 
 import { cn } from '@utils/cnUtils';
 import { initialsOf } from '@utils/initialsUtils';
 
-import type { AgentId } from '@config/agents';
 import type { FC } from 'react';
 
 export interface AgentMarkProps {

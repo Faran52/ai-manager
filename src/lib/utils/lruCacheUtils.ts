@@ -14,6 +14,7 @@ export class LruCache<V> {
     }
 
     this.capacity = capacity;
+
     this.weigh = weigh ?? ((): number => {
       return 1;
     });
@@ -40,7 +41,9 @@ export class LruCache<V> {
     const added = this.weigh(value);
 
     while (this.store.size > 0 && this.carried + added > this.capacity) {
-      const oldest = this.store.keys().next();
+      const oldest = this.store
+        .keys()
+        .next();
 
       // v8 ignore next -- unreachable by construction
       if (oldest.done === true) {

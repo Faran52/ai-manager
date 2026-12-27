@@ -55,10 +55,12 @@ describe('readClaudePlugins', () => {
         }],
       },
     });
+
     await write(join(home, '.claude', 'plugins', 'known_marketplaces.json'), { official: {} });
     await write(join(home, '.claude', 'settings.json'), { enabledPlugins: { 'review@official': true } });
 
-    expect(await readClaudePlugins(project, home)).toEqual(EXPECTED_PLUGINS);
+    const claudePlugins = await readClaudePlugins(project, home);
+    expect(claudePlugins).toEqual(EXPECTED_PLUGINS);
   });
 
   test('prefers this project’s install over the user-wide one', async () => {
@@ -80,7 +82,9 @@ describe('readClaudePlugins', () => {
       },
     });
 
-    expect(await readClaudePlugins(project, home)).toEqual([
+    const claudePlugins = await readClaudePlugins(project, home);
+
+    expect(claudePlugins).toEqual([
       expect.objectContaining({
         scope: 'project',
         version: '2.0.0',
@@ -94,11 +98,14 @@ describe('readClaudePlugins', () => {
     await write(join(home, '.claude', 'plugins', 'installed_plugins.json'), {
       plugins: { 'local@official': [{ scope: 'user' }] },
     });
+
     await write(join(project, '.claude', 'settings.json'), {
       enabledPlugins: { 'local@official': true },
     });
 
-    expect(await readClaudePlugins(project, home)).toEqual([
+    const claudePlugins = await readClaudePlugins(project, home);
+
+    expect(claudePlugins).toEqual([
       expect.objectContaining({
         id: 'local@official',
         enabled: true,
@@ -113,7 +120,9 @@ describe('readClaudePlugins', () => {
       plugins: { 'orphan@vanished': [{ scope: 'user' }] },
     });
 
-    expect(await readClaudePlugins(project, home)).toEqual([
+    const claudePlugins = await readClaudePlugins(project, home);
+
+    expect(claudePlugins).toEqual([
       expect.objectContaining({
         id: 'orphan@vanished',
         knownMarketplace: false,
@@ -136,13 +145,15 @@ describe('readClaudePlugins', () => {
       },
     });
 
-    expect(await readClaudePlugins(project, home)).toEqual([]);
+    const claudePlugins = await readClaudePlugins(project, home);
+    expect(claudePlugins).toEqual([]);
   });
 
   test('reports nothing when no plugins are installed', async () => {
     const { home, project } = await newClaudeWorkspace('plugins-');
 
-    expect(await readClaudePlugins(project, home)).toEqual([]);
+    const claudePlugins = await readClaudePlugins(project, home);
+    expect(claudePlugins).toEqual([]);
   });
 });
 
@@ -152,6 +163,7 @@ describe('readClaudePlugins for a sibling profile', () => {
     const personal = join(home, '.claude-personal');
 
     await mkdir(join(personal, 'plugins'), { recursive: true });
+
     await write(join(personal, 'plugins', 'installed_plugins.json'), {
       version: 2,
       plugins: {
@@ -161,10 +173,13 @@ describe('readClaudePlugins for a sibling profile', () => {
         }],
       },
     });
+
     await write(join(personal, 'plugins', 'known_marketplaces.json'), { own: {} });
     await write(join(personal, 'settings.json'), { enabledPlugins: { 'mine@own': true } });
 
-    expect(await readClaudePlugins(project, home, personal)).toEqual([
+    const claudePlugins = await readClaudePlugins(project, home, personal);
+
+    expect(claudePlugins).toEqual([
       expect.objectContaining({
         id: 'mine@own',
         enabled: true,

@@ -58,9 +58,10 @@ const viewOf = (entries: readonly HistoryEntry[], includeSidechain: boolean): Se
 
   const visible = includeSidechain
     ? entries
-    : entries.filter((entry) => {
-        return !isSidechained(entry);
-      });
+    : entries
+        .filter((entry) => {
+          return !isSidechained(entry);
+        });
   const view: SessionView = {
     entries: visible,
     messageCount: conversationMessageCount(visible),
@@ -119,7 +120,8 @@ export const loadSessionEntriesOrEmpty = async (
   agent: AgentId,
   allowedRoots: readonly string[],
 ): Promise<readonly HistoryEntry[]> => {
-  return (await readEntries(filePath, agent, allowedRoots, false)) ?? [];
+  const entries = (await readEntries(filePath, agent, allowedRoots, false));
+  return entries ?? [];
 };
 
 export const loadSessionPage = async (
@@ -138,11 +140,12 @@ export const loadSessionPage = async (
   const start = clamp(request.offset, 0, visible.length);
   const end = Math.min(start + Math.max(request.limit, 0), visible.length);
 
-  return {
+  const sessionPage: SessionPage | undefined = {
     entries: visible.slice(start, end),
     total: visible.length,
     messageCount,
     hasMore: end < visible.length,
     nextOffset: end,
   };
+  return sessionPage;
 };

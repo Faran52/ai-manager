@@ -6,9 +6,9 @@ import { Notice, Spinner } from '@ui/index';
 
 import { EditedFileList } from './EditedFileList';
 
-import type { AsyncStatus } from '@features/history-data';
 import type { EditedFile, FileEdit } from '@services/edits/editsService';
 import type { FC } from 'react';
+import type { AsyncStatus } from '../../history-data';
 
 export interface FileEditsPanelProps {
   readonly files: readonly EditedFile[];
@@ -37,12 +37,13 @@ export const FileEditsPanel: FC<FileEditsPanelProps> = ({
 }) => {
   const { t } = useTranslation('session');
 
+  const style = { width };
   return (
     <aside
       className="
         flex h-full shrink-0 flex-col border-s border-border bg-background
       "
-      style={{ width }}
+      style={style}
       aria-label={t('fileEdits')}
       data-file-edits-panel
     >

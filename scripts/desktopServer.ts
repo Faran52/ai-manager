@@ -2,8 +2,32 @@
 // the loop drawing menus. Started by desktopEntry.ts, which waits for the port.
 import { once } from 'node:events';
 
-const { startServer } = await import('../dist/server/entry.mjs');
-const listener = startServer().server.server;
+import type { Server } from 'node:net';
+
+interface StandaloneListener {
+  readonly server: Server;
+}
+
+interface StartedServer {
+  readonly server: StandaloneListener;
+}
+
+interface ServerEntry {
+  readonly startServer: () => StartedServer;
+}
+
+const isServerEntry = (value: unknown): value is ServerEntry => {
+  return typeof value === 'object' && value !== null && 'startServer' in value;
+};
+
+const entryUrl = new URL('../dist/server/entry.mjs', import.meta.url);
+const built: unknown = await import(entryUrl.href);
+
+if (!isServerEntry(built)) {
+  throw new Error('the built server has no startServer, run `pnpm build` first');
+}
+
+const listener = built.startServer().server.server;
 
 await once(listener, 'listening');
 

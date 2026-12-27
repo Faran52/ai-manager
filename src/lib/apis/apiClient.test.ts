@@ -25,7 +25,8 @@ import {
 import type { SessionMutationBody } from './contracts';
 
 const jsonResponse = (body: object, status = 200): Response => {
-  return new Response(JSON.stringify(body), {
+  const json = JSON.stringify(body);
+  return new Response(json, {
     status,
     headers: { 'content-type': 'application/json' },
   });
@@ -40,21 +41,27 @@ describe('session mutations', () => {
     vi.stubGlobal('fetch', vi.fn(() => {
       return jsonResponse({ ok: true });
     }));
+
     const target: SessionMutationBody = {
       agent: 'claude',
       filePath: '/f.jsonl',
       actualSessionId: 's',
     };
 
-    await expect(renameSession({
+    const newRenameSession = renameSession({
       ...target,
       title: 'New',
-    })).resolves.toEqual({ ok: true });
-    await expect(deleteSession(target)).resolves.toEqual({ ok: true });
-    await expect(deleteProject({
+    });
+    await expect(newRenameSession).resolves.toEqual({ ok: true });
+
+    const session = deleteSession(target);
+    await expect(session).resolves.toEqual({ ok: true });
+
+    const project = deleteProject({
       agent: 'claude',
       projectId: 'p',
-    })).resolves.toEqual({ ok: true });
+    });
+    await expect(project).resolves.toEqual({ ok: true });
   });
 
   test('rejects invalid mutation acknowledgements', async () => {
@@ -62,11 +69,12 @@ describe('session mutations', () => {
       return jsonResponse({ ok: false });
     }));
 
-    await expect(deleteSession({
+    const session = deleteSession({
       agent: 'codex',
       filePath: '/f.jsonl',
       actualSessionId: 's',
-    })).rejects.toThrow('unexpected shape');
+    });
+    await expect(session).rejects.toThrow('unexpected shape');
   });
 });
 
@@ -95,7 +103,8 @@ describe('fetchProjects', () => {
       return jsonResponse({ error: 'scan failed' }, 500);
     }));
 
-    await expect(fetchProjects()).rejects.toThrow('scan failed');
+    const projects = fetchProjects();
+    await expect(projects).rejects.toThrow('scan failed');
   });
 
   test('falls back to a status-based message for non-JSON errors', async () => {
@@ -106,7 +115,8 @@ describe('fetchProjects', () => {
       }),
     );
 
-    await expect(fetchProjects()).rejects.toThrow('project list failed (502)');
+    const projects = fetchProjects();
+    await expect(projects).rejects.toThrow('project list failed (502)');
   });
 
   test('reports network failures as unreachable', async () => {
@@ -114,7 +124,8 @@ describe('fetchProjects', () => {
       throw new TypeError('connection refused');
     }));
 
-    await expect(fetchProjects()).rejects.toThrow('project list unreachable');
+    const projects = fetchProjects();
+    await expect(projects).rejects.toThrow('project list unreachable');
   });
 
   test('rejects payloads with an unexpected shape', async () => {
@@ -122,7 +133,8 @@ describe('fetchProjects', () => {
       return jsonResponse({ nope: true });
     }));
 
-    await expect(fetchProjects()).rejects.toThrow('unexpected shape');
+    const projects = fetchProjects();
+    await expect(projects).rejects.toThrow('unexpected shape');
   });
 });
 
@@ -132,10 +144,11 @@ describe('fetchSessions', () => {
       return jsonResponse({ sessions: [] });
     }));
 
-    await expect(fetchSessions({
+    const sessions = fetchSessions({
       projectId: 'p',
       agent: 'claude',
-    })).resolves.toEqual({ sessions: [] });
+    });
+    await expect(sessions).resolves.toEqual({ sessions: [] });
   });
 });
 
@@ -172,12 +185,14 @@ describe('fetchMessages', () => {
       return jsonResponse({ entries: [] });
     }));
 
-    await expect(fetchMessages({
+    const messages = fetchMessages({
       filePath: '/f.jsonl',
       agent: 'claude',
       offset: 0,
       limit: 10,
-    })).rejects.toThrow(
+    });
+
+    await expect(messages).rejects.toThrow(
       'session messages returned an unexpected shape',
     );
   });
@@ -192,7 +207,8 @@ describe('fetchSearch and fetchStats', () => {
       });
     }));
 
-    await expect(fetchSearch({ query: 'q' })).resolves.toMatchObject({ truncated: false });
+    const outcome = fetchSearch({ query: 'q' });
+    await expect(outcome).resolves.toMatchObject({ truncated: false });
   });
 
   test('passes stats through untouched when absent', async () => {
@@ -200,26 +216,29 @@ describe('fetchSearch and fetchStats', () => {
       return jsonResponse({ stats: null });
     }));
 
-    await expect(fetchStats({
+    const stats = fetchStats({
       projectId: 'ghost',
       agent: 'claude',
-    })).resolves.toEqual({ stats: null });
+    });
+    await expect(stats).resolves.toEqual({ stats: null });
   });
 });
 
 describe('unreadable bodies', () => {
   test('rejects when the response body cannot be read', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return {
+      const value = {
         ok: true,
         status: 200,
         text: () => {
           throw new Error('stream broken');
         },
       };
+      return value;
     }));
 
-    await expect(fetchProjects()).rejects.toThrow('project list returned an unreadable body');
+    const projects = fetchProjects();
+    await expect(projects).rejects.toThrow('project list returned an unreadable body');
   });
 });
 
@@ -246,7 +265,8 @@ describe('bodies the client cannot use', () => {
       return new Response(body, { status });
     }));
 
-    await expect(fetchProjects()).rejects.toThrow(message);
+    const projects = fetchProjects();
+    await expect(projects).rejects.toThrow(message);
   });
 });
 
@@ -273,15 +293,18 @@ describe('settings endpoints', () => {
         : jsonResponse({ scope });
     }));
 
-    await expect(fetchSettings({ projectPath: '/repo' })).resolves.toEqual({ scopes: [scope] });
-    await expect(writeSettings({
+    const settings = fetchSettings({ projectPath: '/repo' });
+    await expect(settings).resolves.toEqual({ scopes: [scope] });
+
+    const repoSettings = writeSettings({
       projectPath: '/repo',
       scope: 'user',
       patch: {
         permissions: scope.permissions,
         env: [],
       },
-    })).resolves.toEqual({ scope });
+    });
+    await expect(repoSettings).resolves.toEqual({ scope });
   });
 
   test('rejects settings responses of the wrong shape', async () => {
@@ -289,20 +312,22 @@ describe('settings endpoints', () => {
       return jsonResponse({ scopes: 'three' });
     }));
 
-    await expect(fetchSettings({ projectPath: '/repo' })).rejects.toThrow('unexpected shape');
+    const settings = fetchSettings({ projectPath: '/repo' });
+    await expect(settings).rejects.toThrow('unexpected shape');
 
     vi.stubGlobal('fetch', vi.fn(() => {
       return jsonResponse({ scope: null });
     }));
 
-    await expect(writeSettings({
+    const repoSettings = writeSettings({
       projectPath: '/repo',
       scope: 'user',
       patch: {
         permissions: scope.permissions,
         env: [],
       },
-    })).rejects.toThrow('unexpected shape');
+    });
+    await expect(repoSettings).rejects.toThrow('unexpected shape');
   });
 });
 
@@ -312,10 +337,11 @@ describe('recent edits endpoint', () => {
       return jsonResponse({ files: [{ path: '/repo/a.ts' }] });
     }));
 
-    await expect(fetchRecentEdits({
+    const recentEdits = fetchRecentEdits({
       agent: 'claude',
       projectId: 'p',
-    })).resolves.toEqual({ files: [{ path: '/repo/a.ts' }] });
+    });
+    await expect(recentEdits).resolves.toEqual({ files: [{ path: '/repo/a.ts' }] });
   });
 
   test('rejects a response of the wrong shape', async () => {
@@ -323,10 +349,11 @@ describe('recent edits endpoint', () => {
       return jsonResponse({ files: 'many' });
     }));
 
-    await expect(fetchRecentEdits({
+    const recentEdits = fetchRecentEdits({
       agent: 'claude',
       projectId: 'p',
-    })).rejects.toThrow('unexpected shape');
+    });
+    await expect(recentEdits).rejects.toThrow('unexpected shape');
   });
 });
 
@@ -340,7 +367,8 @@ describe('storage endpoint', () => {
       });
     }));
 
-    await expect(fetchStorage()).resolves.toMatchObject({ totalBytes: 0 });
+    const storage = fetchStorage();
+    await expect(storage).resolves.toMatchObject({ totalBytes: 0 });
   });
 
   test('rejects a response of the wrong shape', async () => {
@@ -348,7 +376,8 @@ describe('storage endpoint', () => {
       return jsonResponse({ agents: 'many' });
     }));
 
-    await expect(fetchStorage()).rejects.toThrow('unexpected shape');
+    const storage = fetchStorage();
+    await expect(storage).rejects.toThrow('unexpected shape');
   });
 });
 
@@ -358,11 +387,12 @@ describe('plugin endpoints', () => {
       return jsonResponse({ ok: true });
     }));
 
-    await expect(postPluginAction({
+    const repoPostPluginAction = postPluginAction({
       projectPath: '/repo',
       plugin: 'review@official',
       scope: 'user',
       action: 'enable',
-    })).resolves.toEqual({ ok: true });
+    });
+    await expect(repoPostPluginAction).resolves.toEqual({ ok: true });
   });
 });

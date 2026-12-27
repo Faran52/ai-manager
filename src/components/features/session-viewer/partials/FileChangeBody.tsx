@@ -2,10 +2,9 @@ import { useTranslation } from 'react-i18next';
 
 import { PatchView } from '@ui/index';
 
-import { changeOf } from '../utils/toolInputUtils';
+import { changeOf, type FileChange } from '../utils/toolInputUtils';
 
 import type { FC } from 'react';
-import type { FileChange } from '../utils/toolInputUtils';
 
 export interface FileChangeBodyProps {
   readonly input: FileChange;

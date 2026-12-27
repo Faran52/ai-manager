@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import {
+  type FC,
+  type ReactNode,
+  useEffect,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -18,8 +23,7 @@ import {
   useToast,
 } from '@ui/index';
 
-import type { AppView } from '@features/app-header';
-import type { FC, ReactNode } from 'react';
+import type { AppView } from '../../app-header';
 
 export interface NavRailProps {
   readonly view: AppView;
@@ -27,7 +31,7 @@ export interface NavRailProps {
   // Findings waiting in Health, shown as a count on its icon.
   readonly flagged: number;
   readonly onReload: () => void;
-  readonly versionMark?: ReactNode | undefined;
+  readonly versionMark?: ReactNode;
 }
 
 interface Destination {
@@ -69,6 +73,8 @@ const RAIL_BUTTON = `
   disabled:pointer-events-none
 `;
 
+const NOTE_MS = 3000;
+
 export const NavRail: FC<NavRailProps> = ({
   view,
   onViewChange,
@@ -88,7 +94,7 @@ export const NavRail: FC<NavRailProps> = ({
 
     const timeout = window.setTimeout(() => {
       setRefreshing(false);
-    }, 3000);
+    }, NOTE_MS);
 
     return () => {
       window.clearTimeout(timeout);
@@ -104,48 +110,53 @@ export const NavRail: FC<NavRailProps> = ({
         bg-recess py-3
       "
     >
-      {DESTINATIONS.map((destination) => {
-        const active = view === destination.id;
-        const label = t(destination.labelKey);
+      {DESTINATIONS
+        .map((destination) => {
+          const active = view === destination.id;
+          const label = t(destination.labelKey);
 
-        return (
-          <Tooltip content={label} key={destination.id} side="right">
-            <button
-              type="button"
-              aria-current={active ? 'page' : undefined}
-              aria-label={label}
-              data-nav-destination={destination.id}
-              onClick={() => {
-                onViewChange(destination.id);
-              }}
-              className={cn(RAIL_BUTTON, active && 'text-primary')}
+          return (
+            <Tooltip
+              content={label}
+              key={destination.id}
+              side="right"
             >
-              {/* One mark for the whole rail, so it glides to the new view
+              <button
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                aria-label={label}
+                data-nav-destination={destination.id}
+                onClick={() => {
+                  onViewChange(destination.id);
+                }}
+                className={cn(RAIL_BUTTON, active && 'text-primary')}
+              >
+                {/* One mark for the whole rail, so it glides to the new view
                   rather than vanishing here and appearing there. */}
-              {active && (
-                <motion.span
-                  className="absolute inset-0 -z-10 rounded-lg bg-accent"
-                  layoutId="rail-active"
-                  transition={reduceMotion ? INSTANT : controlTransition}
-                />
-              )}
-              {destination.icon}
-              {destination.id === 'health' && flagged > 0 && (
-                <span
-                  data-nav-badge
-                  className="
-                    absolute inset-e-0.5 -top-0.5 flex min-w-4 items-center
-                    justify-center rounded-full bg-warn px-1 font-mono
-                    text-eyebrow font-semibold text-background
-                  "
-                >
-                  {flagged}
-                </span>
-              )}
-            </button>
-          </Tooltip>
-        );
-      })}
+                {active && (
+                  <motion.span
+                    className="absolute inset-0 -z-10 rounded-lg bg-accent"
+                    layoutId="rail-active"
+                    transition={reduceMotion ? INSTANT : controlTransition}
+                  />
+                )}
+                {destination.icon}
+                {destination.id === 'health' && flagged > 0 && (
+                  <span
+                    data-nav-badge
+                    className="
+                      absolute inset-e-0.5 -top-0.5 flex min-w-4 items-center
+                      justify-center rounded-full bg-warn px-1 font-mono
+                      text-eyebrow font-semibold text-background
+                    "
+                  >
+                    {flagged}
+                  </span>
+                )}
+              </button>
+            </Tooltip>
+          );
+        })}
 
       <Tooltip content={refreshing ? t('refreshing') : t('refresh')} side="right">
         <button

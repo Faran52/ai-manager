@@ -1,4 +1,8 @@
-import { useCallback, useState } from 'react';
+import {
+  type FC,
+  useCallback,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { motion, MotionConfig } from 'motion/react';
@@ -10,17 +14,17 @@ import {
 } from '@lib/apis/apiClient';
 
 import { fadeTransition } from '@ui/index';
-import { AppHeader } from '@features/app-header';
-import { useProjects } from '@features/history-data';
-import { CopyTranscriptButton, ExportMenu } from '@features/session-viewer';
-import { SidebarPane } from '@features/sidebar';
-import { useTheme } from '@features/theme';
+
+import { AppHeader, type AppView } from '../../app-header';
+import { useProjects } from '../../history-data';
+import { CopyTranscriptButton, ExportMenu } from '../../session-viewer';
+import { SidebarPane } from '../../sidebar';
+import { useTheme } from '../../theme';
 import {
   UpdateBanner,
   UpdateMark,
   useUpdateProbe,
-} from '@features/updates';
-
+} from '../../updates';
 import { useAppCommands } from '../hooks/useAppCommands';
 import { useAppShortcuts } from '../hooks/useAppShortcuts';
 import { useDesktop } from '../hooks/useDesktop';
@@ -35,13 +39,11 @@ import { HistoryAppDialogs } from './HistoryAppDialogs';
 import { HistoryAppPane } from './HistoryAppPane';
 import { NavRail } from './NavRail';
 
-import type { AppView } from '@features/app-header';
 import type {
   HistoryEntry,
   ProjectSummary,
   SessionSummary,
 } from '@services/history/historyService';
-import type { FC } from 'react';
 
 // The whole window: titlebar, rail, the sidebar pane and the view beside it,
 // plus the dialogs that float over all of them.
@@ -116,7 +118,11 @@ export const HistoryAppView: FC = () => {
     }
 
     projects.reload();
-  }, [projects, selectedProject, workspace]);
+  }, [
+    projects,
+    selectedProject,
+    workspace,
+  ]);
 
   const renameSelectedSession = useCallback(async (session: SessionSummary, title: string) => {
     await renameSession({
@@ -125,6 +131,7 @@ export const HistoryAppView: FC = () => {
       actualSessionId: session.actualSessionId,
       title,
     });
+
     sessions.reload();
   }, [sessions]);
 
@@ -141,7 +148,12 @@ export const HistoryAppView: FC = () => {
 
     sessions.reload();
     projects.reload();
-  }, [projects, selectedFilePath, sessions, workspace]);
+  }, [
+    projects,
+    selectedFilePath,
+    sessions,
+    workspace,
+  ]);
 
   const open = openSessionFacts({
     selectedSession,
@@ -173,6 +185,14 @@ export const HistoryAppView: FC = () => {
     ? <UpdateMark stage={updateProbe.stage} progress={updateProbe.progress} />
     : null;
 
+  const initial = {
+    opacity: 0,
+    y: 6,
+  };
+  const animate = {
+    opacity: 1,
+    y: 0,
+  };
   return (
     <MotionConfig reducedMotion="user">
       <div className="
@@ -235,14 +255,8 @@ export const HistoryAppView: FC = () => {
             />
             <motion.div
               key={view}
-              initial={{
-                opacity: 0,
-                y: 6,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
+              initial={initial}
+              animate={animate}
               transition={fadeTransition}
               className="
                 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg

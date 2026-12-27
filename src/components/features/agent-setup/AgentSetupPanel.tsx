@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HeartPulse } from 'lucide-react';
@@ -14,8 +14,9 @@ import {
   Modal,
   useMinLoad,
 } from '@ui/index';
-import { useSettings } from '@features/history-data';
-import { SettingsView } from '@features/settings';
+
+import { type AsyncStatus, useSettings } from '../history-data';
+import { SettingsView } from '../settings';
 
 import {
   AgentRow,
@@ -30,14 +31,12 @@ import {
   setupKey,
 } from './utils/agentSetupUtils';
 
-import type { AsyncStatus } from '@features/history-data';
 import type {
   AgentSetup,
   InstalledPlugin,
   ProjectTrust,
   SetupFinding,
 } from '@services/agents/agentsService';
-import type { FC } from 'react';
 
 export interface AgentSetupPanelProps {
   readonly projectSelected: boolean;
@@ -99,27 +98,40 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
   const hasFinding = (setup: AgentSetup): boolean => {
     return findingsFor(findings, setup).length > 0;
   };
+
   const untrusted = projectSelected && trust.known && !trust.trusted;
   const flagged = setups.filter(hasFinding);
   // A flagged agent leads, and is listed even with nothing else set up.
-  const listed = setups.filter((setup) => {
-    return agentIsConfigured(setup) || hasFinding(setup);
-  }).sort((left, right) => {
-    return Number(hasFinding(right)) - Number(hasFinding(left));
-  });
-  const unused = setups.filter((setup) => {
-    return !listed.includes(setup);
-  });
+  const listed = setups
+    .filter((setup) => {
+      return agentIsConfigured(setup) || hasFinding(setup);
+    })
+    .sort((left, right) => {
+      const finding = hasFinding(right);
+      const leftFinding = hasFinding(left);
+      return Number(finding) - Number(leftFinding);
+    });
+  const unused = setups
+    .filter((setup) => {
+      return !listed.includes(setup);
+    });
+  const unusedNames = unused
+    .map((setup) => {
+      return agentBadgeLabel(setup.agent, setup.profile);
+    });
   const openPlugins = pluginsFor?.plugins ?? [];
-  const enabledPlugins = openPlugins.filter((plugin) => {
-    return plugin.enabled;
-  }).length;
+  const enabledPlugins = openPlugins
+    .filter((plugin) => {
+      return plugin.enabled;
+    }).length;
 
+  const initial = { opacity: 0 };
+  const animate = { opacity: 1 };
   return (
     <motion.div
       className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 p-2"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={initial}
+      animate={animate}
       transition={fadeTransition}
     >
       <HealthHeader
@@ -129,25 +141,26 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
       />
       {(findings.length > 0 || untrusted) && (
         <ul className="grid gap-2">
-          {findings.map((finding) => {
-            return (
-              <ProblemRow
-                key={`${setupKey(finding)}-${finding.kind}-${finding.detail}`}
-                title={`${agentBadgeLabel(finding.agent, finding.profile)}: ${finding.summary}`}
-                detail={finding.detail}
-                action={settingsAgents.includes(finding.agent) && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setSettingsKey(setupKey(finding));
-                    }}
-                  >
-                    {t('openSettings')}
-                  </Button>
-                )}
-              />
-            );
-          })}
+          {findings
+            .map((finding) => {
+              return (
+                <ProblemRow
+                  key={`${setupKey(finding)}-${finding.kind}-${finding.detail}`}
+                  title={`${agentBadgeLabel(finding.agent, finding.profile)}: ${finding.summary}`}
+                  detail={finding.detail}
+                  action={settingsAgents.includes(finding.agent) && (
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setSettingsKey(setupKey(finding));
+                      }}
+                    >
+                      {t('openSettings')}
+                    </Button>
+                  )}
+                />
+              );
+            })}
           {untrusted && (
             <ProblemRow title={t('trustNeverTrusted')} detail={t('trustHint')} />
           )}
@@ -160,29 +173,30 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
           "
           data-agent-list
         >
-          {listed.map((setup) => {
-            const key = setupKey(setup);
+          {listed
+            .map((setup) => {
+              const key = setupKey(setup);
 
-            return (
-              <AgentRow
-                key={key}
-                setup={setup}
-                projectPath={projectPath}
-                findings={findingsFor(findings, setup)}
-                nowMs={nowMs}
-                open={expanded === key}
-                onToggle={() => {
-                  setExpanded(expanded === key ? null : key);
-                }}
-                onOpenPlugins={() => {
-                  setPluginsKey(key);
-                }}
-                onOpenSettings={() => {
-                  setSettingsKey(key);
-                }}
-              />
-            );
-          })}
+              return (
+                <AgentRow
+                  key={key}
+                  setup={setup}
+                  projectPath={projectPath}
+                  findings={findingsFor(findings, setup)}
+                  nowMs={nowMs}
+                  open={expanded === key}
+                  onToggle={() => {
+                    setExpanded(expanded === key ? null : key);
+                  }}
+                  onOpenPlugins={() => {
+                    setPluginsKey(key);
+                  }}
+                  onOpenSettings={() => {
+                    setSettingsKey(key);
+                  }}
+                />
+              );
+            })}
         </ul>
       )}
       {unused.length > 0 && (
@@ -191,9 +205,7 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
             names: new Intl.ListFormat(i18n.language, {
               type: 'unit',
               style: 'short',
-            }).format(unused.map((setup) => {
-              return agentBadgeLabel(setup.agent, setup.profile);
-            })),
+            }).format(unusedNames),
           })}
         </p>
       )}

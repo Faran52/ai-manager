@@ -34,15 +34,17 @@ export const useSessionSelection = (
   const [selectedPaths, setSelectedPaths] = useState<readonly string[]>([]);
 
   const selectedSessions = useMemo(() => {
-    return sessions.filter((session) => {
-      return selectedPaths.includes(session.filePath);
-    });
+    return sessions
+      .filter((session) => {
+        return selectedPaths.includes(session.filePath);
+      });
   }, [selectedPaths, sessions]);
 
   const allSelected = visibleSessions.length > 0
-    && visibleSessions.every((session) => {
-      return selectedPaths.includes(session.filePath);
-    });
+    && visibleSessions
+      .every((session) => {
+        return selectedPaths.includes(session.filePath);
+      });
 
   const exit = (): void => {
     setActive(false);
@@ -68,7 +70,7 @@ export const useSessionSelection = (
     };
   }, [active, paused]);
 
-  return {
+  const sessionSelection: SessionSelection = {
     active,
     selectedPaths,
     selectedSessions,
@@ -86,9 +88,11 @@ export const useSessionSelection = (
     toggleAll: () => {
       setSelectedPaths(allSelected
         ? []
-        : visibleSessions.map((session) => {
-            return session.filePath;
-          }));
+        : visibleSessions
+            .map((session) => {
+              return session.filePath;
+            }));
     },
   };
+  return sessionSelection;
 };

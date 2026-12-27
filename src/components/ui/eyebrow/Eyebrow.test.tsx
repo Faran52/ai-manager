@@ -17,9 +17,10 @@ describe('Eyebrow', () => {
   test('takes the element and tone it is given', () => {
     render(<Eyebrow as="h3" tone="warn">Rules</Eyebrow>);
 
-    expect(screen.getByRole('heading', {
+    const rulesHeading = screen.getByRole('heading', {
       level: 3,
       name: 'Rules',
-    })).toBeDefined();
+    });
+    expect(rulesHeading).toBeDefined();
   });
 });

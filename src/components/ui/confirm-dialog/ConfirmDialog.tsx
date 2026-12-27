@@ -31,7 +31,12 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
 }) => {
   const { t } = useTranslation('common');
   return (
-    <Modal open={open} onClose={onClose} title={heading} widthClass="max-w-md">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={heading}
+      widthClass="max-w-md"
+    >
       <div className="p-5">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           {icon}
@@ -39,7 +44,13 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
         </h2>
         {description}
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" disabled={busy} onClick={onClose}>{t('cancel')}</Button>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={onClose}
+          >
+            {t('cancel')}
+          </Button>
           <Button
             variant="primary"
             disabled={busy}

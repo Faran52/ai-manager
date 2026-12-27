@@ -17,7 +17,8 @@ import { forgetSessionPrompts } from './promptsService';
 
 describe('forgetSessionPrompts', () => {
   const emptyHome = async (): Promise<string> => {
-    const home = await mkdtemp(join(tmpdir(), 'forget-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'forget-'));
 
     await mkdir(join(home, '.claude'), { recursive: true });
 
@@ -35,6 +36,7 @@ describe('forgetSessionPrompts', () => {
         timestamp: 3,
       }),
       'not json at all',
+      '{"sessionId":"drop"}',
       JSON.stringify({
         display: 'goes',
         project: '/repo',
@@ -51,11 +53,17 @@ describe('forgetSessionPrompts', () => {
 
     await writeFile(path, lines.join('\n'), 'utf8');
 
-    expect(await forgetSessionPrompts('drop', home)).toBe(1);
-    expect((await readFile(path, 'utf8')).split('\n')).toEqual([
+    const dropForgetSessionPrompts = await forgetSessionPrompts('drop', home);
+    expect(dropForgetSessionPrompts).toBe(1);
+
+    const file = (await readFile(path, 'utf8'));
+    const parts = file.split('\n');
+
+    expect(parts).toEqual([
       lines[0],
       'not json at all',
-      lines[3],
+      '{"sessionId":"drop"}',
+      lines[4],
     ]);
   });
 
@@ -71,11 +79,16 @@ describe('forgetSessionPrompts', () => {
 
     await writeFile(path, line, 'utf8');
 
-    expect(await forgetSessionPrompts('absent', home)).toBe(0);
-    expect(await readFile(path, 'utf8')).toBe(line);
+    const absentForgetSessionPrompts = await forgetSessionPrompts('absent', home);
+    expect(absentForgetSessionPrompts).toBe(0);
+    const file = await readFile(path, 'utf8');
+    expect(file).toBe(line);
   });
 
   test('does nothing where no record was ever kept', async () => {
-    expect(await forgetSessionPrompts('any', await mkdtemp(join(tmpdir(), 'no-history-')))).toBe(0);
+    const tempDir = tmpdir();
+    const noHistoryMkdtemp = await mkdtemp(join(tempDir, 'no-history-'));
+    const anyForgetSessionPrompts = await forgetSessionPrompts('any', noHistoryMkdtemp);
+    expect(anyForgetSessionPrompts).toBe(0);
   });
 });

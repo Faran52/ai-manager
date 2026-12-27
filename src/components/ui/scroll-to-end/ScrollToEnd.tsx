@@ -1,4 +1,6 @@
 import {
+  type FC,
+  type PointerEvent,
   useCallback,
   useEffect,
   useRef,
@@ -11,6 +13,7 @@ import { ArrowDown } from 'lucide-react';
 
 import { scrollDockStorageKey } from '@config/storageKeys';
 
+import { hasNumber, isObject } from '@lib/utils/jsonUtils';
 import { cn } from '@utils/cnUtils';
 
 import {
@@ -20,8 +23,6 @@ import {
   SETTLE_MS,
 } from '../constants';
 import { Spinner } from '../spinner/Spinner';
-
-import type { FC, PointerEvent } from 'react';
 
 export interface ScrollToEndProps {
   readonly scrollElement: HTMLElement | null;
@@ -44,16 +45,16 @@ const DEFAULT_DOCK: Dock = {
   y: 24,
 };
 
+const isDock = (value: unknown): value is Dock => {
+  return isObject(value) && hasNumber(value, 'x') && hasNumber(value, 'y');
+};
+
 const storedDock = (key: string): Dock => {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(key) ?? '');
 
-    if (typeof raw === 'object' && raw !== null && 'x' in raw && 'y' in raw
-      && typeof raw.x === 'number' && typeof raw.y === 'number') {
-      return {
-        x: raw.x,
-        y: raw.y,
-      };
+    if (isDock(raw)) {
+      return raw;
     }
   }
   catch {
@@ -64,7 +65,9 @@ const storedDock = (key: string): Dock => {
 };
 
 const clamp = (value: number, limit: number): number => {
-  return Math.min(Math.max(value, 0), Math.max(limit, 0));
+  const largest = Math.max(value, 0);
+  const limitLargest = Math.max(limit, 0);
+  return Math.min(largest, limitLargest);
 };
 
 // Offsets are from the bottom right, so it keeps its corner as the box resizes.
@@ -143,10 +146,11 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
     setDock((current) => {
       const bounds = scrollElement?.getBoundingClientRect();
 
-      return {
+      const value = {
         x: clamp(current.x - event.movementX, (bounds?.width ?? 0) - DOCK_SIZE_PX),
         y: clamp(current.y - event.movementY, (bounds?.height ?? 0) - DOCK_SIZE_PX),
       };
+      return value;
     });
   }, [scrollElement]);
 
@@ -177,6 +181,7 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
 
     pin();
     observer.observe(content);
+
     setTimeout(() => {
       observer.disconnect();
     }, SETTLE_MS);
@@ -203,12 +208,20 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
     }
 
     toEnd();
-  }, [hasMore, onLoadRest, toEnd]);
+  }, [
+    hasMore,
+    onLoadRest,
+    toEnd,
+  ]);
 
   if (atEnd && !dragging && !hasMore) {
     return null;
   }
 
+  const style = {
+    right: `${String(dock.x)}px`,
+    bottom: `${String(dock.y)}px`,
+  };
   return (
     <button
       type="button"
@@ -219,10 +232,7 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onClick={onClick}
-      style={{
-        right: `${String(dock.x)}px`,
-        bottom: `${String(dock.y)}px`,
-      }}
+      style={style}
       className={cn(`
         absolute z-20 flex size-9 touch-none items-center justify-center
         rounded-md border border-border bg-card/90 text-muted-foreground

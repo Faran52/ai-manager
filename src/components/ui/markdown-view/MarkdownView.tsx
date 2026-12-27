@@ -1,4 +1,5 @@
 import {
+  type FC,
   useCallback,
   useMemo,
   useState,
@@ -15,8 +16,6 @@ import { collapseTransition, fadeTransition } from '../constants';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MarkdownText } from '../markdown-text/MarkdownText';
 import { SegmentedControl } from '../segmented-control/SegmentedControl';
-
-import type { FC } from 'react';
 
 type View = 'parsed' | 'raw';
 
@@ -72,6 +71,9 @@ export const MarkdownView: FC<MarkdownViewProps> = ({
     return trusted ? <MarkdownText text={text} /> : <CodeLine text={text} />;
   }
 
+  const initial = { opacity: 0 };
+  const animate = { opacity: 1 };
+  const exit = { opacity: 0 };
   return (
     <div
       className={cn('overflow-hidden', !bare && `
@@ -86,12 +88,14 @@ export const MarkdownView: FC<MarkdownViewProps> = ({
         <SegmentedControl
           label={t('viewToggle')}
           value={view}
-          options={VIEWS.map((option) => {
-            return {
-              value: option,
-              label: t(LABEL_KEYS[option]),
-            };
-          })}
+          options={VIEWS
+            .map((option) => {
+              const entry = {
+                value: option,
+                label: t(LABEL_KEYS[option]),
+              };
+              return entry;
+            })}
           onChange={selectView}
         />
       </div>
@@ -107,9 +111,9 @@ export const MarkdownView: FC<MarkdownViewProps> = ({
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div
             key={view}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            initial={initial}
+            animate={animate}
+            exit={exit}
             transition={reduceMotion ? INSTANT : fadeTransition}
           >
             {view === 'parsed' ? <MarkdownText text={text} /> : <CodeLine text={text} />}

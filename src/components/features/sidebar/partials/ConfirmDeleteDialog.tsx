@@ -16,6 +16,8 @@ export interface ConfirmDeleteDialogProps {
   readonly onConfirm: (sessions: readonly SessionSummary[]) => void;
 }
 
+const MAX_TITLE = 80;
+
 export const ConfirmDeleteDialog: FC<ConfirmDeleteDialogProps> = ({
   sessions,
   busy,
@@ -29,7 +31,7 @@ export const ConfirmDeleteDialog: FC<ConfirmDeleteDialogProps> = ({
   const count = target?.length ?? 0;
   const title = first == null
     ? ''
-    : singleLine(first.title ?? first.summary ?? first.preview ?? first.actualSessionId, 80);
+    : singleLine(first.title ?? first.summary ?? first.preview ?? first.actualSessionId, MAX_TITLE);
 
   return (
     <ConfirmDialog

@@ -6,11 +6,13 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { isAgentId } from '@config/agents';
+import { type AgentId, isAgentId } from '@config/agents';
 
 import {
   isJsonArray,
   isJsonObject,
+  type JsonObject,
+  type JsonValue,
   parseJsonContainer,
 } from '@utils/jsonUtils';
 
@@ -21,11 +23,8 @@ import {
   MAX_RULES,
   PERMISSION_KEYS,
   SURFACES,
+  type SurfaceSpec,
 } from './constants';
-
-import type { AgentId } from '@config/agents';
-import type { JsonObject, JsonValue } from '@utils/jsonUtils';
-import type { SurfaceSpec } from './constants';
 
 export type SettingsScope = 'user' | 'project' | 'local';
 
@@ -83,12 +82,17 @@ interface SettingsFileRoot {
   readonly exists: boolean;
 }
 
-const settingsScopes: readonly SettingsScope[] = ['user', 'project', 'local'];
+const settingsScopes: readonly SettingsScope[] = [
+  'user',
+  'project',
+  'local',
+];
 
 const isScope = (value: string): value is SettingsScope => {
-  return settingsScopes.some((scope) => {
-    return scope === value;
-  });
+  return settingsScopes
+    .some((scope) => {
+      return scope === value;
+    });
 };
 
 export const isSettingsScope = isScope;
@@ -97,9 +101,11 @@ export const isSettingsScope = isScope;
 const surfacedAgentsWith = (
   predicate: (specs: readonly SurfaceSpec[]) => boolean,
 ): readonly AgentId[] => {
-  return Object.entries(SURFACES).flatMap(([key, specs]) => {
-    return isAgentId(key) && predicate(specs) ? [key] : [];
-  });
+  return Object.entries(SURFACES)
+    .flatMap(([key, specs]) => {
+      const pair = isAgentId(key) && predicate(specs) ? [key] : [];
+      return pair;
+    });
 };
 
 export const surfacedAgents: readonly AgentId[] = surfacedAgentsWith(() => {
@@ -108,9 +114,10 @@ export const surfacedAgents: readonly AgentId[] = surfacedAgentsWith(() => {
 
 // The agents whose surfaces include a file inside the project.
 export const projectScopedAgents: readonly AgentId[] = surfacedAgentsWith((specs) => {
-  return specs.some((spec) => {
-    return spec.scope !== 'user';
-  });
+  return specs
+    .some((spec) => {
+      return spec.scope !== 'user';
+    });
 });
 
 export const hasAgentSettings = (agent: AgentId): boolean => {
@@ -125,18 +132,20 @@ export const settingsSurfacesFor = (
   home: string = homedir(),
   claudeDir: string = join(home, '.claude'),
 ): readonly AgentSettingsSurface[] => {
-  return (SURFACES[agent] ?? []).flatMap((spec) => {
-    if (spec.scope !== 'user' && projectPath.length === 0) {
-      return [];
-    }
+  return (SURFACES[agent] ?? [])
+    .flatMap((spec) => {
+      if (spec.scope !== 'user' && projectPath.length === 0) {
+        return [];
+      }
 
-    return [{
-      scope: spec.scope,
-      format: spec.format,
-      editable: spec.editable,
-      path: spec.path(home, projectPath, claudeDir),
-    }];
-  });
+      const pair = [{
+        scope: spec.scope,
+        format: spec.format,
+        editable: spec.editable,
+        path: spec.path(home, projectPath, claudeDir),
+      }];
+      return pair;
+    });
 };
 
 const stringList = (value: JsonValue | undefined): readonly string[] => {
@@ -144,9 +153,10 @@ const stringList = (value: JsonValue | undefined): readonly string[] => {
     return [];
   }
 
-  return value.filter((entry) => {
-    return typeof entry === 'string';
-  });
+  return value
+    .filter((entry) => {
+      return typeof entry === 'string';
+    });
 };
 
 const envEntries = (value: JsonValue | undefined): readonly EnvEntry[] => {
@@ -154,25 +164,28 @@ const envEntries = (value: JsonValue | undefined): readonly EnvEntry[] => {
     return [];
   }
 
-  return Object.entries(value).flatMap(([name, raw]) => {
-    return typeof raw === 'string'
-      ? [{
-          name,
-          value: raw,
-        }]
-      : [];
-  });
+  return Object.entries(value)
+    .flatMap(([name, raw]) => {
+      const pair = typeof raw === 'string'
+        ? [{
+            name,
+            value: raw,
+          }]
+        : [];
+      return pair;
+    });
 };
 
 const permissionsFrom = (root: JsonObject): SettingsPermissions => {
   const block = isJsonObject(root.permissions) ? root.permissions : undefined;
 
-  return {
+  const settingsPermissions: SettingsPermissions = {
     allow: stringList(block?.allow),
     deny: stringList(block?.deny),
     ask: stringList(block?.ask),
     additionalDirectories: stringList(block?.additionalDirectories),
   };
+  return settingsPermissions;
 };
 
 const readRoot = async (path: string): Promise<SettingsFileRoot> => {
@@ -182,18 +195,20 @@ const readRoot = async (path: string): Promise<SettingsFileRoot> => {
     text = await readFile(path, 'utf8');
   }
   catch {
-    return {
+    const settingsFileRoot: SettingsFileRoot = {
       root: undefined,
       exists: false,
     };
+    return settingsFileRoot;
   }
 
   const parsed = parseJsonContainer(text);
 
-  return {
+  const fileRoot: SettingsFileRoot = {
     root: isJsonObject(parsed) ? parsed : undefined,
     exists: true,
   };
+  return fileRoot;
 };
 
 const HELD_MAX = 60;
@@ -210,7 +225,9 @@ const heldValue = (value: JsonValue | undefined): string => {
     text = Object.keys(value).join(', ');
   }
   else if (isJsonArray(value)) {
-    text = value.map(heldScalar).join(', ');
+    text = value
+      .map(heldScalar)
+      .join(', ');
   }
 
   return text.length > HELD_MAX ? `${text.slice(0, HELD_MAX - 1)}…` : text;
@@ -221,7 +238,7 @@ const readJsonSurface = async (surface: AgentSettingsSurface): Promise<ScopeSett
   const { root, exists } = await readRoot(path);
 
   if (root == null) {
-    return {
+    const scopeSettings: ScopeSettings = {
       scope,
       path,
       exists,
@@ -230,24 +247,29 @@ const readJsonSurface = async (surface: AgentSettingsSurface): Promise<ScopeSett
       env: [],
       preservedKeys: [],
     };
+    return scopeSettings;
   }
 
-  return {
+  const settings: ScopeSettings = {
     scope,
     path,
     exists,
     readable: true,
     permissions: permissionsFrom(root),
     env: envEntries(root.env),
-    preservedKeys: Object.keys(root).filter((key) => {
-      return !EDITED_KEYS.has(key);
-    }).map((name) => {
-      return {
-        name,
-        value: heldValue(root[name]),
-      };
-    }),
+    preservedKeys: Object.keys(root)
+      .filter((key) => {
+        return !EDITED_KEYS.has(key);
+      })
+      .map((name) => {
+        const entry = {
+          name,
+          value: heldValue(root[name]),
+        };
+        return entry;
+      }),
   };
+  return settings;
 };
 
 // Naming what a file holds is enough to say where a setting lives, without
@@ -268,14 +290,18 @@ const tomlKeys = (text: string): readonly string[] => {
 
       const header = trimmed.slice(1, trimmed.indexOf(']'));
 
-      const named = header.replace(/^\[/u, '').trim();
+      const named = header
+        .replace(/^\[/u, '')
+        .trim();
 
       if (named.length > 0) {
         /*
          * Only the outermost name: Codex writes a table per project and per plugin,
          * so full paths listed hundreds of keys for a question about areas.
          */
-        keys.push(named.split('.', 1).join(''));
+        keys.push(named
+          .split('.', 1)
+          .join(''));
       }
 
       continue;
@@ -292,11 +318,14 @@ const tomlKeys = (text: string): readonly string[] => {
     const equals = trimmed.indexOf('=');
 
     if (equals > 0) {
-      keys.push(trimmed.slice(0, equals).trim());
+      keys.push(trimmed
+        .slice(0, equals)
+        .trim());
     }
   }
 
-  return [...new Set(keys)];
+  const texts: readonly string[] = [...new Set(keys)];
+  return texts;
 };
 
 const readTomlSurface = async (
@@ -308,7 +337,7 @@ const readTomlSurface = async (
     text = await readFile(surface.path, 'utf8');
   }
   catch {
-    return {
+    const scopeSettings: ScopeSettings = {
       scope: surface.scope,
       path: surface.path,
       exists: false,
@@ -319,21 +348,25 @@ const readTomlSurface = async (
       format: surface.format,
       editable: surface.editable,
     };
+    return scopeSettings;
   }
 
-  return {
+  const settings: ScopeSettings = {
     scope: surface.scope,
     path: surface.path,
     exists: true,
     readable: true,
     permissions: EMPTY_PERMISSIONS,
     env: [],
-    preservedKeys: tomlKeys(text).map((name) => {
-      return { name };
-    }),
+    preservedKeys: tomlKeys(text)
+      .map((name) => {
+        const entry = { name };
+        return entry;
+      }),
     format: surface.format,
     editable: surface.editable,
   };
+  return settings;
 };
 
 // A surface that is not editable still reports its keys: knowing which file
@@ -344,19 +377,22 @@ export const readAgentSettings = async (
   home?: string,
   claudeDir?: string,
 ): Promise<readonly ScopeSettings[]> => {
-  return Promise.all(settingsSurfacesFor(agent, projectPath, home, claudeDir).map(async (surface) => {
-    if (surface.format === 'toml') {
-      return readTomlSurface(surface);
-    }
+  const mapped = settingsSurfacesFor(agent, projectPath, home, claudeDir)
+    .map(async (surface) => {
+      if (surface.format === 'toml') {
+        return readTomlSurface(surface);
+      }
 
-    const read = await readJsonSurface(surface);
+      const read = await readJsonSurface(surface);
 
-    return {
-      ...read,
-      format: surface.format,
-      editable: surface.editable,
-    };
-  }));
+      const entry = {
+        ...read,
+        format: surface.format,
+        editable: surface.editable,
+      };
+      return entry;
+    });
+  return Promise.all(mapped);
 };
 
 const cleanRules = (rules: readonly string[]): readonly string[] => {
@@ -370,7 +406,8 @@ const cleanRules = (rules: readonly string[]): readonly string[] => {
     }
   }
 
-  return [...seen].slice(0, MAX_RULES);
+  const texts: readonly string[] = [...seen].slice(0, MAX_RULES);
+  return texts;
 };
 
 const cleanEnv = (entries: readonly EnvEntry[]): JsonObject => {
@@ -403,9 +440,10 @@ export const writeScopeSettings = async (
 
   // The guard belongs here rather than only in the view, because a request that
   // reaches the service directly must be refused too.
-  const surface = settingsSurfacesFor(agent, projectPath, home, claudeDir).find((entry) => {
-    return entry.scope === scope;
-  });
+  const surface = settingsSurfacesFor(agent, projectPath, home, claudeDir)
+    .find((entry) => {
+      return entry.scope === scope;
+    });
 
   if (surface == null) {
     throw new Error('This agent has no settings file for that scope.');
@@ -422,27 +460,31 @@ export const writeScopeSettings = async (
     throw new Error('This settings file is not valid JSON. Fix it by hand before editing here.');
   }
 
-  const filled = PERMISSION_KEYS.map((key) => {
-    return {
-      key,
-      rules: cleanRules(patch.permissions[key]),
-    };
-  }).filter((entry) => {
-    return entry.rules.length > 0;
-  });
+  const filled = PERMISSION_KEYS
+    .map((key) => {
+      const entry = {
+        key,
+        rules: cleanRules(patch.permissions[key]),
+      };
+      return entry;
+    })
+    .filter((entry) => {
+      return entry.rules.length > 0;
+    });
   const env = cleanEnv(patch.env);
-  const preserved = Object.fromEntries(Object.entries(root ?? {}).filter(([key]) => {
-    return !EDITED_KEYS.has(key);
-  }));
+  const preserved = Object.fromEntries(Object.entries(root ?? {})
+    .filter(([key]) => {
+      return !EDITED_KEYS.has(key);
+    }));
+  const permissions = Object.fromEntries(filled
+    .map((entry) => {
+      const rule: [string, typeof entry.rules] = [entry.key, entry.rules];
+
+      return rule;
+    }));
   const next: JsonObject = {
     ...preserved,
-    ...(filled.length === 0
-      ? {}
-      : {
-          permissions: Object.fromEntries(filled.map((entry) => {
-            return [entry.key, entry.rules];
-          })),
-        }),
+    ...(filled.length === 0 ? {} : { permissions }),
     ...(Object.keys(env).length === 0 ? {} : { env }),
   };
 

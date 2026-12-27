@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import {
+  type FC,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import { ChevronDown } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -7,8 +11,6 @@ import { cn } from '@utils/cnUtils';
 
 import { collapseTransition } from '../constants';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-
-import type { FC, ReactNode } from 'react';
 
 export interface DisclosureProps {
   // Rendered inside the trigger button, so it may not hold its own interactive
@@ -53,8 +55,24 @@ export const Disclosure: FC<DisclosureProps> = ({
     onOpenChange?.(!isOpen);
   };
 
+  const initial = {
+    height: 0,
+    opacity: 0,
+  };
+  const animate = {
+    height: 'auto',
+    opacity: 1,
+  };
+  const exit = {
+    height: 0,
+    opacity: 0,
+  };
   return (
-    <div data-disclosure data-state={isOpen ? 'open' : 'closed'} className={className}>
+    <div
+      data-disclosure
+      data-state={isOpen ? 'open' : 'closed'}
+      className={className}
+    >
       <button
         type="button"
         aria-expanded={isOpen}
@@ -85,18 +103,9 @@ export const Disclosure: FC<DisclosureProps> = ({
         {isOpen && (
           <motion.div
             key="disclosure-content"
-            initial={{
-              height: 0,
-              opacity: 0,
-            }}
-            animate={{
-              height: 'auto',
-              opacity: 1,
-            }}
-            exit={{
-              height: 0,
-              opacity: 0,
-            }}
+            initial={initial}
+            animate={animate}
+            exit={exit}
             transition={reduceMotion ? INSTANT : collapseTransition}
             className="overflow-hidden"
           >

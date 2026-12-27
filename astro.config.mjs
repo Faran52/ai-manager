@@ -21,9 +21,12 @@ const headCommit = () => {
   catch {
     const packed = readFileSync('.git/packed-refs', 'utf8');
 
-    return packed.split('\n').find((line) => {
-      return line.endsWith(` ${ref}`);
-    })?.split(' ')[0] ?? '';
+    return packed
+      .split('\n')
+      .find((line) => {
+        return line.endsWith(` ${ref}`);
+      })
+      ?.split(' ')[0] ?? '';
   }
 };
 
@@ -52,6 +55,7 @@ const reactCompiler = process.env.VITEST === undefined
 const command = process.argv[2];
 const isSSRBundling = command === 'build' || process.env.VITEST !== undefined;
 
+const commit = buildCommit();
 export default defineConfig({
   output: 'static',
   adapter: node({ mode: 'standalone' }),
@@ -80,6 +84,6 @@ export default defineConfig({
      * sits just above that rather than off, so real growth still says so.
      */
     build: { chunkSizeWarningLimit: 1_200 },
-    define: { __BUILD_COMMIT__: JSON.stringify(buildCommit()) },
+    define: { __BUILD_COMMIT__: JSON.stringify(commit) },
   },
 });

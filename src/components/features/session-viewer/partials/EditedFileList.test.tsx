@@ -45,54 +45,87 @@ const noop = (): void => {
 };
 
 test('names the file and puts its directory underneath, counting every change', () => {
-  render(
-    <EditedFileList files={[file]} projectPath="/repo" nowMs={NOW} onOpenEdit={noop} />,
-  );
+  const files = [file];
 
-  expect(screen.getByText('a.ts')).toBeDefined();
-  expect(screen.getByText('4 changes')).toBeDefined();
-});
-
-test('prints no directory line for a file at the project root', () => {
   render(
     <EditedFileList
-      files={[{
-        ...file,
-        path: '/repo/README.md',
-      }]}
+      files={files}
       projectPath="/repo"
       nowMs={NOW}
       onOpenEdit={noop}
     />,
   );
 
-  expect(screen.getByText('README.md')).toBeDefined();
-  expect(screen.queryByText('/repo')).toBeNull();
+  const aTsText = screen.getByText('a.ts');
+  expect(aTsText).toBeDefined();
+  const changesText = screen.getByText('4 changes');
+  expect(changesText).toBeDefined();
+});
+
+test('prints no directory line for a file at the project root', () => {
+  const files = [{
+    ...file,
+    path: '/repo/README.md',
+  }];
+
+  render(
+    <EditedFileList
+      files={files}
+      projectPath="/repo"
+      nowMs={NOW}
+      onOpenEdit={noop}
+    />,
+  );
+
+  const readmeMdText = screen.getByText('README.md');
+  expect(readmeMdText).toBeDefined();
+  const repoText = screen.queryByText('/repo');
+  expect(repoText).toBeNull();
 });
 
 test('expands to the sessions that touched it, then collapses', async () => {
+  const files = [file];
+
   render(
-    <EditedFileList files={[file]} projectPath="/repo" nowMs={NOW} onOpenEdit={noop} />,
+    <EditedFileList
+      files={files}
+      projectPath="/repo"
+      nowMs={NOW}
+      onOpenEdit={noop}
+    />,
   );
 
-  expect(screen.queryByText('Login fix')).toBeNull();
+  const loginFixText = screen.queryByText('Login fix');
+  expect(loginFixText).toBeNull();
 
   await userEvent.click(screen.getByText('a.ts'));
 
-  expect(screen.getByText('Login fix')).toBeDefined();
-  expect(screen.getByText('First draft')).toBeDefined();
-  expect(screen.getByText('edited')).toBeDefined();
-  expect(screen.getByText('wrote')).toBeDefined();
+  const secondLoginFixText = screen.getByText('Login fix');
+  expect(secondLoginFixText).toBeDefined();
+  const firstDraftText = screen.getByText('First draft');
+  expect(firstDraftText).toBeDefined();
+  const editedText = screen.getByText('edited');
+  expect(editedText).toBeDefined();
+  const wroteText = screen.getByText('wrote');
+  expect(wroteText).toBeDefined();
 
   await userEvent.click(screen.getByText('a.ts'));
-  expect(screen.getByText('a.ts')).toBeDefined();
+  const aTsText = screen.getByText('a.ts');
+  expect(aTsText).toBeDefined();
 });
 
 test('opens the session an edit came from', async () => {
   const onOpenEdit = vi.fn();
 
+  const files = [file];
+
   render(
-    <EditedFileList files={[file]} projectPath="/repo" nowMs={NOW} onOpenEdit={onOpenEdit} />,
+    <EditedFileList
+      files={files}
+      projectPath="/repo"
+      nowMs={NOW}
+      onOpenEdit={onOpenEdit}
+    />,
   );
 
   await userEvent.click(screen.getByText('a.ts'));
@@ -106,7 +139,7 @@ test('opens the stored changes for the session that made them', async () => {
   const fetchMock = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
     asked = typeof init?.body === 'string' ? init.body : undefined;
 
-    return Promise.resolve(Response.json({
+    const body = Response.json({
       history: {
         path: '/repo/src/a.ts',
         versions: [{
@@ -126,13 +159,17 @@ test('opens the stored changes for the session that made them', async () => {
         }],
         firstRecorded: true,
       },
-    }));
+    });
+    return Promise.resolve(body);
   });
 
   vi.stubGlobal('fetch', fetchMock);
+
+  const files = [file];
+
   render(
     <EditedFileList
-      files={[file]}
+      files={files}
       projectPath="/repo"
       nowMs={NOW}
       onOpenEdit={() => {
@@ -144,12 +181,15 @@ test('opens the stored changes for the session that made them', async () => {
   await userEvent.click(screen.getByText('a.ts'));
   await userEvent.click(screen.getAllByLabelText('Show changes')[0] ?? document.body);
 
-  expect(await screen.findByText('+written')).toBeDefined();
-  expect(parseJsonContainer(asked ?? '{}')).toMatchObject({ sessionId: 's1' });
+  const writtenText = await screen.findByText('+written');
+  expect(writtenText).toBeDefined();
+  const jsonContainer = parseJsonContainer(asked ?? '{}');
+  expect(jsonContainer).toMatchObject({ sessionId: 's1' });
 
   await userEvent.click(screen.getAllByLabelText('Show changes')[0] ?? document.body);
 
-  expect(screen.queryByText('+written')).toBeNull();
+  const secondWrittenText = screen.queryByText('+written');
+  expect(secondWrittenText).toBeNull();
 
   vi.unstubAllGlobals();
 });

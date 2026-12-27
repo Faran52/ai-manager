@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -6,9 +6,8 @@ import {
   PatchView,
   Spinner,
 } from '@ui/index';
-import { useFileHistory } from '@features/history-data';
 
-import type { FC } from 'react';
+import { useFileHistory } from '../../history-data';
 
 export interface FileDiffPanelProps {
   readonly sessionId: string;
@@ -46,23 +45,24 @@ export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
   return (
     <div className="grid gap-2" data-file-diff>
       <div className="flex flex-wrap items-center gap-1">
-        {versions.map((entry) => {
-          const shown = diff?.version === entry.version;
+        {versions
+          .map((entry) => {
+            const shown = diff?.version === entry.version;
 
-          return (
-            <Button
-              key={entry.version}
-              size="sm"
-              variant={shown ? 'primary' : 'ghost'}
-              pressed={shown}
-              onClick={() => {
-                setVersion(entry.version);
-              }}
-            >
-              {t('versionLabel', { version: entry.version })}
-            </Button>
-          );
-        })}
+            return (
+              <Button
+                key={entry.version}
+                size="sm"
+                variant={shown ? 'primary' : 'ghost'}
+                pressed={shown}
+                onClick={() => {
+                  setVersion(entry.version);
+                }}
+              >
+                {t('versionLabel', { version: entry.version })}
+              </Button>
+            );
+          })}
       </div>
 
       {diff?.firstRecorded === true && (

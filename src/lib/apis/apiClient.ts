@@ -2,6 +2,7 @@ import {
   AGENT_SETUP,
   DELETE_PROJECT,
   DELETE_SESSION,
+  type EndpointDefinition,
   FILE_HISTORY,
   MESSAGES,
   PLUGIN_ACTION,
@@ -17,7 +18,6 @@ import {
   STORAGE,
 } from './constants';
 
-import type { EndpointDefinition } from './constants';
 import type {
   AgentSetupBody,
   AgentSetupResponse,
@@ -54,7 +54,8 @@ const isObject = (value: unknown): value is object => {
 
 const errorMessageFrom = async (response: Response, label: string): Promise<string> => {
   try {
-    const body: unknown = JSON.parse(await response.text());
+    const text = await response.text();
+    const body: unknown = JSON.parse(text);
 
     if (isObject(body) && 'error' in body && typeof body.error === 'string' && body.error.length > 0) {
       return body.error;
@@ -81,7 +82,8 @@ const requestEndpoint = async <T extends object>(endpoint: EndpointDefinition<T>
   }
 
   if (!response.ok) {
-    throw new Error(await errorMessageFrom(response, endpoint.label));
+    const messageFrom = await errorMessageFrom(response, endpoint.label);
+    throw new Error(messageFrom);
   }
 
   let text = '';

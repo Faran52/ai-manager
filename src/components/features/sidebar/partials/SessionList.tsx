@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -7,23 +7,23 @@ import {
   MessagesSquare,
   Search,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  type Transition,
+} from 'motion/react';
 
 import { cn } from '@utils/cnUtils';
 
 import { EmptyState, Spinner } from '@ui/index';
 
-import { groupThreadRuns } from '../utils/sessionThreadUtils';
+import { groupThreadRuns, type SessionRow } from '../utils/sessionThreadUtils';
 
-import { SessionListRow } from './SessionListRow';
+import { SessionListRow, type SessionRowContext } from './SessionListRow';
 import { SessionThreadGroup } from './SessionThreadGroup';
 
-import type { AsyncStatus } from '@features/history-data';
-import type { Transition } from 'motion/react';
-import type { FC } from 'react';
+import type { AsyncStatus } from '../../history-data';
 import type { RecencyBucket, RecencyGroup } from '../utils/sessionGroupUtils';
-import type { SessionRow } from '../utils/sessionThreadUtils';
-import type { SessionRowContext } from './SessionListRow';
 
 export interface SessionListProps {
   readonly groups: readonly RecencyGroup<SessionRow>[];
@@ -62,89 +62,97 @@ export const SessionList: FC<SessionListProps> = ({
 }) => {
   const { t } = useTranslation('sidebar');
 
+  const listed = status === 'ready' && scoped;
+  const noneMatch = listed && visible === 0 && (total > 0 || filtering);
+
   return (
     <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-      {groups.map((group) => {
-        const shut = collapsedGroups.includes(group.bucket);
+      {groups
+        .map((group) => {
+          const shut = collapsedGroups.includes(group.bucket);
 
-        return (
-          <Fragment key={group.bucket}>
-            <li>
-              <button
-                type="button"
-                aria-expanded={!shut}
-                data-session-group={group.bucket}
-                onClick={() => {
-                  onToggleGroup(group.bucket);
-                }}
-                className="
-                  flex w-full items-center gap-1.5 px-2 pt-3 pb-1 text-body
-                  font-semibold text-muted-foreground
-                  hover:text-foreground
-                "
-              >
-                <ChevronDown className={cn('size-3 transition-transform', shut && `
-                  -rotate-90
-                `)}
-                />
-                {t(BUCKET_LABEL[group.bucket])}
-                <span className="ms-auto font-mono text-figure text-faint">{group.count}</span>
-              </button>
-            </li>
-            {/* The group opens and shuts on the same disclosure motion as a
-                thread, rather than cutting. */}
-            <AnimatePresence initial={false}>
-              {!shut && (
-                <motion.li
-                  key="rows"
-                  initial={{
-                    height: 0,
-                    opacity: 0,
+          const initial = {
+            height: 0,
+            opacity: 0,
+          };
+          const animate = {
+            height: 'auto',
+            opacity: 1,
+          };
+          const exit = {
+            height: 0,
+            opacity: 0,
+          };
+          return (
+            <Fragment key={group.bucket}>
+              <li>
+                <button
+                  type="button"
+                  aria-expanded={!shut}
+                  data-session-group={group.bucket}
+                  onClick={() => {
+                    onToggleGroup(group.bucket);
                   }}
-                  animate={{
-                    height: 'auto',
-                    opacity: 1,
-                  }}
-                  exit={{
-                    height: 0,
-                    opacity: 0,
-                  }}
-                  transition={collapse}
-                  className="overflow-hidden"
+                  className="
+                    flex w-full items-center gap-1.5 px-2 pt-3 pb-1 text-body
+                    font-semibold text-muted-foreground
+                    hover:text-foreground
+                  "
                 >
-                  <ul>
-                    {groupThreadRuns(group.rows).map(({ head, parts }, index) => {
-                      /*
+                  <ChevronDown className={cn('size-3 transition-transform', shut && `
+                    -rotate-90
+                  `)}
+                  />
+                  {t(BUCKET_LABEL[group.bucket])}
+                  <span className="ms-auto font-mono text-figure text-faint">{group.count}</span>
+                </button>
+              </li>
+              {/* The group opens and shuts on the same disclosure motion as a
+                thread, rather than cutting. */}
+              <AnimatePresence initial={false}>
+                {!shut && (
+                  <motion.li
+                    key="rows"
+                    initial={initial}
+                    animate={animate}
+                    exit={exit}
+                    transition={collapse}
+                    className="overflow-hidden"
+                  >
+                    <ul>
+                      {groupThreadRuns(group.rows)
+                        .map(({ head, parts }, index) => {
+                          /*
                        * partCount, not parts.length: a collapsed thread has no
                        * parts yet but still needs the wrapper to transition in.
                        */
-                      return head.partCount > 1
-                        ? (
-                            <SessionThreadGroup
-                              key={head.threadKey}
-                              head={head}
-                              parts={parts}
-                              context={context}
-                              collapse={collapse}
-                            />
-                          )
-                        : (
-                            <SessionListRow
-                              key={head.session.filePath}
-                              row={head}
-                              continuation={false}
-                              index={index}
-                              context={context}
-                            />
-                          );
-                    })}
-                  </ul>
-                </motion.li>
-              )}
-            </AnimatePresence>
-          </Fragment>
-        );
-      })}
+                          return head.partCount > 1
+                            ? (
+                                <SessionThreadGroup
+                                  key={head.threadKey}
+                                  head={head}
+                                  parts={parts}
+                                  context={context}
+                                  collapse={collapse}
+                                />
+                              )
+                            : (
+                                <SessionListRow
+                                  key={head.session.filePath}
+                                  row={head}
+                                  continuation={false}
+                                  index={index}
+                                  context={context}
+                                />
+                              );
+                        })}
+                    </ul>
+                  </motion.li>
+                )}
+              </AnimatePresence>
+            </Fragment>
+          );
+        })}
       {status === 'loading' && (
         <li className="flex justify-center py-4">
           <Spinner />
@@ -157,14 +165,14 @@ export const SessionList: FC<SessionListProps> = ({
           hint={t('selectProjectHint')}
         />
       )}
-      {status === 'ready' && scoped && total === 0 && !filtering && (
+      {listed && total === 0 && !filtering && (
         <EmptyState
           icon={<MessagesSquare />}
           title={t('noSessionsYet')}
           hint={t('noStoredSessions')}
         />
       )}
-      {status === 'ready' && scoped && visible === 0 && (total > 0 || filtering) && (
+      {noneMatch && (
         <EmptyState
           icon={<Search />}
           title={t('noSessionsMatch')}

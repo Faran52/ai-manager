@@ -27,11 +27,14 @@ export const openSessionFacts = (sources: OpenSessionSources): OpenSessionFacts 
     ?? selectedSession?.summary
     ?? selectedSession?.preview;
 
-  return {
+  const sessionFacts: OpenSessionFacts = {
     agent: selectedSession?.agent ?? selectedProject?.agent ?? 'claude',
     profile: selectedSession?.profile ?? selectedProject?.profile,
     title,
     project: selectedProject?.name ?? '',
-    transcriptTitle: title ?? selectedFilePath?.split('/').at(-1) ?? fallbackTitle,
+    transcriptTitle: title ?? selectedFilePath
+      ?.split('/')
+      .at(-1) ?? fallbackTitle,
   };
+  return sessionFacts;
 };

@@ -18,16 +18,21 @@ afterEach(() => {
 
 test('reads a stored width, clamps it to the range and falls back when it is unusable', () => {
   localStorage.setItem('w', '250');
-  expect(storedWidth('w', RANGE)).toBe(250);
+  const wStoredWidth = storedWidth('w', RANGE);
+  expect(wStoredWidth).toBe(250);
 
   localStorage.setItem('w', '9999');
-  expect(storedWidth('w', RANGE)).toBe(400);
+  const secondStoredWidth = storedWidth('w', RANGE);
+  expect(secondStoredWidth).toBe(400);
 
   localStorage.setItem('w', '10');
-  expect(storedWidth('w', RANGE)).toBe(300);
+  const thirdStoredWidth = storedWidth('w', RANGE);
+  expect(thirdStoredWidth).toBe(300);
 
   localStorage.setItem('w', 'garbage');
-  expect(storedWidth('w', RANGE)).toBe(300);
+  const fourthStoredWidth = storedWidth('w', RANGE);
+  expect(fourthStoredWidth).toBe(300);
 
-  expect(storedWidth('missing', RANGE)).toBe(300);
+  const missingStoredWidth = storedWidth('missing', RANGE);
+  expect(missingStoredWidth).toBe(300);
 });

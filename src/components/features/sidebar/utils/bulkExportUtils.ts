@@ -1,8 +1,10 @@
 import { fetchMessages } from '@lib/apis/apiClient';
 import { entriesToMarkdown } from '@services/export/exportService';
-import { sessionLabel } from '@services/history/historyService';
-
-import type { HistoryEntry, SessionSummary } from '@services/history/historyService';
+import {
+  type HistoryEntry,
+  sessionLabel,
+  type SessionSummary,
+} from '@services/history/historyService';
 
 export interface BulkExport {
   readonly markdown: string;
@@ -62,8 +64,9 @@ export const exportSessions = async (
     }
   }
 
-  return {
+  const bulkExport: BulkExport = {
     markdown: documents.join('\n\n---\n\n'),
     failed,
   };
+  return bulkExport;
 };

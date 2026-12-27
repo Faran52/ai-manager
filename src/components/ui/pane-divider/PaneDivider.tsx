@@ -1,12 +1,11 @@
-import { useRef } from 'react';
+import {
+  type FC,
+  type KeyboardEvent,
+  type PointerEvent,
+  useRef,
+} from 'react';
 
 import { cn } from '@utils/cnUtils';
-
-import type {
-  FC,
-  KeyboardEvent,
-  PointerEvent,
-} from 'react';
 
 export interface PaneDividerProps {
   readonly label: string;

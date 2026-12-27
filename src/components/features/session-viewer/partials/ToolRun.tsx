@@ -16,15 +16,16 @@ export interface ToolRunProps {
 
 export const ToolRun: FC<ToolRunProps> = ({ calls, outcomeFor }) => {
   const { t, i18n } = useTranslation('session');
-  const cards = calls.map((call, index) => {
-    return (
-      <ToolExecutionCard
-        key={`${call.id}-${String(index)}`}
-        call={call}
-        outcome={outcomeFor(call.id)}
-      />
-    );
-  });
+  const cards = calls
+    .map((call, index) => {
+      return (
+        <ToolExecutionCard
+          key={`${call.id}-${String(index)}`}
+          call={call}
+          outcome={outcomeFor(call.id)}
+        />
+      );
+    });
 
   if (cards.length === 1) {
     return <>{cards}</>;
@@ -38,12 +39,14 @@ export const ToolRun: FC<ToolRunProps> = ({ calls, outcomeFor }) => {
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
 
+  const mapped = [...counts]
+    .map(([label, count]) => {
+      return `${String(count)} ${label}`;
+    });
   const breakdown = new Intl.ListFormat(i18n.language, {
     type: 'unit',
     style: 'short',
-  }).format([...counts].map(([label, count]) => {
-    return `${String(count)} ${label}`;
-  }));
+  }).format(mapped);
 
   return (
     <div className="rounded-md border border-border" data-tool-run>

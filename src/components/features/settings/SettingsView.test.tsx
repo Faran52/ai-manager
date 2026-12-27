@@ -13,8 +13,9 @@ import {
 
 import { SettingsView } from './SettingsView';
 
-import type { AsyncResource } from '@features/history-data';
 import type { ScopeSettings, SettingsScope } from '@services/settings/settingsService';
+import type { ComponentProps } from 'react';
+import type { AsyncResource } from '../history-data';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -25,7 +26,7 @@ const noop = (): void => {
 };
 
 const scope = (name: SettingsScope, overrides: Partial<ScopeSettings> = {}): ScopeSettings => {
-  return {
+  const scopeSettings: ScopeSettings = {
     scope: name,
     path: `/home/.claude/${name}.json`,
     exists: true,
@@ -42,6 +43,7 @@ const scope = (name: SettingsScope, overrides: Partial<ScopeSettings> = {}): Sco
     editable: true,
     ...overrides,
   };
+  return scopeSettings;
 };
 
 const resource = (
@@ -49,26 +51,35 @@ const resource = (
   data: readonly ScopeSettings[] | undefined,
   reload = noop,
 ): AsyncResource<readonly ScopeSettings[]> => {
-  return {
+  const asyncResource: AsyncResource<readonly ScopeSettings[]> = {
     status,
     data,
     reload,
   };
+  return asyncResource;
 };
 
 test('shows the active scope with its path and rules', () => {
   render(
     <SettingsView
-      settings={resource('ready', [scope('user'), scope('project'), scope('local')])}
+      settings={resource('ready', [
+        scope('user'),
+        scope('project'),
+        scope('local'),
+      ])}
       agent="claude"
       projectPath="/repo"
     />,
   );
 
-  expect(screen.getByText('/home/.claude/user.json')).toBeDefined();
-  expect(screen.getByText('Bash(ls:*)')).toBeDefined();
-  expect(screen.getByText('Allowed')).toBeDefined();
-  expect(screen.getByText('Environment variables')).toBeDefined();
+  const homeClaudeUserText = screen.getByText('/home/.claude/user.json');
+  expect(homeClaudeUserText).toBeDefined();
+  const bashLsText = screen.getByText('Bash(ls:*)');
+  expect(bashLsText).toBeDefined();
+  const allowedText = screen.getByText('Allowed');
+  expect(allowedText).toBeDefined();
+  const environmentVariablesText = screen.getByText('Environment variables');
+  expect(environmentVariablesText).toBeDefined();
 });
 
 test('switches to another scope and shows its own file', async () => {
@@ -92,9 +103,12 @@ test('switches to another scope and shows its own file', async () => {
 
   await userEvent.click(screen.getByText('Project'));
 
-  expect(screen.getByText('/home/.claude/project.json')).toBeDefined();
-  expect(screen.getByText('Read(./.env)')).toBeDefined();
-  expect(screen.queryByText('Bash(ls:*)')).toBeNull();
+  const homeClaudeProjectText = screen.getByText('/home/.claude/project.json');
+  expect(homeClaudeProjectText).toBeDefined();
+  const readEnvText = screen.getByText('Read(./.env)');
+  expect(readEnvText).toBeDefined();
+  const bashLsText = screen.queryByText('Bash(ls:*)');
+  expect(bashLsText).toBeNull();
 });
 
 test('parks an unsaved edit when the scope changes rather than discarding it', async () => {
@@ -108,16 +122,21 @@ test('parks an unsaved edit when the scope changes rather than discarding it', a
 
   await userEvent.click(screen.getByTitle('Add a rule to Denied'));
   await userEvent.type(screen.getByLabelText('Add a rule to Denied'), 'Read(./.env){Enter}');
-  expect(screen.getByText('Unsaved changes')).toBeDefined();
+  const unsavedChangesText = screen.getByText('Unsaved changes');
+  expect(unsavedChangesText).toBeDefined();
   expect(screen.getByText('User').closest('button')?.textContent).toContain('2');
 
   await userEvent.click(screen.getByText('Project'));
-  expect(screen.queryByText('Read(./.env)')).toBeNull();
-  expect(screen.queryByText('Unsaved changes')).toBeNull();
+  const readEnvText = screen.queryByText('Read(./.env)');
+  expect(readEnvText).toBeNull();
+  const secondUnsavedChangesText = screen.queryByText('Unsaved changes');
+  expect(secondUnsavedChangesText).toBeNull();
 
   await userEvent.click(screen.getByText('User'));
-  expect(screen.getByText('Read(./.env)')).toBeDefined();
-  expect(screen.getByText('Unsaved changes')).toBeDefined();
+  const secondReadEnvText = screen.getByText('Read(./.env)');
+  expect(secondReadEnvText).toBeDefined();
+  const thirdUnsavedChangesText = screen.getByText('Unsaved changes');
+  expect(thirdUnsavedChangesText).toBeDefined();
 });
 
 test('nudges towards a project when only the user scope is available', () => {
@@ -129,7 +148,8 @@ test('nudges towards a project when only the user scope is available', () => {
     />,
   );
 
-  expect(screen.getByText(/Pick a project in the sidebar/)).toBeDefined();
+  const pickAProjectText = screen.getByText(/Pick a project in the sidebar/);
+  expect(pickAProjectText).toBeDefined();
 });
 
 test('names a file that does not exist yet and the keys it will keep', () => {
@@ -147,9 +167,12 @@ test('names a file that does not exist yet and the keys it will keep', () => {
     />,
   );
 
-  expect(screen.getByText(/will be created on save/)).toBeDefined();
-  expect(screen.getByText('hooks')).toBeDefined();
-  expect(screen.getByText('statusLine')).toBeDefined();
+  const willBeCreatedText = screen.getByText(/will be created on save/);
+  expect(willBeCreatedText).toBeDefined();
+  const hooksText = screen.getByText('hooks');
+  expect(hooksText).toBeDefined();
+  const statusLineText = screen.getByText('statusLine');
+  expect(statusLineText).toBeDefined();
 });
 
 test('refuses to save over a file it could not parse', () => {
@@ -161,7 +184,8 @@ test('refuses to save over a file it could not parse', () => {
     />,
   );
 
-  expect(screen.getByText(/not valid JSON/)).toBeDefined();
+  const notValidJsonText = screen.getByText(/not valid JSON/);
+  expect(notValidJsonText).toBeDefined();
   expect(screen.getByText('Save settings').closest('button')?.disabled).toBe(true);
 });
 
@@ -174,20 +198,25 @@ test('waits while loading and reports a read failure', () => {
     />,
   );
 
-  expect(screen.queryByText('Save settings')).toBeNull();
+  const saveSettingsText = screen.queryByText('Save settings');
+  expect(saveSettingsText).toBeNull();
+
+  const settings: ComponentProps<typeof SettingsView>['settings'] = {
+    status: 'error',
+    error: 'denied',
+    reload: noop,
+  };
 
   rerender(
     <SettingsView
-      settings={{
-        status: 'error',
-        error: 'denied',
-        reload: noop,
-      }}
+      settings={settings}
       projectPath="/repo"
       agent="claude"
     />,
   );
-  expect(screen.getByText('denied')).toBeDefined();
+
+  const deniedText = screen.getByText('denied');
+  expect(deniedText).toBeDefined();
 });
 
 test('says so when the chosen scope is not among the loaded ones', () => {
@@ -199,7 +228,8 @@ test('says so when the chosen scope is not among the loaded ones', () => {
     />,
   );
 
-  expect(screen.getByText('No settings file for this scope')).toBeDefined();
+  const noSettingsFileText = screen.getByText('No settings file for this scope');
+  expect(noSettingsFileText).toBeDefined();
 });
 
 test('saves an edited rule list and reloads', async () => {
@@ -224,7 +254,9 @@ test('saves an edited rule list and reloads', async () => {
   await waitFor(() => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
-  expect(await screen.findByText('Saved')).toBeDefined();
+
+  const savedText = await screen.findByText('Saved');
+  expect(savedText).toBeDefined();
 });
 
 test('reports a failed save', async () => {
@@ -239,9 +271,11 @@ test('reports a failed save', async () => {
       agent="claude"
     />,
   );
+
   await userEvent.click(screen.getByText('Save settings'));
 
-  expect(await screen.findByText('read-only file system')).toBeDefined();
+  const readOnlyFileText = await screen.findByText('read-only file system');
+  expect(readOnlyFileText).toBeDefined();
 });
 
 test('edits directories and environment variables before saving', async () => {
@@ -258,17 +292,21 @@ test('edits directories and environment variables before saving', async () => {
   );
 
   await userEvent.click(screen.getByTitle('Add a rule to Additional directories'));
+
   await userEvent.type(
     screen.getByLabelText('Add a rule to Additional directories'),
     '../shared{Enter}',
   );
-  expect(screen.getByText('../shared')).toBeDefined();
+
+  const sharedText = screen.getByText('../shared');
+  expect(sharedText).toBeDefined();
 
   await userEvent.click(screen.getByTitle('Add an environment variable'));
   await userEvent.type(screen.getByLabelText('Variable name'), 'A');
   await userEvent.type(screen.getByLabelText('Value'), 'b{Enter}');
 
-  expect(screen.getByText('A')).toBeDefined();
+  const aText = screen.getByText('A');
+  expect(aText).toBeDefined();
 });
 
 test('reads a surface it may not write instead of offering the editors', () => {
@@ -285,13 +323,20 @@ test('reads a surface it may not write instead of offering the editors', () => {
     />,
   );
 
-  expect(screen.getByText('/home/.codex/config.toml')).toBeDefined();
-  expect(screen.getByText('Read-only here')).toBeDefined();
-  expect(screen.getByText('model')).toBeDefined();
-  expect(screen.getByText('mcp_servers.webstorm')).toBeDefined();
-  expect(screen.queryByText('Allowed')).toBeNull();
-  expect(screen.queryByText('Environment variables')).toBeNull();
-  expect(screen.queryByText('Save settings')).toBeNull();
+  const homeCodexConfigText = screen.getByText('/home/.codex/config.toml');
+  expect(homeCodexConfigText).toBeDefined();
+  const readOnlyHereText = screen.getByText('Read-only here');
+  expect(readOnlyHereText).toBeDefined();
+  const modelText = screen.getByText('model');
+  expect(modelText).toBeDefined();
+  const mcpServersWebstormText = screen.getByText('mcp_servers.webstorm');
+  expect(mcpServersWebstormText).toBeDefined();
+  const allowedText = screen.queryByText('Allowed');
+  expect(allowedText).toBeNull();
+  const environmentVariablesText = screen.queryByText('Environment variables');
+  expect(environmentVariablesText).toBeNull();
+  const saveSettingsText = screen.queryByText('Save settings');
+  expect(saveSettingsText).toBeNull();
 });
 
 test('says a read-only file that exists holds nothing yet', () => {
@@ -306,8 +351,10 @@ test('says a read-only file that exists holds nothing yet', () => {
     />,
   );
 
-  expect(screen.getByText(/no settings in it yet/u)).toBeDefined();
-  expect(screen.queryByText('not on disk')).toBeNull();
+  const noSettingsInText = screen.getByText(/no settings in it yet/u);
+  expect(noSettingsInText).toBeDefined();
+  const notOnDiskText = screen.queryByText('not on disk');
+  expect(notOnDiskText).toBeNull();
 });
 
 test('never promises to create a file it has no way to write', () => {
@@ -323,10 +370,14 @@ test('never promises to create a file it has no way to write', () => {
     />,
   );
 
-  expect(screen.getByText('not on disk')).toBeDefined();
-  expect(screen.queryByText(/will be created on save/u)).toBeNull();
-  expect(screen.queryByText('Save settings')).toBeNull();
-  expect(screen.getByText(/does not exist yet/u)).toBeDefined();
+  const notOnDiskText = screen.getByText('not on disk');
+  expect(notOnDiskText).toBeDefined();
+  const willBeCreatedText = screen.queryByText(/will be created on save/u);
+  expect(willBeCreatedText).toBeNull();
+  const saveSettingsText = screen.queryByText('Save settings');
+  expect(saveSettingsText).toBeNull();
+  const doesNotExistText = screen.getByText(/does not exist yet/u);
+  expect(doesNotExistText).toBeDefined();
 });
 
 test('says an agent has no settings file of its own', () => {
@@ -338,5 +389,6 @@ test('says an agent has no settings file of its own', () => {
     />,
   );
 
-  expect(screen.getByText(/no settings file of its own/u)).toBeDefined();
+  const noSettingsFileText = screen.getByText(/no settings file of its own/u);
+  expect(noSettingsFileText).toBeDefined();
 });

@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import {
+  type CSSProperties,
+  type FC,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import {
   DropdownMenu,
@@ -11,12 +16,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@utils/cnUtils';
 
 import { popoverTransition } from '../constants';
-
-import type {
-  CSSProperties,
-  FC,
-  ReactNode,
-} from 'react';
 
 export interface PopupPosition {
   readonly x: number;
@@ -39,6 +38,8 @@ export const MENU_SURFACE = `
   z-50 min-w-56 max-w-[calc(100vw-1rem)] rounded-lg border border-raised
   bg-popover p-1 shadow-2xl shadow-black/25
 `;
+
+const TRIGGER_GAP = 6;
 
 export const Menu: FC<MenuProps> = ({
   trigger,
@@ -67,8 +68,24 @@ export const Menu: FC<MenuProps> = ({
         height: 0,
       };
 
+  const initial = {
+    opacity: 0,
+    y: '-0.25rem',
+  };
+  const animate = {
+    opacity: 1,
+    y: 0,
+  };
+  const exit = {
+    opacity: 0,
+    y: '-0.125rem',
+  };
   return (
-    <DropdownMenu modal={false} open={isOpen} onOpenChange={setOpen}>
+    <DropdownMenu
+      modal={false}
+      open={isOpen}
+      onOpenChange={setOpen}
+    >
       <DropdownMenuTrigger asChild={position == null} style={anchor}>
         {trigger}
       </DropdownMenuTrigger>
@@ -80,7 +97,7 @@ export const Menu: FC<MenuProps> = ({
             <DropdownMenuContent
               asChild
               align={position == null ? align : 'start'}
-              sideOffset={position == null ? 6 : 0}
+              sideOffset={position == null ? TRIGGER_GAP : 0}
               aria-label={label}
               /*
                * Radix names the menu after its trigger, which here is an invisible
@@ -90,18 +107,9 @@ export const Menu: FC<MenuProps> = ({
             >
               <motion.div
                 className={cn(MENU_SURFACE)}
-                initial={{
-                  opacity: 0,
-                  y: '-0.25rem',
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                exit={{
-                  opacity: 0,
-                  y: '-0.125rem',
-                }}
+                initial={initial}
+                animate={animate}
+                exit={exit}
                 transition={popoverTransition}
               >
                 {children}

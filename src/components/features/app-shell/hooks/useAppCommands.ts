@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import { openAbout, openSettings } from '../utils/appWindowUtils';
 
 import type { AppCommand } from '@config/appCommands';
-import type { AppView } from '@features/app-header';
+import type { AppView } from '../../app-header';
 
 export interface AppCommandOptions {
   readonly setView: (view: AppView) => void;
@@ -36,5 +36,9 @@ export const useAppCommands = ({
     };
 
     actions[command]();
-  }, [reloadProjects, setShortcutsOpen, setView]);
+  }, [
+    reloadProjects,
+    setShortcutsOpen,
+    setView,
+  ]);
 };

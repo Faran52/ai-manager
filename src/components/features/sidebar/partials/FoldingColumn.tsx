@@ -1,4 +1,8 @@
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  type TargetAndTransition,
+} from 'motion/react';
 
 import { cn } from '@utils/cnUtils';
 
@@ -6,7 +10,6 @@ import { fadeTransition, foldTransition } from '@ui/index';
 
 import { COLLAPSED_WIDTH } from '../hooks/usePaneLayout';
 
-import type { TargetAndTransition } from 'motion/react';
 import type { FC, ReactNode } from 'react';
 
 export interface FoldingColumnProps {
@@ -33,11 +36,17 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
   className,
   exit,
 }) => {
+  const animate = { width: open ? width : COLLAPSED_WIDTH };
+  const exitProps = exit == null ? {} : { exit };
+  const initial = { opacity: 0 };
+  const columnAnimate = { opacity: 1 };
+  const columnExit = { opacity: 0 };
+  const style = { width };
   return (
     <motion.section
       initial={false}
-      animate={{ width: open ? width : COLLAPSED_WIDTH }}
-      {...exit == null ? {} : { exit }}
+      animate={animate}
+      {...exitProps}
       transition={foldTransition}
       className={cn(`
         relative flex min-h-0 shrink-0 flex-col overflow-hidden rounded-lg
@@ -49,12 +58,12 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
           ? (
               <motion.div
                 key="open"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                initial={initial}
+                animate={columnAnimate}
+                exit={columnExit}
                 transition={fadeTransition}
                 className="flex min-h-0 min-w-0 flex-1 flex-col"
-                style={{ width }}
+                style={style}
               >
                 {children}
               </motion.div>
@@ -62,9 +71,9 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
           : (
               <motion.div
                 key="strip"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                initial={initial}
+                animate={columnAnimate}
+                exit={columnExit}
                 transition={fadeTransition}
                 className="flex min-h-0 flex-1"
               >

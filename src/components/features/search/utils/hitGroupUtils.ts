@@ -35,5 +35,6 @@ export const groupBySession = (hits: readonly SearchHit[]): readonly HitGroup[] 
     existing.hits.push(hit);
   }
 
-  return [...groups.values()];
+  const hitGroups: readonly HitGroup[] = [...groups.values()];
+  return hitGroups;
 };

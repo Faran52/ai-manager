@@ -25,7 +25,8 @@ const snapshotDir = (home: string): string => {
 };
 
 const newHome = async (): Promise<string> => {
-  const home = await mkdtemp(join(tmpdir(), 'file-history-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'file-history-'));
 
   await mkdir(snapshotDir(home), { recursive: true });
 
@@ -38,9 +39,13 @@ const writeSnapshot = async (
   content: string,
   path = TRACKED,
 ): Promise<void> => {
-  const key = createHash('sha256').update(path).digest('hex').slice(0, 16);
+  const key = createHash('sha256')
+    .update(path)
+    .digest('hex')
+    .slice(0, 16);
 
-  await writeFile(join(snapshotDir(home), `${key}@v${String(version)}`), content, 'utf8');
+  const secondSnapshotDir = snapshotDir(home);
+  await writeFile(join(secondSnapshotDir, `${key}@v${String(version)}`), content, 'utf8');
 };
 
 describe('readFileHistory', () => {
@@ -54,17 +59,24 @@ describe('readFileHistory', () => {
     const history = await readFileHistory(SESSION, TRACKED, home);
 
     expect(history.path).toBe(TRACKED);
-    expect(history.versions.map((entry) => {
-      return entry.version;
-    })).toEqual([1, 2]);
+
+    const mapped = history.versions
+      .map((entry) => {
+        return entry.version;
+      });
+    expect(mapped).toEqual([1, 2]);
+
     expect(history.versions[0]?.sizeBytes).toBe(5);
     expect(history.versions[0]?.savedMs).toBeGreaterThan(0);
   });
 
   test('reports nothing for a session that kept no snapshots', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'file-history-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'file-history-'));
 
-    expect(await readFileHistory(SESSION, TRACKED, home)).toEqual({
+    const fileHistory = await readFileHistory(SESSION, TRACKED, home);
+
+    expect(fileHistory).toEqual({
       path: TRACKED,
       versions: [],
     });
@@ -72,32 +84,47 @@ describe('readFileHistory', () => {
 
   test('ignores names that are not versions of a tracked file', async () => {
     const home = await newHome();
-    const key = createHash('sha256').update(TRACKED).digest('hex').slice(0, 16);
+    const key = createHash('sha256')
+      .update(TRACKED)
+      .digest('hex')
+      .slice(0, 16);
 
     await writeSnapshot(home, 1, 'kept');
-    await writeFile(join(snapshotDir(home), `${key}@vzero`), 'nope', 'utf8');
-    await writeFile(join(snapshotDir(home), `${key}@v0`), 'nope', 'utf8');
-    await writeFile(join(snapshotDir(home), 'stray-file'), 'nope', 'utf8');
+    const secondSnapshotDir = snapshotDir(home);
+    await writeFile(join(secondSnapshotDir, `${key}@vzero`), 'nope', 'utf8');
+    const thirdSnapshotDir = snapshotDir(home);
+    await writeFile(join(thirdSnapshotDir, `${key}@v0`), 'nope', 'utf8');
+    const fourthSnapshotDir = snapshotDir(home);
+    await writeFile(join(fourthSnapshotDir, 'stray-file'), 'nope', 'utf8');
 
     const history = await readFileHistory(SESSION, TRACKED, home);
 
-    expect(history.versions.map((entry) => {
-      return entry.version;
-    })).toEqual([1]);
+    const mapped = history.versions
+      .map((entry) => {
+        return entry.version;
+      });
+    expect(mapped).toEqual([1]);
   });
 
   test('ignores a version that points at nothing', async () => {
     const home = await newHome();
-    const key = createHash('sha256').update(TRACKED).digest('hex').slice(0, 16);
+    const key = createHash('sha256')
+      .update(TRACKED)
+      .digest('hex')
+      .slice(0, 16);
 
     await writeSnapshot(home, 1, 'kept');
-    await symlink(join(snapshotDir(home), 'absent'), join(snapshotDir(home), `${key}@v2`));
+    const secondSnapshotDir = snapshotDir(home);
+    const thirdSnapshotDir = snapshotDir(home);
+    await symlink(join(secondSnapshotDir, 'absent'), join(thirdSnapshotDir, `${key}@v2`));
 
     const history = await readFileHistory(SESSION, TRACKED, home);
 
-    expect(history.versions.map((entry) => {
-      return entry.version;
-    })).toEqual([1]);
+    const mapped = history.versions
+      .map((entry) => {
+        return entry.version;
+      });
+    expect(mapped).toEqual([1]);
   });
 
   test('skips a snapshot it is not allowed to look at', async () => {
@@ -127,6 +154,7 @@ describe('readVersionDiff', () => {
 
     expect(diff?.version).toBe(2);
     expect(diff?.firstRecorded).toBe(false);
+
     expect(diff?.hunks[0]?.lines).toEqual([
       ' a',
       '-b',
@@ -143,6 +171,7 @@ describe('readVersionDiff', () => {
     const diff = await readVersionDiff(SESSION, TRACKED, 1, home);
 
     expect(diff?.firstRecorded).toBe(true);
+
     expect(diff?.hunks[0]?.lines).toEqual([
       '-',
       '+only',
@@ -155,6 +184,7 @@ describe('readVersionDiff', () => {
 
     await writeSnapshot(home, 1, 'only');
 
-    expect(await readVersionDiff(SESSION, TRACKED, 4, home)).toBeUndefined();
+    const versionDiff = await readVersionDiff(SESSION, TRACKED, 4, home);
+    expect(versionDiff).toBeUndefined();
   });
 });

@@ -19,11 +19,12 @@ import { computeProjectStats } from './statsService';
 import type { RawHistoryLine } from '../history/utils/claudeRawUtils';
 
 const newDir = async (): Promise<string> => {
-  return mkdtemp(join(tmpdir(), 'stats-'));
+  const path = join(tmpdir(), 'stats-');
+  return mkdtemp(path);
 };
 
 const assistantTurn = (model: string, tokens: number, cost?: number): RawHistoryLine => {
-  return {
+  const rawHistoryLine: RawHistoryLine = {
     type: 'assistant',
     uuid: `a-${String(tokens)}-${String(cost ?? 'missing')}`,
     timestamp: '2026-07-01T09:00:00Z',
@@ -51,13 +52,15 @@ const assistantTurn = (model: string, tokens: number, cost?: number): RawHistory
       ],
     },
   };
+  return rawHistoryLine;
 };
 
 describe('computeProjectStats', () => {
   test('returns undefined when the project has no sessions', async () => {
     const dir = await newDir();
 
-    await expect(computeProjectStats(dir, 'ghost')).resolves.toBeUndefined();
+    const projectStats = computeProjectStats(dir, 'ghost');
+    await expect(projectStats).resolves.toBeUndefined();
   });
 
   const EXPECTED_ACTIVITY = [
@@ -117,6 +120,7 @@ describe('computeProjectStats', () => {
         },
       },
     ]);
+
     await writeSession(dir, 'proj', 'small.jsonl', [
       assistantTurn('gpt-5.5', 5),
       {
@@ -134,14 +138,20 @@ describe('computeProjectStats', () => {
 
     expect(stats?.totals).toMatchObject(EXPECTED_TOTALS);
     expect(stats?.models).toEqual(EXPECTED_MODELS);
+
     expect(stats?.tools).toEqual([{
       tool: 'Bash',
       count: 3,
     }]);
+
     expect(stats?.activity).toEqual(EXPECTED_ACTIVITY);
-    expect(stats?.topSessions.map((session) => {
-      return session.sessionId;
-    })).toEqual(['big', 'small']);
+
+    const mapped = stats?.topSessions
+      .map((session) => {
+        return session.sessionId;
+      });
+    expect(mapped).toEqual(['big', 'small']);
+
     expect(stats?.topSessions[0]).toMatchObject({
       messages: 2,
       title: 'q',
@@ -171,11 +181,13 @@ describe('computeProjectStats', () => {
       inputTokens: 0,
       billingTokens: 0,
     });
+
     expect(stats?.activity).toEqual([{
       date: '2026-07-03',
       messages: 1,
       tokens: 0,
     }]);
+
     expect(stats?.models).toEqual([]);
     expect(stats?.tools).toEqual([]);
   });
@@ -199,10 +211,12 @@ describe('computeProjectStats', () => {
 
 describe('Codex project statistics', () => {
   test('loads agent-aware sessions', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'stats-codex-'));
+    const tempDir = tmpdir();
+    const dir = await mkdtemp(join(tempDir, 'stats-codex-'));
 
     await mkdir(join(dir, 'sessions'), { recursive: true });
-    await writeFile(join(dir, 'sessions', 'rollout-s.jsonl'), [
+
+    const path = [
       JSON.stringify({
         type: 'session_meta',
         timestamp: '2026-01-01T00:00:00Z',
@@ -220,8 +234,10 @@ describe('Codex project statistics', () => {
           content: [{ text: 'Done' }],
         },
       }),
-    ].join('\n'));
-    await writeFile(join(dir, 'sessions', 'rollout-long.jsonl'), [
+    ].join('\n');
+    await writeFile(join(dir, 'sessions', 'rollout-s.jsonl'), path);
+
+    const secondPath = [
       JSON.stringify({
         type: 'session_meta',
         timestamp: '2026-01-01T00:00:00Z',
@@ -248,7 +264,8 @@ describe('Codex project statistics', () => {
           content: [{ text: 'Second' }],
         },
       }),
-    ].join('\n'));
+    ].join('\n');
+    await writeFile(join(dir, 'sessions', 'rollout-long.jsonl'), secondPath);
 
     const stats = await computeProjectStats(dir, '/repo', 'codex');
 
@@ -256,10 +273,13 @@ describe('Codex project statistics', () => {
       sessions: 2,
       usageRecorded: false,
     });
+
     expect(stats?.topSessions[0]).toMatchObject({
       messages: 2,
     });
-    expect(stats?.topSessions[0]?.filePath.endsWith('rollout-long.jsonl')).toBe(true);
+
+    const endsWith = stats?.topSessions[0]?.filePath.endsWith('rollout-long.jsonl');
+    expect(endsWith).toBe(true);
   });
 });
 
@@ -281,12 +301,18 @@ describe('stats edge inputs', () => {
 
     const stats = await computeProjectStats(dir, 'edge');
 
-    expect(stats?.models.map((model) => {
-      return model.model;
-    }).sort()).toEqual(['m2', 'unknown']);
-    expect(stats?.activity.every((day) => {
-      return day.date.length === 10;
-    })).toBe(true);
+    const sorted = stats?.models
+      .map((model) => {
+        return model.model;
+      })
+      .sort();
+    expect(sorted).toEqual(['m2', 'unknown']);
+
+    const every = stats?.activity
+      .every((day) => {
+        return day.date.length === 10;
+      });
+    expect(every).toBe(true);
   });
 });
 
@@ -370,6 +396,7 @@ describe('stats usage defaults', () => {
     const stats = await computeProjectStats(dir, 'nousage');
 
     expect(stats?.totals.messages).toBe(1);
+
     expect(stats?.activity).toEqual([{
       date: '2026-08-08',
       messages: 2,
@@ -384,6 +411,7 @@ describe('statistics of an agent without a token split', () => {
     const sessions = join(copilotRoot, 'hash-1', 'chatSessions');
 
     await mkdir(sessions, { recursive: true });
+
     await writeFile(join(sessions, 'chat.jsonl'), JSON.stringify({
       kind: 0,
       v: {

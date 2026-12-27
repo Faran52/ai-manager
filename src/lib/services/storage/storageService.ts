@@ -13,12 +13,13 @@ import {
 
 import { sum, sumBy } from 'es-toolkit';
 
-import { agentOption, agentOptions } from '@config/agents';
+import {
+  type AgentId,
+  agentOption,
+  agentOptions,
+} from '@config/agents';
 
-import { resolveAgentPaths } from '../agents/agentsService';
-
-import type { AgentId } from '@config/agents';
-import type { RootResolutionOptions } from '../agents/agentsService';
+import { resolveAgentPaths, type RootResolutionOptions } from '../agents/agentsService';
 
 export interface StorageEntry {
   readonly name: string;
@@ -73,17 +74,21 @@ const MAX_ENTRIES = 40_000;
 const TOP_ENTRIES = 6;
 
 const notableFirst = (entries: readonly StorageEntry[]): readonly StorageEntry[] => {
-  const largest = [...entries].sort((left, right) => {
-    return right.bytes - left.bytes;
-  });
+  const largest = [...entries]
+    .sort((left, right) => {
+      return right.bytes - left.bytes;
+    });
   const kept = largest.slice(0, TOP_ENTRIES);
-  const shown = new Set(kept.map((entry) => {
-    return entry.path;
-  }));
+  const shown = new Set(kept
+    .map((entry) => {
+      return entry.path;
+    }));
 
-  return [...kept, ...largest.filter((entry) => {
-    return entry.reclaimable && !shown.has(entry.path);
-  })];
+  const storageEntries: readonly StorageEntry[] = [...kept, ...largest
+    .filter((entry) => {
+      return entry.reclaimable && !shown.has(entry.path);
+    })];
+  return storageEntries;
 };
 
 const sizeOf = async (path: string, depth: number, budget: Budget): Promise<number> => {
@@ -127,9 +132,11 @@ const sizeOf = async (path: string, depth: number, budget: Budget): Promise<numb
     return 0;
   }
 
-  const sizes = await Promise.all(names.map(async (name) => {
-    return sizeOf(join(path, name), depth + 1, budget);
-  }));
+  const sizes = await Promise.all(names
+    .map(async (name) => {
+      const pathPath = join(path, name);
+      return sizeOf(pathPath, depth + 1, budget);
+    }));
 
   return sum(sizes);
 };
@@ -143,19 +150,21 @@ const measureRoot = async (root: string, budget: Budget): Promise<RootMeasuremen
     facts = await stat(root);
   }
   catch {
-    return {
+    const rootMeasurement: RootMeasurement = {
       bytes: 0,
       reclaimableBytes: 0,
       entries: [],
     };
+    return rootMeasurement;
   }
 
   if (!facts.isDirectory()) {
-    return {
+    const rootMeasurement: RootMeasurement = {
       bytes: facts.size,
       reclaimableBytes: 0,
       entries: [],
     };
+    return rootMeasurement;
   }
 
   let names: readonly string[];
@@ -164,35 +173,42 @@ const measureRoot = async (root: string, budget: Budget): Promise<RootMeasuremen
     names = await readdir(root);
   }
   catch {
-    return {
+    const rootMeasurement: RootMeasurement = {
       bytes: 0,
       reclaimableBytes: 0,
       entries: [],
     };
+    return rootMeasurement;
   }
 
-  const measured = await Promise.all(names.map(async (name) => {
-    const path = join(root, name);
+  const measured = await Promise.all(names
+    .map(async (name) => {
+      const path = join(root, name);
 
-    return {
-      name,
-      path,
-      bytes: await sizeOf(path, 1, budget),
-      reclaimable: isReclaimable(name),
-    };
-  }));
+      const size = await sizeOf(path, 1, budget);
+      const entry = {
+        name,
+        path,
+        bytes: size,
+        reclaimable: isReclaimable(name),
+      };
+      return entry;
+    }));
 
-  return {
+  const kept = measured
+    .filter((entry) => {
+      return entry.bytes > 0;
+    });
+  const measurement: RootMeasurement = {
     bytes: sumBy(measured, (entry) => {
       return entry.bytes;
     }),
     reclaimableBytes: sumBy(measured, (entry) => {
       return entry.reclaimable ? entry.bytes : 0;
     }),
-    entries: notableFirst(measured.filter((entry) => {
-      return entry.bytes > 0;
-    })),
+    entries: notableFirst(kept),
   };
+  return measurement;
 };
 
 // Only work an agent rebuilds on demand, never transcripts or generated images.
@@ -270,11 +286,12 @@ export const readStorageReport = async (
     }
   }
 
-  agents.sort((left, right) => {
-    return right.bytes - left.bytes;
-  });
+  agents
+    .sort((left, right) => {
+      return right.bytes - left.bytes;
+    });
 
-  return {
+  const storageReport: StorageReport = {
     agents,
     totalBytes: sumBy(agents, (agent) => {
       return agent.bytes;
@@ -284,6 +301,7 @@ export const readStorageReport = async (
     }),
     partial: budget.remaining <= 0,
   };
+  return storageReport;
 };
 
 /*
@@ -297,9 +315,10 @@ export const reclaimStorage = async (
   const roots = resolveAgentPaths(options);
   const shared = projectRoots(options.home ?? homedir());
   const allowed = new Set(agentOptions.flatMap((option) => {
-    return roots[option.id].filter((root) => {
-      return !shared.has(root);
-    });
+    return roots[option.id]
+      .filter((root) => {
+        return !shared.has(root);
+      });
   }));
   const removed: string[] = [];
   const refused: string[] = [];
@@ -308,7 +327,10 @@ export const reclaimStorage = async (
   for (const path of new Set(paths)) {
     const budget: Budget = { remaining: MAX_ENTRIES };
 
-    if (!allowed.has(dirname(path)) || !isReclaimable(basename(path))) {
+    const folder = dirname(path);
+    const name = basename(path);
+
+    if (!allowed.has(folder) || !isReclaimable(name)) {
       refused.push(path);
       continue;
     }
@@ -330,9 +352,10 @@ export const reclaimStorage = async (
     freedBytes += bytes;
   }
 
-  return {
+  const reclaimResult: ReclaimResult = {
     removed,
     freedBytes,
     refused,
   };
+  return reclaimResult;
 };

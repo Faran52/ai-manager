@@ -28,12 +28,15 @@ afterEach(() => {
 test('reports what is stored, and what it is told to store', () => {
   const store = storedSetting(KEY, read);
 
-  expect(store.read()).toBe('default');
+  const outcome = store.read();
+  expect(outcome).toBe('default');
 
   store.write('chosen');
 
-  expect(store.read()).toBe('chosen');
-  expect(localStorage.getItem(KEY)).toBe('chosen');
+  const secondOutcome = store.read();
+  expect(secondOutcome).toBe('chosen');
+  const stored = localStorage.getItem(KEY);
+  expect(stored).toBe('chosen');
 });
 
 test('tells its readers about a change made here, which the browser will not', () => {

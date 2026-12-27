@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import {
+  type CSSProperties,
+  type FC,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import {
   Tooltip as TooltipRoot,
@@ -11,12 +16,6 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { MOTION_DURATION_BASE, popoverTransition } from '../constants';
 import { type PopupPosition } from '../menu/Menu';
-
-import type {
-  CSSProperties,
-  FC,
-  ReactNode,
-} from 'react';
 
 export interface TooltipProps {
   readonly content: string;
@@ -31,7 +30,8 @@ export interface TooltipProps {
   readonly open?: boolean;
 }
 
-const DELAY_MS = MOTION_DURATION_BASE * 1000;
+const SECOND_MS = 1000;
+const DELAY_MS = MOTION_DURATION_BASE * SECOND_MS;
 
 export const Tooltip: FC<TooltipProps> = ({
   content,
@@ -65,6 +65,18 @@ export const Tooltip: FC<TooltipProps> = ({
    * Per tooltip rather than at a root: Astro islands are separate React trees, so
    * there is none to hang one from. The cost is no shared skip-delay window.
    */
+  const animate = {
+    opacity: 1,
+    scale: 1,
+  };
+  const exit = {
+    opacity: 0,
+    scale: 0.96,
+  };
+  const initial = {
+    opacity: 0,
+    scale: 0.96,
+  };
   return (
     <TooltipProvider delayDuration={DELAY_MS}>
       <TooltipRoot open={open} onOpenChange={setUncontrolled}>
@@ -74,24 +86,20 @@ export const Tooltip: FC<TooltipProps> = ({
         <AnimatePresence>
           {open && (
             <TooltipPortal forceMount>
-              <TooltipContent asChild forceMount side={side} sideOffset={6}>
+              <TooltipContent
+                asChild
+                forceMount
+                side={side}
+                sideOffset={6}
+              >
                 {/*
                   * Opacity and scale only. Radix positions this with its own
                   * transform, and a y offset here would fight it.
                   */}
                 <motion.div
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                  }}
-                  exit={{
-                    opacity: 0,
-                    scale: 0.96,
-                  }}
-                  initial={{
-                    opacity: 0,
-                    scale: 0.96,
-                  }}
+                  animate={animate}
+                  exit={exit}
+                  initial={initial}
                   transition={popoverTransition}
                   className="
                     z-50 rounded-md border border-border bg-popover px-2 py-1

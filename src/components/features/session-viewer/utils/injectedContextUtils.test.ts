@@ -12,7 +12,8 @@ const lines = (...parts: readonly string[]): string => {
 
 describe('parseInjectedContext', () => {
   test('returns undefined when no codex markers are present', () => {
-    expect(parseInjectedContext('<system-reminder>be good</system-reminder>')).toBeUndefined();
+    const injectedContext = parseInjectedContext('<system-reminder>be good</system-reminder>');
+    expect(injectedContext).toBeUndefined();
   });
 
   const EXPECTED_ENVIRONMENT_2 = [
@@ -137,6 +138,7 @@ describe('parseInjectedContext', () => {
       label: 'cwd',
       value: '/only',
     }]);
+
     expect(parsed?.instructions).toBeUndefined();
   });
 
@@ -169,35 +171,44 @@ describe('parseInjectedContext', () => {
 
 describe('stripEnvelopes', () => {
   test('unwraps a single wrapper and keeps the body', () => {
-    expect(stripEnvelopes(lines('<environment_details>', '# Current Mode', 'ACT MODE', '</environment_details>')))
+    const envelope = lines('<environment_details>', '# Current Mode', 'ACT MODE', '</environment_details>');
+    const environmentDetailsStripEnvelopes = stripEnvelopes(envelope);
+
+    expect(environmentDetailsStripEnvelopes)
       .toBe('# Current Mode\nACT MODE');
   });
 
   test('unwraps stacked wrappers and collapses the gap between them', () => {
     const text = '<system-reminder>first</system-reminder>\n\n\n<system-reminder>second</system-reminder>';
 
-    expect(stripEnvelopes(text)).toBe('first\n\nsecond');
+    const secondStripEnvelopes = stripEnvelopes(text);
+    expect(secondStripEnvelopes).toBe('first\n\nsecond');
   });
 
   test('unwraps wrappers nested three deep', () => {
-    expect(stripEnvelopes('<a><b><c>x</c></b></a>')).toBe('x');
+    const aBStripEnvelopes = stripEnvelopes('<a><b><c>x</c></b></a>');
+    expect(aBStripEnvelopes).toBe('x');
   });
 
   test('strips a leftover unclosed wrapper tag', () => {
-    expect(stripEnvelopes(lines('<environment_context>', '  <cwd>/repo</cwd>'))).toBe('/repo');
+    const environmentContextStripEnvelopes = stripEnvelopes(lines('<environment_context>', '  <cwd>/repo</cwd>'));
+    expect(environmentContextStripEnvelopes).toBe('/repo');
   });
 
   test('leaves text with no wrapper untouched', () => {
-    expect(stripEnvelopes('# Heading\n\nplain prose')).toBe('# Heading\n\nplain prose');
+    const headingPlainStripEnvelopes = stripEnvelopes('# Heading\n\nplain prose');
+    expect(headingPlainStripEnvelopes).toBe('# Heading\n\nplain prose');
   });
 
   test('rewrites an attached-file envelope before the generic peel shreds it', () => {
     const text = lines('<path>/x/readme.md</path>', '<type>file</type>', '<content>', '1: # Readme', '</content>');
 
-    expect(stripEnvelopes(text)).toBe('`/x/readme.md`\n\n# Readme');
+    const secondStripEnvelopes = stripEnvelopes(text);
+    expect(secondStripEnvelopes).toBe('`/x/readme.md`\n\n# Readme');
   });
 
   test('leaves stray angle brackets that are not a wrapper pair', () => {
-    expect(stripEnvelopes('compare a <Foo> node and a < b test')).toBe('compare a <Foo> node and a < b test');
+    const compareAStripEnvelopes = stripEnvelopes('compare a <Foo> node and a < b test');
+    expect(compareAStripEnvelopes).toBe('compare a <Foo> node and a < b test');
   });
 });

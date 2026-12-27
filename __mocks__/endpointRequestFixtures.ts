@@ -41,7 +41,8 @@ export const post = (body: object | string): Request => {
 };
 
 export const jsonOf = async (response: Response): Promise<object | undefined> => {
-  const parsed: unknown = JSON.parse(await response.text());
+  const text = await response.text();
+  const parsed: unknown = JSON.parse(text);
 
   return typeof parsed === 'object' && parsed !== null ? parsed : undefined;
 };
@@ -57,7 +58,8 @@ export const isMessagesPageShape = (value: object): value is MessagesResponse =>
 // A Claude root holding one project with one two-turn transcript, which is the
 // smallest history every read endpoint can be asked a real question about.
 export const newDirWithSession = async (): Promise<string> => {
-  const dir = await mkdtemp(join(tmpdir(), 'api-'));
+  const tempDir = tmpdir();
+  const dir = await mkdtemp(join(tempDir, 'api-'));
   const projectDir = join(dir, 'projects', 'proj');
 
   await mkdir(projectDir, { recursive: true });
@@ -91,9 +93,11 @@ export const newDirWithSession = async (): Promise<string> => {
     },
   ];
 
-  await writeFile(join(projectDir, 's.jsonl'), lines.map((line) => {
-    return JSON.stringify(line);
-  }).join('\n'), 'utf8');
+  await writeFile(join(projectDir, 's.jsonl'), lines
+    .map((line) => {
+      return JSON.stringify(line);
+    })
+    .join('\n'), 'utf8');
 
   return dir;
 };

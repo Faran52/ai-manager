@@ -1,6 +1,7 @@
 import { appConfig } from '@config/appConfig';
 
 import {
+  type AgentRoots,
   listAgentProjects,
   listAgentSessions,
   pathsFor,
@@ -9,7 +10,6 @@ import { projectKeyOf } from '../history/utils/lookupUtils';
 import { loadSessionEntriesOrEmpty } from '../session/utils/loaderUtils';
 
 import type { AgentId } from '@config/agents';
-import type { AgentRoots } from '../agents/agentsService';
 import type {
   AssistantTurnEntry,
   HistoryEntry,
@@ -68,29 +68,46 @@ const assistantText = (entry: AssistantTurnEntry): string => {
 
 const searchableFor = (entry: HistoryEntry): SearchableTexts => {
   switch (entry.kind) {
-    case 'user':
-      return {
+    case 'user': {
+      const searchableTexts: SearchableTexts = {
         primary: entry.command ?? entry.text,
-        extras: entry.outcomes.flatMap((outcome) => {
-          return [outcome.text ?? '', outcome.stdout ?? '', outcome.stderr ?? ''];
-        }),
+        extras: entry.outcomes
+          .flatMap((outcome) => {
+            const pair = [
+              outcome.text ?? '',
+              outcome.stdout ?? '',
+              outcome.stderr ?? '',
+            ];
+            return pair;
+          }),
       };
-    case 'assistant':
-      return {
+      return searchableTexts;
+    }
+
+    case 'assistant': {
+      const searchableTexts: SearchableTexts = {
         primary: assistantText(entry),
         extras: [],
       };
+      return searchableTexts;
+    }
+
     case 'system':
-    case 'summary':
-      return {
+
+    case 'summary': {
+      const searchableTexts: SearchableTexts = {
         primary: entry.text,
         extras: [],
       };
+      return searchableTexts;
+    }
   }
 };
 
 const firstMatchIndex = (haystack: string, needle: string): number => {
-  return haystack.toLowerCase().indexOf(needle);
+  return haystack
+    .toLowerCase()
+    .indexOf(needle);
 };
 
 const hitFrom = (
@@ -116,7 +133,7 @@ const hitFrom = (
     const to = Math.min(candidate.length, index + needle.length + appConfig.snippetPadding);
     const timestampMs = entry.kind === 'summary' ? 0 : Date.parse(entry.timestamp);
 
-    return {
+    const searchHit: SearchHit | undefined = {
       ...session,
       role: entry.kind,
       timestampMs: Number.isNaN(timestampMs) ? 0 : timestampMs,
@@ -124,6 +141,7 @@ const hitFrom = (
       match: candidate.slice(index, index + needle.length),
       after: candidate.slice(index + needle.length, to),
     };
+    return searchHit;
   }
 
   return undefined;
@@ -148,10 +166,11 @@ const sessionHits = async (
 
   for (const entry of entries) {
     if (hits.length >= appConfig.maxMatchesPerFile) {
-      return {
+      const sessionHitOutcome: SessionHitOutcome = {
         hits,
         capped: true,
       };
+      return sessionHitOutcome;
     }
 
     const hit = hitFrom(entry, searchableFor(entry), needle, context);
@@ -161,10 +180,11 @@ const sessionHits = async (
     }
   }
 
-  return {
+  const hitOutcome: SessionHitOutcome = {
     hits,
     capped: false,
   };
+  return hitOutcome;
 };
 
 export const searchAgentHistory = async (
@@ -172,30 +192,41 @@ export const searchAgentHistory = async (
   query: string,
   projectId?: string,
 ): Promise<SearchOutcome> => {
-  const needle = query.trim().toLowerCase();
+  const needle = query
+    .trim()
+    .toLowerCase();
 
   if (needle.length === 0) {
-    return {
+    const searchOutcome: SearchOutcome = {
       hits: [],
       truncated: false,
     };
+    return searchOutcome;
   }
 
   const hits: SearchHit[] = [];
-  const projects = (await listAgentProjects(roots)).filter((project) => {
-    return projectId == null || project.id === projectId;
-  });
-  const projectKeys = new Set(projects.map((project) => {
-    return projectKeyOf(project.agent, project.id);
-  }));
-  const agents = [...new Set(projects.map((project) => {
-    return project.agent;
-  }))];
+  const agentProjects = (await listAgentProjects(roots));
+  const projects = agentProjects
+    .filter((project) => {
+      return projectId == null || project.id === projectId;
+    });
+  const projectKeys = new Set(projects
+    .map((project) => {
+      return projectKeyOf(project.agent, project.id);
+    }));
+  const mapped = projects
+    .map((project) => {
+      return project.agent;
+    });
+  const agents = [...new Set(mapped)];
 
   for (const agent of agents) {
-    const sessions = (await listAgentSessions(roots, agent)).filter((session) => {
-      return projectKeys.has(projectKeyOf(agent, session.projectId));
-    });
+    const agentSessions = (await listAgentSessions(roots, agent));
+    const sessions = agentSessions
+      .filter((session) => {
+        const projectKey = projectKeyOf(agent, session.projectId);
+        return projectKeys.has(projectKey);
+      });
 
     for (const session of sessions) {
       const found = await sessionHits(session, session.projectId, needle, agent, pathsFor(roots, agent));
@@ -203,23 +234,26 @@ export const searchAgentHistory = async (
       hits.push(...found.hits);
 
       if (hits.length >= appConfig.maxSearchResults) {
-        return {
+        const searchOutcome: SearchOutcome = {
           hits: hits.slice(0, appConfig.maxSearchResults),
           truncated: true,
         };
+        return searchOutcome;
       }
 
       if (found.capped) {
-        return {
+        const searchOutcome: SearchOutcome = {
           hits,
           truncated: true,
         };
+        return searchOutcome;
       }
     }
   }
 
-  return {
+  const outcome: SearchOutcome = {
     hits,
     truncated: false,
   };
+  return outcome;
 };

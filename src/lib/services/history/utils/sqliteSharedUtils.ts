@@ -1,8 +1,8 @@
 import { maxOf, minOf } from '@utils/arrayUtils';
 
-import type { HistoryEntry, SummaryTurnEntry } from '@services/history/types';
 import type { JsonValue } from '@utils/jsonUtils';
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
+import type { HistoryEntry, SummaryTurnEntry } from '../types';
 
 // Apart from sqliteUtils so a decoder in its own file reaches these without
 // importing the dispatcher that imports it back.
@@ -40,24 +40,29 @@ export const sqliteText = (value: SQLOutputValue | undefined): string => {
 
 export const tableNames = (database: DatabaseSync): readonly string[] => {
   const statement = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'";
-  const rows = database.prepare(statement).all();
+  const rows = database
+    .prepare(statement)
+    .all();
 
-  return rows.map((row) => {
-    return String(row.name);
-  });
+  return rows
+    .map((row) => {
+      return String(row.name);
+    });
 };
 
 export const tableSet = (database: DatabaseSync): ReadonlySet<string> => {
-  return new Set(tableNames(database));
+  const names = tableNames(database);
+  return new Set(names);
 };
 
 // A Cursor composer runs to more bubbles than a spread into Math.min takes.
 export const timestampRange = (entries: readonly SqliteEntry[]): TimestampRange => {
-  const stamps = entries.map((entry) => {
-    return Date.parse(entry.timestamp);
-  });
+  const stamps = entries
+    .map((entry) => {
+      return Date.parse(entry.timestamp);
+    });
 
-  return {
+  const range: TimestampRange = {
     firstTimestampMs: minOf(stamps, (stamp) => {
       return stamp;
     }),
@@ -65,4 +70,5 @@ export const timestampRange = (entries: readonly SqliteEntry[]): TimestampRange 
       return stamp;
     }),
   };
+  return range;
 };

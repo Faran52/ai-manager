@@ -83,14 +83,27 @@ export const AgentRow: FC<AgentRowProps> = ({
     ...rules.length > 0 ? [t('summaryRules', { count: rules.length })] : [],
     ...plugins.length > 0
       ? [t('summaryPlugins', {
-          enabled: plugins.filter((plugin) => {
-            return plugin.enabled;
-          }).length,
+          enabled: plugins
+            .filter((plugin) => {
+              return plugin.enabled;
+            }).length,
           total: plugins.length,
         })]
       : [],
   ]);
 
+  const initial = {
+    height: 0,
+    opacity: 0,
+  };
+  const animate = {
+    height: 'auto',
+    opacity: 1,
+  };
+  const exit = {
+    height: 0,
+    opacity: 0,
+  };
   return (
     <li data-agent={setup.agent}>
       <button
@@ -137,73 +150,67 @@ export const AgentRow: FC<AgentRowProps> = ({
           <motion.div
             className="overflow-hidden"
             data-agent-detail={setup.agent}
-            initial={{
-              height: 0,
-              opacity: 0,
-            }}
-            animate={{
-              height: 'auto',
-              opacity: 1,
-            }}
-            exit={{
-              height: 0,
-              opacity: 0,
-            }}
+            initial={initial}
+            animate={animate}
+            exit={exit}
             transition={collapseTransition}
           >
             <div className="grid gap-3 px-3 ps-7.5 pb-3.5 text-body">
               <dl className="grid gap-2">
                 {flagged && (
                   <SetupGroup label={t('colProblem')}>
-                    {findings.map((finding) => {
-                      return (
-                        <p
-                          key={`${finding.kind}-${finding.detail}`}
-                          className="text-warn"
-                        >
-                          {finding.summary}
-                        </p>
-                      );
-                    })}
+                    {findings
+                      .map((finding) => {
+                        return (
+                          <p
+                            key={`${finding.kind}-${finding.detail}`}
+                            className="text-warn"
+                          >
+                            {finding.summary}
+                          </p>
+                        );
+                      })}
                   </SetupGroup>
                 )}
                 {mcpServers.length > 0 && (
                   <SetupGroup label={t('mcpServers')}>
                     <span className="flex flex-wrap gap-x-4">
-                      {mcpServers.map((server) => {
-                        return (
-                          <span
-                            key={`${server.scope}-${server.name}`}
-                            title={server.command ?? server.source}
-                          >
-                            <span>{server.name}</span>
-                            {' '}
-                            <span className={QUALIFIER}>{server.scope}</span>
-                          </span>
-                        );
-                      })}
+                      {mcpServers
+                        .map((server) => {
+                          return (
+                            <span
+                              key={`${server.scope}-${server.name}`}
+                              title={server.command ?? server.source}
+                            >
+                              <span>{server.name}</span>
+                              {' '}
+                              <span className={QUALIFIER}>{server.scope}</span>
+                            </span>
+                          );
+                        })}
                     </span>
                   </SetupGroup>
                 )}
                 {rules.length > 0 && (
                   <SetupGroup label={t('rules')}>
-                    {rules.map((rule) => {
-                      return (
-                        <p
-                          key={rule.path}
-                          title={rule.path}
-                          className="truncate"
-                        >
-                          <span>{shortPath(rule.path, projectPath)}</span>
-                          {' '}
-                          <span className={rule.bytes === 0 ? 'text-warn' : QUALIFIER}>
-                            {rule.bytes === 0
-                              ? t('ruleEmpty')
-                              : `${sizeLabel(rule.bytes)}, ${formatTimeAgo(rule.modifiedMs, nowMs, i18n.language)}`}
-                          </span>
-                        </p>
-                      );
-                    })}
+                    {rules
+                      .map((rule) => {
+                        return (
+                          <p
+                            key={rule.path}
+                            title={rule.path}
+                            className="truncate"
+                          >
+                            <span>{shortPath(rule.path, projectPath)}</span>
+                            {' '}
+                            <span className={rule.bytes === 0 ? 'text-warn' : QUALIFIER}>
+                              {rule.bytes === 0
+                                ? t('ruleEmpty')
+                                : `${sizeLabel(rule.bytes)}, ${formatTimeAgo(rule.modifiedMs, nowMs, i18n.language)}`}
+                            </span>
+                          </p>
+                        );
+                      })}
                   </SetupGroup>
                 )}
                 {/* The default from settings, not the model in use: a project's

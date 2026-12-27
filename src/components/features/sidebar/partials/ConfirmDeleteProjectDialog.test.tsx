@@ -20,49 +20,89 @@ const PROJECT: ProjectSummary = {
 };
 
 test('mounts closed without a dialog', () => {
-  render(<ConfirmDeleteProjectDialog project={null} busy={false} onClose={vi.fn()} onConfirm={vi.fn()} />);
-
-  expect(screen.queryByRole('dialog')).toBeNull();
-});
-
-test('names the profile the project came from', () => {
   render(
     <ConfirmDeleteProjectDialog
-      project={{
-        ...PROJECT,
-        profile: 'Personal',
-      }}
+      project={null}
       busy={false}
       onClose={vi.fn()}
       onConfirm={vi.fn()}
     />,
   );
 
-  expect(screen.getByText(/Everything Claude Code Personal has stored for/u)).toBeDefined();
+  const dialog = screen.queryByRole('dialog');
+  expect(dialog).toBeNull();
+});
+
+test('names the profile the project came from', () => {
+  const project = {
+    ...PROJECT,
+    profile: 'Personal',
+  };
+
+  render(
+    <ConfirmDeleteProjectDialog
+      project={project}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
+
+  const everythingClaudeCodeText = screen.getByText(/Everything Claude Code Personal has stored for/u);
+  expect(everythingClaudeCodeText).toBeDefined();
 });
 
 test('confirms permanent project history deletion and preserves source wording', async () => {
   const onConfirm = vi.fn();
   const onClose = vi.fn();
   const { rerender } = render(
-    <ConfirmDeleteProjectDialog project={PROJECT} busy={false} onClose={onClose} onConfirm={onConfirm} />,
+    <ConfirmDeleteProjectDialog
+      project={PROJECT}
+      busy={false}
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />,
   );
 
-  expect(screen.getByText(/3 stored sessions/u)).toBeDefined();
-  expect(screen.getByText(/cannot be undone\. If an agent is still running/u)).toBeDefined();
-  expect(screen.getByText(/source project folder on disk is untouched/u)).toBeDefined();
+  const storedSessionsText = screen.getByText(/3 stored sessions/u);
+  expect(storedSessionsText).toBeDefined();
+  const cannotBeUndoneText = screen.getByText(/cannot be undone\. If an agent is still running/u);
+  expect(cannotBeUndoneText).toBeDefined();
+  const sourceProjectFolderText = screen.getByText(/source project folder on disk is untouched/u);
+  expect(sourceProjectFolderText).toBeDefined();
   await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
   expect(onConfirm).toHaveBeenCalledWith(PROJECT);
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onClose).toHaveBeenCalled();
 
-  rerender(<ConfirmDeleteProjectDialog project={PROJECT} busy onClose={onClose} onConfirm={onConfirm} />);
-  expect(screen.getByRole('button', { name: 'Deleting…' }).hasAttribute('disabled')).toBe(true);
-  rerender(<ConfirmDeleteProjectDialog project={null} busy onClose={onClose} onConfirm={onConfirm} />);
-  expect(screen.getByRole('dialog')).toBeDefined();
-  expect(screen.getByText(/3 stored sessions/u)).toBeDefined();
+  rerender(
+    <ConfirmDeleteProjectDialog
+      project={PROJECT}
+      busy
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />,
+  );
+
+  const attribute = screen.getByRole('button', { name: 'Deleting…' }).hasAttribute('disabled');
+  expect(attribute).toBe(true);
+
+  rerender(
+    <ConfirmDeleteProjectDialog
+      project={null}
+      busy
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />,
+  );
+
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toBeDefined();
+  const secondStoredSessionsText = screen.getByText(/3 stored sessions/u);
+  expect(secondStoredSessionsText).toBeDefined();
 
   await waitFor(() => {
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const dialogDialog = screen.queryByRole('dialog');
+    expect(dialogDialog).toBeNull();
   });
 });

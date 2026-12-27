@@ -8,10 +8,10 @@ import { FileEditsPanel } from './FileEditsPanel';
 import { MessageNavigator } from './MessageNavigator';
 
 import type { AgentId } from '@config/agents';
-import type { AsyncStatus } from '@features/history-data';
 import type { EditedFile, FileEdit } from '@services/edits/editsService';
 import type { HistoryEntry } from '@services/history/historyService';
 import type { FC } from 'react';
+import type { AsyncStatus } from '../../history-data';
 import type { MessageFilters } from '../utils/messageFilterUtils';
 
 /*
@@ -65,24 +65,27 @@ export const CompanionPane: FC<CompanionPaneProps> = ({
 }) => {
   const { t } = useTranslation('session');
 
+  const initial = {
+    width: 0,
+    opacity: 0,
+  };
+  const animate = {
+    width: width + DIVIDER_WIDTH,
+    opacity: 1,
+  };
+  const exit = {
+    width: 0,
+    opacity: 0,
+  };
   return (
     <AnimatePresence initial={false}>
       {panel !== 'none' && (
         <motion.div
           key={panel}
           className="flex h-full shrink-0 overflow-hidden"
-          initial={{
-            width: 0,
-            opacity: 0,
-          }}
-          animate={{
-            width: width + DIVIDER_WIDTH,
-            opacity: 1,
-          }}
-          exit={{
-            width: 0,
-            opacity: 0,
-          }}
+          initial={initial}
+          animate={animate}
+          exit={exit}
           transition={drawerTransition}
           data-companion-pane={panel}
         >

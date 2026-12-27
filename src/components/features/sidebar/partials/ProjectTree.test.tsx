@@ -1,4 +1,3 @@
-import { initI18n } from '@i18n/index';
 import {
   fireEvent,
   render,
@@ -12,6 +11,8 @@ import {
   test,
   vi,
 } from 'vitest';
+
+import { initI18n } from '@i18n/index';
 
 import { ProjectTree } from './ProjectTree';
 
@@ -55,11 +56,13 @@ describe('ProjectTree', () => {
   test('renders loading and empty states', () => {
     const { rerender } = render(<ProjectTree {...base} projectsStatus="loading" />);
 
-    expect(document.querySelector('[data-projects-loading]')).not.toBeNull();
+    const projectsLoading = document.querySelector('[data-projects-loading]');
+    expect(projectsLoading).not.toBeNull();
 
     rerender(<ProjectTree {...base} projects={[]} />);
 
-    expect(screen.getByText('No project selected')).toBeDefined();
+    const noProjectSelectedText = screen.getByText('No project selected');
+    expect(noProjectSelectedText).toBeDefined();
   });
 
   test('selects the first provider from the card and exact providers from pills', async () => {
@@ -79,10 +82,16 @@ describe('ProjectTree', () => {
       actualPath: undefined,
     };
 
+    const projects = [
+      PROJECT,
+      codexProject,
+      pathlessProject,
+    ];
+
     render(
       <ProjectTree
         {...base}
-        projects={[PROJECT, codexProject, pathlessProject]}
+        projects={projects}
         selectedProject={PROJECT}
         onSelectProject={onSelectProject}
         onOpenMenu={onOpenMenu}
@@ -97,9 +106,12 @@ describe('ProjectTree', () => {
 
     await userEvent.click(claude);
     expect(onSelectProject).toHaveBeenLastCalledWith(PROJECT);
-    expect(claude.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('3 sessions')).toBeDefined();
-    expect(screen.getByText('Sidecar')).toBeDefined();
+    const attribute = claude.getAttribute('aria-pressed');
+    expect(attribute).toBe('true');
+    const sessionsText = screen.getByText('3 sessions');
+    expect(sessionsText).toBeDefined();
+    const sidecarText = screen.getByText('Sidecar');
+    expect(sidecarText).toBeDefined();
 
     fireEvent.contextMenu(card);
     fireEvent.contextMenu(claude);
@@ -116,25 +128,37 @@ describe('ProjectTree', () => {
       profile: 'Personal',
     };
 
-    render(<ProjectTree {...base} projects={[personalProject]} selectedProject={personalProject} />);
+    const projects = [personalProject];
 
-    expect(screen.getByRole('button', { name: 'Side Project, Claude Code Personal, 1 session' })).toBeDefined();
+    render(
+      <ProjectTree
+        {...base}
+        projects={projects}
+        selectedProject={personalProject}
+      />,
+    );
+
+    const sideProject = screen.getByRole('button', { name: 'Side Project, Claude Code Personal, 1 session' });
+    expect(sideProject).toBeDefined();
   });
 
   test('shows the agents of the selected project only', () => {
     const { rerender } = render(<ProjectTree {...base} />);
 
-    expect(document.querySelector('.project-provider')).toBeNull();
+    const projectProvider = document.querySelector('.project-provider');
+    expect(projectProvider).toBeNull();
 
     rerender(<ProjectTree {...base} selectedProject={PROJECT} />);
 
-    expect(document.querySelectorAll('.project-provider')).toHaveLength(1);
+    const projectProviders = document.querySelectorAll('.project-provider');
+    expect(projectProviders).toHaveLength(1);
   });
 
   test('shows the empty state when navigation filters have no match', () => {
     render(<ProjectTree {...base} textFilter="missing" />);
 
-    expect(screen.getByText('No project selected')).toBeDefined();
+    const noProjectSelectedText = screen.getByText('No project selected');
+    expect(noProjectSelectedText).toBeDefined();
   });
 
   test('names the branch beside the agent that read a worktree', async () => {
@@ -148,17 +172,21 @@ describe('ProjectTree', () => {
       sessionCount: 2,
     };
 
+    const projects = [PROJECT, worktree];
+
     render(
       <ProjectTree
         {...base}
-        projects={[PROJECT, worktree]}
+        projects={projects}
         selectedProject={PROJECT}
         onSelectProject={onSelectProject}
       />,
     );
 
-    expect(screen.getByText('workspace-feature-x')).toBeDefined();
-    expect(screen.getAllByRole('button', { name: /Claude Code/u })).toHaveLength(2);
+    const workspaceFeatureXText = screen.getByText('workspace-feature-x');
+    expect(workspaceFeatureXText).toBeDefined();
+    const claudeCodeButtons = screen.getAllByRole('button', { name: /Claude Code/u });
+    expect(claudeCodeButtons).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', {
       name: /Claude Code · workspace-feature-x/u,

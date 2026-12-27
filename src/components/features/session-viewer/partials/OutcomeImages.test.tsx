@@ -4,29 +4,35 @@ import userEvent from '@testing-library/user-event';
 import { OutcomeImages } from './OutcomeImages';
 
 test('renders embedded and remote outcome images', () => {
+  const images = [
+    {
+      mediaType: 'image/png',
+      data: 'aaa',
+    },
+    { url: 'https://example.com/image.png' },
+    {},
+  ];
+
   render(
-    <OutcomeImages images={[
-      {
-        mediaType: 'image/png',
-        data: 'aaa',
-      },
-      { url: 'https://example.com/image.png' },
-      {},
-    ]}
-    />,
+    <OutcomeImages images={images} />,
   );
 
-  expect(screen.getAllByRole('img')).toHaveLength(2);
+  const imgs = screen.getAllByRole('img');
+  expect(imgs).toHaveLength(2);
 });
 
 test('opens and closes the full image viewer', async () => {
+  const images = [{ url: 'https://example.com/image.png' }];
+
   render(
-    <OutcomeImages images={[{ url: 'https://example.com/image.png' }]} />,
+    <OutcomeImages images={images} />,
   );
 
   await userEvent.click(screen.getByLabelText('Open image viewer'));
-  expect(screen.getByRole('dialog')).toBeDefined();
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toBeDefined();
 
   await userEvent.click(screen.getAllByLabelText('Close image viewer')[1] ?? document.body);
-  expect(screen.queryByRole('dialog')).toBeNull();
+  const dialogDialog = screen.queryByRole('dialog');
+  expect(dialogDialog).toBeNull();
 });

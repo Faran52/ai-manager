@@ -14,19 +14,26 @@ import {
 
 describe('parseJsonContainer', () => {
   it('keeps objects and arrays', () => {
-    expect(parseJsonContainer('{"key":{"nested":null}}')).toEqual({ key: { nested: null } });
-    expect(parseJsonContainer('[1,"two"]')).toEqual([1, 'two']);
+    const jsonContainer = parseJsonContainer('{"key":{"nested":null}}');
+    expect(jsonContainer).toEqual({ key: { nested: null } });
+    const twoJsonContainer = parseJsonContainer('[1,"two"]');
+    expect(twoJsonContainer).toEqual([1, 'two']);
   });
 
   it('yields null for primitives', () => {
-    expect(parseJsonContainer('42')).toBeNull();
-    expect(parseJsonContainer('"text"')).toBeNull();
-    expect(parseJsonContainer('null')).toBeNull();
+    const jsonContainer = parseJsonContainer('42');
+    expect(jsonContainer).toBeNull();
+    const textJsonContainer = parseJsonContainer('"text"');
+    expect(textJsonContainer).toBeNull();
+    const nullJsonContainer = parseJsonContainer('null');
+    expect(nullJsonContainer).toBeNull();
   });
 
   it('yields null for text that is not JSON', () => {
-    expect(parseJsonContainer('{unterminated')).toBeNull();
-    expect(parseJsonContainer('')).toBeNull();
+    const jsonContainer = parseJsonContainer('{unterminated');
+    expect(jsonContainer).toBeNull();
+    const secondJsonContainer = parseJsonContainer('');
+    expect(secondJsonContainer).toBeNull();
   });
 });
 
@@ -40,16 +47,27 @@ describe('field readers', () => {
   };
 
   it('reads an object, a non-empty string and a finite number under a key', () => {
-    expect(objectAt(source, 'nested')).toEqual({ deep: true });
-    expect(objectAt(source, 'name')).toBeUndefined();
-    expect(objectAt('not an object', 'nested')).toBeUndefined();
-    expect(textAt(source, 'name')).toBe('x');
-    expect(textAt(source, 'empty')).toBeUndefined();
-    expect(textAt(undefined, 'name')).toBeUndefined();
-    expect(trimmedTextAt({ id: '  a1 ' }, 'id')).toBe('a1');
-    expect(trimmedTextAt({ id: '   ' }, 'id')).toBeUndefined();
-    expect(numberAt(source, 'count')).toBe(3);
-    expect(numberAt(source, 'huge')).toBeUndefined();
-    expect(numberAt(null, 'count')).toBeUndefined();
+    const secondObjectAt = objectAt(source, 'nested');
+    expect(secondObjectAt).toEqual({ deep: true });
+    const thirdObjectAt = objectAt(source, 'name');
+    expect(thirdObjectAt).toBeUndefined();
+    const notAnObjectAt = objectAt('not an object', 'nested');
+    expect(notAnObjectAt).toBeUndefined();
+    const secondTextAt = textAt(source, 'name');
+    expect(secondTextAt).toBe('x');
+    const thirdTextAt = textAt(source, 'empty');
+    expect(thirdTextAt).toBeUndefined();
+    const fourthTextAt = textAt(undefined, 'name');
+    expect(fourthTextAt).toBeUndefined();
+    const a1TrimmedTextAt = trimmedTextAt({ id: '  a1 ' }, 'id');
+    expect(a1TrimmedTextAt).toBe('a1');
+    const secondTrimmedTextAt = trimmedTextAt({ id: '   ' }, 'id');
+    expect(secondTrimmedTextAt).toBeUndefined();
+    const secondNumberAt = numberAt(source, 'count');
+    expect(secondNumberAt).toBe(3);
+    const thirdNumberAt = numberAt(source, 'huge');
+    expect(thirdNumberAt).toBeUndefined();
+    const fourthNumberAt = numberAt(null, 'count');
+    expect(fourthNumberAt).toBeUndefined();
   });
 });

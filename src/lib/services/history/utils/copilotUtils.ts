@@ -11,6 +11,8 @@ import { appConfig } from '@config/appConfig';
 import {
   isJsonArray,
   isJsonObject,
+  type JsonObject,
+  type JsonValue,
   parseJsonContainer,
   textAt,
   valueAt,
@@ -33,12 +35,11 @@ import {
   COPILOT_WORKSPACE_DEPTH,
 } from '../constants';
 
-import { fileFactsStore } from './fileFactsUtils';
+import { type FileFacts, fileFactsStore } from './fileFactsUtils';
 import { conversationMessageCount, firstUserMessageText } from './outcomeUtils';
 import { namedByFolder, projectsFromSessions } from './projectSummaryUtils';
 
 import type { AgentId } from '@config/agents';
-import type { JsonObject, JsonValue } from '@utils/jsonUtils';
 import type {
   AssistantBlock,
   HistoryEntry,
@@ -51,7 +52,6 @@ import type {
   ToolParts,
 } from '../types';
 import type { RawToolInput } from './claudeRawUtils';
-import type { FileFacts } from './fileFactsUtils';
 
 interface ToolInvocationParts {
   readonly call: ToolCall;
@@ -138,13 +138,15 @@ const chatTextIn = (item: JsonObject, key: string): string => {
 };
 
 const firstNonEmpty = (values: readonly string[]): string | undefined => {
-  return values.find((value) => {
-    return value.length > 0;
-  });
+  return values
+    .find((value) => {
+      return value.length > 0;
+    });
 };
 
 const backtickGroup = (text: string, position: number): string | undefined => {
-  return [...text.matchAll(COPILOT_BACKTICK_PATTERN)][position]?.[1];
+  const items = [...text.matchAll(COPILOT_BACKTICK_PATTERN)];
+  return items[position]?.[1];
 };
 
 const safeDecode = (raw: string): string | undefined => {
@@ -184,19 +186,24 @@ const decodedLinkTarget = (text: string): string | undefined => {
 };
 
 const fileFromMessages = (...candidates: readonly string[]): string | undefined => {
-  return candidates.map((candidate) => {
-    return decodedLinkTarget(candidate);
-  }).find((target) => {
-    return target != null && target.length > 0;
-  });
+  return candidates
+    .map((candidate) => {
+      return decodedLinkTarget(candidate);
+    })
+    .find((target) => {
+      return target != null && target.length > 0;
+    });
 };
 
 // Scanning backwards keeps this linear, a trailing `[...]+$` regex backtracks.
 const withoutTrailingPunctuation = (value: string): string => {
   let end = value.length;
 
-  while (end > 0 && COPILOT_TRAILING_PUNCTUATION.has(value.charAt(end - 1))) {
+  let lastChar = value.slice(-1);
+
+  while (COPILOT_TRAILING_PUNCTUATION.has(lastChar)) {
     end -= 1;
+    lastChar = value.charAt(end - 1);
   }
 
   return value.slice(0, end);
@@ -210,8 +217,12 @@ const webUrl = (text: string): string | undefined => {
 };
 
 const humanToolName = (toolId: string): string => {
-  const spaced = toolId.replace(/^copilot_/u, '').replaceAll('_', ' ');
-  const capitalized = `${spaced.charAt(0).toUpperCase()}${spaced.slice(1)}`;
+  const spaced = toolId
+    .replace(/^copilot_/u, '')
+    .replaceAll('_', ' ');
+  const capitalized = `${spaced
+    .charAt(0)
+    .toUpperCase()}${spaced.slice(1)}`;
 
   return capitalized.trim().length > 0 ? capitalized : 'Tool';
 };
@@ -236,24 +247,29 @@ const terminalCommand = (item: JsonObject): string => {
 };
 
 const todoItems = (item: JsonObject): readonly TodoItem[] => {
-  return valuesIn(valueAt(item, 'toolSpecificData'), 'todoList').flatMap((record) => {
-    const content = textAt(record, 'title') ?? textAt(record, 'id');
+  const source = valueAt(item, 'toolSpecificData');
+  return valuesIn(source, 'todoList')
+    .flatMap((record) => {
+      const content = textAt(record, 'title') ?? textAt(record, 'id');
 
-    return content == null
-      ? []
-      : [{
-          content,
-          status: textAt(record, 'status') ?? 'pending',
-        }];
-  });
+      const pair = content == null
+        ? []
+        : [{
+            content,
+            status: textAt(record, 'status') ?? 'pending',
+          }];
+      return pair;
+    });
 };
 
 const fetchUrl = (item: JsonObject): string => {
   const referenced = valuesIn(item, 'resultDetails')[0];
 
+  const text = chatTextIn(item, 'invocationMessage');
+  const textIn = chatTextIn(item, 'pastTenseMessage');
   return firstNonEmpty([
-    webUrl(chatTextIn(item, 'invocationMessage')) ?? '',
-    webUrl(chatTextIn(item, 'pastTenseMessage')) ?? '',
+    webUrl(text) ?? '',
+    webUrl(textIn) ?? '',
     textAt(referenced, 'external') ?? '',
     textAt(referenced, 'path') ?? '',
   ]) ?? '';
@@ -265,48 +281,67 @@ const rawInputFor = (toolId: string, item: JsonObject): RawToolInput => {
 
   switch (toolId) {
     case 'copilot_readFile':
+
     case 'copilot_replaceString': {
       const filePath = fileFromMessages(invocation, pastTense);
 
-      return filePath == null ? {} : { file_path: filePath };
+      const rawToolInput: RawToolInput = filePath == null ? {} : { file_path: filePath };
+      return rawToolInput;
     }
+
     case 'copilot_multiReplaceString':
       return {};
-    case 'run_in_terminal':
-      return { command: terminalCommand(item) };
+
+    case 'run_in_terminal': {
+      const rawToolInput: RawToolInput = { command: terminalCommand(item) };
+      return rawToolInput;
+    }
+
     case 'copilot_findTextInFiles': {
       const include = COPILOT_INCLUDE_PATTERN.exec(invocation)?.[1]
         ?? backtickGroup(invocation, 1)
         ?? backtickGroup(pastTense, 1);
       const pattern = backtickGroup(invocation, 0) ?? '';
 
-      return include == null
+      const rawToolInput: RawToolInput = include == null
         ? { pattern }
         : {
             pattern,
             path: include,
           };
+      return rawToolInput;
     }
+
     case 'copilot_findFiles': {
       const include = backtickGroup(invocation, 1);
       const pattern = backtickGroup(invocation, 0) ?? '';
 
-      return include == null
+      const rawToolInput: RawToolInput = include == null
         ? { pattern }
         : {
             pattern,
             path: include,
           };
+      return rawToolInput;
     }
+
     case 'copilot_fetchWebPage':
-    case 'vscode_fetchWebPage_internal':
-      return { url: fetchUrl(item) };
-    case 'manage_todo_list':
-      return { todos: todoItems(item) };
+
+    case 'vscode_fetchWebPage_internal': {
+      const rawToolInput: RawToolInput = { url: fetchUrl(item) };
+      return rawToolInput;
+    }
+
+    case 'manage_todo_list': {
+      const rawToolInput: RawToolInput = { todos: todoItems(item) };
+      return rawToolInput;
+    }
+
     default: {
       const description = firstNonEmpty([pastTense, invocation]);
 
-      return description == null ? {} : { description };
+      const rawToolInput: RawToolInput = description == null ? {} : { description };
+      return rawToolInput;
     }
   }
 };
@@ -319,11 +354,12 @@ const invocationOf = (item: JsonObject, fallbackId: string): ToolInvocationParts
   const summary = firstNonEmpty([pastTense, invocation]);
   const extractedPath = fileFromMessages(invocation, pastTense);
 
-  return {
+  const rawInput = rawInputFor(toolId ?? '', item);
+  const toolInvocationParts: ToolInvocationParts = {
     call: {
       id: plainString(item.toolCallId) ?? fallbackId,
       name,
-      input: parseToolInput(name, rawInputFor(toolId ?? '', item)),
+      input: parseToolInput(name, rawInput),
     },
     outcome: {
       toolUseId: plainString(item.toolCallId) ?? fallbackId,
@@ -335,6 +371,7 @@ const invocationOf = (item: JsonObject, fallbackId: string): ToolInvocationParts
       ...(extractedPath == null ? {} : { filePath: extractedPath }),
     },
   };
+  return toolInvocationParts;
 };
 
 const turnBlocks = (
@@ -410,16 +447,18 @@ const turnBlocks = (
       blockType: 'tool-use',
       call,
     });
+
     outcomes.push(outcome);
   }
 
   flushProse();
   flushThought();
 
-  return {
+  const toolParts: ToolParts = {
     blocks,
     outcomes,
   };
+  return toolParts;
 };
 
 const usageOf = (draft: RequestDraft): TokenUsage | undefined => {
@@ -427,12 +466,13 @@ const usageOf = (draft: RequestDraft): TokenUsage | undefined => {
     return undefined;
   }
 
-  return {
+  const tokenUsage: TokenUsage | undefined = {
     cacheCreationTokens: 0,
     cacheReadTokens: 0,
     inputTokens: draft.promptTokens ?? 0,
     outputTokens: draft.completionTokens ?? 0,
   };
+  return tokenUsage;
 };
 
 const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue): void => {
@@ -446,6 +486,7 @@ const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue):
 
       break;
     }
+
     case 'copilotCredits': {
       const credits = finiteNumber(value);
 
@@ -455,6 +496,7 @@ const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue):
 
       break;
     }
+
     case 'elapsedMs': {
       const elapsed = finiteNumber(value);
 
@@ -464,6 +506,7 @@ const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue):
 
       break;
     }
+
     case 'promptTokens': {
       const tokens = finiteNumber(value);
 
@@ -473,12 +516,14 @@ const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue):
 
       break;
     }
+
     case 'modelId':
       draft.modelId = plainString(value) ?? draft.modelId;
       break;
     case 'requestId':
       draft.requestId = plainString(value) ?? draft.requestId;
       break;
+
     case 'responseTimestamp': {
       const stamp = finiteNumber(value);
 
@@ -488,6 +533,7 @@ const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue):
 
       break;
     }
+
     case 'timestamp': {
       const stamp = finiteNumber(value);
 
@@ -497,6 +543,7 @@ const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue):
 
       break;
     }
+
     case 'message': {
       const text = plainString(valueAt(value, 'text'));
 
@@ -506,9 +553,13 @@ const absorbRequestField = (draft: RequestDraft, key: string, value: JsonValue):
 
       break;
     }
-    case 'result':
-      draft.resolvedModel = textAt(valueAt(value, 'metadata'), 'resolvedModel') ?? draft.resolvedModel;
+
+    case 'result': {
+      const source = valueAt(value, 'metadata');
+      draft.resolvedModel = textAt(source, 'resolvedModel') ?? draft.resolvedModel;
       break;
+    }
+
     default:
       break;
   }
@@ -556,8 +607,11 @@ const appendResponses = (draft: RequestDraft, value: JsonValue): void => {
   }
 };
 
+// A request field sits at [requests, index, field].
+const FIELD_PATH_LENGTH = 3;
+
 const applySetPatch = (state: ReplayState, keys: readonly JsonValue[], value: JsonValue): void => {
-  if (keys[0] !== COPILOT_REQUESTS_KEY || keys.length !== 3) {
+  if (keys[0] !== COPILOT_REQUESTS_KEY || keys.length !== FIELD_PATH_LENGTH) {
     return;
   }
 
@@ -596,7 +650,7 @@ const applyAppendPatch = (state: ReplayState, keys: readonly JsonValue[], value:
     return;
   }
 
-  if (keys.length !== 3 || keys[2] !== COPILOT_RESPONSE_KEY) {
+  if (keys.length !== FIELD_PATH_LENGTH || keys[2] !== COPILOT_RESPONSE_KEY) {
     return;
   }
 
@@ -737,11 +791,12 @@ const entriesFromRequests = (
     }
   }
 
-  return {
+  const requestEntries: RequestEntries = {
     entries,
     firstMs: Number.isFinite(firstMs) ? firstMs : 0,
     lastMs,
   };
+  return requestEntries;
 };
 
 export const parseCopilotHistory = (content: string): ParsedCopilotHistory | undefined => {
@@ -754,7 +809,7 @@ export const parseCopilotHistory = (content: string): ParsedCopilotHistory | und
   const built = entriesFromRequests(state.requests);
   const previewText = firstUserMessageText(built.entries);
 
-  return {
+  const parsedCopilotHistory: ParsedCopilotHistory | undefined = {
     entries: built.entries,
     firstTimestampMs: built.firstMs,
     lastTimestampMs: built.lastMs,
@@ -762,6 +817,7 @@ export const parseCopilotHistory = (content: string): ParsedCopilotHistory | und
     sessionId: state.sessionId ?? '',
     title: state.title,
   };
+  return parsedCopilotHistory;
 };
 
 const sessionFiles = async (root: string): Promise<readonly string[]> => {
@@ -771,15 +827,18 @@ const sessionFiles = async (root: string): Promise<readonly string[]> => {
       withFileTypes: true,
     });
 
-    return dirents.flatMap((dirent) => {
-      if (!dirent.isFile() || !dirent.name.endsWith('.jsonl')) {
-        return [];
-      }
+    return dirents
+      .flatMap((dirent) => {
+        if (!dirent.isFile() || !dirent.name.endsWith('.jsonl')) {
+          return [];
+        }
 
-      const filePath = join(dirent.parentPath, dirent.name);
+        const filePath = join(dirent.parentPath, dirent.name);
 
-      return basename(dirname(filePath)) === COPILOT_CHAT_SESSIONS_DIR ? [filePath] : [];
-    });
+        const filePathDirname = dirname(filePath);
+        const pair = basename(filePathDirname) === COPILOT_CHAT_SESSIONS_DIR ? [filePath] : [];
+        return pair;
+      });
   }
   catch {
     return [];
@@ -792,7 +851,7 @@ const fileSession = async (filePath: string): Promise<CopilotFileSession | undef
   const facts = await copilotFacts(filePath, (content) => {
     const parsed = parseCopilotHistory(content);
 
-    return parsed == null || parsed.entries.length === 0
+    const value = parsed == null || parsed.entries.length === 0
       ? undefined
       : {
           sessionId: parsed.sessionId,
@@ -802,21 +861,24 @@ const fileSession = async (filePath: string): Promise<CopilotFileSession | undef
           firstTimestampMs: parsed.firstTimestampMs,
           lastTimestampMs: parsed.lastTimestampMs,
         };
+    return value;
   });
 
-  return facts?.sessionId == null
+  const copilotFileSession: CopilotFileSession | undefined = facts?.sessionId == null
     ? undefined
     : {
         ...facts,
         sessionId: facts.sessionId,
         filePath,
       };
+  return copilotFileSession;
 };
 
 // VS Code keys chat storage by an opaque hash; the real folder lives in a record above it.
 const workspaceRecordFolder = async (dir: string): Promise<string | undefined> => {
   try {
-    const record = parseJsonContainer(await readFile(join(dir, 'workspace.json'), 'utf8'));
+    const file = await readFile(join(dir, 'workspace.json'), 'utf8');
+    const record = parseJsonContainer(file);
     const folder = isJsonObject(record) ? record.folder : undefined;
 
     return typeof folder === 'string' ? fileURLToPath(folder) : undefined;
@@ -847,55 +909,66 @@ export const listCopilotSessions = async (
   roots: readonly string[],
   projectId?: string,
 ): Promise<readonly SessionSummary[]> => {
-  const summaries = await Promise.all(roots.map(async (root) => {
-    const scanned = await Promise.all((await sessionFiles(root)).map(fileSession));
+  const summaries = await Promise.all(roots
+    .map(async (root) => {
+      const files = (await sessionFiles(root));
+      const scanned = await Promise.all(files.map(fileSession));
 
-    return Promise.all(scanned.map(async (session) => {
-      if (session == null) {
-        return [];
-      }
+      const mapped = scanned
+        .map(async (session) => {
+          if (session == null) {
+            return [];
+          }
 
-      const folder = await workspaceFolderFor(session.filePath);
+          const folder = await workspaceFolderFor(session.filePath);
 
-      return [{
-        agent,
-        actualSessionId: session.sessionId.length > 0
-          ? session.sessionId
-          : basename(session.filePath, '.jsonl'),
-        id: session.filePath,
-        filePath: session.filePath,
-        projectId: folder ?? 'unknown',
-        preview: session.preview,
-        title: session.title,
-        messageCount: session.messageCount,
-        firstTimestampMs: session.firstTimestampMs,
-        lastTimestampMs: Math.max(session.lastTimestampMs, session.modifiedMs),
-        modifiedMs: session.modifiedMs,
-        sizeBytes: session.sizeBytes,
-        cwd: folder,
-      } satisfies SessionSummary];
+          const pair = [{
+            agent,
+            actualSessionId: session.sessionId.length > 0
+              ? session.sessionId
+              : basename(session.filePath, '.jsonl'),
+            id: session.filePath,
+            filePath: session.filePath,
+            projectId: folder ?? 'unknown',
+            preview: session.preview,
+            title: session.title,
+            messageCount: session.messageCount,
+            firstTimestampMs: session.firstTimestampMs,
+            lastTimestampMs: Math.max(session.lastTimestampMs, session.modifiedMs),
+            modifiedMs: session.modifiedMs,
+            sizeBytes: session.sizeBytes,
+            cwd: folder,
+          } satisfies SessionSummary];
+          return pair;
+        });
+      return Promise.all(mapped);
     }));
-  }));
 
-  const inProject = summaries.flat(2).filter((summary) => {
-    return projectId == null || summary.projectId === projectId;
-  });
+  const inProject = summaries
+    .flat(2)
+    .filter((summary) => {
+      return projectId == null || summary.projectId === projectId;
+    });
 
-  return inProject.sort((left, right) => {
-    return right.lastTimestampMs - left.lastTimestampMs;
-  });
+  return inProject
+    .sort((left, right) => {
+      return right.lastTimestampMs - left.lastTimestampMs;
+    });
 };
 
 export const listCopilotProjects = async (
   agent: AgentId,
   roots: readonly string[],
 ): Promise<readonly ProjectSummary[]> => {
-  return projectsFromSessions(agent, await listCopilotSessions(agent, roots), namedByFolder('Unknown project'));
+  const copilotSessions = await listCopilotSessions(agent, roots);
+  const describe = namedByFolder('Unknown project');
+  return projectsFromSessions(agent, copilotSessions, describe);
 };
 
 export const loadCopilotEntries = async (filePath: string): Promise<readonly HistoryEntry[] | undefined> => {
   try {
-    return parseCopilotHistory(await readFile(filePath, 'utf8'))?.entries;
+    const file = await readFile(filePath, 'utf8');
+    return parseCopilotHistory(file)?.entries;
   }
   catch {
     return undefined;

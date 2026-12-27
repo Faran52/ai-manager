@@ -6,16 +6,18 @@ import {
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { isJsonObject, parseJsonContainer } from '@utils/jsonUtils';
+import {
+  isJsonObject,
+  type JsonObject,
+  type JsonValue,
+  parseJsonContainer,
+} from '@utils/jsonUtils';
 
-import { readModelAuth } from './modelAuthUtils';
-import { readClaudePlugins } from './pluginsUtils';
+import { type ModelAuthState, readModelAuth } from './modelAuthUtils';
+import { type InstalledPlugin, readClaudePlugins } from './pluginsUtils';
 import { CLAUDE_HOME_NAME, rootProfileLabel } from './rootsUtils';
 
 import type { AgentId, ManagedAgentId } from '@config/agents';
-import type { JsonObject, JsonValue } from '@utils/jsonUtils';
-import type { ModelAuthState } from './modelAuthUtils';
-import type { InstalledPlugin } from './pluginsUtils';
 
 export type SetupScope = 'user' | 'project';
 
@@ -87,7 +89,9 @@ const jsonMcpNames = async (
   projectPath: string,
 ): Promise<readonly string[]> => {
   try {
-    return read(parseJsonContainer(await readFile(file, 'utf8')), projectPath);
+    const text = await readFile(file, 'utf8');
+    const jsonContainer = parseJsonContainer(text);
+    return read(jsonContainer, projectPath);
   }
   catch {
     return [];
@@ -120,13 +124,17 @@ const tomlHeaderName = (line: string): string | undefined => {
 const tomlMcpNames = async (file: string): Promise<readonly string[]> => {
   try {
     const content = await readFile(file, 'utf8');
-    const names = content.split('\n').flatMap((line) => {
-      const name = tomlHeaderName(line);
+    const names = content
+      .split('\n')
+      .flatMap((line) => {
+        const name = tomlHeaderName(line);
 
-      return name == null ? [] : [name];
-    });
+        const pair = name == null ? [] : [name];
+        return pair;
+      });
 
-    return [...new Set(names)];
+    const texts: readonly string[] = [...new Set(names)];
+    return texts;
   }
   catch {
     return [];
@@ -309,34 +317,40 @@ const rulesPresent = async (
     const facts = await stat(path);
 
     if (facts.isFile()) {
-      return [{
+      const rulesFileSummaries: readonly RulesFileSummary[] = [{
         path,
         scope: location.scope,
         bytes: facts.size,
         modifiedMs: facts.mtimeMs,
       }];
+      return rulesFileSummaries;
     }
 
     if (!facts.isDirectory()) {
       return [];
     }
 
-    const names = (await readdir(path)).sort((left, right) => {
-      return left.localeCompare(right);
-    });
+    const names = await readdir(path);
 
-    return await Promise.all(names.map(async (name) => {
-      const child = join(path, name);
+    names
+      .sort((left, right) => {
+        return left.localeCompare(right);
+      });
 
-      const childFacts = await stat(child);
+    return await Promise.all(names
+      .map(async (name) => {
+        const child = join(path, name);
 
-      return {
-        path: child,
-        scope: location.scope,
-        bytes: childFacts.size,
-        modifiedMs: childFacts.mtimeMs,
-      };
-    }));
+        const childFacts = await stat(child);
+
+        const entry = {
+          path: child,
+          scope: location.scope,
+          bytes: childFacts.size,
+          modifiedMs: childFacts.mtimeMs,
+        };
+        return entry;
+      }));
   }
   catch {
     return [];
@@ -350,17 +364,19 @@ const serversAt = async (
   claudeDir: string,
 ): Promise<readonly McpServerSummary[]> => {
   const path = location.path(home, projectPath, claudeDir);
-  const read = location.read;
+  const { read } = location;
   const names = read == null ? await tomlMcpNames(path) : await jsonMcpNames(path, read, projectPath);
 
-  return names.map((name) => {
-    return {
-      name,
-      scope: location.scope,
-      source: path,
-      command: undefined,
-    };
-  });
+  return names
+    .map((name) => {
+      const entry = {
+        name,
+        scope: location.scope,
+        source: path,
+        command: undefined,
+      };
+      return entry;
+    });
 };
 
 // No project open means no project half: every location already declares its scope.
@@ -372,9 +388,10 @@ const inScope = <T extends SetupLocation>(
     return locations;
   }
 
-  return locations.filter((location) => {
-    return location.scope === 'user';
-  });
+  return locations
+    .filter((location) => {
+      return location.scope === 'user';
+    });
 };
 
 // Only files named in SPECS are opened; credential stores beside them are never read.
@@ -384,9 +401,10 @@ export const readAgentMcp = async (
   home = homedir(),
   claudeDir = defaultClaudeDir(home),
 ): Promise<readonly McpServerSummary[]> => {
-  const servers = await Promise.all(inScope(SPECS[agent].mcp, projectPath).map((location) => {
-    return serversAt(location, home, projectPath, claudeDir);
-  }));
+  const servers = await Promise.all(inScope(SPECS[agent].mcp, projectPath)
+    .map((location) => {
+      return serversAt(location, home, projectPath, claudeDir);
+    }));
 
   return servers.flat();
 };
@@ -397,9 +415,10 @@ export const readAgentRules = async (
   home = homedir(),
   claudeDir = defaultClaudeDir(home),
 ): Promise<readonly RulesFileSummary[]> => {
-  const files = await Promise.all(inScope(SPECS[agent].rules, projectPath).map((location) => {
-    return rulesPresent(location, home, projectPath, claudeDir);
-  }));
+  const files = await Promise.all(inScope(SPECS[agent].rules, projectPath)
+    .map((location) => {
+      return rulesPresent(location, home, projectPath, claudeDir);
+    }));
 
   return files.flat();
 };
@@ -412,14 +431,19 @@ export const readAgentSetup = async (
   claudeDir = defaultClaudeDir(home),
 ): Promise<AgentSetup> => {
   const claude = agent === 'claude';
-  const [mcpServers, rules, modelAuth, plugins] = await Promise.all([
+  const [
+    mcpServers,
+    rules,
+    modelAuth,
+    plugins,
+  ] = await Promise.all([
     readAgentMcp(agent, projectPath, home, claudeDir),
     readAgentRules(agent, projectPath, home, claudeDir),
     readModelAuth(agent, home, claudeDir),
     claude ? readClaudePlugins(projectPath, home, claudeDir) : undefined,
   ]);
 
-  return {
+  const agentSetup: AgentSetup = {
     agent,
     profile: claude ? rootProfileLabel(claudeDir, CLAUDE_HOME_NAME) : undefined,
     mcpServers,
@@ -427,4 +451,5 @@ export const readAgentSetup = async (
     modelAuth,
     plugins,
   };
+  return agentSetup;
 };

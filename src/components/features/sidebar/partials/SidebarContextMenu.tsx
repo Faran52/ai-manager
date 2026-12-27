@@ -13,16 +13,22 @@ import {
 
 import { agentBadgeLabel, agentOption } from '@config/agents';
 
-import { sessionLabel } from '@services/history/historyService';
+import {
+  type ProjectSummary,
+  sessionLabel,
+  type SessionSummary,
+} from '@services/history/historyService';
 import { copyTextToClipboard } from '@utils/browserFilesUtils';
 import { browserPlatform } from '@utils/platformUtils';
 
-import { Menu, MenuItem } from '@ui/index';
+import {
+  Menu,
+  MenuItem,
+  type PopupPosition,
+} from '@ui/index';
 
 import { shellQuote } from '../utils/shellQuoteUtils';
 
-import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
-import type { PopupPosition } from '@ui/index';
 import type { FC, ReactNode } from 'react';
 
 interface ProjectMenuTarget {
@@ -76,8 +82,11 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
 
   const copy = (value: string, label: string): void => {
     onClose();
+
     void (async (): Promise<void> => {
-      if (await copyTextToClipboard(value)) {
+      const textToClipboard = await copyTextToClipboard(value);
+
+      if (textToClipboard) {
         onCopied(label);
       }
     })();
@@ -199,13 +208,18 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
       >
         {menu.title}
       </div>
-      {menu.actions.map((action) => {
-        return (
-          <MenuItem key={action.label} icon={action.icon} onSelect={action.onSelect}>
-            {action.label}
-          </MenuItem>
-        );
-      })}
+      {menu.actions
+        .map((action) => {
+          return (
+            <MenuItem
+              key={action.label}
+              icon={action.icon}
+              onSelect={action.onSelect}
+            >
+              {action.label}
+            </MenuItem>
+          );
+        })}
     </Menu>
   );
 };

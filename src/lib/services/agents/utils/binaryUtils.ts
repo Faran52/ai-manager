@@ -68,6 +68,7 @@ export const runBinary = (
           ok: true,
           output,
         });
+
         return;
       }
 

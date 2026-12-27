@@ -38,6 +38,7 @@ describe('useAsyncResource', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
+
     expect(result.current.data).toBe('value');
 
     act(() => {
@@ -53,6 +54,7 @@ describe('useAsyncResource', () => {
     const first = (): Promise<string> => {
       return Promise.resolve('first');
     };
+
     const second = (): Promise<string> => {
       return Promise.resolve('second');
     };
@@ -76,7 +78,8 @@ describe('useAsyncResource', () => {
 
   test('reports why a load failed', async () => {
     const load = vi.fn(() => {
-      return Promise.reject(new Error('denied'));
+      const error = new Error('denied');
+      return Promise.reject(error);
     });
 
     const { result } = renderHook(() => {
@@ -86,6 +89,7 @@ describe('useAsyncResource', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('error');
     });
+
     expect(result.current.error).toBe('denied');
   });
 
@@ -93,6 +97,7 @@ describe('useAsyncResource', () => {
     let release = (): void => {
       return undefined;
     };
+
     const load = (): Promise<string> => {
       return new Promise<string>((resolve) => {
         release = () => {

@@ -7,12 +7,10 @@ import {
   vi,
 } from 'vitest';
 
-import { CollapsedStrip } from './CollapsedStrip';
-
-import type { StripItem } from './CollapsedStrip';
+import { CollapsedStrip, type StripItem } from './CollapsedStrip';
 
 const item = (overrides: Partial<StripItem> = {}): StripItem => {
-  return {
+  const stripItem: StripItem = {
     id: 'p1',
     label: 'webapp',
     selected: false,
@@ -21,6 +19,7 @@ const item = (overrides: Partial<StripItem> = {}): StripItem => {
     },
     ...overrides,
   };
+  return stripItem;
 };
 
 describe('CollapsedStrip', () => {
@@ -35,6 +34,7 @@ describe('CollapsedStrip', () => {
         onExpand={onExpand}
       />,
     );
+
     await userEvent.click(screen.getByRole('button', { name: 'Show projects' }));
 
     expect(onExpand).toHaveBeenCalledTimes(1);
@@ -43,14 +43,16 @@ describe('CollapsedStrip', () => {
   test('keeps the selection on the mark and moves on a click', async () => {
     const onSelect = vi.fn();
 
+    const items = [item({
+      selected: true,
+      onSelect,
+    })];
+
     render(
       <CollapsedStrip
         expandLabel="Show projects"
         listLabel="Projects"
-        items={[item({
-          selected: true,
-          onSelect,
-        })]}
+        items={items}
         onExpand={() => {
           return undefined;
         }}
@@ -59,8 +61,10 @@ describe('CollapsedStrip', () => {
 
     const tile = screen.getByRole('button', { name: 'webapp' });
 
-    expect(tile.getAttribute('aria-current')).toBe('true');
-    expect(screen.getByText('we')).toBeDefined();
+    const attribute = tile.getAttribute('aria-current');
+    expect(attribute).toBe('true');
+    const weText = screen.getByText('we');
+    expect(weText).toBeDefined();
 
     await userEvent.click(tile);
 
@@ -68,36 +72,43 @@ describe('CollapsedStrip', () => {
   });
 
   test('marks a session with the capitals of the agent that recorded it', () => {
+    const items = [item({
+      label: 'Login fix',
+      agent: 'claude',
+    })];
+
     render(
       <CollapsedStrip
         expandLabel="Show sessions"
         listLabel="Sessions"
-        items={[item({
-          label: 'Login fix',
-          agent: 'claude',
-        })]}
+        items={items}
         onExpand={() => {
           return undefined;
         }}
       />,
     );
 
-    expect(screen.getByText('CC')).toBeDefined();
+    const ccText = screen.getByText('CC');
+    expect(ccText).toBeDefined();
   });
 
   test('takes a mark of its own over the initials', () => {
+    const items = [item({ mark: 'ZZ' })];
+
     render(
       <CollapsedStrip
         expandLabel="Show projects"
         listLabel="Projects"
-        items={[item({ mark: 'ZZ' })]}
+        items={items}
         onExpand={() => {
           return undefined;
         }}
       />,
     );
 
-    expect(screen.getByText('ZZ')).toBeDefined();
-    expect(screen.queryByText('we')).toBeNull();
+    const zzText = screen.getByText('ZZ');
+    expect(zzText).toBeDefined();
+    const weText = screen.queryByText('we');
+    expect(weText).toBeNull();
   });
 });

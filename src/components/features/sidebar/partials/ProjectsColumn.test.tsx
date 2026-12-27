@@ -7,14 +7,13 @@ import {
   vi,
 } from 'vitest';
 
-import { ProjectsColumn } from './ProjectsColumn';
+import { ProjectsColumn, type ProjectsColumnProps } from './ProjectsColumn';
 
 import type { AgentId } from '@config/agents';
 import type { ProjectSummary } from '@services/history/historyService';
-import type { ProjectsColumnProps } from './ProjectsColumn';
 
 const project = (id: string, name: string, agent: AgentId = 'claude'): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent,
     id,
     name,
@@ -22,6 +21,7 @@ const project = (id: string, name: string, agent: AgentId = 'claude'): ProjectSu
     messageCount: 5,
     lastActivityMs: Date.UTC(2026, 0, 1),
   };
+  return projectSummary;
 };
 
 const noop = (): void => {
@@ -54,8 +54,10 @@ describe('ProjectsColumn', () => {
     render(<ProjectsColumn {...base} onClose={onClose} />);
 
     await userEvent.type(screen.getByLabelText('Filter projects'), 'cli');
-    expect(screen.queryByText('webapp')).toBeNull();
-    expect(screen.getByText('cli')).toBeDefined();
+    const webappText = screen.queryByText('webapp');
+    expect(webappText).toBeNull();
+    const cliText = screen.getByText('cli');
+    expect(cliText).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: 'Hide projects' }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -65,13 +67,18 @@ describe('ProjectsColumn', () => {
     render(<ProjectsColumn {...base} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Filter and sort projects' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Agents/u }));
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u }));
-    expect(screen.getByText('webapp')).toBeDefined();
-    expect(screen.queryByText('cli')).toBeNull();
+    const agentsMenuitem = await screen.findByRole('menuitem', { name: /Agents/u });
+    await userEvent.click(agentsMenuitem);
+    const claudeCodeMenuitemcheckbox = await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u });
+    await userEvent.click(claudeCodeMenuitemcheckbox);
+    const webappText = screen.getByText('webapp');
+    expect(webappText).toBeDefined();
+    const cliText = screen.queryByText('cli');
+    expect(cliText).toBeNull();
 
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /All agents/u }));
-    expect(screen.getByText('cli')).toBeDefined();
+    const secondCliText = screen.getByText('cli');
+    expect(secondCliText).toBeDefined();
   });
 
   test('folded, its strip carries the scope card and every project', async () => {

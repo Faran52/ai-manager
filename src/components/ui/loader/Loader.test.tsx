@@ -6,12 +6,15 @@ import { Loader } from './Loader';
 test('says what it waits on, as the stage text and the accessible name', () => {
   render(<Loader label="Reading sessions" />);
 
-  expect(screen.getByRole('status')).toBeDefined();
-  expect(screen.getByText('Reading sessions')).toBeDefined();
+  const status = screen.getByRole('status');
+  expect(status).toBeDefined();
+  const readingSessionsText = screen.getByText('Reading sessions');
+  expect(readingSessionsText).toBeDefined();
 });
 
 test('carries the glyph it is given', () => {
   render(<Loader icon={<svg data-testid="mark" />} label="Working" />);
 
-  expect(screen.getByTestId('mark')).toBeDefined();
+  const markText = screen.getByTestId('mark');
+  expect(markText).toBeDefined();
 });

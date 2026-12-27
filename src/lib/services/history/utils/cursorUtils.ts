@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   isJsonArray,
   isJsonObject,
+  type JsonObject,
   objectAt,
   parseJsonContainer,
 } from '@utils/jsonUtils';
@@ -13,8 +14,10 @@ import {
 import { parseToolInput, splitUserText } from '../../session/utils/parserUtils';
 
 import {
+  type DecodedSqliteSession,
   jsonNumber,
   jsonString,
+  type SqliteEntry,
   sqliteText,
   tableSet,
   timestampRange,
@@ -24,10 +27,8 @@ import type {
   AssistantBlock,
   ToolOutcome,
   ToolStatus,
-} from '@services/history/types';
-import type { JsonObject } from '@utils/jsonUtils';
+} from '../types';
 import type { RawToolInput } from './claudeRawUtils';
-import type { DecodedSqliteSession, SqliteEntry } from './sqliteSharedUtils';
 
 interface CursorBubbleHeader {
   readonly bubbleId: string;
@@ -46,21 +47,23 @@ const cursorBubbleHeaders = (metadata: JsonObject): readonly CursorBubbleHeader[
     return [];
   }
 
-  return headers.flatMap((header) => {
-    if (!isJsonObject(header)) {
-      return [];
-    }
+  return headers
+    .flatMap((header) => {
+      if (!isJsonObject(header)) {
+        return [];
+      }
 
-    const bubbleId = jsonString(header.bubbleId);
-    const type = jsonNumber(header.type);
+      const bubbleId = jsonString(header.bubbleId);
+      const type = jsonNumber(header.type);
 
-    return bubbleId == null || type == null
-      ? []
-      : [{
-          bubbleId,
-          type,
-        }];
-  });
+      const pair = bubbleId == null || type == null
+        ? []
+        : [{
+            bubbleId,
+            type,
+          }];
+      return pair;
+    });
 };
 
 const cursorThinkingBlocks = (bubble: JsonObject): readonly AssistantBlock[] => {
@@ -69,33 +72,37 @@ const cursorThinkingBlocks = (bubble: JsonObject): readonly AssistantBlock[] => 
 
   // Older bubbles carry a single thought on the bubble itself.
   if (bubble.isThought === true && thought.length > 0) {
-    return [{
+    const assistantBlocks: readonly AssistantBlock[] = [{
       blockType: 'thinking',
       thinking: thought,
     }];
+    return assistantBlocks;
   }
 
   if (!isJsonArray(values)) {
     return [];
   }
 
-  return values.flatMap((value) => {
-    let text: string | undefined;
+  return values
+    .flatMap((value) => {
+      let text: string | undefined;
 
-    if (typeof value === 'string') {
-      text = value;
-    }
-    else if (isJsonObject(value)) {
-      text = jsonString(value.text);
-    }
+      if (typeof value === 'string') {
+        text = value;
+      }
+      else if (isJsonObject(value)) {
+        text = jsonString(value.text);
+      }
 
-    return text == null || text.length === 0
-      ? []
-      : [{
-          blockType: 'thinking',
-          thinking: text,
-        }];
-  });
+      const thoughts: readonly AssistantBlock[] = text == null || text.length === 0
+        ? []
+        : [{
+            blockType: 'thinking',
+            thinking: text,
+          }];
+
+      return thoughts;
+    });
 };
 
 // Cursor names its tools after its own commands, the viewer speaks the shared set.
@@ -144,22 +151,25 @@ const cursorToolParts = (
     ?? 'Tool';
   const toolUseId = jsonString(data.toolCallId) ?? bubbleId;
 
-  return {
+  const input = cursorToolArguments(jsonString(data.rawArgs));
+  const status = jsonString(data.status);
+  const toolParts: CursorToolParts | undefined = {
     block: {
       blockType: 'tool-use',
       call: {
         id: toolUseId,
         name,
-        input: parseToolInput(name, cursorToolArguments(jsonString(data.rawArgs))),
+        input: parseToolInput(name, input),
       },
     },
     outcome: {
       toolUseId,
-      status: cursorToolStatus(jsonString(data.status)),
+      status: cursorToolStatus(status),
       text: text.length > 0 ? text : undefined,
       images: [],
     },
   };
+  return toolParts;
 };
 
 const cursorEntry = (
@@ -175,7 +185,7 @@ const cursorEntry = (
   if (header.type === 1) {
     const splitText = splitUserText(text);
 
-    return [{
+    const sqliteEntries: readonly SqliteEntry[] = [{
       kind: 'user',
       uuid: header.bubbleId,
       timestamp,
@@ -185,6 +195,7 @@ const cursorEntry = (
       ...(splitText.injectedText == null ? {} : { injectedText: splitText.injectedText }),
       outcomes: [],
     }];
+    return sqliteEntries;
   }
 
   if (header.type !== 2) {
@@ -219,11 +230,12 @@ const cursorEntry = (
   };
 
   if (toolParts == null) {
-    return [assistant];
+    const sqliteEntries: readonly SqliteEntry[] = [assistant];
+    return sqliteEntries;
   }
 
   // Outcomes ride on a user turn so pairToolOutcomes can link them to the call.
-  return [assistant, {
+  const entries: readonly SqliteEntry[] = [assistant, {
     kind: 'user',
     uuid: `${header.bubbleId}-outcomes`,
     timestamp,
@@ -232,11 +244,13 @@ const cursorEntry = (
     text: '',
     outcomes: [toolParts.outcome],
   }];
+  return entries;
 };
 
 const folderOf = (directory: string): string | undefined => {
   try {
-    const parsed = parseJsonContainer(readFileSync(join(directory, 'workspace.json'), 'utf8'));
+    const path = join(directory, 'workspace.json');
+    const parsed = parseJsonContainer(readFileSync(path, 'utf8'));
     const folder = isJsonObject(parsed) ? jsonString(parsed.folder) : undefined;
 
     return folder == null ? undefined : fileURLToPath(folder);
@@ -251,18 +265,22 @@ const composerIdsOf = (directory: string): readonly string[] => {
     const database = new DatabaseSync(join(directory, 'state.vscdb'), { readOnly: true });
 
     try {
-      const row = database.prepare(
-        "SELECT value FROM ItemTable WHERE key = 'composer.composerData'",
-      ).get();
+      const row = database
+        .prepare(
+          "SELECT value FROM ItemTable WHERE key = 'composer.composerData'",
+        )
+        .get();
       const parsed = parseJsonContainer(sqliteText(row?.value));
       const ids = isJsonObject(parsed) ? parsed.selectedComposerIds : undefined;
 
       return isJsonArray(ids)
-        ? ids.flatMap((id) => {
-            const text = jsonString(id);
+        ? ids
+            .flatMap((id) => {
+              const text = jsonString(id);
 
-            return text == null ? [] : [text];
-          })
+              const pair = text == null ? [] : [text];
+              return pair;
+            })
         : [];
     }
     finally {
@@ -280,7 +298,8 @@ const composerIdsOf = (directory: string): readonly string[] => {
  * session files itself under globalStorage, which is not a project anyone has.
  */
 const cursorWorkspaceFolders = (databasePath: string): ReadonlyMap<string, string> => {
-  const root = join(dirname(dirname(databasePath)), 'workspaceStorage');
+  const databasePathDirname = dirname(databasePath);
+  const root = join(dirname(databasePathDirname), 'workspaceStorage');
   const folders = new Map<string, string>();
 
   let directories: readonly string[] = [];
@@ -330,7 +349,9 @@ const cursorMetadataHeaders = (
     return headers;
   }
 
-  const row = database.prepare("SELECT value FROM ItemTable WHERE key = 'composer.composerHeaders'").get();
+  const row = database
+    .prepare("SELECT value FROM ItemTable WHERE key = 'composer.composerHeaders'")
+    .get();
   const value = parseJsonContainer(sqliteText(row?.value));
   const composers = isJsonObject(value) && isJsonArray(value.allComposers) ? value.allComposers : [];
 
@@ -360,9 +381,11 @@ export const cursorSessions = (
     return [];
   }
 
-  const rows = database.prepare(
-    "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%' OR key LIKE 'bubbleId:%'",
-  ).all();
+  const rows = database
+    .prepare(
+      "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%' OR key LIKE 'bubbleId:%'",
+    )
+    .all();
   const headersById = cursorMetadataHeaders(database, tables);
   const folders = cursorWorkspaceFolders(databasePath);
   const metadataById = new Map<string, JsonObject>();
@@ -384,32 +407,36 @@ export const cursorSessions = (
     }
   }
 
-  return [...metadataById].flatMap(([sessionId, metadata]) => {
-    const header = headersById.get(sessionId);
-    const merged = header == null
-      ? metadata
-      : {
-          ...header,
-          ...metadata,
-        };
-    const conversationMap = objectAt(merged, 'conversationMap');
-    const headers = cursorBubbleHeaders(merged);
-    const entries = headers.flatMap((header) => {
-      const bubble = bubbleByKey.get(`bubbleId:${sessionId}:${header.bubbleId}`)
-        ?? (conversationMap == null ? undefined : objectAt(conversationMap, header.bubbleId));
-      return bubble == null ? [] : cursorEntry(header, bubble, merged, fallbackMs);
+  const decodedSqliteSessions: readonly DecodedSqliteSession[] = [...metadataById]
+    .flatMap(([sessionId, metadata]) => {
+      const header = headersById.get(sessionId);
+      const merged = header == null
+        ? metadata
+        : {
+            ...header,
+            ...metadata,
+          };
+      const conversationMap = objectAt(merged, 'conversationMap');
+      const headers = cursorBubbleHeaders(merged);
+      const entries = headers
+        .flatMap((header) => {
+          const bubble = bubbleByKey.get(`bubbleId:${sessionId}:${header.bubbleId}`)
+            ?? (conversationMap == null ? undefined : objectAt(conversationMap, header.bubbleId));
+          return bubble == null ? [] : cursorEntry(header, bubble, merged, fallbackMs);
+        });
+
+      if (entries.length === 0) {
+        return [];
+      }
+
+      const pair = [{
+        actualSessionId: sessionId,
+        cwd: cursorWorkspace(merged, databasePath, sessionId, folders),
+        entries,
+        ...timestampRange(entries),
+        title: jsonString(merged.name),
+      }];
+      return pair;
     });
-
-    if (entries.length === 0) {
-      return [];
-    }
-
-    return [{
-      actualSessionId: sessionId,
-      cwd: cursorWorkspace(merged, databasePath, sessionId, folders),
-      entries,
-      ...timestampRange(entries),
-      title: jsonString(merged.name),
-    }];
-  });
+  return decodedSqliteSessions;
 };

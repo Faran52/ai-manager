@@ -1,4 +1,5 @@
 import {
+  type FC,
   useEffect,
   useRef,
   useState,
@@ -19,9 +20,8 @@ import {
 
 import { groupBySession } from './utils/hitGroupUtils';
 
-import type { SearchController } from '@features/history-data';
 import type { SearchHit } from '@services/search/searchService';
-import type { FC } from 'react';
+import type { SearchController } from '../history-data';
 
 export interface SearchDialogProps {
   readonly open: boolean;
@@ -30,6 +30,8 @@ export interface SearchDialogProps {
   readonly projectNames: ReadonlyMap<string, string>;
   readonly onJump: (hit: SearchHit) => void;
 }
+
+const SEARCH_DELAY_MS = 250;
 
 export const SearchDialog: FC<SearchDialogProps> = ({
   open,
@@ -71,7 +73,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
 
     debounceRef.current = window.setTimeout(() => {
       runSearch(trimmed, null);
-    }, 250);
+    }, SEARCH_DELAY_MS);
 
     return () => {
       window.clearTimeout(debounceRef.current);
@@ -82,14 +84,20 @@ export const SearchDialog: FC<SearchDialogProps> = ({
    * A prompt history is a search over what the person typed, so it is this
    * filter rather than a panel of its own listing every prompt ever sent.
    */
-  const hits = (search.outcome?.hits ?? []).filter((hit) => {
-    return !promptsOnly || hit.role === 'user';
-  });
+  const hits = (search.outcome?.hits ?? [])
+    .filter((hit) => {
+      return !promptsOnly || hit.role === 'user';
+    });
   const groups = search.phase === 'ready' ? groupBySession(hits) : [];
   const hasQuery = term.trim().length >= 2;
 
   return (
-    <Modal open={open} onClose={onClose} title={t('searchAllChatsLabel')} widthClass="max-w-2xl">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t('searchAllChatsLabel')}
+      widthClass="max-w-2xl"
+    >
       <div className="border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <SearchIcon className="size-4 text-muted-foreground" />
@@ -134,52 +142,55 @@ export const SearchDialog: FC<SearchDialogProps> = ({
         {hasQuery && search.phase === 'error' && (
           <p className="px-3 py-6 text-center text-sm text-destructive">{search.error}</p>
         )}
-        {groups.map((group) => {
-          const projectName = projectNames.get(projectKeyOf(group.first.agent, group.first.projectId))
-            ?? group.first.projectId;
+        {groups
+          .map((group) => {
+            const projectKey = projectKeyOf(group.first.agent, group.first.projectId);
+            const projectName = projectNames.get(projectKey)
+              ?? group.first.projectId;
 
-          return (
-            <div key={group.filePath} className="mb-2">
-              <Eyebrow as="p" className="truncate px-2 py-1">
-                {`${projectName} · ${new Date(group.first.timestampMs).toLocaleDateString('en-GB')}`}
-              </Eyebrow>
-              {group.hits.map((hit, index) => {
-                return (
-                  <motion.button
-                    key={`${group.filePath}-${String(index)}`}
-                    type="button"
-                    onClick={() => {
-                      onJump(hit);
-                      onClose();
-                    }}
-                    data-search-hit
-                    {...arriveInSequence(index)}
-                    className="
-                      w-full rounded-md px-2 py-1.5 text-start
-                      hover:bg-accent
-                    "
-                  >
-                    <span className="
-                      mb-0.5 block text-figure tracking-wide
-                      text-muted-foreground uppercase
-                    "
-                    >
-                      {hit.role}
-                    </span>
-                    <span className="
-                      block truncate text-xs text-muted-foreground
-                    "
-                    >
-                      {hit.before}
-                      <mark className="bg-primary/25 text-inherit">{hit.match}</mark>
-                      {hit.after}
-                    </span>
-                  </motion.button>
-                );
-              })}
-            </div>
-          );
-        })}
+            return (
+              <div key={group.filePath} className="mb-2">
+                <Eyebrow as="p" className="truncate px-2 py-1">
+                  {`${projectName} · ${new Date(group.first.timestampMs).toLocaleDateString('en-GB')}`}
+                </Eyebrow>
+                {group.hits
+                  .map((hit, index) => {
+                    return (
+                      <motion.button
+                        key={`${group.filePath}-${String(index)}`}
+                        type="button"
+                        onClick={() => {
+                          onJump(hit);
+                          onClose();
+                        }}
+                        data-search-hit
+                        {...arriveInSequence(index)}
+                        className="
+                          w-full rounded-md px-2 py-1.5 text-start
+                          hover:bg-accent
+                        "
+                      >
+                        <span className="
+                          mb-0.5 block text-figure tracking-wide
+                          text-muted-foreground uppercase
+                        "
+                        >
+                          {hit.role}
+                        </span>
+                        <span className="
+                          block truncate text-xs text-muted-foreground
+                        "
+                        >
+                          {hit.before}
+                          <mark className="bg-primary/25 text-inherit">{hit.match}</mark>
+                          {hit.after}
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+              </div>
+            );
+          })}
         {hasQuery && search.phase === 'ready' && groups.length === 0 && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('noMatches')}</p>
         )}

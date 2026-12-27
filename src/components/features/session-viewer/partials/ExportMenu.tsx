@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -12,6 +12,7 @@ import {
   entriesToHtml,
   entriesToJson,
   entriesToMarkdown,
+  type ExportMeta,
 } from '@services/export/exportService';
 import { saveTextFile } from '@utils/browserFilesUtils';
 
@@ -19,9 +20,7 @@ import { Menu, MenuItem } from '@ui/index';
 
 import { slugOf } from '../utils/slugUtils';
 
-import type { ExportMeta } from '@services/export/exportService';
 import type { HistoryEntry } from '@services/history/historyService';
-import type { FC } from 'react';
 
 export interface ExportMenuProps {
   readonly entries: readonly HistoryEntry[];
@@ -40,13 +39,15 @@ export const ExportMenu: FC<ExportMenuProps> = ({
 }) => {
   const { t } = useTranslation('session');
   const [open, setOpen] = useState(false);
+
   // Both writers take the same header, so the meta is built once per action.
   const meta = (): ExportMeta => {
-    return {
+    const exportMeta: ExportMeta = {
       title,
       project,
       exportedAtMs: Date.now(),
     };
+    return exportMeta;
   };
 
   return (
@@ -57,7 +58,11 @@ export const ExportMenu: FC<ExportMenuProps> = ({
         open={open}
         onOpenChange={setOpen}
         trigger={(
-          <button type="button" className="command-action" aria-label={t('export')}>
+          <button
+            type="button"
+            className="command-action"
+            aria-label={t('export')}
+          >
             <MoreHorizontal className="size-3.5" />
           </button>
         )}
@@ -65,7 +70,8 @@ export const ExportMenu: FC<ExportMenuProps> = ({
         <MenuItem
           icon={<FileText className="size-3.5" />}
           onSelect={() => {
-            saveTextFile(`${slugOf(title)}.md`, entriesToMarkdown(meta(), entries), 'text/markdown');
+            const exportMeta = meta();
+            saveTextFile(`${slugOf(title)}.md`, entriesToMarkdown(exportMeta, entries), 'text/markdown');
           }}
         >
           {t('exportMarkdown')}
@@ -73,7 +79,8 @@ export const ExportMenu: FC<ExportMenuProps> = ({
         <MenuItem
           icon={<FileCode className="size-3.5" />}
           onSelect={() => {
-            saveTextFile(`${slugOf(title)}.html`, entriesToHtml(meta(), entries), 'text/html');
+            const exportMeta = meta();
+            saveTextFile(`${slugOf(title)}.html`, entriesToHtml(exportMeta, entries), 'text/html');
           }}
         >
           {t('exportHtml')}

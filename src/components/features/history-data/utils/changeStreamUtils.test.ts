@@ -31,7 +31,9 @@ class StubEventSource {
         return this.isClosed;
       },
       emit: () => {
-        for (const handler of [...this.handlers]) {
+        const items = [...this.handlers];
+
+        for (const handler of items) {
           handler();
         }
       },
@@ -59,6 +61,7 @@ test('watches the one conversation it was given, name and all', () => {
   const stop = subscribeToSessionChanges('/history/a project/session one.jsonl', vi.fn());
 
   expect(opened).toHaveLength(1);
+
   expect(opened[0]?.url).toBe(
     '/api/changes?file=%2Fhistory%2Fa%20project%2Fsession%20one.jsonl',
   );
@@ -80,9 +83,11 @@ test('reports a change to the reader', () => {
 test('stops watching when the conversation is closed', () => {
   const stop = subscribeToSessionChanges('/history/session.jsonl', vi.fn());
 
-  expect(opened[0]?.closed()).toBe(false);
+  const closed = opened[0]?.closed();
+  expect(closed).toBe(false);
 
   stop();
 
-  expect(opened[0]?.closed()).toBe(true);
+  const secondClosed = opened[0]?.closed();
+  expect(secondClosed).toBe(true);
 });

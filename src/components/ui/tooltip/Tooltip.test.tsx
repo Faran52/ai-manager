@@ -16,7 +16,8 @@ describe('Tooltip', () => {
       </Tooltip>,
     );
 
-    expect(screen.getByRole('button', { name: 'icon' })).toBeDefined();
+    const iconButton = screen.getByRole('button', { name: 'icon' });
+    expect(iconButton).toBeDefined();
   });
 
   test('appears for a keyboard user, which title never does', async () => {
@@ -25,9 +26,11 @@ describe('Tooltip', () => {
         <button type="button">icon</button>
       </Tooltip>,
     );
+
     await userEvent.tab();
 
-    expect(await screen.findByRole('tooltip')).toBeDefined();
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toBeDefined();
   });
 
   test('takes an explicit side', async () => {
@@ -36,19 +39,23 @@ describe('Tooltip', () => {
         <button type="button">icon</button>
       </Tooltip>,
     );
+
     await userEvent.tab();
 
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Reveal');
+    const tooltip = (await screen.findByRole('tooltip'));
+    expect(tooltip.textContent).toBe('Reveal');
   });
 
   test('anchors to a point instead of its child, for a hover target it does not wrap', () => {
+    const position = {
+      x: 12,
+      y: 34,
+    };
+
     render(
       <Tooltip
         content="Sep 1 · 400 tokens"
-        position={{
-          x: 12,
-          y: 34,
-        }}
+        position={position}
         open
       >
         <span aria-hidden />
@@ -63,19 +70,22 @@ describe('Tooltip', () => {
   });
 
   test('a position-anchored caller can also say it is closed', () => {
+    const position = {
+      x: 12,
+      y: 34,
+    };
+
     render(
       <Tooltip
         content="Sep 1 · 400 tokens"
-        position={{
-          x: 12,
-          y: 34,
-        }}
+        position={position}
         open={false}
       >
         <span aria-hidden />
       </Tooltip>,
     );
 
-    expect(screen.queryByRole('tooltip')).toBeNull();
+    const tooltip = screen.queryByRole('tooltip');
+    expect(tooltip).toBeNull();
   });
 });

@@ -1,4 +1,3 @@
-import { initI18n } from '@i18n/index';
 import {
   cleanup,
   render,
@@ -13,6 +12,8 @@ import {
 } from 'vitest';
 
 import { languageStorageKey } from '@config/storageKeys';
+
+import { initI18n } from '@i18n/index';
 
 import { LanguagePicker } from './LanguagePicker';
 
@@ -36,21 +37,25 @@ describe('LanguagePicker', () => {
 
     await userEvent.selectOptions(picker(), 'ko');
 
-    expect(localStorage.getItem(languageStorageKey)).toBe('ko');
+    const stored = localStorage.getItem(languageStorageKey);
+    expect(stored).toBe('ko');
     expect(document.documentElement.lang).toBe('ko');
 
     await userEvent.selectOptions(picker(), 'system');
 
     await waitFor(() => {
-      expect(localStorage.getItem(languageStorageKey)).toBeNull();
+      const secondStored = localStorage.getItem(languageStorageKey);
+      expect(secondStored).toBeNull();
     });
   });
 
   test('lists every language and switches the active one', async () => {
     render(<LanguagePicker />);
 
-    expect(screen.getByRole('option', { name: '日本語' })).toBeDefined();
-    expect(screen.getByRole('option', { name: 'العربية' })).toBeDefined();
+    const option = screen.getByRole('option', { name: '日本語' });
+    expect(option).toBeDefined();
+    const optionOption = screen.getByRole('option', { name: 'العربية' });
+    expect(optionOption).toBeDefined();
 
     await userEvent.selectOptions(picker(), 'ja');
 
@@ -74,7 +79,8 @@ describe('LanguagePicker', () => {
     await i18n.changeLanguage('ko');
     render(<LanguagePicker />);
 
-    expect(screen.getByRole('option', { name: /System|시스템/ })).toBeDefined();
+    const systemOption = screen.getByRole('option', { name: /System|시스템/ });
+    expect(systemOption).toBeDefined();
     await userEvent.selectOptions(picker(), 'system');
 
     expect(picker().value).toBe('system');

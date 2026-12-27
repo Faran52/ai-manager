@@ -1,4 +1,10 @@
-import { useMemo, useState } from 'react';
+import {
+  type FC,
+  type MouseEvent,
+  type ReactNode,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -9,7 +15,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
-import { sessionLabel } from '@services/history/historyService';
+import { sessionLabel, type SessionSummary } from '@services/history/historyService';
 import { toggleInArray } from '@utils/arrayUtils';
 
 import {
@@ -21,27 +27,18 @@ import {
 } from '@ui/index';
 
 import { useBulkActions } from '../hooks/useBulkActions';
-import { groupSessionsByRecency } from '../utils/sessionGroupUtils';
-import { buildSessionThreads } from '../utils/sessionThreadUtils';
+import { groupSessionsByRecency, type RecencyBucket } from '../utils/sessionGroupUtils';
+import { buildSessionThreads, type SessionRow } from '../utils/sessionThreadUtils';
 
-import { CollapsedStrip } from './CollapsedStrip';
+import { CollapsedStrip, type StripItem } from './CollapsedStrip';
 import { FoldingColumn } from './FoldingColumn';
 import { FunnelMenu } from './FunnelMenu';
 import { SessionList } from './SessionList';
 import { SessionSelectionBar } from './SessionSelectionBar';
 
-import type { AsyncStatus } from '@features/history-data';
-import type { SessionSummary } from '@services/history/historyService';
-import type {
-  FC,
-  MouseEvent,
-  ReactNode,
-} from 'react';
+import type { AsyncStatus } from '../../history-data';
 import type { SessionFilters } from '../hooks/useSessionFilters';
 import type { SessionSelection } from '../hooks/useSessionSelection';
-import type { RecencyBucket } from '../utils/sessionGroupUtils';
-import type { SessionRow } from '../utils/sessionThreadUtils';
-import type { StripItem } from './CollapsedStrip';
 
 export interface SessionsColumnProps {
   readonly open: boolean;
@@ -98,30 +95,40 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
   // Resuming or compacting a session writes a fresh transcript, so one piece of
   // work arrives as several files, shown as one row that opens to its parts.
   const rows = useMemo((): readonly SessionRow[] => {
-    return buildSessionThreads(filters.visibleSessions, filters.order).flatMap((thread) => {
-      const head = {
-        session: thread.head,
-        threadKey: thread.key,
-        partCount: thread.parts.length,
-        messageCount: thread.messageCount,
-        continuation: false,
-      };
-
-      if (thread.parts.length === 1 || !expandedThreads.includes(thread.key)) {
-        return [head];
-      }
-
-      return [head, ...thread.parts.slice(1).map((session) => {
-        return {
-          session,
+    return buildSessionThreads(filters.visibleSessions, filters.order)
+      .flatMap((thread) => {
+        const head = {
+          session: thread.head,
           threadKey: thread.key,
-          partCount: 1,
-          messageCount: session.messageCount,
-          continuation: true,
+          partCount: thread.parts.length,
+          messageCount: thread.messageCount,
+          continuation: false,
         };
-      })];
-    });
-  }, [expandedThreads, filters.order, filters.visibleSessions]);
+
+        if (thread.parts.length === 1 || !expandedThreads.includes(thread.key)) {
+          const pair = [head];
+          return pair;
+        }
+
+        const shownParts = [head, ...thread.parts
+          .slice(1)
+          .map((session) => {
+            const entry = {
+              session,
+              threadKey: thread.key,
+              partCount: 1,
+              messageCount: session.messageCount,
+              continuation: true,
+            };
+            return entry;
+          })];
+        return shownParts;
+      });
+  }, [
+    expandedThreads,
+    filters.order,
+    filters.visibleSessions,
+  ]);
 
   const groups = useMemo(() => {
     return groupSessionsByRecency(rows, nowMs);
@@ -140,17 +147,19 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
   };
 
   const stripItems = (): readonly StripItem[] => {
-    return rows.map((row) => {
-      return {
-        id: row.session.filePath,
-        label: sessionLabel(row.session),
-        agent: row.session.agent,
-        selected: row.session.filePath === selectedFilePath,
-        onSelect: (): void => {
-          onSelectSession(row.session);
-        },
-      };
-    });
+    return rows
+      .map((row) => {
+        const entry = {
+          id: row.session.filePath,
+          label: sessionLabel(row.session),
+          agent: row.session.agent,
+          selected: row.session.filePath === selectedFilePath,
+          onSelect: (): void => {
+            onSelectSession(row.session);
+          },
+        };
+        return entry;
+      });
   };
 
   // An icon like the fold toggle beside it, not a word: the header has room
@@ -176,15 +185,40 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
     );
   }
 
+  const exit = {
+    width: 0,
+    opacity: 0,
+  };
+  const initial = {
+    height: 0,
+    opacity: 0,
+  };
+  const animate = {
+    height: 'auto',
+    opacity: 1,
+  };
+  const rowExit = {
+    height: 0,
+    opacity: 0,
+  };
+  const context = {
+    selectedFilePath,
+    selecting: selection.active,
+    selectedPaths: selection.selectedPaths,
+    expandedThreads,
+    projectNames,
+    nowMs,
+    onToggleThread: toggleThread,
+    onSelect: onSelectSession,
+    onToggleSelection: selection.toggle,
+    onOpenMenu,
+  };
   return (
     <FoldingColumn
       open={open}
       width={width}
       className="bg-background"
-      exit={{
-        width: 0,
-        opacity: 0,
-      }}
+      exit={exit}
       strip={(
         <CollapsedStrip
           expandLabel={t('showSessions')}
@@ -216,18 +250,9 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
         {selection.active && (
           <motion.div
             key="selection-bar"
-            initial={{
-              height: 0,
-              opacity: 0,
-            }}
-            animate={{
-              height: 'auto',
-              opacity: 1,
-            }}
-            exit={{
-              height: 0,
-              opacity: 0,
-            }}
+            initial={initial}
+            animate={animate}
+            exit={rowExit}
             transition={collapse}
             className="shrink-0 overflow-hidden"
           >
@@ -271,18 +296,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
         total={sessions.length}
         visible={filters.visibleSessions.length}
         filtering={filters.filtering}
-        context={{
-          selectedFilePath,
-          selecting: selection.active,
-          selectedPaths: selection.selectedPaths,
-          expandedThreads,
-          projectNames,
-          nowMs,
-          onToggleThread: toggleThread,
-          onSelect: onSelectSession,
-          onToggleSelection: selection.toggle,
-          onOpenMenu,
-        }}
+        context={context}
       />
     </FoldingColumn>
   );

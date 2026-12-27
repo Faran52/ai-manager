@@ -15,14 +15,22 @@ interface AccentState {
   readonly setAccent: (accent: string) => void;
 }
 
-export const accentNames: readonly AccentName[] = ['cobalt', 'iris', 'amber', 'rose', 'lime', 'sky'];
+export const accentNames: readonly AccentName[] = [
+  'cobalt',
+  'iris',
+  'amber',
+  'rose',
+  'lime',
+  'sky',
+];
 
 export const DEFAULT_CUSTOM_ACCENT = '#34639f';
 
 export const isAccentName = (value: string | null): value is AccentName => {
-  return accentNames.some((name) => {
-    return name === value;
-  });
+  return accentNames
+    .some((name) => {
+      return name === value;
+    });
 };
 
 /*
@@ -61,8 +69,9 @@ const store = storedSetting(accentStorageKey, readStoredAccent, applyDocumentAcc
 export const useAccent = (): AccentState => {
   const accent = useSyncExternalStore(store.subscribe, store.read);
 
-  return {
+  const accentState: AccentState = {
     accent,
     setAccent: store.write,
   };
+  return accentState;
 };

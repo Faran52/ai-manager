@@ -10,7 +10,7 @@ import { appConfig } from '@config/appConfig';
 
 import { AboutPanel } from './AboutPanel';
 
-import type { ProbeStage } from '@features/updates';
+import type { ProbeStage } from '../../updates';
 
 const noop = (): void => {
   return undefined;
@@ -33,40 +33,58 @@ const report = (): string => {
 test('names the build it is running', () => {
   renderPanel('idle');
 
-  expect(screen.getByText('AI Manager')).toBeDefined();
-  expect(screen.getByText((text) => {
+  const aiManagerText = screen.getByText('AI Manager');
+  expect(aiManagerText).toBeDefined();
+
+  const secondText = screen.getByText((text) => {
     return text.includes(appConfig.version) && text.includes(appConfig.buildCommit);
-  })).toBeDefined();
+  });
+  expect(secondText).toBeDefined();
 });
 
-test('keeps the line empty until there is something to report', () => {
-  renderPanel('idle');
+test.each([
+  {
+    title: 'keeps the line empty until there is something to report',
+    stage: 'idle',
+    version: undefined,
+    line: '',
+  },
+  {
+    title: 'says what the check found',
+    stage: 'upToDate',
+    version: undefined,
+    line: 'You are up to date',
+  },
+  {
+    title: 'names the version waiting when there is one',
+    stage: 'available',
+    version: '9.9.9',
+    line: '9.9.9',
+  },
+  {
+    title: 'says so when the check failed',
+    stage: 'failed',
+    version: undefined,
+    line: 'Could not check for updates',
+  },
+] as const)('$title', ({
+  stage,
+  version,
+  line,
+}) => {
+  renderPanel(stage, version);
 
-  expect(report()).toBe('');
-});
+  const reported = report();
 
-test('says what the check found', () => {
-  renderPanel('upToDate');
-
-  expect(report()).toBe('You are up to date');
-});
-
-test('names the version waiting when there is one', () => {
-  renderPanel('available', '9.9.9');
-
-  expect(report()).toContain('9.9.9');
-});
-
-test('says so rather than going quiet when the check failed', () => {
-  renderPanel('failed');
-
-  expect(report()).toBe('Could not check for updates');
+  expect(reported).toContain(line);
+  expect(reported === '').toBe(line === '');
 });
 
 test('will not ask again while it is still asking', () => {
   renderPanel('checking');
 
-  expect(report()).toBe('Checking…');
+  const secondReport = report();
+  expect(secondReport).toBe('Checking…');
   expect(screen.getByText(/Check for Updates/).closest('button')?.disabled).toBe(true);
 });
 

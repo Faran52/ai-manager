@@ -7,20 +7,24 @@ import { ModelDistribution } from './ModelDistribution';
 import type { StatsModelUsage } from '@services/stats/statsService';
 
 const model = (name: string, tokens: number, costUsd?: number): StatsModelUsage => {
-  return {
+  const statsModelUsage: StatsModelUsage = {
     model: name,
     requests: 1,
     inputTokens: tokens,
     outputTokens: 0,
     costUsd,
   };
+  return statsModelUsage;
 };
 
 test('shows a cost where one is known and none for the rest', () => {
-  render(<ModelDistribution models={[model('priced', 10, 1), model('unpriced', 5)]} />);
+  const models = [model('priced', 10, 1), model('unpriced', 5)];
+  render(<ModelDistribution models={models} />);
 
-  expect(screen.getByText('$1.00')).toBeDefined();
-  expect(screen.getAllByText(/\$/u)).toHaveLength(1);
+  const text = screen.getByText('$1.00');
+  expect(text).toBeDefined();
+  const texts = screen.getAllByText(/\$/u);
+  expect(texts).toHaveLength(1);
 });
 
 test('stops at five models until asked for the rest', async () => {
@@ -29,17 +33,22 @@ test('stops at five models until asked for the rest', async () => {
   });
 
   render(<ModelDistribution models={models} />);
-  expect(screen.queryByText('model-5')).toBeNull();
+  const modelText = screen.queryByText('model-5');
+  expect(modelText).toBeNull();
 
   await userEvent.click(screen.getByRole('button', { name: 'Show all 7' }));
-  expect(screen.getByText('model-6')).toBeDefined();
+  const secondModelText = screen.getByText('model-6');
+  expect(secondModelText).toBeDefined();
 
   await userEvent.click(screen.getByRole('button', { name: 'Show fewer' }));
-  expect(screen.queryByText('model-5')).toBeNull();
+  const thirdModelText = screen.queryByText('model-5');
+  expect(thirdModelText).toBeNull();
 });
 
 test('says so when no model has any tokens', () => {
-  render(<ModelDistribution models={[model('<synthetic>', 0)]} />);
+  const models = [model('<synthetic>', 0)];
+  render(<ModelDistribution models={models} />);
 
-  expect(screen.getByText('No model usage recorded.')).toBeDefined();
+  const noModelUsageText = screen.getByText('No model usage recorded.');
+  expect(noModelUsageText).toBeDefined();
 });

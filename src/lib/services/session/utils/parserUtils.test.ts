@@ -18,22 +18,31 @@ const line = (fields: RawHistoryLine): string => {
 };
 
 const parseFields = (fields: RawHistoryLine) => {
-  return parseHistoryLine(line(fields));
+  const secondLine = line(fields);
+  return parseHistoryLine(secondLine);
 };
 
 describe('parseHistoryLine', () => {
   test('returns undefined for blank, malformed, non-object and unrendered lines', () => {
-    expect(parseHistoryLine('')).toBeUndefined();
-    expect(parseHistoryLine('{not json')).toBeUndefined();
-    expect(parseHistoryLine('42')).toBeUndefined();
+    const historyLine = parseHistoryLine('');
+    expect(historyLine).toBeUndefined();
+    const notJsonHistoryLine = parseHistoryLine('{not json');
+    expect(notJsonHistoryLine).toBeUndefined();
+    const secondHistoryLine = parseHistoryLine('42');
+    expect(secondHistoryLine).toBeUndefined();
+
+    const fields = parseFields({
+      type: 'file-history-snapshot',
+      uuid: 'u1',
+      timestamp: 't1',
+    });
+
     expect(
-      parseFields({
-        type: 'file-history-snapshot',
-        uuid: 'u1',
-        timestamp: 't1',
-      }),
+      fields,
     ).toBeUndefined();
-    expect(parseFields({ type: 'summary' })).toBeUndefined();
+
+    const summaryFields = parseFields({ type: 'summary' });
+    expect(summaryFields).toBeUndefined();
   });
 
   const EXPECTED_ENTRY_6 = {
@@ -146,6 +155,7 @@ describe('parseHistoryLine', () => {
       text: '',
       meta: false,
     });
+
     expect(entry?.kind === 'user' && entry.injectedText).toBeUndefined();
   });
 
@@ -226,11 +236,12 @@ describe('parseHistoryLine', () => {
   });
 
   test('returns undefined for user lines without a payload', () => {
-    expect(parseFields({
+    const fields = parseFields({
       type: 'user',
       uuid: 'u1',
       timestamp: 't1',
-    })).toBeUndefined();
+    });
+    expect(fields).toBeUndefined();
   });
 
   test('collects text parts across user content blocks', () => {
@@ -512,11 +523,12 @@ describe('assistant turns', () => {
   });
 
   test('returns undefined without a payload and skips unknown tool calls', () => {
-    expect(parseFields({
+    const fields = parseFields({
       type: 'assistant',
       uuid: 'a1',
       timestamp: 't1',
-    })).toBeUndefined();
+    });
+    expect(fields).toBeUndefined();
 
     const entry = parseFields({
       type: 'assistant',
@@ -558,10 +570,12 @@ describe('system and summary lines', () => {
 
     expect(withContent).toEqual(EXPECTED_WITH_CONTENT);
 
-    expect(parseFields({
+    const fields = parseFields({
       type: 'system',
       content: 'a bare notice',
-    })).toMatchObject({
+    });
+
+    expect(fields).toMatchObject({
       kind: 'system',
       uuid: '',
       timestamp: '',
@@ -591,43 +605,53 @@ describe('system and summary lines', () => {
       kind: 'system',
       text: 'Set effort to xhigh',
     });
+
     expect(empty).toBeUndefined();
   });
 
   test('drops a system line that carries no content of its own', () => {
-    expect(parseFields({
+    const fields = parseFields({
       type: 'system',
       uuid: 's3',
       timestamp: 't3',
       subtype: 'turn_duration',
-    })).toBeUndefined();
-    expect(parseFields({
+    });
+    expect(fields).toBeUndefined();
+
+    const systemFields = parseFields({
       type: 'system',
       uuid: 's4',
       timestamp: 't4',
       subtype: 'stop_hook_summary',
       level: 'suggestion',
-    })).toBeUndefined();
-    expect(parseFields({
+    });
+    expect(systemFields).toBeUndefined();
+
+    const secondFields = parseFields({
       type: 'system',
       uuid: 's5',
       timestamp: 't5',
       isSidechain: true,
-    })).toBeUndefined();
+    });
+    expect(secondFields).toBeUndefined();
   });
 
   test('parses a summary line and drops empty summaries', () => {
-    expect(parseFields({
+    const fields = parseFields({
       type: 'summary',
       summary: 'A chat about diffs',
-    })).toEqual({
+    });
+
+    expect(fields).toEqual({
       kind: 'summary',
       text: 'A chat about diffs',
     });
-    expect(parseFields({
+
+    const summaryFields = parseFields({
       type: 'summary',
       summary: '',
-    })).toBeUndefined();
+    });
+    expect(summaryFields).toBeUndefined();
   });
 });
 
@@ -783,90 +807,124 @@ describe('every dedicated tool input kind through full lines', () => {
   };
 
   test('routes each known tool name', () => {
-    expect(callInput('Bash', { command: 'ls' })).toMatchObject({ kind: 'bash' });
-    expect(callInput('Write', {
+    const bashCallInput = callInput('Bash', { command: 'ls' });
+    expect(bashCallInput).toMatchObject({ kind: 'bash' });
+
+    const writeCallInput = callInput('Write', {
       file_path: '/f',
       content: 'x',
-    })).toMatchObject({
+    });
+
+    expect(writeCallInput).toMatchObject({
       kind: 'file-write',
       path: '/f',
     });
-    expect(callInput('Edit', {
+
+    const editCallInput = callInput('Edit', {
       file_path: '/f',
       old_string: 'o',
       new_string: 'n',
       replace_all: true,
-    })).toEqual({
+    });
+
+    expect(editCallInput).toEqual({
       kind: 'file-edit',
       path: '/f',
       oldString: 'o',
       newString: 'n',
       replaceAll: true,
     });
+
+    const multiEditCallInput = callInput('MultiEdit', {
+      file_path: '/f',
+      edits: [
+        {
+          old_string: 'a',
+          new_string: 'b',
+        },
+        {
+          old_string: '',
+          new_string: '',
+          replace_all: true,
+        },
+      ],
+    });
+
     expect(
-      callInput('MultiEdit', {
-        file_path: '/f',
-        edits: [
-          {
-            old_string: 'a',
-            new_string: 'b',
-          },
-          {
-            old_string: '',
-            new_string: '',
-            replace_all: true,
-          },
-        ],
-      }),
+      multiEditCallInput,
     ).toEqual(EXPECTED_CALL_INPUT);
-    expect(callInput('Read', { file_path: '/r' })).toEqual({
+
+    const readCallInput = callInput('Read', { file_path: '/r' });
+
+    expect(readCallInput).toEqual({
       kind: 'file-read',
       path: '/r',
     });
-    expect(callInput('Glob', {
+
+    const globCallInput = callInput('Glob', {
       pattern: '*.ts',
       path: '/src',
-    })).toEqual({
+    });
+
+    expect(globCallInput).toEqual({
       kind: 'search-files',
       tool: 'glob',
       pattern: '*.ts',
       searchPath: '/src',
     });
-    expect(callInput('Grep', { pattern: 'x' })).toEqual({
+
+    const grepCallInput = callInput('Grep', { pattern: 'x' });
+
+    expect(grepCallInput).toEqual({
       kind: 'search-files',
       tool: 'grep',
       pattern: 'x',
       searchPath: undefined,
     });
-    expect(callInput('WebSearch', { query: 'q' })).toEqual({
+
+    const webSearchCallInput = callInput('WebSearch', { query: 'q' });
+
+    expect(webSearchCallInput).toEqual({
       kind: 'web-search',
       query: 'q',
     });
-    expect(callInput('WebFetch', {
+
+    const webFetchCallInput = callInput('WebFetch', {
       url: 'https://x',
       prompt: 'sum',
-    })).toEqual({
+    });
+
+    expect(webFetchCallInput).toEqual({
       kind: 'web-fetch',
       url: 'https://x',
       prompt: 'sum',
     });
-    expect(callInput('TodoWrite', {})).toEqual({
+
+    const todoWriteCallInput = callInput('TodoWrite', {});
+
+    expect(todoWriteCallInput).toEqual({
       kind: 'todo-write',
       todos: [],
     });
-    expect(callInput('Task', {
+
+    const taskCallInput = callInput('Task', {
       subagent_type: 'scout',
       description: 'd',
-    })).toEqual({
+    });
+
+    expect(taskCallInput).toEqual({
       kind: 'task',
       agentType: 'scout',
       description: 'd',
       prompt: undefined,
     });
-    expect(callInput('Skill', {
+
+    const skillCallInput = callInput('Skill', {
       skill: 'code-review',
       prompt: 'look at the diff',
-    })).toEqual({
+    });
+
+    expect(skillCallInput).toEqual({
       kind: 'skill',
       skill: 'code-review',
       prompt: 'look at the diff',
@@ -906,9 +964,11 @@ describe('every dedicated tool input kind through full lines', () => {
       throw new Error('expected a generic call');
     }
 
-    expect(filled.rows.map((row) => {
-      return row.label;
-    })).toEqual(EXPECTED_MAP);
+    const mapped = filled.rows
+      .map((row) => {
+        return row.label;
+      });
+    expect(mapped).toEqual(EXPECTED_MAP);
 
     const empty = callInput('Mystery', {});
 
@@ -922,9 +982,12 @@ describe('every dedicated tool input kind through full lines', () => {
 
 describe('primitive JSON lines', () => {
   test('rejects arrays and scalars as history lines', () => {
-    expect(parseHistoryLine('[1,2]')).toBeUndefined();
-    expect(parseHistoryLine('"just text"')).toBeUndefined();
-    expect(parseHistoryLine('null')).toBeUndefined();
+    const historyLine = parseHistoryLine('[1,2]');
+    expect(historyLine).toBeUndefined();
+    const justTextHistoryLine = parseHistoryLine('"just text"');
+    expect(justTextHistoryLine).toBeUndefined();
+    const nullHistoryLine = parseHistoryLine('null');
+    expect(nullHistoryLine).toBeUndefined();
   });
 });
 
@@ -952,9 +1015,10 @@ describe('unknown assistant blocks', () => {
       },
     });
 
-    expect(entry?.kind === 'assistant' && entry.blocks.every((b) => {
-      return b.blockType !== 'tool-use';
-    })).toBe(true);
+    expect(entry?.kind === 'assistant' && entry.blocks
+      .every((b) => {
+        return b.blockType !== 'tool-use';
+      })).toBe(true);
   });
 });
 
@@ -1037,6 +1101,7 @@ describe('parser fallback arms', () => {
     const namedBlock = named?.kind === 'assistant' ? named.blocks.at(0) : undefined;
 
     expect(anonBlock?.blockType === 'tool-use' && anonBlock.call.name).toBe('unknown');
+
     expect(
       namedBlock?.blockType === 'tool-use' && namedBlock.call.input.kind === 'todo-write'
         ? namedBlock.call.input.todos.at(0)?.status
@@ -1130,58 +1195,90 @@ describe('absent-field fallbacks across the parser', () => {
   };
 
   test('every tool kind tolerates a completely empty input object', () => {
-    expect(callInputOf('Bash')).toEqual({
+    const callInput = callInputOf('Bash');
+
+    expect(callInput).toEqual({
       kind: 'bash',
       command: '',
       description: undefined,
     });
-    expect(callInputOf('Write')).toEqual({
+
+    const writeCallInput = callInputOf('Write');
+
+    expect(writeCallInput).toEqual({
       kind: 'file-write',
       path: '',
       content: '',
     });
-    expect(callInputOf('Edit')).toEqual({
+
+    const editCallInput = callInputOf('Edit');
+
+    expect(editCallInput).toEqual({
       kind: 'file-edit',
       path: '',
       oldString: '',
       newString: '',
       replaceAll: false,
     });
-    expect(callInputOf('MultiEdit')).toEqual({
+
+    const multiEditCallInput = callInputOf('MultiEdit');
+
+    expect(multiEditCallInput).toEqual({
       kind: 'multi-edit',
       path: '',
       edits: [],
     });
-    expect(callInputOf('Read')).toEqual({
+
+    const readCallInput = callInputOf('Read');
+
+    expect(readCallInput).toEqual({
       kind: 'file-read',
       path: '',
     });
-    expect(callInputOf('Glob')).toEqual({
+
+    const globCallInput = callInputOf('Glob');
+
+    expect(globCallInput).toEqual({
       kind: 'search-files',
       tool: 'glob',
       pattern: '',
       searchPath: undefined,
     });
-    expect(callInputOf('Grep')).toEqual({
+
+    const grepCallInput = callInputOf('Grep');
+
+    expect(grepCallInput).toEqual({
       kind: 'search-files',
       tool: 'grep',
       pattern: '',
       searchPath: undefined,
     });
-    expect(callInputOf('WebSearch')).toEqual({
+
+    const webSearchCallInput = callInputOf('WebSearch');
+
+    expect(webSearchCallInput).toEqual({
       kind: 'web-search',
       query: '',
     });
-    expect(callInputOf('WebFetch')).toEqual({
+
+    const webFetchCallInput = callInputOf('WebFetch');
+
+    expect(webFetchCallInput).toEqual({
       kind: 'web-fetch',
       url: '',
       prompt: undefined,
     });
-    expect(callInputOf('TodoWrite')).toEqual({
+
+    const todoWriteCallInput = callInputOf('TodoWrite');
+
+    expect(todoWriteCallInput).toEqual({
       kind: 'todo-write',
       todos: [],
     });
-    expect(callInputOf('Task')).toEqual({
+
+    const taskCallInput = callInputOf('Task');
+
+    expect(taskCallInput).toEqual({
       kind: 'task',
       agentType: undefined,
       description: undefined,
@@ -1254,7 +1351,11 @@ describe('absent-field fallbacks across the parser', () => {
 
     const outcomes = entry?.kind === 'user' ? entry.outcomes : [];
 
-    expect(outcomes.at(0)?.patch?.at(0)).toEqual({
+    const item = outcomes
+      .at(0)
+      ?.patch?.at(0);
+
+    expect(item).toEqual({
       oldStart: 0,
       oldLines: 2,
       newStart: 0,
@@ -1422,6 +1523,7 @@ describe('mcp and server tool blocks', () => {
     }
 
     expect(block.call.serverName).toBe('linear');
+
     expect(block.call.input).toEqual({
       kind: 'generic',
       title: 'search',
@@ -1463,9 +1565,10 @@ describe('mcp and server tool blocks', () => {
       throw new Error('expected an assistant entry');
     }
 
-    const kinds = entry.blocks.map((block) => {
-      return block.blockType === 'tool-use' ? block.call.input.kind : block.blockType;
-    });
+    const kinds = entry.blocks
+      .map((block) => {
+        return block.blockType === 'tool-use' ? block.call.input.kind : block.blockType;
+      });
 
     expect(kinds).toEqual(['web-search', 'web-fetch']);
   });
@@ -1503,9 +1606,11 @@ describe('mcp and server tool blocks', () => {
       throw new Error('expected a generic tool-use block');
     }
 
-    expect(block.call.input.rows.map((row) => {
-      return row.label;
-    })).toEqual(['query', 'todos']);
+    const mapped = block.call.input.rows
+      .map((row) => {
+        return row.label;
+      });
+    expect(mapped).toEqual(['query', 'todos']);
   });
 });
 
@@ -1529,7 +1634,7 @@ describe('mcp and web tool results', () => {
   };
 
   test('flattens a web search result into titles, urls and ages', () => {
-    expect(outcomeOf(
+    const outcome = outcomeOf(
       [{
         type: 'web_search_result',
         title: 'Astro',
@@ -1537,29 +1642,34 @@ describe('mcp and web tool results', () => {
         page_age: '2 days',
       }],
       'web_search_tool_result',
-    )).toBe('Astro\nhttps://astro.build\n2 days');
+    );
+    expect(outcome).toBe('Astro\nhttps://astro.build\n2 days');
   });
 
   test('reads a single result object, its string content and its nested parts', () => {
-    expect(outcomeOf({
+    const outcome = outcomeOf({
       type: 'web_fetch_result',
       content: 'plain body',
-    }, 'web_fetch_tool_result')).toBe('plain body');
+    }, 'web_fetch_tool_result');
+    expect(outcome).toBe('plain body');
 
-    expect(outcomeOf({
+    const mcpResultOutcome = outcomeOf({
       type: 'mcp_result',
       content: { text: 'nested text' },
-    }, 'mcp_tool_result')).toBe('nested text');
+    }, 'mcp_tool_result');
+    expect(mcpResultOutcome).toBe('nested text');
 
-    expect(outcomeOf({
+    const secondOutcome = outcomeOf({
       type: 'mcp_result',
       content: [{
         type: 'text',
         text: 'listed text',
       }],
-    }, 'mcp_tool_result')).toBe('listed text');
+    }, 'mcp_tool_result');
+    expect(secondOutcome).toBe('listed text');
 
-    expect(outcomeOf({ type: 'mcp_result' }, 'mcp_tool_result')).toBeUndefined();
+    const thirdOutcome = outcomeOf({ type: 'mcp_result' }, 'mcp_tool_result');
+    expect(thirdOutcome).toBeUndefined();
   });
 });
 
@@ -1593,6 +1703,7 @@ describe('pasted images on a user turn', () => {
     }
 
     expect(entry.text).toBe('look at this');
+
     expect(entry.images).toEqual([{
       mediaType: 'image/png',
       data: 'QUJD',

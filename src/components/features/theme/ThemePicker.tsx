@@ -10,7 +10,11 @@ export interface ThemePickerProps {
   readonly onChange: (mode: ThemeMode) => void;
 }
 
-const ORDER: readonly ThemeMode[] = ['light', 'dark', 'system'];
+const ORDER: readonly ThemeMode[] = [
+  'light',
+  'dark',
+  'system',
+];
 
 // Keys, not text, the map lives outside the component where t is unavailable.
 const LABEL_KEYS: Record<ThemeMode, string> = {
@@ -26,12 +30,14 @@ export const ThemePicker: FC<ThemePickerProps> = ({ mode, onChange }) => {
     <SegmentedControl
       label={t('theme')}
       value={mode}
-      options={ORDER.map((option) => {
-        return {
-          value: option,
-          label: t(LABEL_KEYS[option]),
-        };
-      })}
+      options={ORDER
+        .map((option) => {
+          const entry = {
+            value: option,
+            label: t(LABEL_KEYS[option]),
+          };
+          return entry;
+        })}
       onChange={onChange}
     />
   );

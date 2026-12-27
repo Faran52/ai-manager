@@ -17,25 +17,37 @@ test('offers every size and marks the active one', () => {
   localStorage.setItem('acm-font-size', 'large');
   render(<FontSizePicker />);
 
-  for (const label of ['Compact', 'Normal', 'Large']) {
-    expect(screen.getByRole('radio', { name: label })).toBeDefined();
+  const items = [
+    'Compact',
+    'Normal',
+    'Large',
+  ];
+
+  for (const label of items) {
+    const radio = screen.getByRole('radio', { name: label });
+    expect(radio).toBeDefined();
   }
 
-  expect(screen.getByRole('radio', { name: 'Large' })).toHaveProperty('checked', true);
-  expect(screen.getByRole('radio', { name: 'Compact' })).toHaveProperty('checked', false);
+  const largeRadio = screen.getByRole('radio', { name: 'Large' });
+  expect(largeRadio).toHaveProperty('checked', true);
+  const compactRadio = screen.getByRole('radio', { name: 'Compact' });
+  expect(compactRadio).toHaveProperty('checked', false);
 });
 
 test('applies and persists a chosen size', async () => {
   render(<FontSizePicker />);
   await userEvent.click(screen.getByRole('radio', { name: 'Compact' }));
 
-  expect(localStorage.getItem('acm-font-size')).toBe('compact');
+  const stored = localStorage.getItem('acm-font-size');
+  expect(stored).toBe('compact');
   expect(document.documentElement.dataset.fontSize).toBe('compact');
 });
 
 test('leaves the stored size alone until one is chosen', () => {
   render(<FontSizePicker />);
 
-  expect(localStorage.getItem('acm-font-size')).toBeNull();
-  expect(screen.getByRole('radio', { name: 'Normal' })).toHaveProperty('checked', true);
+  const stored = localStorage.getItem('acm-font-size');
+  expect(stored).toBeNull();
+  const normalRadio = screen.getByRole('radio', { name: 'Normal' });
+  expect(normalRadio).toHaveProperty('checked', true);
 });

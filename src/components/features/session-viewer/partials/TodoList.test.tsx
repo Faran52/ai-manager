@@ -3,26 +3,30 @@ import { render, screen } from '@testing-library/react';
 import { TodoList } from './TodoList';
 
 test('renders todo statuses and active wording', () => {
+  const todos = [
+    {
+      content: 'done',
+      status: 'completed',
+    },
+    {
+      content: 'ship',
+      status: 'in_progress',
+      activeForm: 'shipping',
+    },
+    {
+      content: 'later',
+      status: 'pending',
+    },
+  ];
+
   render(
-    <TodoList todos={[
-      {
-        content: 'done',
-        status: 'completed',
-      },
-      {
-        content: 'ship',
-        status: 'in_progress',
-        activeForm: 'shipping',
-      },
-      {
-        content: 'later',
-        status: 'pending',
-      },
-    ]}
-    />,
+    <TodoList todos={todos} />,
   );
 
-  expect(screen.getByText('done')).toBeDefined();
-  expect(screen.getByText('shipping')).toBeDefined();
-  expect(screen.getByText('later')).toBeDefined();
+  const doneText = screen.getByText('done');
+  expect(doneText).toBeDefined();
+  const shippingText = screen.getByText('shipping');
+  expect(shippingText).toBeDefined();
+  const laterText = screen.getByText('later');
+  expect(laterText).toBeDefined();
 });

@@ -9,20 +9,29 @@ const press = (init: KeyboardEventInit): KeyboardEvent => {
 };
 
 test('matches a bare key only without modifiers', () => {
-  expect(matchesShortcut(press({ key: '/' }), { key: '/' })).toBe(true);
-  expect(matchesShortcut(press({
+  const secondMatchesShortcut = matchesShortcut(press({ key: '/' }), { key: '/' });
+  expect(secondMatchesShortcut).toBe(true);
+
+  const thirdMatchesShortcut = matchesShortcut(press({
     key: '/',
     metaKey: true,
-  }), { key: '/' })).toBe(false);
-  expect(matchesShortcut(press({
+  }), { key: '/' });
+  expect(thirdMatchesShortcut).toBe(false);
+
+  const fourthMatchesShortcut = matchesShortcut(press({
     key: '/',
     altKey: true,
-  }), { key: '/' })).toBe(false);
-  expect(matchesShortcut(press({
+  }), { key: '/' });
+  expect(fourthMatchesShortcut).toBe(false);
+
+  const fifthMatchesShortcut = matchesShortcut(press({
     key: '/',
     shiftKey: true,
-  }), { key: '/' })).toBe(false);
-  expect(matchesShortcut(press({ key: 'a' }), { key: '/' })).toBe(false);
+  }), { key: '/' });
+  expect(fifthMatchesShortcut).toBe(false);
+
+  const aMatchesShortcut = matchesShortcut(press({ key: 'a' }), { key: '/' });
+  expect(aMatchesShortcut).toBe(false);
 });
 
 test('accepts either platform modifier and is case insensitive', () => {
@@ -32,24 +41,31 @@ test('accepts either platform modifier and is case insensitive', () => {
     shift: true,
   };
 
-  expect(matchesShortcut(press({
+  const mMatchesShortcut = matchesShortcut(press({
     key: 'M',
     metaKey: true,
     shiftKey: true,
-  }), spec)).toBe(true);
-  expect(matchesShortcut(press({
+  }), spec);
+  expect(mMatchesShortcut).toBe(true);
+
+  const secondMatchesShortcut = matchesShortcut(press({
     key: 'm',
     ctrlKey: true,
     shiftKey: true,
-  }), spec)).toBe(true);
-  expect(matchesShortcut(press({
+  }), spec);
+  expect(secondMatchesShortcut).toBe(true);
+
+  const thirdMatchesShortcut = matchesShortcut(press({
     key: 'm',
     ctrlKey: true,
-  }), spec)).toBe(false);
-  expect(matchesShortcut(press({
+  }), spec);
+  expect(thirdMatchesShortcut).toBe(false);
+
+  const fourthMatchesShortcut = matchesShortcut(press({
     key: 'm',
     shiftKey: true,
-  }), spec)).toBe(false);
+  }), spec);
+  expect(fourthMatchesShortcut).toBe(false);
 });
 
 test('detects a target the user is typing into', () => {
@@ -60,23 +76,34 @@ test('detects a target the user is typing into', () => {
   wrapper.setAttribute('contenteditable', 'true');
   wrapper.append(nested);
 
-  expect(isTypingTarget(input)).toBe(true);
-  expect(isTypingTarget(nested)).toBe(true);
-  expect(isTypingTarget(document.createElement('div'))).toBe(false);
-  expect(isTypingTarget(null)).toBe(false);
+  const typingTarget = isTypingTarget(input);
+  expect(typingTarget).toBe(true);
+  const secondTypingTarget = isTypingTarget(nested);
+  expect(secondTypingTarget).toBe(true);
+  const divTypingTarget = isTypingTarget(document.createElement('div'));
+  expect(divTypingTarget).toBe(false);
+  const thirdTypingTarget = isTypingTarget(null);
+  expect(thirdTypingTarget).toBe(false);
 });
 
 test('writes a label for each platform', () => {
-  expect(shortcutLabel({ key: '/' }, true)).toBe('/');
-  expect(shortcutLabel({
+  const secondShortcutLabel = shortcutLabel({ key: '/' }, true);
+  expect(secondShortcutLabel).toBe('/');
+
+  const mShortcutLabel = shortcutLabel({
     key: 'm',
     meta: true,
     shift: true,
-  }, true)).toBe('⌘⇧M');
-  expect(shortcutLabel({
+  }, true);
+  expect(mShortcutLabel).toBe('⌘⇧M');
+
+  const thirdShortcutLabel = shortcutLabel({
     key: 'm',
     meta: true,
     shift: true,
-  }, false)).toBe('Ctrl+Shift+M');
-  expect(shortcutLabel({ key: 'Escape' }, false)).toBe('Escape');
+  }, false);
+  expect(thirdShortcutLabel).toBe('Ctrl+Shift+M');
+
+  const escapeShortcutLabel = shortcutLabel({ key: 'Escape' }, false);
+  expect(escapeShortcutLabel).toBe('Escape');
 });

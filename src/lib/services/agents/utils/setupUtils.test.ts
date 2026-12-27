@@ -30,6 +30,7 @@ describe('readAgentSetup', () => {
         '/somewhere/else': { mcpServers: { unrelated: {} } },
       },
     }));
+
     await writeFile(join(project, '.mcp.json'), JSON.stringify({ mcpServers: { shared: {} } }));
 
     const setup = await readAgentSetup('claude', project, home);
@@ -60,7 +61,8 @@ describe('readAgentSetup', () => {
     const { home, project } = await newAgentWorkspace('setup-');
 
     await mkdir(join(home, '.codex'), { recursive: true });
-    await writeFile(join(home, '.codex', 'config.toml'), [
+
+    const path = [
       'model = "gpt-5"',
       '[mcp_servers.playwright]',
       'command = "npx"',
@@ -68,13 +70,16 @@ describe('readAgentSetup', () => {
       'TOKEN = "x"',
       '[mcp_servers."with-quotes"]',
       'command = "node"',
-    ].join('\n'));
+    ].join('\n');
+    await writeFile(join(home, '.codex', 'config.toml'), path);
 
     const setup = await readAgentSetup('codex', project, home);
 
-    expect(setup.mcpServers.map((server) => {
-      return server.name;
-    })).toEqual(['playwright', 'with-quotes']);
+    const mapped = setup.mcpServers
+      .map((server) => {
+        return server.name;
+      });
+    expect(mapped).toEqual(['playwright', 'with-quotes']);
   });
 
   test('reports nothing rather than failing when an agent is not set up', async () => {
@@ -83,11 +88,13 @@ describe('readAgentSetup', () => {
     for (const agent of managedAgents) {
       const setup = await readAgentSetup(agent, project, home);
 
+      const modelAuth = await readModelAuth(agent, home);
+
       expect(setup).toEqual({
         agent,
         mcpServers: [],
         rules: [],
-        modelAuth: await readModelAuth(agent, home),
+        modelAuth,
         plugins: agent === 'claude' ? [] : undefined,
       });
     }
@@ -99,7 +106,8 @@ describe('readAgentSetup', () => {
     await mkdir(join(home, '.cursor'), { recursive: true });
     await writeFile(join(home, '.cursor', 'mcp.json'), '{ truncated');
 
-    expect((await readAgentSetup('cursor', project, home)).mcpServers).toEqual([]);
+    const agentSetup = (await readAgentSetup('cursor', project, home));
+    expect(agentSetup.mcpServers).toEqual([]);
   });
 
   test('lists a Cursor rules directory file by file', async () => {
@@ -112,9 +120,16 @@ describe('readAgentSetup', () => {
 
     const setup = await readAgentSetup('cursor', project, home);
 
-    expect(setup.rules.map((rule) => {
-      return rule.path.replace(`${project}/`, '');
-    })).toEqual(['.cursor/rules/api.mdc', '.cursor/rules/style.mdc', 'AGENTS.md']);
+    const mapped = setup.rules
+      .map((rule) => {
+        return rule.path.replace(`${project}/`, '');
+      });
+
+    expect(mapped).toEqual([
+      '.cursor/rules/api.mdc',
+      '.cursor/rules/style.mdc',
+      'AGENTS.md',
+    ]);
   });
 
   test('ignores a rules path that is neither a file nor a directory', async () => {
@@ -128,9 +143,10 @@ describe('readAgentSetup', () => {
     const setup = await readAgentSetup('cursor', project, home);
 
     await new Promise<void>((resolve) => {
-      socket.close(() => {
-        resolve();
-      });
+      socket
+        .close(() => {
+          resolve();
+        });
     });
 
     expect(setup.rules).toEqual([]);
@@ -141,11 +157,14 @@ describe('readAgentSetup', () => {
 
     await writeFile(join(home, '.claude.json'), JSON.stringify({ projects: { [project]: { trusted: true } } }));
     await mkdir(join(home, '.codex'), { recursive: true });
-    await writeFile(join(home, '.codex', 'config.toml'), [
+
+    const path = [
       '[mcp_servers."unterminated',
       '[mcp_servers.]',
       '[mcp_servers.good]',
-    ].join('\n'));
+    ].join('\n');
+    await writeFile(join(home, '.codex', 'config.toml'), path);
+
     await mkdir(join(project, 'CLAUDE.md'), { recursive: true });
 
     const claude = await readAgentSetup('claude', project, home);
@@ -153,9 +172,12 @@ describe('readAgentSetup', () => {
 
     expect(claude.mcpServers).toEqual([]);
     expect(claude.rules).toEqual([]);
-    expect(codex.mcpServers.map((server) => {
-      return server.name;
-    })).toEqual(['good']);
+
+    const mapped = codex.mcpServers
+      .map((server) => {
+        return server.name;
+      });
+    expect(mapped).toEqual(['good']);
   });
 
   test('reads antigravity MCP from user and project config files', async () => {
@@ -163,18 +185,23 @@ describe('readAgentSetup', () => {
 
     await mkdir(join(home, '.gemini', 'config'), { recursive: true });
     await mkdir(join(project, '.agents'), { recursive: true });
+
     await writeFile(join(home, '.gemini', 'config', 'mcp_config.json'), JSON.stringify({
       mcpServers: { context7: { command: 'npx' } },
     }));
+
     await writeFile(join(project, '.agents', 'mcp_config.json'), JSON.stringify({
       mcpServers: { local: { command: 'node' } },
     }));
 
     const mcp = await readAgentMcp('antigravity', project, home);
 
-    expect(mcp.map((server) => {
-      return [server.name, server.scope];
-    })).toEqual([['context7', 'user'], ['local', 'project']]);
+    const mapped = mcp
+      .map((server) => {
+        const pair = [server.name, server.scope];
+        return pair;
+      });
+    expect(mapped).toEqual([['context7', 'user'], ['local', 'project']]);
   });
 
   test('reads antigravity rules from project and user locations', async () => {
@@ -202,19 +229,25 @@ describe('readAgentSetup', () => {
     const { home, project } = await newAgentWorkspace('setup-');
 
     await mkdir(join(home, '.cursor'), { recursive: true });
+
     await writeFile(join(home, '.cursor', 'mcp.json'), JSON.stringify({
       mcpServers: { context7: { command: 'npx' } },
     }));
+
     await mkdir(join(project, '.cursor'), { recursive: true });
+
     await writeFile(join(project, '.cursor', 'mcp.json'), JSON.stringify({
       mcpServers: { local: { command: 'node' } },
     }));
 
     const mcp = await readAgentMcp('cursor', project, home);
 
-    expect(mcp.map((server) => {
-      return [server.name, server.scope];
-    })).toEqual([['context7', 'user'], ['local', 'project']]);
+    const mapped = mcp
+      .map((server) => {
+        const pair = [server.name, server.scope];
+        return pair;
+      });
+    expect(mapped).toEqual([['context7', 'user'], ['local', 'project']]);
   });
 
   test('reads cursor rules from project directory, AGENTS.md, and user rules', async () => {
@@ -228,14 +261,18 @@ describe('readAgentSetup', () => {
 
     const rules = await readAgentRules('cursor', project, home);
 
-    const paths = rules.map((rule) => {
-      return rule.path.replace(`${project}/`, '');
-    });
+    const paths = rules
+      .map((rule) => {
+        return rule.path.replace(`${project}/`, '');
+      });
     expect(paths).toContain('.cursor/rules/style.mdc');
     expect(paths).toContain('AGENTS.md');
-    expect(rules.find((rule) => {
-      return rule.path.endsWith('global.mdc');
-    })).toMatchObject({ scope: 'user' });
+
+    const match = rules
+      .find((rule) => {
+        return rule.path.endsWith('global.mdc');
+      });
+    expect(match).toMatchObject({ scope: 'user' });
   });
 });
 
@@ -246,6 +283,7 @@ describe('readAgentSetup for a sibling Claude profile', () => {
 
     await mkdir(personal, { recursive: true });
     await writeFile(join(personal, 'CLAUDE.md'), 'personal rules');
+
     await writeFile(join(personal, '.claude.json'), JSON.stringify({
       mcpServers: { mine: { command: 'npx' } },
     }));
@@ -253,10 +291,12 @@ describe('readAgentSetup for a sibling Claude profile', () => {
     const setup = await readAgentSetup('claude', project, home, personal);
 
     expect(setup.profile).toBe('Personal');
+
     expect(setup.rules).toEqual([expect.objectContaining({
       path: join(personal, 'CLAUDE.md'),
       scope: 'user',
     })]);
+
     expect(setup.mcpServers).toEqual([expect.objectContaining({
       name: 'mine',
       source: join(personal, '.claude.json'),
@@ -267,6 +307,7 @@ describe('readAgentSetup for a sibling Claude profile', () => {
     const { home, project } = await newAgentWorkspace('setup-');
 
     await mkdir(join(home, '.claude'), { recursive: true });
+
     await writeFile(join(home, '.claude.json'), JSON.stringify({
       mcpServers: { global: { command: 'npx' } },
     }));
@@ -274,6 +315,7 @@ describe('readAgentSetup for a sibling Claude profile', () => {
     const setup = await readAgentSetup('claude', project, home, join(home, '.claude'));
 
     expect(setup.profile).toBeUndefined();
+
     expect(setup.mcpServers).toEqual([expect.objectContaining({
       name: 'global',
       source: join(home, '.claude.json'),

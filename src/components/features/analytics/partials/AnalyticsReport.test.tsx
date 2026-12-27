@@ -52,18 +52,29 @@ const report = (stats: ProjectStats = STATS): ReturnType<typeof render> => {
 };
 
 const headings = (): readonly (string | null)[] => {
-  return screen.getAllByRole('heading').map((heading) => {
-    return heading.textContent;
-  });
+  return screen.getAllByRole('heading')
+    .map((heading) => {
+      return heading.textContent;
+    });
 };
 
 describe('AnalyticsReport', () => {
   test('reads down from the figures to the biggest sessions', () => {
     report();
 
-    expect(headings()).toEqual(['Activity', 'Models', 'Tools', 'Biggest sessions']);
-    expect(screen.getByText('Cost, estimated')).toBeDefined();
-    expect(screen.getAllByText('$0.40')).toHaveLength(2);
+    const secondHeadings = headings();
+
+    expect(secondHeadings).toEqual([
+      'Activity',
+      'Models',
+      'Tools',
+      'Biggest sessions',
+    ]);
+
+    const costEstimatedText = screen.getByText('Cost, estimated');
+    expect(costEstimatedText).toBeDefined();
+    const texts = screen.getAllByText('$0.40');
+    expect(texts).toHaveLength(2);
   });
 
   test('says so instead of drawing a heatmap with nothing behind it', () => {
@@ -75,9 +86,13 @@ describe('AnalyticsReport', () => {
       },
     });
 
-    expect(screen.getByText(/Token activity isn/u)).toBeDefined();
-    expect(document.querySelector('[data-activity-heatmap]')).toBeNull();
-    expect(screen.getByText('5 turns')).toBeDefined();
-    expect(screen.queryByText('900')).toBeNull();
+    const tokenActivityIsnText = screen.getByText(/Token activity isn/u);
+    expect(tokenActivityIsnText).toBeDefined();
+    const activityHeatmap = document.querySelector('[data-activity-heatmap]');
+    expect(activityHeatmap).toBeNull();
+    const turnsText = screen.getByText('5 turns');
+    expect(turnsText).toBeDefined();
+    const text = screen.queryByText('900');
+    expect(text).toBeNull();
   });
 });

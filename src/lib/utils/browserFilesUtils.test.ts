@@ -15,9 +15,10 @@ describe('saveTextFile', () => {
     const revokeObjectURL = vi.fn();
     URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = revokeObjectURL;
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
-      return undefined;
-    });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {
+        return undefined;
+      });
 
     saveTextFile('notes.md', '# hi', 'text/markdown');
 
@@ -33,7 +34,8 @@ describe('copyTextToClipboard', () => {
   test('reports success from the clipboard API', async () => {
     vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn() } });
 
-    await expect(copyTextToClipboard('x')).resolves.toBe(true);
+    const xCopyTextToClipboard = copyTextToClipboard('x');
+    await expect(xCopyTextToClipboard).resolves.toBe(true);
   });
 
   test('reports failure when the clipboard rejects', async () => {
@@ -45,6 +47,7 @@ describe('copyTextToClipboard', () => {
       },
     });
 
-    await expect(copyTextToClipboard('x')).resolves.toBe(false);
+    const xCopyTextToClipboard = copyTextToClipboard('x');
+    await expect(xCopyTextToClipboard).resolves.toBe(false);
   });
 });

@@ -8,25 +8,46 @@ import { uniqueKeys } from './reactKeyUtils';
 
 describe('uniqueKeys', () => {
   it('returns bare identities for distinct items', () => {
-    expect(uniqueKeys(['a', 'b'], (value) => {
+    const aUniqueKeys = uniqueKeys(['a', 'b'], (value) => {
       return value;
-    })).toEqual(['a', 'b']);
+    });
+    expect(aUniqueKeys).toEqual(['a', 'b']);
   });
 
   it('suffixes repeats of the same identity', () => {
-    expect(uniqueKeys(['a', 'a', 'a'], (value) => {
+    const aUniqueKeys = uniqueKeys([
+      'a',
+      'a',
+      'a',
+    ], (value) => {
       return value;
-    })).toEqual(['a', 'a-1', 'a-2']);
+    });
+
+    expect(aUniqueKeys).toEqual([
+      'a',
+      'a-1',
+      'a-2',
+    ]);
   });
 
   it('continues counting after interleaved identities', () => {
-    expect(uniqueKeys(['a', 'b', 'a'], (value) => {
+    const aUniqueKeys = uniqueKeys([
+      'a',
+      'b',
+      'a',
+    ], (value) => {
       return value;
-    })).toEqual(['a', 'b', 'a-1']);
+    });
+
+    expect(aUniqueKeys).toEqual([
+      'a',
+      'b',
+      'a-1',
+    ]);
   });
 
   it('derives keys through the identity projection', () => {
-    expect(uniqueKeys([
+    const xUniqueKeys = uniqueKeys([
       {
         id: 'x',
         size: 1,
@@ -37,12 +58,14 @@ describe('uniqueKeys', () => {
       },
     ], (item) => {
       return `${item.id}:${String(item.size)}`;
-    })).toEqual(['x:1', 'x:2']);
+    });
+    expect(xUniqueKeys).toEqual(['x:1', 'x:2']);
   });
 
   it('handles empty lists', () => {
-    expect(uniqueKeys([], () => {
+    const secondUniqueKeys = uniqueKeys([], () => {
       return 'x';
-    })).toEqual([]);
+    });
+    expect(secondUniqueKeys).toEqual([]);
   });
 });

@@ -42,9 +42,12 @@ test('totals every agent and lists what can be rebuilt', () => {
   expect(all.shown).toHaveLength(2);
   expect(all.totalBytes).toBe(110);
   expect(all.reclaimableBytes).toBe(40);
-  expect(all.disposable.map((entry) => {
-    return entry.name;
-  })).toEqual(['cache']);
+
+  const mapped = all.disposable
+    .map((entry) => {
+      return entry.name;
+    });
+  expect(mapped).toEqual(['cache']);
 
   expect(heldBy(undefined).shown).toEqual([]);
 });

@@ -7,10 +7,9 @@ import {
   vi,
 } from 'vitest';
 
-import { AllProjectsCard } from './AllProjectsCard';
+import { AllProjectsCard, type AllProjectsCardProps } from './AllProjectsCard';
 
 import type { ProjectSummary } from '@services/history/historyService';
-import type { AllProjectsCardProps } from './AllProjectsCard';
 
 const PROJECTS: readonly ProjectSummary[] = [
   {
@@ -61,8 +60,10 @@ describe('AllProjectsCard', () => {
   test('counts every session and every project', () => {
     renderCard();
 
-    expect(screen.getByText('35 sessions')).toBeDefined();
-    expect(screen.getByText('3 projects')).toBeDefined();
+    const sessionsText = screen.getByText('35 sessions');
+    expect(sessionsText).toBeDefined();
+    const projectsText = screen.getByText('3 projects');
+    expect(projectsText).toBeDefined();
   });
 
   test('tallies each agent across all of them, heaviest first', () => {
@@ -71,17 +72,20 @@ describe('AllProjectsCard', () => {
     const agents = screen.getAllByText(/Claude Code|Codex CLI/u);
 
     expect(agents[0]?.textContent).toContain('Claude Code');
-    expect(screen.getByText('22')).toBeDefined();
-    expect(screen.getByText('13')).toBeDefined();
+    const text = screen.getByText('22');
+    expect(text).toBeDefined();
+    const secondText = screen.getByText('13');
+    expect(secondText).toBeDefined();
   });
 
   test('reports whether it is the scope in view', () => {
     renderCard({ selected: true });
 
-    expect(screen.getByRole('button', {
+    const allProjectsButton = screen.getByRole('button', {
       name: 'All projects',
       pressed: true,
-    })).toBeDefined();
+    });
+    expect(allProjectsButton).toBeDefined();
   });
 
   test('asks for every project when pressed', async () => {
@@ -95,14 +99,17 @@ describe('AllProjectsCard', () => {
   test('selects an agent to scope the report to when its tally is clicked', async () => {
     const { onSelectAgent } = renderCard({ selectedScope: { agent: 'codex' } });
 
-    expect(screen.getByRole('button', {
+    const codexCliButton = screen.getByRole('button', {
       name: /Codex CLI/u,
       pressed: true,
-    })).toBeDefined();
-    expect(screen.getByRole('button', {
+    });
+    expect(codexCliButton).toBeDefined();
+
+    const claudeCodeButton = screen.getByRole('button', {
       name: /Claude Code/u,
       pressed: false,
-    })).toBeDefined();
+    });
+    expect(claudeCodeButton).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: /Claude Code/u }));
 
@@ -112,8 +119,10 @@ describe('AllProjectsCard', () => {
   test('says nothing about agents before any project has loaded', () => {
     renderCard({ projects: [] });
 
-    expect(screen.getByText('0 projects')).toBeDefined();
-    expect(screen.queryByText('Claude Code')).toBeNull();
+    const projectsText = screen.getByText('0 projects');
+    expect(projectsText).toBeDefined();
+    const claudeCodeText = screen.queryByText('Claude Code');
+    expect(claudeCodeText).toBeNull();
   });
 
   test('tallies a same-agent sibling profile as its own chip, not folded into the default', async () => {
@@ -138,15 +147,20 @@ describe('AllProjectsCard', () => {
       },
     });
 
-    expect(screen.getByRole('button', {
+    const claudeCodeButton = screen.getByRole('button', {
       name: /^Claude Code,/u,
       pressed: false,
-    })).toBeDefined();
-    expect(screen.getByRole('button', {
+    });
+    expect(claudeCodeButton).toBeDefined();
+
+    const claudeCodePersonalButton = screen.getByRole('button', {
       name: /^Claude Code Personal,/u,
       pressed: true,
-    })).toBeDefined();
-    expect(screen.getByText('5')).toBeDefined();
+    });
+    expect(claudeCodePersonalButton).toBeDefined();
+
+    const text = screen.getByText('5');
+    expect(text).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: /^Claude Code,/u }));
 

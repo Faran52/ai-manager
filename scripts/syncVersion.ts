@@ -11,7 +11,8 @@ const APP_CONFIG = 'src/config/appConfig.ts';
 const VERSION_IN_CONFIG = /(version: ')([^']+)(')/u;
 
 const readJson = async (path: string): Promise<Record<string, string>> => {
-  return JSON.parse(await readFile(path, 'utf8')) as Record<string, string>;
+  const file = await readFile(path, 'utf8');
+  return JSON.parse(file) as Record<string, string>;
 };
 
 const configVersion = (source: string): string | undefined => {
@@ -57,6 +58,7 @@ const main = async (): Promise<void> => {
     ...pkg,
     version: target,
   }, null, 2)}\n`, 'utf8');
+
   await writeFile(APP_CONFIG, config.replace(VERSION_IN_CONFIG, `$1${target}$3`), 'utf8');
 
   process.stdout.write(`version set to ${target} in package.json and ${APP_CONFIG}\n`);

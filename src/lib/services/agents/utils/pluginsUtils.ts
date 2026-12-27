@@ -5,13 +5,13 @@ import { readJsonFile } from '@utils/jsonFileUtils';
 import {
   isJsonArray,
   isJsonObject,
+  type JsonObject,
+  type JsonValue,
   objectAt,
   textAt,
 } from '@utils/jsonUtils';
 
 import { type SetupScope } from './setupUtils';
-
-import type { JsonObject, JsonValue } from '@utils/jsonUtils';
 
 export interface InstalledPlugin {
   readonly id: string;
@@ -24,16 +24,20 @@ export interface InstalledPlugin {
 
 // This project's install wins; one recorded for another project does not apply at all.
 const applicableInstall = (installs: JsonValue, projectPath: string): JsonObject | undefined => {
-  const entries = (isJsonArray(installs) ? installs : []).flatMap((install) => {
-    return isJsonObject(install) ? [install] : [];
-  });
-  const forProject = entries.find((install) => {
-    return textAt(install, 'scope') === 'project' && textAt(install, 'projectPath') === projectPath;
-  });
+  const entries = (isJsonArray(installs) ? installs : [])
+    .flatMap((install) => {
+      const pair = isJsonObject(install) ? [install] : [];
+      return pair;
+    });
+  const forProject = entries
+    .find((install) => {
+      return textAt(install, 'scope') === 'project' && textAt(install, 'projectPath') === projectPath;
+    });
 
-  return forProject ?? entries.find((install) => {
-    return textAt(install, 'scope') === 'user';
-  });
+  return forProject ?? entries
+    .find((install) => {
+      return textAt(install, 'scope') === 'user';
+    });
 };
 
 // Read from the files Claude Code maintains, so no subprocess is involved.
@@ -45,13 +49,22 @@ export const readClaudePlugins = async (
   home = homedir(),
   claudeDir = join(home, '.claude'),
 ): Promise<readonly InstalledPlugin[]> => {
-  const [installed, known, userSettings, projectSettings] = await Promise.all([
-    readJsonFile(join(claudeDir, 'plugins', 'installed_plugins.json')),
-    readJsonFile(join(claudeDir, 'plugins', 'known_marketplaces.json')),
-    readJsonFile(join(claudeDir, 'settings.json')),
-    projectPath.length === 0
-      ? null
-      : readJsonFile(join(projectPath, '.claude', 'settings.json')),
+  const path = join(claudeDir, 'plugins', 'installed_plugins.json');
+  const claudeDirPath = join(claudeDir, 'plugins', 'known_marketplaces.json');
+  const settingsPath = join(claudeDir, 'settings.json');
+  const jsonFile = projectPath.length === 0
+    ? null
+    : readJsonFile(join(projectPath, '.claude', 'settings.json'));
+  const [
+    installed,
+    known,
+    userSettings,
+    projectSettings,
+  ] = await Promise.all([
+    readJsonFile(path),
+    readJsonFile(claudeDirPath),
+    readJsonFile(settingsPath),
+    jsonFile,
   ]);
 
   const enabled = {
@@ -65,27 +78,30 @@ export const readClaudePlugins = async (
     ...Object.keys((objectAt(projectSettings, 'extraKnownMarketplaces') ?? {})),
   ]);
 
-  const applicable = Object.entries((objectAt(installed, 'plugins') ?? {})).flatMap(([id, installs]) => {
-    const install = applicableInstall(installs, projectPath);
-    const marketplace = id.split('@')[1];
+  const applicable = Object.entries((objectAt(installed, 'plugins') ?? {}))
+    .flatMap(([id, installs]) => {
+      const install = applicableInstall(installs, projectPath);
+      const marketplace = id.split('@')[1];
 
-    if (install == null || marketplace == null) {
-      return [];
-    }
+      if (install == null || marketplace == null) {
+        return [];
+      }
 
-    const scope: SetupScope = textAt(install, 'scope') === 'project' ? 'project' : 'user';
+      const scope: SetupScope = textAt(install, 'scope') === 'project' ? 'project' : 'user';
 
-    return [{
-      id,
-      marketplace,
-      scope,
-      enabled: enabled[id] === true,
-      version: textAt(install, 'version') ?? 'unknown',
-      knownMarketplace: marketplaces.has(marketplace),
-    }];
-  });
+      const pair = [{
+        id,
+        marketplace,
+        scope,
+        enabled: enabled[id] === true,
+        version: textAt(install, 'version') ?? 'unknown',
+        knownMarketplace: marketplaces.has(marketplace),
+      }];
+      return pair;
+    });
 
-  return applicable.sort((left, right) => {
-    return left.id.localeCompare(right.id);
-  });
+  return applicable
+    .sort((left, right) => {
+      return left.id.localeCompare(right.id);
+    });
 };

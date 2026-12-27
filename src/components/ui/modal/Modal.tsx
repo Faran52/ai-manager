@@ -35,6 +35,24 @@ export const Modal: FC<ModalProps> = ({
   widthClass = 'max-w-xl',
   variant = 'dialog',
 }) => {
+  const animate = { opacity: 1 };
+  const exit = { opacity: 0 };
+  const initial = { opacity: 0 };
+  const panelAnimate = {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+  };
+  const panelExit = {
+    opacity: 0,
+    y: '-0.75rem',
+    scale: 0.98,
+  };
+  const panelInitial = {
+    opacity: 0,
+    y: '-0.75rem',
+    scale: 0.98,
+  };
   return (
     // No trigger lives inside, so the only state Radix ever requests is closed.
     <DialogRoot open={open} onOpenChange={onClose}>
@@ -47,10 +65,10 @@ export const Modal: FC<ModalProps> = ({
           <DialogPortal forceMount>
             <DialogOverlay asChild forceMount>
               <motion.div
-                animate={{ opacity: 1 }}
+                animate={animate}
                 data-modal-backdrop
-                exit={{ opacity: 0 }}
-                initial={{ opacity: 0 }}
+                exit={exit}
+                initial={initial}
                 transition={fadeTransition}
                 className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
               />
@@ -63,22 +81,10 @@ export const Modal: FC<ModalProps> = ({
               aria-describedby={undefined}
             >
               <motion.div
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                }}
+                animate={panelAnimate}
                 data-modal-surface
-                exit={{
-                  opacity: 0,
-                  y: '-0.75rem',
-                  scale: 0.98,
-                }}
-                initial={{
-                  opacity: 0,
-                  y: '-0.75rem',
-                  scale: 0.98,
-                }}
+                exit={panelExit}
+                initial={panelInitial}
                 transition={riseTransition}
                 className={cn(
                   `

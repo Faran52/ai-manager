@@ -21,8 +21,9 @@ export const managedCount = (source: Draft): number => {
 };
 
 export const draftOf = (scope: ScopeSettings): Draft => {
-  return {
+  const draft: Draft = {
     permissions: scope.permissions,
     env: scope.env,
   };
+  return draft;
 };

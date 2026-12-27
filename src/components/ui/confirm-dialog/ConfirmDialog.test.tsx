@@ -46,9 +46,12 @@ describe('ConfirmDialog', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: 'Move to Trash?' })).toBeDefined();
-    expect(screen.getByRole('dialog', { name: 'Move to Trash?' })).toBeDefined();
-    expect(screen.getByText('Are you sure?')).toBeDefined();
+    const moveToTrashHeading = screen.getByRole('heading', { name: 'Move to Trash?' });
+    expect(moveToTrashHeading).toBeDefined();
+    const moveToTrashDialog = screen.getByRole('dialog', { name: 'Move to Trash?' });
+    expect(moveToTrashDialog).toBeDefined();
+    const areYouSureText = screen.getByText('Are you sure?');
+    expect(areYouSureText).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: 'Move it' }));
 
@@ -75,7 +78,8 @@ describe('ConfirmDialog', () => {
 
     const confirm = screen.getByRole('button', { name: 'Going…' });
 
-    expect(confirm.hasAttribute('disabled')).toBe(true);
+    const attribute = confirm.hasAttribute('disabled');
+    expect(attribute).toBe(true);
     await userEvent.click(confirm);
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -101,19 +105,27 @@ describe('ConfirmDialog', () => {
   });
 
   it('renders nothing while closed and keeps its content through the exit', async () => {
-    const { container, rerender } = render(subject(false, vi.fn()));
+    const mock = vi.fn();
+    const { container, rerender } = render(subject(false, mock));
 
-    expect(container.hasChildNodes()).toBe(false);
+    const childNodes = container.hasChildNodes();
+    expect(childNodes).toBe(false);
 
-    rerender(subject(true, vi.fn()));
-    expect(screen.getByRole('dialog')).toBeDefined();
+    const secondMock = vi.fn();
+    rerender(subject(true, secondMock));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeDefined();
 
-    rerender(subject(false, vi.fn()));
-    expect(screen.getByRole('dialog')).toBeDefined();
-    expect(screen.getByText('Are you sure?')).toBeDefined();
+    const thirdMock = vi.fn();
+    rerender(subject(false, thirdMock));
+    const dialogDialog = screen.getByRole('dialog');
+    expect(dialogDialog).toBeDefined();
+    const areYouSureText = screen.getByText('Are you sure?');
+    expect(areYouSureText).toBeDefined();
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const secondDialog = screen.queryByRole('dialog');
+      expect(secondDialog).toBeNull();
     });
   });
 });

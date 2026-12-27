@@ -35,7 +35,11 @@ export const useMinLoad = (loading: boolean, minMs = LOADER_MIN_MS): boolean => 
     return () => {
       clearTimeout(timer);
     };
-  }, [held, loading, minMs]);
+  }, [
+    held,
+    loading,
+    minMs,
+  ]);
 
   return loading || held;
 };

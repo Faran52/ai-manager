@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import {
+  type FC,
+  type ReactNode,
+  useEffect,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { clamp } from 'es-toolkit';
@@ -11,7 +16,11 @@ import {
   Users,
 } from 'lucide-react';
 
-import { agentBadgeLabel, agentOption } from '@config/agents';
+import {
+  agentBadgeLabel,
+  type AgentId,
+  agentOption,
+} from '@config/agents';
 import { appShortcuts } from '@config/shortcuts';
 import {
   messageFiltersStorageKey,
@@ -31,13 +40,16 @@ import {
   storedWidth,
   useMinLoad,
   useSmoothScroll,
+  type WidthRange,
 } from '@ui/index';
-import { useMessages } from '@features/history-data';
+
+import { type AsyncStatus, useMessages } from '../history-data';
 
 import { LOAD_AHEAD_MARGIN } from './constants';
-import { MessageTimeline } from './MessageTimeline';
+import { MessageTimeline, type TimelineNavigation } from './MessageTimeline';
 import {
   CompanionPane,
+  type CompanionPanel,
   MAX_COMPANION_WIDTH,
   MessageFilterMenu,
   MIN_COMPANION_WIDTH,
@@ -49,14 +61,8 @@ import {
   hasActiveMessageFilters,
 } from './utils/messageFilterUtils';
 
-import type { AgentId } from '@config/agents';
-import type { AsyncStatus } from '@features/history-data';
 import type { EditedFile, FileEdit } from '@services/edits/editsService';
 import type { HistoryEntry } from '@services/history/historyService';
-import type { WidthRange } from '@ui/index';
-import type { FC, ReactNode } from 'react';
-import type { TimelineNavigation } from './MessageTimeline';
-import type { CompanionPanel } from './partials';
 
 export interface SessionViewerProps {
   readonly filePath: string | null;
@@ -89,10 +95,13 @@ const COMPANION_WIDTH: WidthRange = {
 // The model the assistant last answered on, for the meta line. The transcript
 // itself still marks a mid-session model switch turn by turn.
 const modelOf = (entries: readonly HistoryEntry[]): string | undefined => {
-  return entries.reduce<string | undefined>((found, entry) => {
-    return entry.kind === 'assistant' && entry.model != null ? entry.model : found;
-  }, undefined);
+  return entries
+    .reduce<string | undefined>((found, entry) => {
+      return entry.kind === 'assistant' && entry.model != null ? entry.model : found;
+    }, undefined);
 };
+
+const NO_EDITS: NonNullable<SessionViewerProps['editedFiles']> = [];
 
 export const SessionViewer: FC<SessionViewerProps> = ({
   filePath,
@@ -102,7 +111,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
   gitBranch,
   highlightTimestamp,
   sourceModifiedMs = 0,
-  editedFiles = [],
+  editedFiles = NO_EDITS,
   editsStatus = 'ready',
   editsError,
   projectPath,
@@ -113,7 +122,8 @@ export const SessionViewer: FC<SessionViewerProps> = ({
   const { t } = useTranslation('session');
   const [includeSidechain, setIncludeSidechain] = useState(false);
   const [filters, setFilters] = useState(() => {
-    return decodeMessageFilters(localStorage.getItem(messageFiltersStorageKey));
+    const stored = localStorage.getItem(messageFiltersStorageKey);
+    return decodeMessageFilters(stored);
   });
   const [panel, setPanel] = useState<CompanionPanel>(() => {
     return localStorage.getItem(messageNavigatorOpenStorageKey) === 'true' ? 'navigator' : 'none';
@@ -170,7 +180,11 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     return () => {
       observer.disconnect();
     };
-  }, [endMarker, feed, scrollElement]);
+  }, [
+    endMarker,
+    feed,
+    scrollElement,
+  ]);
 
   // The command bar's export menu reads the entries this viewer loaded.
   useEffect(() => {
@@ -196,6 +210,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
       }
 
       event.preventDefault();
+
       setPanel((current) => {
         return current === 'navigator' ? 'none' : 'navigator';
       });
@@ -220,7 +235,9 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     );
   }
 
-  const baseLabel = sessionTitle ?? filePath.split('/').at(-1);
+  const baseLabel = sessionTitle ?? filePath
+    .split('/')
+    .at(-1);
   const title = baseLabel != null && baseLabel.length > 0 ? baseLabel : t('session', { ns: 'common' });
 
   let body: ReactNode;
@@ -236,7 +253,13 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     // v8 ignore next -- unreachable by construction
     const failedTitle = feed.error ?? t('failedToLoad', { ns: 'common' });
 
-    body = <EmptyState icon={<CircleAlert />} title={failedTitle} tone="error" />;
+    body = (
+      <EmptyState
+        icon={<CircleAlert />}
+        title={failedTitle}
+        tone="error"
+      />
+    );
   }
   else {
     const remaining = feed.total - feed.entries.length;
@@ -253,7 +276,11 @@ export const SessionViewer: FC<SessionViewerProps> = ({
           navigation={navigation}
         />
         {feed.hasMore && (
-          <div className="flex justify-center pt-4 pb-2" data-load-more ref={setEndMarker}>
+          <div
+            className="flex justify-center pt-4 pb-2"
+            data-load-more
+            ref={setEndMarker}
+          >
             <Button variant="subtle" onClick={feed.loadMore}>
               {t('loadMore', { count: remaining })}
             </Button>

@@ -44,7 +44,7 @@ const offsetFrom = (body: BodyInit | null | undefined): number => {
 let page: (offset: number) => SessionPage;
 
 const entry = (text: string): HistoryEntry => {
-  return {
+  const historyEntry: HistoryEntry = {
     kind: 'user',
     uuid: text,
     timestamp: 't',
@@ -53,6 +53,7 @@ const entry = (text: string): HistoryEntry => {
     text,
     outcomes: [],
   };
+  return historyEntry;
 };
 
 afterEach(() => {
@@ -65,16 +66,19 @@ let fetchCalls = (): number => {
 
 const stubFetch = (): void => {
   let calls = 0;
+
   fetchCalls = () => {
     return calls;
   };
+
   vi.stubGlobal(
     'fetch',
     vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
       calls += 1;
       const payload = page(offsetFrom(init?.body));
 
-      return new Response(JSON.stringify(payload));
+      const json = JSON.stringify(payload);
+      return new Response(json);
     }),
   );
 };
@@ -88,13 +92,15 @@ describe('useMessages', () => {
     await waitFor(() => {
       expect(result.current.phase).toBe('ready');
     });
+
     expect(result.current.entries).toEqual([]);
   });
 
   test('loads the first page then appends on loadMore', async () => {
     stubFetch();
+
     page = (offset) => {
-      return offset === 0
+      const value = offset === 0
         ? {
             entries: [entry('one')],
             total: 3,
@@ -109,6 +115,7 @@ describe('useMessages', () => {
             hasMore: false,
             nextOffset: 3,
           };
+      return value;
     };
 
     const { result } = renderHook(() => {
@@ -116,10 +123,13 @@ describe('useMessages', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.entries.map((e) => {
-        return e.kind === 'user' ? e.text : '';
-      })).toEqual(['one']);
+      const mapped = result.current.entries
+        .map((e) => {
+          return e.kind === 'user' ? e.text : '';
+        });
+      expect(mapped).toEqual(['one']);
     });
+
     expect(result.current.hasMore).toBe(true);
 
     act(() => {
@@ -129,14 +139,16 @@ describe('useMessages', () => {
     await waitFor(() => {
       expect(result.current.entries).toHaveLength(3);
     });
+
     expect(result.current.messageCount).toBe(3);
     expect(result.current.hasMore).toBe(false);
   });
 
   test('refetches from scratch when the sidechain filter flips', async () => {
     stubFetch();
+
     page = (offset) => {
-      return offset === 0
+      const value = offset === 0
         ? {
             entries: [entry('main'), entry('side')],
             total: 2,
@@ -151,6 +163,7 @@ describe('useMessages', () => {
             hasMore: false,
             nextOffset: 0,
           };
+      return value;
     };
 
     const { result, rerender } = renderHook(
@@ -167,8 +180,10 @@ describe('useMessages', () => {
     rerender({ include: false });
 
     await waitFor(() => {
-      expect(fetchCalls()).toBeGreaterThanOrEqual(2);
+      const calls = fetchCalls();
+      expect(calls).toBeGreaterThanOrEqual(2);
     });
+
     await waitFor(() => {
       expect(result.current.phase).toBe('ready');
     });
@@ -186,6 +201,7 @@ describe('useMessages', () => {
     await waitFor(() => {
       expect(result.current.phase).toBe('error');
     });
+
     expect(result.current.error).toBe('gone');
   });
 });
@@ -193,6 +209,7 @@ describe('useMessages', () => {
 describe('useMessages guards', () => {
   test('ignores resolutions after unmount', () => {
     let resolveFetch!: (value: Response) => void;
+
     vi.stubGlobal(
       'fetch',
       vi.fn(() => {
@@ -207,7 +224,8 @@ describe('useMessages guards', () => {
     });
 
     unmount();
-    resolveFetch(Response.json(JSON.parse('{"entries":[],"total":0,"hasMore":false,"nextOffset":0}')));
+    const parsed: unknown = JSON.parse('{"entries":[],"total":0,"hasMore":false,"nextOffset":0}');
+    resolveFetch(Response.json(parsed));
 
     expect(result.current.entries).toEqual([]);
   });
@@ -243,8 +261,9 @@ describe('useMessages guards', () => {
 describe('useMessages live refresh', () => {
   test('reloads every loaded page when the source file changes', async () => {
     stubFetch();
+
     page = (offset) => {
-      return offset === 0
+      const value = offset === 0
         ? {
             entries: [entry('one')],
             total: 1,
@@ -259,6 +278,7 @@ describe('useMessages live refresh', () => {
             hasMore: false,
             nextOffset: 0,
           };
+      return value;
     };
 
     const { result, rerender } = renderHook(
@@ -278,13 +298,14 @@ describe('useMessages live refresh', () => {
     });
 
     page = () => {
-      return {
+      const value = {
         entries: [entry('one'), entry('two')],
         total: 2,
         messageCount: 2,
         hasMore: false,
         nextOffset: 2,
       };
+      return value;
     };
 
     rerender({
@@ -295,20 +316,23 @@ describe('useMessages live refresh', () => {
     await waitFor(() => {
       expect(result.current.entries).toHaveLength(2);
     });
+
     expect(result.current.syncing).toBe(false);
     expect(result.current.phase).toBe('ready');
   });
 
   test('keeps the visible feed when a refresh fails', async () => {
     stubFetch();
+
     page = () => {
-      return {
+      const value = {
         entries: [entry('one')],
         total: 1,
         messageCount: 1,
         hasMore: true,
         nextOffset: 1,
       };
+      return value;
     };
 
     const { result, rerender } = renderHook(
@@ -330,6 +354,7 @@ describe('useMessages live refresh', () => {
     vi.stubGlobal('fetch', vi.fn(() => {
       return new Response('{"error":"gone"}', { status: 500 });
     }));
+
     rerender({
       filePath: '/f.jsonl',
       modifiedMs: 2,
@@ -338,6 +363,7 @@ describe('useMessages live refresh', () => {
     await waitFor(() => {
       expect(result.current.syncing).toBe(false);
     });
+
     expect(result.current.entries).toHaveLength(1);
     expect(result.current.error).toBeUndefined();
   });
@@ -374,19 +400,22 @@ describe('useMessages live refresh', () => {
     await waitFor(() => {
       expect(result.current.phase).toBe('ready');
     });
+
     expect(fetchMock.mock.calls).toHaveLength(0);
   });
 
   test('lets the first load win over a source change that arrives with it', async () => {
     stubFetch();
+
     page = () => {
-      return {
+      const value = {
         entries: [entry('one')],
         total: 1,
         messageCount: 1,
         hasMore: false,
         nextOffset: 1,
       };
+      return value;
     };
 
     const { result, rerender } = renderHook(
@@ -409,18 +438,21 @@ describe('useMessages live refresh', () => {
     await waitFor(() => {
       expect(result.current.entries).toHaveLength(1);
     });
-    expect(fetchCalls()).toBe(1);
+
+    const calls = fetchCalls();
+    expect(calls).toBe(1);
   });
 
   test('refetches the tail when the open conversation grows on disk', async () => {
     page = () => {
-      return {
+      const value = {
         entries: [entry('a')],
         total: 1,
         messageCount: 1,
         hasMore: false,
         nextOffset: 1,
       };
+      return value;
     };
 
     stubFetch();
@@ -441,7 +473,8 @@ describe('useMessages live refresh', () => {
     });
 
     await waitFor(() => {
-      expect(fetchCalls()).toBeGreaterThan(before);
+      const calls = fetchCalls();
+      expect(calls).toBeGreaterThan(before);
     });
   });
 
@@ -461,18 +494,20 @@ describe('useMessages live refresh', () => {
       await Promise.resolve();
     });
 
-    expect(fetchCalls()).toBe(0);
+    const calls = fetchCalls();
+    expect(calls).toBe(0);
   });
 
   test('leaves a change alone while the first page is still loading', async () => {
     page = () => {
-      return {
+      const value = {
         entries: [entry('a')],
         total: 1,
         messageCount: 1,
         hasMore: false,
         nextOffset: 1,
       };
+      return value;
     };
 
     let calls = 0;
@@ -510,13 +545,14 @@ describe('useMessages live refresh', () => {
         return entry(`e${String(offset + index)}`);
       });
 
-      return {
+      const value = {
         entries: slice,
         total,
         messageCount: total,
         hasMore: offset + slice.length < total,
         nextOffset: offset + slice.length,
       };
+      return value;
     };
 
     stubFetch();
@@ -528,6 +564,7 @@ describe('useMessages live refresh', () => {
     await waitFor(() => {
       expect(result.current.entries).toHaveLength(3);
     });
+
     expect(result.current.hasMore).toBe(true);
 
     act(() => {
@@ -544,13 +581,14 @@ describe('useMessages live refresh', () => {
 
   test('ignores a seek when the whole session is already in hand', async () => {
     page = () => {
-      return {
+      const value = {
         entries: [entry('only')],
         total: 1,
         messageCount: 1,
         hasMore: false,
         nextOffset: 1,
       };
+      return value;
     };
 
     stubFetch();
@@ -570,6 +608,7 @@ describe('useMessages live refresh', () => {
     });
 
     expect(result.current.seeking).toBe(false);
-    expect(fetchCalls()).toBe(before);
+    const calls = fetchCalls();
+    expect(calls).toBe(before);
   });
 });

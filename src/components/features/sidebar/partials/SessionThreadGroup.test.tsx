@@ -11,13 +11,22 @@ test('shows the parts only while the thread is expanded', () => {
     threadKey: 'thread-a',
     continuation: true,
   })];
+  const collapse = { duration: 0 };
   const { rerender } = render(
     <ul>
-      <SessionThreadGroup head={head} parts={parts} context={fixtureContext()} collapse={{ duration: 0 }} />
+      <SessionThreadGroup
+        head={head}
+        parts={parts}
+        context={fixtureContext()}
+        collapse={collapse}
+      />
     </ul>,
   );
 
-  expect(screen.queryByText('Session b')).toBeNull();
+  const sessionBText = screen.queryByText('Session b');
+  expect(sessionBText).toBeNull();
+
+  const secondCollapse = { duration: 0 };
 
   rerender(
     <ul>
@@ -25,10 +34,11 @@ test('shows the parts only while the thread is expanded', () => {
         head={head}
         parts={parts}
         context={fixtureContext({ expandedThreads: ['thread-a'] })}
-        collapse={{ duration: 0 }}
+        collapse={secondCollapse}
       />
     </ul>,
   );
 
-  expect(screen.getByText('Session b')).toBeDefined();
+  const secondSessionBText = screen.getByText('Session b');
+  expect(secondSessionBText).toBeDefined();
 });

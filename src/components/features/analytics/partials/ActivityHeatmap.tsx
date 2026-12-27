@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import {
+  type ComponentProps,
+  type FC,
+  type PointerEvent,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { motion } from 'motion/react';
@@ -21,7 +26,6 @@ import {
 } from '../utils/heatmapUtils';
 
 import type { DayActivity } from '@services/stats/statsService';
-import type { FC, PointerEvent } from 'react';
 
 interface HoveredDay {
   readonly date: string;
@@ -36,7 +40,15 @@ export interface ActivityHeatmapProps {
 
 // Seven rows, keyed by weekday so the grid never keys on an array index. Monday,
 // Wednesday and Friday carry a label; naming every row leaves no room for the grid.
-const ROW_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+const ROW_KEYS = [
+  'mon',
+  'tue',
+  'wed',
+  'thu',
+  'fri',
+  'sat',
+  'sun',
+] as const;
 const ROW_LABEL: Partial<Record<(typeof ROW_KEYS)[number], string>> = {
   mon: 'weekdayMon',
   wed: 'weekdayWed',
@@ -69,25 +81,31 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
     };
   };
 
+  const tooltipPosition = {
+    x: hovered?.x ?? 0,
+    y: hovered?.y ?? 0,
+  };
+
   return (
     <div>
       <div className="flex h-52 gap-2" data-activity-heatmap>
         <div className="grid shrink-0 grid-rows-7 gap-1 pt-4">
-          {ROW_KEYS.map((weekday) => {
-            const label = ROW_LABEL[weekday];
+          {ROW_KEYS
+            .map((weekday) => {
+              const label = ROW_LABEL[weekday];
 
-            return (
-              <span
-                key={weekday}
-                className="
-                  flex items-center text-figure leading-none
-                  text-muted-foreground
-                "
-              >
-                {label == null ? '' : t(label)}
-              </span>
-            );
-          })}
+              return (
+                <span
+                  key={weekday}
+                  className="
+                    flex items-center text-figure leading-none
+                    text-muted-foreground
+                  "
+                >
+                  {label == null ? '' : t(label)}
+                </span>
+              );
+            })}
         </div>
 
         <div
@@ -98,65 +116,73 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
             setHovered(null);
           }}
         >
-          {months.map((month, index) => {
-            return (
-              <motion.div
-                key={month.key}
-                className="flex min-w-0 flex-col gap-1"
-                // In proportion to the weeks it holds, so a cell is one size throughout.
-                style={{ flex: `${String(month.weeks.length)} 1 0%` }}
-                data-heatmap-month={month.label}
-                /*
+          {months
+            .map((month, index) => {
+              const style: ComponentProps<typeof motion.div>['style'] = { flex: `${String(month.weeks.length)} 1 0%` };
+              const initial: ComponentProps<typeof motion.div>['initial'] = {
+                opacity: 0,
+                y: 4,
+              };
+              const animate: ComponentProps<typeof motion.div>['animate'] = {
+                opacity: 1,
+                y: 0,
+              };
+              const transition: ComponentProps<typeof motion.div>['transition'] = {
+                ...riseTransition,
+                delay: index * MOTION_STAGGER,
+              };
+              return (
+                <motion.div
+                  key={month.key}
+                  className="flex min-w-0 flex-col gap-1"
+                  // In proportion to the weeks it holds, so a cell is one size throughout.
+                  style={style}
+                  data-heatmap-month={month.label}
+                  /*
                  * A month at a time, not a day: staggering 365 cells would
                  * mount 365 animations to sweep a grid that reads as columns.
                  */
-                initial={{
-                  opacity: 0,
-                  y: 4,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                transition={{
-                  ...riseTransition,
-                  delay: index * MOTION_STAGGER,
-                }}
-              >
-                <span className="
-                  h-3 text-figure leading-none text-muted-foreground
-                "
+                  initial={initial}
+                  animate={animate}
+                  transition={transition}
                 >
-                  {month.label}
-                </span>
-                <div className="
-                  grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-1
-                "
-                >
-                  {month.weeks.map((week) => {
-                    return (
-                      <div key={week.key} className="grid grid-rows-7 gap-1">
-                        {week.days.map((day) => {
-                          return (
-                            <span
-                              key={day.date}
-                              onPointerEnter={hoverDay(day)}
-                              data-date={day.date}
-                              data-level={String(levelFor(day.tokens, peak))}
-                              className={`
-                                size-full rounded-sm
-                                ${levelClass(day.tokens, peak)}
-                              `}
-                            />
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            );
-          })}
+                  <span className="
+                    h-3 text-figure leading-none text-muted-foreground
+                  "
+                  >
+                    {month.label}
+                  </span>
+                  <div className="
+                    grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-1
+                  "
+                  >
+                    {month.weeks
+                      .map((week) => {
+                        return (
+                          <div key={week.key} className="grid grid-rows-7 gap-1">
+                            {week.days
+                              .map((day) => {
+                                const level = levelFor(day.tokens, peak);
+                                return (
+                                  <span
+                                    key={day.date}
+                                    onPointerEnter={hoverDay(day)}
+                                    data-date={day.date}
+                                    data-level={String(level)}
+                                    className={`
+                                      size-full rounded-sm
+                                      ${levelClass(day.tokens, peak)}
+                                    `}
+                                  />
+                                );
+                              })}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </motion.div>
+              );
+            })}
         </div>
         {hovered != null && (
           <Tooltip
@@ -164,10 +190,7 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
               date: hovered.date,
               tokens: formatTokens(hovered.tokens),
             })}
-            position={{
-              x: hovered.x,
-              y: hovered.y,
-            }}
+            position={tooltipPosition}
             open
           />
         )}
@@ -179,17 +202,18 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
       "
       >
         <span>{t('heatmapLess')}</span>
-        {WASH_SCALE.map((wash) => {
-          return (
-            <span
-              key={wash}
-              className={`
-                size-3 rounded-sm
-                ${wash}
-              `}
-            />
-          );
-        })}
+        {WASH_SCALE
+          .map((wash) => {
+            return (
+              <span
+                key={wash}
+                className={`
+                  size-3 rounded-sm
+                  ${wash}
+                `}
+              />
+            );
+          })}
         <span>{t('heatmapMore')}</span>
       </div>
     </div>

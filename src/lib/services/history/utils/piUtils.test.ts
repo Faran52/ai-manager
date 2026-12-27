@@ -24,28 +24,32 @@ import type { JsonObject } from '@utils/jsonUtils';
 const STAMP = '2026-01-01T00:00:00Z';
 
 const message = (body: JsonObject, extra: JsonObject = {}): JsonObject => {
-  return {
+  const jsonObject: JsonObject = {
     type: 'message',
     id: 'm',
     timestamp: STAMP,
     message: body,
     ...extra,
   };
+  return jsonObject;
 };
 
 const jsonl = (...lines: readonly JsonObject[]): string => {
-  return lines.map((line) => {
-    return JSON.stringify(line);
-  }).join('\n');
+  return lines
+    .map((line) => {
+      return JSON.stringify(line);
+    })
+    .join('\n');
 };
 
 const toolCall = (name: string, input: JsonObject): JsonObject => {
-  return {
+  const jsonObject: JsonObject = {
     type: 'toolCall',
     id: name,
     name,
     arguments: input,
   };
+  return jsonObject;
 };
 
 const HEADER = {
@@ -57,15 +61,18 @@ const HEADER = {
 
 describe('parsePiSession', () => {
   test('reads the header and the newest title from either agent', () => {
-    expect(parsePiSession(jsonl(HEADER, {
+    const piSession = parsePiSession(jsonl(HEADER, {
       type: 'session_info',
       name: 'Named in Pi',
-    }))).toMatchObject({
+    }));
+
+    expect(piSession).toMatchObject({
       id: 'abc',
       cwd: '/repo/app',
       title: 'Named in Pi',
     });
-    expect(parsePiSession(jsonl(
+
+    const titleJsonl = jsonl(
       {
         type: 'title',
         title: '',
@@ -78,11 +85,12 @@ describe('parsePiSession', () => {
         type: 'title_change',
         title: 'Second',
       },
-    )).title).toBe('Second');
+    );
+    expect(parsePiSession(titleJsonl).title).toBe('Second');
   });
 
   test('reads an assistant turn with its model, usage and cost', () => {
-    const { entries } = parsePiSession(jsonl(message({
+    const assistantMessage = message({
       role: 'assistant',
       model: 'glm',
       stopReason: 'toolUse',
@@ -104,7 +112,8 @@ describe('parsePiSession', () => {
         },
         { type: 'toolCall' },
       ],
-    })));
+    });
+    const { entries } = parsePiSession(jsonl(assistantMessage));
 
     expect(entries).toMatchObject([{
       kind: 'assistant',
@@ -123,7 +132,7 @@ describe('parsePiSession', () => {
   });
 
   test('maps tool names and arguments onto the shared set', () => {
-    const { entries } = parsePiSession(jsonl(message({
+    const assistantMessage = message({
       role: 'assistant',
       usage: {},
       content: [
@@ -145,47 +154,66 @@ describe('parsePiSession', () => {
           name: 'wait',
         },
       ],
-    })));
+    });
+    const { entries } = parsePiSession(jsonl(assistantMessage));
     const [entry] = entries;
     const calls = entry?.kind === 'assistant'
-      ? entry.blocks.flatMap((block) => {
-          return block.blockType === 'tool-use' ? [block.call] : [];
-        })
+      ? entry.blocks
+          .flatMap((block) => {
+            const pair = block.blockType === 'tool-use' ? [block.call] : [];
+            return pair;
+          })
       : [];
 
-    expect(calls.map((call) => {
-      return call.name;
-    })).toEqual(['Bash', 'Read', 'Glob', 'Glob', 'Glob', 'Edit', 'edit', 'todo', 'wait']);
+    const mapped = calls
+      .map((call) => {
+        return call.name;
+      });
+
+    expect(mapped).toEqual([
+      'Bash',
+      'Read',
+      'Glob',
+      'Glob',
+      'Glob',
+      'Edit',
+      'edit',
+      'todo',
+      'wait',
+    ]);
+
     expect(calls[1]?.input).toMatchObject({ path: '/a' });
     expect(calls[2]?.input).toMatchObject({ pattern: 'src/**' });
     expect(calls[3]?.input).toMatchObject({ pattern: '*.ts' });
   });
 
   test('ties a tool result to its call, with the images it carries', () => {
+    const toolResultMessage = message({
+      role: 'toolResult',
+      toolCallId: 't1',
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: 'boom',
+        },
+        {
+          type: 'image',
+          data: 'AAAA',
+          mimeType: 'image/png',
+        },
+        {
+          type: 'image',
+          data: 'blob:sha256:1',
+        },
+        { type: 'image' },
+        { type: 'text' },
+      ],
+    });
+    const secondMessage = message({ role: 'toolResult' });
     const { entries } = parsePiSession(jsonl(
-      message({
-        role: 'toolResult',
-        toolCallId: 't1',
-        isError: true,
-        content: [
-          {
-            type: 'text',
-            text: 'boom',
-          },
-          {
-            type: 'image',
-            data: 'AAAA',
-            mimeType: 'image/png',
-          },
-          {
-            type: 'image',
-            data: 'blob:sha256:1',
-          },
-          { type: 'image' },
-          { type: 'text' },
-        ],
-      }),
-      message({ role: 'toolResult' }),
+      toolResultMessage,
+      secondMessage,
     ));
 
     expect(entries).toMatchObject([
@@ -212,6 +240,24 @@ describe('parsePiSession', () => {
   });
 
   test('keeps summaries and skips what is not a turn', () => {
+    const userMessage = message({
+      role: 'user',
+      content: 'Hello',
+    }, { id: null });
+    const secondMessage = message({
+      role: 'user',
+      content: '',
+    });
+    const developerMessage = message({
+      role: 'developer',
+      content: 'hidden',
+    });
+    const assistantMessage = message({
+      role: 'assistant',
+      content: [],
+    });
+    const thirdMessage = message({}, { message: null });
+    const fourthMessage = message({ role: 'user' }, { timestamp: null });
     const { entries } = parsePiSession(jsonl(
       {
         type: 'compaction',
@@ -225,24 +271,12 @@ describe('parsePiSession', () => {
         type: 'custom',
         summary: 'ignored',
       },
-      message({
-        role: 'user',
-        content: 'Hello',
-      }, { id: null }),
-      message({
-        role: 'user',
-        content: '',
-      }),
-      message({
-        role: 'developer',
-        content: 'hidden',
-      }),
-      message({
-        role: 'assistant',
-        content: [],
-      }),
-      message({}, { message: null }),
-      message({ role: 'user' }, { timestamp: null }),
+      userMessage,
+      secondMessage,
+      developerMessage,
+      assistantMessage,
+      thirdMessage,
+      fourthMessage,
     ));
 
     expect(entries).toMatchObject([
@@ -265,27 +299,35 @@ describe('parsePiSession', () => {
 
 describe('Pi session discovery', () => {
   test('lists sessions newest first and leaves subagent files inside them', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'pi-sessions-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'pi-sessions-'));
+
     const user = (content: string, timestamp: string): JsonObject => {
       return message({
         role: 'user',
         content,
       }, { timestamp });
     };
+
+    const oldUser = user('Old', '2026-01-01T00:00:00Z');
+    const newUser = user('New', '2026-01-02T00:00:00Z');
+    const childUser = user('Child', '2026-01-03T00:00:00Z');
+    const assistantMessage = message({
+      role: 'assistant',
+      content: 'Reply',
+    });
     const files = {
-      'app/old.jsonl': jsonl(HEADER, user('Old', '2026-01-01T00:00:00Z')),
-      'app/new.jsonl': jsonl(user('New', '2026-01-02T00:00:00Z')),
-      'app/new/child.jsonl': jsonl(user('Child', '2026-01-03T00:00:00Z')),
+      'app/old.jsonl': jsonl(HEADER, oldUser),
+      'app/new.jsonl': jsonl(newUser),
+      'app/new/child.jsonl': jsonl(childUser),
       'app/empty.jsonl': jsonl(HEADER),
       'app/notes.md': 'notes',
-      'lib/reply.jsonl': jsonl(message({
-        role: 'assistant',
-        content: 'Reply',
-      })),
+      'lib/reply.jsonl': jsonl(assistantMessage),
     };
 
     for (const [name, content] of Object.entries(files)) {
-      await mkdir(dirname(join(root, name)), { recursive: true });
+      const path = join(root, name);
+      await mkdir(dirname(path), { recursive: true });
       await writeFile(join(root, name), content);
     }
 
@@ -303,23 +345,36 @@ describe('Pi session discovery', () => {
         messageCount: 1,
       },
     ]);
-    expect((await listPiSessions('ompi', [root], 'lib'))[0]).toMatchObject({
+
+    const piSessions = (await listPiSessions('ompi', [root], 'lib'));
+
+    expect(piSessions[0]).toMatchObject({
       agent: 'ompi',
       preview: undefined,
     });
-    expect(new Map((await listPiProjects('pi', [root])).map((project) => {
-      return [project.id, project.sessionCount];
-    }))).toEqual(new Map([['app', 2], ['lib', 1]]));
-    expect(await loadPiEntries(join(root, 'app', 'new.jsonl'))).toHaveLength(1);
-    await expect(loadPiEntries(join(root, 'gone.jsonl'))).resolves.toBeUndefined();
+
+    const piProjects = (await listPiProjects('pi', [root]));
+    const map = new Map(piProjects
+      .map((project) => {
+        const pair = [project.id, project.sessionCount] as const;
+        return pair;
+      }));
+    expect(map).toEqual(new Map([['app', 2], ['lib', 1]]));
+
+    const piEntries = await loadPiEntries(join(root, 'app', 'new.jsonl'));
+    expect(piEntries).toHaveLength(1);
+    const goneJsonlPiEntries = loadPiEntries(join(root, 'gone.jsonl'));
+    await expect(goneJsonlPiEntries).resolves.toBeUndefined();
   });
 
   test('skips a file it cannot read', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'pi-locked-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'pi-locked-'));
 
     await mkdir(join(root, 'app'));
     await writeFile(join(root, 'app', 'locked.jsonl'), '{}', { mode: 0o000 });
 
-    await expect(listPiSessions('pi', [root])).resolves.toEqual([]);
+    const piSessions = listPiSessions('pi', [root]);
+    await expect(piSessions).resolves.toEqual([]);
   });
 });

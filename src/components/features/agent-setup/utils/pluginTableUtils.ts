@@ -1,3 +1,4 @@
+const SHORT_SHA = 7;
 const SHA = /^[0-9a-f]{7,40}$/u;
 
 /*
@@ -9,5 +10,5 @@ export const versionIn = (version: string): string => {
     return '';
   }
 
-  return SHA.test(version) ? version.slice(0, 7) : version;
+  return SHA.test(version) ? version.slice(0, SHORT_SHA) : version;
 };

@@ -17,11 +17,15 @@ afterEach(() => {
 test('fills its own window with what the app says about itself', () => {
   render(<AboutApp />);
 
-  expect(document.querySelector('[data-about-window]')).not.toBeNull();
-  expect(screen.getByText('AI Manager')).toBeDefined();
-  expect(screen.getByText((text) => {
+  const aboutWindow = document.querySelector('[data-about-window]');
+  expect(aboutWindow).not.toBeNull();
+  const aiManagerText = screen.getByText('AI Manager');
+  expect(aiManagerText).toBeDefined();
+
+  const secondText = screen.getByText((text) => {
     return text.includes(appConfig.version) && text.includes(appConfig.buildCommit);
-  })).toBeDefined();
+  });
+  expect(secondText).toBeDefined();
 });
 
 test('asks the updater itself, sharing nothing with the window that opened it', async () => {
@@ -44,5 +48,6 @@ test('asks the updater itself, sharing nothing with the window that opened it', 
 
   await userEvent.click(screen.getByText(/Check for Updates/));
 
-  expect(await screen.findByText('You are up to date')).toBeDefined();
+  const youAreUpText = await screen.findByText('You are up to date');
+  expect(youAreUpText).toBeDefined();
 });

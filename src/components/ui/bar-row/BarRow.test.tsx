@@ -16,8 +16,10 @@ test('renders a proportional bar with the injected formatter', () => {
     </ul>,
   );
 
-  expect(screen.getByText('Bash')).toBeDefined();
-  expect(screen.getByText('25')).toBeDefined();
+  const bashText = screen.getByText('Bash');
+  expect(bashText).toBeDefined();
+  const text = screen.getByText('25');
+  expect(text).toBeDefined();
 
   rerender(
     <ul>
@@ -31,5 +33,7 @@ test('renders a proportional bar with the injected formatter', () => {
       />
     </ul>,
   );
-  expect(screen.getByText('Empty')).toBeDefined();
+
+  const emptyText = screen.getByText('Empty');
+  expect(emptyText).toBeDefined();
 });

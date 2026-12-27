@@ -6,7 +6,7 @@ import { useSessionFilters } from './useSessionFilters';
 import type { SessionSummary } from '@services/history/historyService';
 
 const session = (id: string, title: string, lastTimestampMs: number): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: id,
     id,
@@ -19,6 +19,7 @@ const session = (id: string, title: string, lastTimestampMs: number): SessionSum
     modifiedMs: 0,
     sizeBytes: 1,
   };
+  return sessionSummary;
 };
 
 const NOW = Date.UTC(2026, 0, 10);
@@ -39,9 +40,12 @@ test('narrows by text and by date, and reports whether the text box is in play',
     result.current.setText(' DEPLOY ');
   });
 
-  expect(result.current.visibleSessions.map((item) => {
-    return item.id;
-  })).toEqual(['a']);
+  const mapped = result.current.visibleSessions
+    .map((item) => {
+      return item.id;
+    });
+  expect(mapped).toEqual(['a']);
+
   expect(result.current.filtering).toBe(true);
 
   act(() => {
@@ -49,7 +53,9 @@ test('narrows by text and by date, and reports whether the text box is in play',
     result.current.setDateFilter('week');
   });
 
-  expect(result.current.visibleSessions.map((item) => {
-    return item.id;
-  })).toEqual(['a']);
+  const secondMapped = result.current.visibleSessions
+    .map((item) => {
+      return item.id;
+    });
+  expect(secondMapped).toEqual(['a']);
 });

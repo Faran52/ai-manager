@@ -10,7 +10,7 @@ import { AssistantTurn } from './AssistantTurn';
 import type { AssistantTurnEntry } from '@services/history/historyService';
 
 const turn = (blocks: AssistantTurnEntry['blocks'], over?: Partial<AssistantTurnEntry>): AssistantTurnEntry => {
-  return {
+  const assistantTurnEntry: AssistantTurnEntry = {
     kind: 'assistant',
     uuid: 'a1',
     timestamp: 't',
@@ -26,6 +26,7 @@ const turn = (blocks: AssistantTurnEntry['blocks'], over?: Partial<AssistantTurn
     blocks,
     ...over,
   };
+  return assistantTurnEntry;
 };
 
 describe('AssistantTurn', () => {
@@ -45,11 +46,16 @@ describe('AssistantTurn', () => {
 
     const model = screen.getByText('claude-sonnet-5');
 
-    expect(model.getAttribute('title')).toContain('22 out');
-    expect(model.getAttribute('title')).toContain('33 cached');
-    expect(model.getAttribute('title')).toContain('$0.25');
-    expect(screen.getByText('Claude Code')).toBeDefined();
-    expect(screen.getByText('hello')).toBeDefined();
+    const attribute = model.getAttribute('title');
+    expect(attribute).toContain('22 out');
+    const titleAttribute = model.getAttribute('title');
+    expect(titleAttribute).toContain('33 cached');
+    const secondAttribute = model.getAttribute('title');
+    expect(secondAttribute).toContain('$0.25');
+    const claudeCodeText = screen.getByText('Claude Code');
+    expect(claudeCodeText).toBeDefined();
+    const helloText = screen.getByText('hello');
+    expect(helloText).toBeDefined();
   });
 
   test('names the profile a session came from', () => {
@@ -67,7 +73,8 @@ describe('AssistantTurn', () => {
       />,
     );
 
-    expect(screen.getByText('Claude Code Personal')).toBeDefined();
+    const claudeCodePersonalText = screen.getByText('Claude Code Personal');
+    expect(claudeCodePersonalText).toBeDefined();
   });
 
   test('dispatches thinking, redacted and tool-use blocks', () => {
@@ -93,19 +100,22 @@ describe('AssistantTurn', () => {
           },
         ])}
         outcomeFor={() => {
-          return {
+          const outcome = {
             toolUseId: 'tu1',
             status: 'error',
             images: [],
             text: undefined,
-          };
+          } as const;
+          return outcome;
         }}
       />,
     );
 
-    expect(screen.getAllByText('Thinking')).toHaveLength(2);
+    const thinkingTexts = screen.getAllByText('Thinking');
+    expect(thinkingTexts).toHaveLength(2);
     expect(screen.getAllByText('Bash').length).toBeGreaterThan(0);
-    expect(screen.getByText('Error')).toBeDefined();
+    const errorText = screen.getByText('Error');
+    expect(errorText).toBeDefined();
   });
 
   test('notes how many blocks a filter is hiding', () => {
@@ -124,7 +134,8 @@ describe('AssistantTurn', () => {
       />,
     );
 
-    expect(document.querySelector('[data-hidden-blocks]')).not.toBeNull();
+    const hiddenBlocks = document.querySelector('[data-hidden-blocks]');
+    expect(hiddenBlocks).not.toBeNull();
   });
 
   test('hides the chip row when no metadata exists', () => {
@@ -142,6 +153,7 @@ describe('AssistantTurn', () => {
       />,
     );
 
-    expect(screen.queryByText(/out/)).toBeNull();
+    const outText = screen.queryByText(/out/);
+    expect(outText).toBeNull();
   });
 });

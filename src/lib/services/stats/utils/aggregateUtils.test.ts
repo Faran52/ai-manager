@@ -9,6 +9,7 @@ import {
   cachedAggregate,
   createAccumulator,
   foldAggregate,
+  type SessionAggregate,
 } from './aggregateUtils';
 
 import type {
@@ -17,7 +18,6 @@ import type {
   SessionSummary,
   TokenUsage,
 } from '../../history/types';
-import type { SessionAggregate } from './aggregateUtils';
 
 interface Counter {
   readonly calls: () => number;
@@ -25,16 +25,17 @@ interface Counter {
 }
 
 const usage = (input: number, output: number, creation = 0, read = 0): TokenUsage => {
-  return {
+  const tokenUsage: TokenUsage = {
     inputTokens: input,
     outputTokens: output,
     cacheCreationTokens: creation,
     cacheReadTokens: read,
   };
+  return tokenUsage;
 };
 
 const assistant = (overrides: Partial<AssistantTurnEntry> = {}): HistoryEntry => {
-  return {
+  const historyEntry: HistoryEntry = {
     kind: 'assistant',
     uuid: 'a1',
     timestamp: '2026-07-01T09:00:00.000Z',
@@ -44,10 +45,11 @@ const assistant = (overrides: Partial<AssistantTurnEntry> = {}): HistoryEntry =>
     blocks: [],
     ...overrides,
   };
+  return historyEntry;
 };
 
 const user = (timestamp = '2026-07-01T09:00:00.000Z'): HistoryEntry => {
-  return {
+  const historyEntry: HistoryEntry = {
     kind: 'user',
     uuid: 'u1',
     timestamp,
@@ -56,10 +58,11 @@ const user = (timestamp = '2026-07-01T09:00:00.000Z'): HistoryEntry => {
     text: 'hello',
     outcomes: [],
   };
+  return historyEntry;
 };
 
 const toolBlock = (name: string): AssistantTurnEntry['blocks'][number] => {
-  return {
+  const value: AssistantTurnEntry['blocks'][number] = {
     blockType: 'tool-use',
     call: {
       id: `t-${name}`,
@@ -71,10 +74,11 @@ const toolBlock = (name: string): AssistantTurnEntry['blocks'][number] => {
       },
     },
   };
+  return value;
 };
 
 const session = (overrides: Partial<SessionSummary> = {}): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: 's1',
     id: 's1',
@@ -87,6 +91,7 @@ const session = (overrides: Partial<SessionSummary> = {}): SessionSummary => {
     sizeBytes: 100,
     ...overrides,
   };
+  return sessionSummary;
 };
 
 describe('aggregateSession', () => {
@@ -94,7 +99,11 @@ describe('aggregateSession', () => {
     const aggregate = aggregateSession([assistant({
       usage: usage(10, 20, 30, 40),
       costUsd: 0.5,
-      blocks: [toolBlock('Read'), toolBlock('Read'), toolBlock('Bash')],
+      blocks: [
+        toolBlock('Read'),
+        toolBlock('Read'),
+        toolBlock('Bash'),
+      ],
     })]);
 
     expect(aggregate.messages).toBe(1);
@@ -104,10 +113,12 @@ describe('aggregateSession', () => {
     expect(aggregate.cacheCreationTokens).toBe(30);
     expect(aggregate.cacheReadTokens).toBe(40);
     expect(aggregate.billingTokens).toBe(100);
+
     expect(aggregate.tools).toEqual({
       Bash: 1,
       Read: 2,
     });
+
     expect(aggregate.pricing).toEqual([{
       model: 'claude-fable-5',
       inputTokens: 80,
@@ -186,6 +197,7 @@ describe('foldAggregate', () => {
     ]);
 
     foldAggregate(accumulator, aggregate, session({ title: 'Named' }));
+
     foldAggregate(accumulator, aggregate, session({
       filePath: '/sessions/s2.jsonl',
       id: 's2',
@@ -196,16 +208,24 @@ describe('foldAggregate', () => {
     expect(accumulator.messages).toBe(2);
     expect(accumulator.billingTokens).toBe(200);
     expect(accumulator.usageRecorded).toBe(true);
-    expect(accumulator.tools.get('Read')).toBe(2);
-    expect(accumulator.days.get('2026-07-01')).toEqual({
+    const found = accumulator.tools.get('Read');
+    expect(found).toBe(2);
+
+    const secondFound = accumulator.days.get('2026-07-01');
+
+    expect(secondFound).toEqual({
       date: '2026-07-01',
       messages: 4,
       tokens: 200,
     });
+
     expect(accumulator.pricingEntries).toHaveLength(2);
-    expect(accumulator.perSession.map((entry) => {
-      return entry.title;
-    })).toEqual(['Named', 'Summarised']);
+
+    const mapped = accumulator.perSession
+      .map((entry) => {
+        return entry.title;
+      });
+    expect(mapped).toEqual(['Named', 'Summarised']);
   });
 
   test('falls back to the preview when a session has no better name', () => {
@@ -232,16 +252,18 @@ describe('foldAggregate', () => {
 const counter = (): Counter => {
   let computed = 0;
 
-  return {
+  const secondCounter: Counter = {
     calls: () => {
       return computed;
     },
     compute: async () => {
       computed += 1;
 
-      return Promise.resolve(aggregateSession([assistant()]));
+      const secondAggregateSession = aggregateSession([assistant()]);
+      return Promise.resolve(secondAggregateSession);
     },
   };
+  return secondCounter;
 };
 
 describe('cachedAggregate', () => {
@@ -252,13 +274,15 @@ describe('cachedAggregate', () => {
     await cachedAggregate(unchanged, compute);
     await cachedAggregate(unchanged, compute);
 
-    expect(calls()).toBe(1);
+    const secondCalls = calls();
+    expect(secondCalls).toBe(1);
   });
 
   test('re-reads a transcript once it has grown', async () => {
     const { calls, compute } = counter();
 
     await cachedAggregate(session({ filePath: '/cache/b.jsonl' }), compute);
+
     await cachedAggregate(session({
       filePath: '/cache/b.jsonl',
       modifiedMs: 999,
@@ -266,6 +290,7 @@ describe('cachedAggregate', () => {
       messageCount: 12,
     }), compute);
 
-    expect(calls()).toBe(2);
+    const secondCalls = calls();
+    expect(secondCalls).toBe(2);
   });
 });

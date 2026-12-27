@@ -1,18 +1,23 @@
+export const PERCENT = 100;
+export const ISO_DATE_LENGTH = 10;
 const THOUSAND = 1_000;
 const MILLION = 1_000_000;
 const BILLION = 1_000_000_000;
 
+// Ten units and up read as whole numbers.
+const WHOLE_FROM = 10;
+
 export const formatTokens = (count: number): string => {
   if (count >= BILLION) {
-    return `${(count / BILLION).toFixed(count >= 10 * BILLION ? 0 : 1)}B`;
+    return `${(count / BILLION).toFixed(count >= WHOLE_FROM * BILLION ? 0 : 1)}B`;
   }
 
   if (count >= MILLION) {
-    return `${(count / MILLION).toFixed(count >= 10 * MILLION ? 0 : 1)}M`;
+    return `${(count / MILLION).toFixed(count >= WHOLE_FROM * MILLION ? 0 : 1)}M`;
   }
 
   if (count >= THOUSAND) {
-    return `${(count / THOUSAND).toFixed(count >= 10 * THOUSAND ? 0 : 1)}k`;
+    return `${(count / THOUSAND).toFixed(count >= WHOLE_FROM * THOUSAND ? 0 : 1)}k`;
   }
 
   return String(count);
@@ -28,17 +33,21 @@ export const formatCost = (usd: number): string => {
   return `$${usd.toFixed(2)}`;
 };
 
+export const SECOND_MS = 1000;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
+const DAYS_SHOWN_AS_AGO = 30;
 
 export const formatDurationMs = (ms: number): string => {
   if (ms < MINUTE_MS) {
-    return `${String(Math.round(ms / 1000))}s`;
+    const rounded = Math.round(ms / SECOND_MS);
+    return `${String(rounded)}s`;
   }
 
   if (ms < HOUR_MS) {
-    return `${String(Math.round(ms / MINUTE_MS))}m`;
+    const rounded = Math.round(ms / MINUTE_MS);
+    return `${String(rounded)}m`;
   }
 
   return `${(ms / HOUR_MS).toFixed(1)}h`;
@@ -73,6 +82,7 @@ export const formatDayLabel = (timestampMs: number, nowMs: number, locale = 'en'
 
     return date.getTime();
   };
+
   const days = Math.round((startOf(nowMs) - startOf(timestampMs)) / DAY_MS);
 
   if (days === 0 || days === 1) {
@@ -108,7 +118,7 @@ export const formatTimeAgo = (timestampMs: number, nowMs: number, locale = 'en')
 
   const days = Math.floor(elapsed / DAY_MS);
 
-  if (days < 30) {
+  if (days < DAYS_SHOWN_AS_AGO) {
     return relative.format(-days, 'day');
   }
 
@@ -128,7 +138,10 @@ export const truncate = (value: string, maxChars: number): string => {
 };
 
 export const singleLine = (value: string, maxChars: number): string => {
-  return truncate(value.replace(/\s+/gu, ' ').trim(), maxChars);
+  const trimmed = value
+    .replace(/\s+/gu, ' ')
+    .trim();
+  return truncate(trimmed, maxChars);
 };
 
 const HOME_PREFIX = /^\/(?:Users|home)\/[^/]+/u;
@@ -148,8 +161,8 @@ export const shortPath = (path: string, projectPath: string): string => {
 };
 
 const KILOBYTE = 1024;
-const MEGABYTE = KILOBYTE * 1024;
-const GIGABYTE = MEGABYTE * 1024;
+const MEGABYTE = KILOBYTE * KILOBYTE;
+const GIGABYTE = MEGABYTE * KILOBYTE;
 
 export const sizeLabel = (bytes: number): string => {
   if (bytes >= GIGABYTE) {
@@ -157,8 +170,15 @@ export const sizeLabel = (bytes: number): string => {
   }
 
   if (bytes >= MEGABYTE) {
-    return `${String(Math.round(bytes / MEGABYTE))}MB`;
+    const rounded = Math.round(bytes / MEGABYTE);
+    return `${String(rounded)}MB`;
   }
 
-  return bytes < KILOBYTE ? `${String(bytes)}B` : `${String(Math.round(bytes / KILOBYTE))}KB`;
+  if (bytes < KILOBYTE) {
+    return `${String(bytes)}B`;
+  }
+
+  const kilobytes = Math.round(bytes / KILOBYTE);
+
+  return `${String(kilobytes)}KB`;
 };

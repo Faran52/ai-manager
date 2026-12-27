@@ -49,56 +49,61 @@ export const CollapsedStrip: FC<CollapsedStripProps> = ({
         flex h-9 shrink-0 items-center justify-center border-b border-border
       "
       >
-        <IconButton label={expandLabel} icon={<PanelLeft className="size-3.5" />} onClick={onExpand} />
+        <IconButton
+          label={expandLabel}
+          icon={<PanelLeft className="size-3.5" />}
+          onClick={onExpand}
+        />
       </div>
       <ul aria-label={listLabel} className="min-h-0 flex-1 overflow-y-auto py-2">
-        {items.map((item) => {
-          return (
-            <li key={item.id}>
-              <Tooltip content={item.label}>
-                <button
-                  type="button"
-                  aria-label={item.label}
-                  aria-current={item.selected}
-                  onClick={item.onSelect}
-                  className={cn(`
-                    relative flex w-full justify-center py-1 transition-colors
-                    hover:bg-accent/60
-                    focus-visible:ring-2 focus-visible:ring-ring
-                    focus-visible:outline-none
-                  `, item.selected && 'bg-accent')}
-                >
-                  {item.selected && (
-                    <span
-                      aria-hidden="true"
-                      className="
-                        absolute inset-y-1 inset-s-0 w-0.5 rounded-e-full
-                        bg-primary
-                      "
-                    />
-                  )}
-                  {item.agent == null
-                    ? (
-                        <span className="
-                          flex size-8 items-center justify-center rounded-md
-                          bg-muted text-figure font-semibold
-                          text-muted-foreground
+        {items
+          .map((item) => {
+            return (
+              <li key={item.id}>
+                <Tooltip content={item.label}>
+                  <button
+                    type="button"
+                    aria-label={item.label}
+                    aria-current={item.selected}
+                    onClick={item.onSelect}
+                    className={cn(`
+                      relative flex w-full justify-center py-1 transition-colors
+                      hover:bg-accent/60
+                      focus-visible:ring-2 focus-visible:ring-ring
+                      focus-visible:outline-none
+                    `, item.selected && 'bg-accent')}
+                  >
+                    {item.selected && (
+                      <span
+                        aria-hidden="true"
+                        className="
+                          absolute inset-y-1 inset-s-0 w-0.5 rounded-e-full
+                          bg-primary
                         "
-                        >
-                          {projectMark(item)}
-                        </span>
-                      )
-                    : (
-                        <AgentMark
-                          agent={item.agent}
-                          className="size-8 text-figure"
-                        />
-                      )}
-                </button>
-              </Tooltip>
-            </li>
-          );
-        })}
+                      />
+                    )}
+                    {item.agent == null
+                      ? (
+                          <span className="
+                            flex size-8 items-center justify-center rounded-md
+                            bg-muted text-figure font-semibold
+                            text-muted-foreground
+                          "
+                          >
+                            {projectMark(item)}
+                          </span>
+                        )
+                      : (
+                          <AgentMark
+                            agent={item.agent}
+                            className="size-8 text-figure"
+                          />
+                        )}
+                  </button>
+                </Tooltip>
+              </li>
+            );
+          })}
       </ul>
     </div>
   );

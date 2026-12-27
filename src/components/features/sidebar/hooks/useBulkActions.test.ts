@@ -49,7 +49,8 @@ describe('useBulkActions', () => {
       result.current.exportSelected();
     });
 
-    expect(await screen.findByText('Could not export every selected session.')).toBeDefined();
+    const couldNotExportText = await screen.findByText('Could not export every selected session.');
+    expect(couldNotExportText).toBeDefined();
   });
 
   test('reports a file the browser would not save', async () => {
@@ -64,9 +65,11 @@ describe('useBulkActions', () => {
         hasMore: false,
       });
     }));
-    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
-      throw new Error('save refused');
-    });
+
+    vi.spyOn(URL, 'createObjectURL')
+      .mockImplementation(() => {
+        throw new Error('save refused');
+      });
 
     const { result } = renderHook(() => {
       return useBulkActions(SESSIONS, 'webapp');
@@ -76,6 +79,7 @@ describe('useBulkActions', () => {
       result.current.exportSelected();
     });
 
-    expect(await screen.findByText('save refused')).toBeDefined();
+    const saveRefusedText = await screen.findByText('save refused');
+    expect(saveRefusedText).toBeDefined();
   });
 });

@@ -14,16 +14,22 @@ import {
 } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { agentOption, usesClaudeStore } from '@config/agents';
+import {
+  type AgentId,
+  agentOption,
+  usesClaudeStore,
+} from '@config/agents';
 
+import { SECOND_MS } from '@lib/utils/formatUtils';
 import { containedIn } from '@utils/pathUtils';
 
-import { listAgentSessions, pathsFor } from '../../agents/agentsService';
+import {
+  type AgentRoots,
+  listAgentSessions,
+  pathsFor,
+} from '../../agents/agentsService';
 import { decodeReference, deleteCursorDatabaseSession } from '../../history/utils/cursorStoreUtils';
 import { forgetSessionPrompts } from '../../prompts/promptsService';
-
-import type { AgentId } from '@config/agents';
-import type { AgentRoots } from '../../agents/agentsService';
 
 export interface SessionMutationTarget {
   readonly agent: AgentId;
@@ -36,9 +42,17 @@ export interface ProjectMutationTarget {
   readonly projectId: string;
 }
 
-const SESSION_EXTENSIONS = new Set(['.json', '.jsonl', '.md', '.ndjson', '.txt']);
+const SESSION_EXTENSIONS = new Set([
+  '.json',
+  '.jsonl',
+  '.md',
+  '.ndjson',
+  '.txt',
+]);
 
 const OUTSIDE = 'The session path is outside its agent history directory.';
+
+const MAX_TITLE = 200;
 
 const safeSessionPath = async (
   roots: AgentRoots,
@@ -47,9 +61,14 @@ const safeSessionPath = async (
 ): Promise<string> => {
   const [sessionPath, facts] = await Promise.all([realpath(target.filePath), lstat(target.filePath)]);
 
-  if (facts.isSymbolicLink()
-    || (wantFile && !facts.isFile())
-    || !await containedIn(pathsFor(roots, target.agent), sessionPath)) {
+  if (facts.isSymbolicLink() || (wantFile && !facts.isFile())) {
+    throw new Error(OUTSIDE);
+  }
+
+  const allowedRoots = pathsFor(roots, target.agent);
+  const isContained = await containedIn(allowedRoots, sessionPath);
+
+  if (!isContained) {
     throw new Error(OUTSIDE);
   }
 
@@ -61,7 +80,9 @@ const safeSessionFile = async (
   target: SessionMutationTarget,
   extensions: ReadonlySet<string> = SESSION_EXTENSIONS,
 ): Promise<string> => {
-  if (!extensions.has(extname(target.filePath).toLowerCase())) {
+  const lowered = extname(target.filePath).toLowerCase();
+
+  if (!extensions.has(lowered)) {
     throw new Error('That file is not a transcript this agent stores.');
   }
 
@@ -85,7 +106,16 @@ const safeSessionDirectory = async (
     current = parent;
   }
 
-  if (!(await stat(current)).isDirectory() || !await containedIn(pathsFor(roots, target.agent), current)) {
+  const folderFacts = await stat(current);
+
+  if (!folderFacts.isDirectory()) {
+    throw new Error(OUTSIDE);
+  }
+
+  const allowedRoots = pathsFor(roots, target.agent);
+  const isContained = await containedIn(allowedRoots, current);
+
+  if (!isContained) {
     throw new Error(OUTSIDE);
   }
 
@@ -93,7 +123,8 @@ const safeSessionDirectory = async (
 };
 
 const codexDatabase = (roots: AgentRoots): DatabaseSync => {
-  return new DatabaseSync(join(roots.codex[0], 'state_5.sqlite'));
+  const path = join(roots.codex[0], 'state_5.sqlite');
+  return new DatabaseSync(path);
 };
 
 export const renameSession = async (
@@ -107,7 +138,7 @@ export const renameSession = async (
     throw new Error('This agent does not support renaming a session.');
   }
 
-  if (title.length === 0 || title.length > 200 || title.includes('\n') || title.includes('\r')) {
+  if (title.length === 0 || title.length > MAX_TITLE || /[\n\r]/u.test(title)) {
     throw new Error('Enter a title between 1 and 200 characters.');
   }
 
@@ -117,8 +148,9 @@ export const renameSession = async (
     const database = codexDatabase(roots);
 
     try {
-      database.prepare('UPDATE threads SET name = ?, title = ?, updated_at = ? WHERE id = ?')
-        .run(title, title, Math.floor(Date.now() / 1000), target.actualSessionId);
+      database
+        .prepare('UPDATE threads SET name = ?, title = ?, updated_at = ? WHERE id = ?')
+        .run(title, title, Math.floor(Date.now() / SECOND_MS), target.actualSessionId);
     }
     finally {
       database.close();
@@ -151,7 +183,8 @@ export const deleteSession = async (
   }
 
   if (option.artifact !== 'file') {
-    await rm(await safeSessionDirectory(roots, target), { recursive: true });
+    const sessionDirectory = await safeSessionDirectory(roots, target);
+    await rm(sessionDirectory, { recursive: true });
 
     return;
   }
@@ -177,7 +210,9 @@ export const deleteSession = async (
     const database = codexDatabase(roots);
 
     try {
-      database.prepare('DELETE FROM threads WHERE id = ?').run(target.actualSessionId);
+      database
+        .prepare('DELETE FROM threads WHERE id = ?')
+        .run(target.actualSessionId);
     }
     finally {
       database.close();
@@ -197,7 +232,11 @@ const deleteProjectFolder = async (
 
   const projectsDir = join(root, 'projects');
   const requestedPath = join(projectsDir, target.projectId);
-  const [rootPath, projectPath, facts] = await Promise.all([
+  const [
+    rootPath,
+    projectPath,
+    facts,
+  ] = await Promise.all([
     realpath(projectsDir),
     realpath(requestedPath),
     lstat(requestedPath),
@@ -222,7 +261,9 @@ export const deleteProject = async (
   }
 
   // Sequential: a shared store takes one writer at a time.
-  for (const session of await listAgentSessions(roots, target.agent, target.projectId)) {
+  const agentSessions = await listAgentSessions(roots, target.agent, target.projectId);
+
+  for (const session of agentSessions) {
     await deleteSession(roots, {
       agent: target.agent,
       filePath: session.filePath,

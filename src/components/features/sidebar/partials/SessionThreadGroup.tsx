@@ -1,13 +1,15 @@
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  type Transition,
+} from 'motion/react';
 
 import { cn } from '@utils/cnUtils';
 
-import { SessionListRow } from './SessionListRow';
+import { SessionListRow, type SessionRowContext } from './SessionListRow';
 
-import type { Transition } from 'motion/react';
 import type { FC } from 'react';
 import type { SessionRow } from '../utils/sessionThreadUtils';
-import type { SessionRowContext } from './SessionListRow';
 
 export interface SessionThreadGroupProps {
   readonly head: SessionRow;
@@ -29,40 +31,48 @@ export const SessionThreadGroup: FC<SessionThreadGroupProps> = ({
 }) => {
   const open = context.expandedThreads.includes(head.threadKey);
 
+  const initial = {
+    height: 0,
+    opacity: 0,
+  };
+  const animate = {
+    height: 'auto',
+    opacity: 1,
+  };
+  const exit = {
+    height: 0,
+    opacity: 0,
+  };
   return (
     <li className={cn(open && 'sidebar-thread-group')}>
       <ul>
-        <SessionListRow row={head} continuation={false} context={context} />
+        <SessionListRow
+          row={head}
+          continuation={false}
+          context={context}
+        />
         <AnimatePresence initial={false}>
           {open && (
             <motion.li
               key="parts"
-              initial={{
-                height: 0,
-                opacity: 0,
-              }}
-              animate={{
-                height: 'auto',
-                opacity: 1,
-              }}
-              exit={{
-                height: 0,
-                opacity: 0,
-              }}
+              initial={initial}
+              animate={animate}
+              exit={exit}
               transition={collapse}
               className="overflow-hidden"
             >
               <ul>
-                {parts.map((row) => {
-                  return (
-                    <SessionListRow
-                      key={row.session.filePath}
-                      row={row}
-                      continuation
-                      context={context}
-                    />
-                  );
-                })}
+                {parts
+                  .map((row) => {
+                    return (
+                      <SessionListRow
+                        key={row.session.filePath}
+                        row={row}
+                        continuation
+                        context={context}
+                      />
+                    );
+                  })}
               </ul>
             </motion.li>
           )}

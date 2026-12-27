@@ -14,7 +14,10 @@ test('gives the reason in words beside what can be done about it', () => {
     </ul>,
   );
 
-  expect(screen.getByText('Codex CLI: the server is missing')).toBeDefined();
-  expect(screen.getByText('docs')).toBeDefined();
-  expect(screen.getByRole('button', { name: 'Open settings' })).toBeDefined();
+  const codexCliTheText = screen.getByText('Codex CLI: the server is missing');
+  expect(codexCliTheText).toBeDefined();
+  const docsText = screen.getByText('docs');
+  expect(docsText).toBeDefined();
+  const openSettingsButton = screen.getByRole('button', { name: 'Open settings' });
+  expect(openSettingsButton).toBeDefined();
 });

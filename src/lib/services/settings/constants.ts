@@ -14,7 +14,12 @@ export interface SurfaceSpec {
   readonly path: (home: string, project: string, claudeDir: string) => string;
 }
 
-export const PERMISSION_KEYS = ['allow', 'deny', 'ask', 'additionalDirectories'] as const;
+export const PERMISSION_KEYS = [
+  'allow',
+  'deny',
+  'ask',
+  'additionalDirectories',
+] as const;
 
 export const EDITED_KEYS = new Set<string>(['permissions', 'env']);
 

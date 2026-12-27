@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { agentBadgeLabel } from '@config/agents';
@@ -11,7 +11,6 @@ import {
 } from '@ui/index';
 
 import type { SessionSummary } from '@services/history/historyService';
-import type { FC } from 'react';
 
 export interface RenameSessionDialogProps {
   readonly open: boolean;
@@ -39,7 +38,12 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t('rename', { ns: 'common' })} widthClass="max-w-md">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t('rename', { ns: 'common' })}
+      widthClass="max-w-md"
+    >
       {target == null
         ? null
         : (
@@ -57,11 +61,26 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
                 {`Rename in ${agentBadgeLabel(target.agent, target.profile)}`}
               </h2>
               <div className="mt-4">
-                <TextInput value={title} onInput={setTitle} label={t('sessionTitle')} placeholder={t('sessionTitle')} />
+                <TextInput
+                  value={title}
+                  onInput={setTitle}
+                  label={t('sessionTitle')}
+                  placeholder={t('sessionTitle')}
+                />
               </div>
               <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" disabled={busy} onClick={onClose}>{t('cancel', { ns: 'common' })}</Button>
-                <Button type="submit" variant="primary" disabled={busy || title.trim().length === 0}>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={onClose}
+                >
+                  {t('cancel', { ns: 'common' })}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={busy || title.trim().length === 0}
+                >
                   {busy ? 'Renaming…' : t('rename', { ns: 'common' })}
                 </Button>
               </div>

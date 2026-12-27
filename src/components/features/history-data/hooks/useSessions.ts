@@ -25,9 +25,10 @@ export const useSessions = (
       agent: project.agent,
     });
 
-    return sessions.filter((session) => {
-      return session.profile === project.profile;
-    });
+    return sessions
+      .filter((session) => {
+        return session.profile === project.profile;
+      });
   }, [project]);
 
   return useLiveList(key, load);

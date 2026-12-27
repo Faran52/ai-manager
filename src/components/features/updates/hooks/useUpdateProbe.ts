@@ -102,11 +102,12 @@ export const useUpdateProbe = (): UpdateProbe => {
     })();
   }, []);
 
-  return {
+  const updateProbe: UpdateProbe = {
     stage,
     version,
     progress,
     check,
     install: window.bindings?.installUpdate == null ? undefined : install,
   };
+  return updateProbe;
 };

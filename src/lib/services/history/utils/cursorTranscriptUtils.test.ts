@@ -28,10 +28,11 @@ const line = (role: string, content: JsonValue): string => {
 };
 
 const text = (value: string): Record<string, string> => {
-  return {
+  const lookup: Record<string, string> = {
     type: 'text',
     text: value,
   };
+  return lookup;
 };
 
 const transcriptAt = async (root: string, id: string, content: string): Promise<string> => {
@@ -46,7 +47,7 @@ const transcriptAt = async (root: string, id: string, content: string): Promise<
 };
 
 test('reads turns and maps tool names and arguments onto the shared set', () => {
-  const entries = parseCursorTranscript([
+  const path = [
     line('user', [text('<user_query>\nFix it\n</user_query>')]),
     line('assistant', [
       text('On it'),
@@ -70,7 +71,8 @@ test('reads turns and maps tool names and arguments onto the shared set', () => 
       { type: 'tool_use' },
       { type: 'image' },
     ]),
-  ].join('\n'), STAMP);
+  ].join('\n');
+  const entries = parseCursorTranscript(path, STAMP);
 
   expect(entries).toMatchObject([
     {
@@ -108,18 +110,21 @@ test('reads turns and maps tool names and arguments onto the shared set', () => 
 });
 
 test('skips turns with nothing to show', () => {
-  expect(parseCursorTranscript([
+  const path = [
     '{ truncated',
     line('user', 'not a list'),
     line('user', []),
     line('user', [{ type: 'image' }]),
     line('assistant', []),
     line('system', [text('hidden')]),
-  ].join('\n'), STAMP)).toEqual([]);
+  ].join('\n');
+  const cursorTranscript = parseCursorTranscript(path, STAMP);
+  expect(cursorTranscript).toEqual([]);
 });
 
 test('lists each transcript once, under the project folder it sits in', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'cursor-transcripts-'));
+  const tempDir = tmpdir();
+  const root = await mkdtemp(join(tempDir, 'cursor-transcripts-'));
   const file = await transcriptAt(root, 'one', line('user', [text('Hello')]));
 
   await transcriptAt(root, 'empty', '');
@@ -129,23 +134,34 @@ test('lists each transcript once, under the project folder it sits in', async ()
   const sessions = await listCursorTranscripts([root]);
 
   expect(sessions).toHaveLength(2);
-  expect(sessions.find((session) => {
-    return session.id === 'one';
-  })).toMatchObject({
+
+  const match = sessions
+    .find((session) => {
+      return session.id === 'one';
+    });
+
+  expect(match).toMatchObject({
     filePath: file,
     projectId: 'repo-app',
     preview: 'Hello',
     messageCount: 1,
     lastTimestampMs: STAMP,
   });
-  expect(sessions.find((session) => {
-    return session.id === 'silent';
-  })?.preview).toBeUndefined();
-  expect(await listCursorSessions([root], 'repo-app')).toHaveLength(2);
-  expect(await loadCursorEntries(file, [root])).toHaveLength(1);
-  expect(await loadCursorEntries(file, [join(root, 'elsewhere')])).toBeUndefined();
+
+  expect(sessions
+    .find((session) => {
+      return session.id === 'silent';
+    })?.preview).toBeUndefined();
+
+  const cursorSessions = await listCursorSessions([root], 'repo-app');
+  expect(cursorSessions).toHaveLength(2);
+  const cursorEntries = await loadCursorEntries(file, [root]);
+  expect(cursorEntries).toHaveLength(1);
+  const secondCursorEntries = await loadCursorEntries(file, [join(root, 'elsewhere')]);
+  expect(secondCursorEntries).toBeUndefined();
 });
 
 test('reports nothing for a transcript that is gone', async () => {
-  await expect(loadCursorTranscript('/missing.jsonl')).resolves.toBeUndefined();
+  const cursorTranscript = loadCursorTranscript('/missing.jsonl');
+  await expect(cursorTranscript).resolves.toBeUndefined();
 });

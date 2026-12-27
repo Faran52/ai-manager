@@ -7,9 +7,7 @@ import {
   vi,
 } from 'vitest';
 
-import { AppHeader } from './AppHeader';
-
-import type { AppHeaderProps } from './AppHeader';
+import { AppHeader, type AppHeaderProps } from './AppHeader';
 
 const mount = (overrides: Partial<AppHeaderProps> = {}): AppHeaderProps => {
   const props: AppHeaderProps = {
@@ -35,13 +33,15 @@ describe('AppHeader', () => {
   test('names the project the columns are scoped to', () => {
     mount({ projectName: 'alpha' });
 
-    expect(screen.getByText('alpha')).toBeDefined();
+    const alphaText = screen.getByText('alpha');
+    expect(alphaText).toBeDefined();
   });
 
   test('falls back to all projects when nothing is selected', () => {
     mount({ projectName: null });
 
-    expect(screen.getByText('All projects')).toBeDefined();
+    const allProjectsText = screen.getByText('All projects');
+    expect(allProjectsText).toBeDefined();
   });
 
   test('reads the promoted action, then the overflow', () => {
@@ -50,10 +50,13 @@ describe('AppHeader', () => {
       overflow: <button type="button">More</button>,
     });
 
-    expect(screen.getAllByRole('button').filter((node) => {
-      return node.className !== 'titlebar-search';
-    }).map((node) => {
-      return node.textContent;
-    })).toEqual(['Copy', 'More']);
+    const mapped = screen.getAllByRole('button')
+      .filter((node) => {
+        return node.className !== 'titlebar-search';
+      })
+      .map((node) => {
+        return node.textContent;
+      });
+    expect(mapped).toEqual(['Copy', 'More']);
   });
 });

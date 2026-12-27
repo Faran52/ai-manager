@@ -25,8 +25,11 @@ test('toggles all sessions and enables the actions only with a selection', async
     />,
   );
 
-  expect(screen.getByRole('button', { name: 'Delete selected' }).hasAttribute('disabled')).toBe(true);
-  expect(screen.getByRole('button', { name: 'Export the selected sessions' }).hasAttribute('disabled')).toBe(true);
+  const attribute = screen.getByRole('button', { name: 'Delete selected' }).hasAttribute('disabled');
+  expect(attribute).toBe(true);
+  const exportButton = screen.getByRole('button', { name: 'Export the selected sessions' });
+  const disabledAttribute = exportButton.hasAttribute('disabled');
+  expect(disabledAttribute).toBe(true);
 
   await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
   expect(onToggleAll).toHaveBeenCalled();
@@ -41,7 +44,8 @@ test('toggles all sessions and enables the actions only with a selection', async
     />,
   );
 
-  expect(screen.getByText('2 selected')).toBeDefined();
+  const selectedText = screen.getByText('2 selected');
+  expect(selectedText).toBeDefined();
   await userEvent.click(screen.getByRole('button', { name: 'Clear selected sessions' }));
   await userEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
   expect(onDelete).toHaveBeenCalled();
@@ -76,6 +80,8 @@ test('locks every action while one is running', () => {
     />,
   );
 
-  expect(screen.getByRole('button', { name: 'Export the selected sessions' }).hasAttribute('disabled')).toBe(true);
-  expect(screen.getByRole('button', { name: 'Delete selected' }).hasAttribute('disabled')).toBe(true);
+  const attribute = screen.getByRole('button', { name: 'Export the selected sessions' }).hasAttribute('disabled');
+  expect(attribute).toBe(true);
+  const disabledAttribute = screen.getByRole('button', { name: 'Delete selected' }).hasAttribute('disabled');
+  expect(disabledAttribute).toBe(true);
 });

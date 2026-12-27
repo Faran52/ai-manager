@@ -14,18 +14,19 @@ import type {
   AssistantTurnEntry,
   HistoryEntry,
   ToolOutcome,
-} from '@services/history/historyService';
+} from '../historyService';
 
 const outcome = (toolUseId: string): ToolOutcome => {
-  return {
+  const toolOutcome: ToolOutcome = {
     toolUseId,
     status: 'ok',
     images: [],
   };
+  return toolOutcome;
 };
 
 const userWith = (...ids: readonly string[]): HistoryEntry => {
-  return {
+  const historyEntry: HistoryEntry = {
     kind: 'user',
     uuid: `u-${ids.join()}`,
     timestamp: 't',
@@ -34,29 +35,33 @@ const userWith = (...ids: readonly string[]): HistoryEntry => {
     text: '',
     outcomes: ids.map(outcome),
   };
+  return historyEntry;
 };
 
 const assistantWith = (...ids: readonly string[]): AssistantTurnEntry => {
-  return {
+  const assistantTurnEntry: AssistantTurnEntry = {
     kind: 'assistant',
     uuid: `a-${ids.join()}`,
     timestamp: 't',
     sidechain: false,
-    blocks: ids.map((id) => {
-      return {
-        blockType: 'tool-use',
-        call: {
-          id,
-          name: 'tool',
-          input: {
-            kind: 'generic',
-            title: 'tool',
-            rows: [],
+    blocks: ids
+      .map((id) => {
+        const entry = {
+          blockType: 'tool-use',
+          call: {
+            id,
+            name: 'tool',
+            input: {
+              kind: 'generic',
+              title: 'tool',
+              rows: [],
+            },
           },
-        },
-      };
-    }),
+        } as const;
+        return entry;
+      }),
   };
+  return assistantTurnEntry;
 };
 
 describe('pairToolOutcomes', () => {
@@ -64,13 +69,18 @@ describe('pairToolOutcomes', () => {
     const entries = [assistantWith('tu1'), userWith('tu1', 'missing', '')];
     const pairs = pairToolOutcomes(entries);
 
-    expect(pairs.get('tu1')).toEqual({
+    const found = pairs.get('tu1');
+
+    expect(found).toEqual({
       toolUseId: 'tu1',
       status: 'ok',
       images: [],
     });
-    expect(pairs.has('missing')).toBe(false);
-    expect(pairs.has('')).toBe(false);
+
+    const present = pairs.has('missing');
+    expect(present).toBe(false);
+    const secondPresent = pairs.has('');
+    expect(secondPresent).toBe(false);
   });
 });
 
@@ -95,7 +105,12 @@ describe('conversation semantics', () => {
         text: 'Answer',
       }],
     };
-    const splitTools = [user, assistantWith('call'), userWith('call'), answer];
+    const splitTools = [
+      user,
+      assistantWith('call'),
+      userWith('call'),
+      answer,
+    ];
     const combinedTools: HistoryEntry[] = [
       user,
       {
@@ -110,8 +125,25 @@ describe('conversation semantics', () => {
     ];
     const plain = [user, answer];
 
-    expect([splitTools, combinedTools, plain].map(conversationMessageCount)).toEqual([2, 2, 2]);
-    expect([splitTools, combinedTools, plain].map(firstUserMessageText)).toEqual([
+    const mapped = [
+      splitTools,
+      combinedTools,
+      plain,
+    ].map(conversationMessageCount);
+
+    expect(mapped).toEqual([
+      2,
+      2,
+      2,
+    ]);
+
+    const secondMapped = [
+      splitTools,
+      combinedTools,
+      plain,
+    ].map(firstUserMessageText);
+
+    expect(secondMapped).toEqual([
       'Question',
       'Question',
       'Question',

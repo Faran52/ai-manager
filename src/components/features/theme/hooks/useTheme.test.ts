@@ -49,7 +49,8 @@ describe('useTheme', () => {
 
     expect(result.current.mode).toBe('system');
     expect(result.current.isDark).toBe(true);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    const contains = document.documentElement.classList.contains('dark');
+    expect(contains).toBe(true);
   });
 
   test('persists an explicit mode and reflects it on the document', () => {
@@ -63,7 +64,8 @@ describe('useTheme', () => {
       result.current.setMode('dark');
     });
 
-    expect(localStorage.getItem('acm-theme')).toBe('dark');
+    const stored = localStorage.getItem('acm-theme');
+    expect(stored).toBe('dark');
     expect(result.current.isDark).toBe(true);
   });
 
@@ -83,7 +85,8 @@ describe('useTheme', () => {
       result.current.setMode('light');
     });
 
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    const contains = document.documentElement.classList.contains('dark');
+    expect(contains).toBe(false);
   });
 });
 
@@ -109,12 +112,14 @@ describe('useTheme stored modes', () => {
     act(() => {
       result.current.setMode('dark');
     });
+
     unmount();
 
     for (const listener of mediaListeners) {
       listener({ matches: false });
     }
 
-    expect(localStorage.getItem('acm-theme')).toBe('dark');
+    const stored = localStorage.getItem('acm-theme');
+    expect(stored).toBe('dark');
   });
 });

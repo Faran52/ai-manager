@@ -25,20 +25,28 @@ const baseKey = (key: string): string => {
 };
 
 const sortedKeys = (bundle: Bundle): readonly string[] => {
-  return [...new Set(Object.keys(bundle).map(baseKey))].sort(byText);
+  const mapped = Object.keys(bundle).map(baseKey);
+  const texts: readonly string[] = [...new Set(mapped)].sort(byText);
+  return texts;
 };
 
 const placeholdersIn = (value: string): readonly string[] => {
-  return [...value.matchAll(/\{\{(\w+)\}\}/gu)].map((match) => {
-    return match[1] ?? '';
-  }).sort(byText);
+  const texts: readonly string[] = [...value.matchAll(/\{\{(\w+)\}\}/gu)]
+    .map((match) => {
+      return match[1] ?? '';
+    })
+    .sort(byText);
+  return texts;
 };
 
 describe('locale parity', () => {
   test('every language ships every namespace English ships', () => {
     for (const language of languages) {
-      expect(Object.keys(resources[language.id as 'en']).sort(byText))
-        .toEqual([...namespaces].sort(byText));
+      const sorted = Object.keys(resources[language.id as 'en']).sort(byText);
+      const secondSorted = [...namespaces].sort(byText);
+
+      expect(sorted)
+        .toEqual(secondSorted);
     }
   });
 
@@ -46,14 +54,17 @@ describe('locale parity', () => {
     const expected = sortedKeys(resources.en[namespace]);
 
     for (const language of languages) {
-      expect(sortedKeys(bundleFor(language.id, namespace))).toEqual(expected);
+      const secondSortedKeys = sortedKeys(bundleFor(language.id, namespace));
+      expect(secondSortedKeys).toEqual(expected);
     }
   });
 
   test('no translation is left empty', () => {
     for (const language of languages) {
       for (const namespace of namespaces) {
-        for (const [key, value] of Object.entries(bundleFor(language.id, namespace))) {
+        const bundle = bundleFor(language.id, namespace);
+
+        for (const [key, value] of Object.entries(bundle)) {
           expect(value.length, `${language.id}/${namespace}/${key}`).toBeGreaterThan(0);
         }
       }
@@ -63,11 +74,14 @@ describe('locale parity', () => {
   test('translations never introduce an unknown placeholder', () => {
     for (const namespace of namespaces) {
       for (const language of languages) {
-        for (const [key, translated] of Object.entries(bundleFor(language.id, namespace))) {
+        const bundle = bundleFor(language.id, namespace);
+
+        for (const [key, translated] of Object.entries(bundle)) {
           const base = baseKey(key);
-          const allowed = Object.entries(resources.en[namespace]).flatMap(([englishKey, value]) => {
-            return baseKey(englishKey) === base ? placeholdersIn(value) : [];
-          });
+          const allowed = Object.entries(resources.en[namespace])
+            .flatMap(([englishKey, value]) => {
+              return baseKey(englishKey) === base ? placeholdersIn(value) : [];
+            });
 
           for (const placeholder of placeholdersIn(translated)) {
             expect(allowed, `${language.id}/${namespace}/${key}`).toContain(placeholder);

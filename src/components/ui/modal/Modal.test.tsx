@@ -23,7 +23,11 @@ const user = userEvent.setup({ pointerEventsCheck: 0 });
 
 const mount = (onClose: () => void): ReturnType<typeof render> => {
   return render(
-    <Modal open onClose={onClose} title="Details">
+    <Modal
+      open
+      onClose={onClose}
+      title="Details"
+    >
       <p>content</p>
     </Modal>,
   );
@@ -43,13 +47,15 @@ describe('Modal', () => {
       </Modal>,
     );
 
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const dialog = screen.queryByRole('dialog');
+    expect(dialog).toBeNull();
   });
 
   test('takes its accessible name from the title', () => {
     mount(vi.fn());
 
-    expect(screen.getByRole('dialog', { name: 'Details' })).toBeDefined();
+    const detailsDialog = screen.getByRole('dialog', { name: 'Details' });
+    expect(detailsDialog).toBeDefined();
   });
 
   test('closes on Escape', async () => {
@@ -70,17 +76,27 @@ describe('Modal', () => {
 
   test('moves focus into the dialog when it opens', () => {
     render(
-      <Modal open onClose={vi.fn()} title="Details">
+      <Modal
+        open
+        onClose={vi.fn()}
+        title="Details"
+      >
         <button type="button">first</button>
       </Modal>,
     );
 
-    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    const contains = screen.getByRole('dialog').contains(document.activeElement);
+    expect(contains).toBe(true);
   });
 
   test('lays a sheet out taller than a dialog', () => {
     render(
-      <Modal open onClose={vi.fn()} title="Settings" variant="sheet">
+      <Modal
+        open
+        onClose={vi.fn()}
+        title="Settings"
+        variant="sheet"
+      >
         <p>panes</p>
       </Modal>,
     );
@@ -119,24 +135,36 @@ describe('Modal', () => {
     const noop = (): void => {
       return undefined;
     };
+
     const { rerender } = render(
-      <Modal open onClose={noop} title="Details">
+      <Modal
+        open
+        onClose={noop}
+        title="Details"
+      >
         <p>content</p>
       </Modal>,
     );
 
-    expect(screen.getByRole('dialog')).toBeDefined();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeDefined();
 
     rerender(
-      <Modal open={false} onClose={noop} title="Details">
+      <Modal
+        open={false}
+        onClose={noop}
+        title="Details"
+      >
         <p>content</p>
       </Modal>,
     );
 
-    expect(screen.getByRole('dialog')).toBeDefined();
+    const dialogDialog = screen.getByRole('dialog');
+    expect(dialogDialog).toBeDefined();
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      const secondDialog = screen.queryByRole('dialog');
+      expect(secondDialog).toBeNull();
     });
   });
 });

@@ -23,7 +23,9 @@ export interface MessageHeaderProps {
 
 // The full model id is long enough to crowd the row, and the family is the part being scanned for.
 const shortModel = (model: string): string => {
-  return model.slice(Math.max(model.lastIndexOf('/'), model.lastIndexOf(':')) + 1);
+  const lastIndex = model.lastIndexOf('/');
+  const index = model.lastIndexOf(':');
+  return model.slice(Math.max(lastIndex, index) + 1);
 };
 
 const usageTitle = (
@@ -35,14 +37,17 @@ const usageTitle = (
     return '';
   }
 
-  return [
+  const text: string = [
     label('inTokens', usage.inputTokens),
     label('outTokens', usage.outputTokens),
     usage.cacheReadTokens > 0 ? label('cachedTokens', usage.cacheReadTokens) : '',
     costUsd != null && costUsd > 0 ? formatCost(costUsd) : '',
-  ].filter((part) => {
-    return part.length > 0;
-  }).join(' · ');
+  ]
+    .filter((part) => {
+      return part.length > 0;
+    })
+    .join(' · ');
+  return text;
 };
 
 export const MessageHeader: FC<MessageHeaderProps> = ({

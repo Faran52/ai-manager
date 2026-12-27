@@ -17,7 +17,7 @@ const session = (
   endMs: number,
   overrides: Partial<SessionSummary> = {},
 ): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: id,
     id,
@@ -31,19 +31,22 @@ const session = (
     sizeBytes: 100,
     ...overrides,
   };
+  return sessionSummary;
 };
 
 const shapeOf = (sessions: readonly SessionSummary[]): readonly (readonly string[])[] => {
-  return buildSessionThreads(sessions).map((thread) => {
-    return thread.parts.map((part) => {
-      return part.id;
+  return buildSessionThreads(sessions)
+    .map((thread) => {
+      return thread.parts
+        .map((part) => {
+          return part.id;
+        });
     });
-  });
 };
 
 describe('buildSessionThreads', () => {
   test('joins the transcripts that recorded one rewound conversation', () => {
-    expect(shapeOf([
+    const shape = shapeOf([
       session('full', START, START + 30 * MINUTE, {
         rootUuid: 'root-1',
         messageCount: 40,
@@ -52,31 +55,35 @@ describe('buildSessionThreads', () => {
         rootUuid: 'root-1',
         messageCount: 12,
       }),
-    ])).toEqual([['full', 'rewound']]);
+    ]);
+    expect(shape).toEqual([['full', 'rewound']]);
   });
 
   test('leaves apart work that merely followed on the clock', () => {
-    expect(shapeOf([
+    const shape = shapeOf([
       session('a', START, START + 10 * MINUTE, { rootUuid: 'root-1' }),
       session('b', START + 11 * MINUTE, START + 20 * MINUTE, { rootUuid: 'root-2' }),
-    ])).toEqual([['b'], ['a']]);
+    ]);
+    expect(shape).toEqual([['b'], ['a']]);
   });
 
   test('stands a transcript that records no root on its own', () => {
-    expect(shapeOf([
+    const shape = shapeOf([
       session('a', START, START + 10 * MINUTE),
       session('b', START + 11 * MINUTE, START + 20 * MINUTE),
-    ])).toEqual([['b'], ['a']]);
+    ]);
+    expect(shape).toEqual([['b'], ['a']]);
   });
 
   test('refuses to join transcripts that different agents rooted alike', () => {
-    expect(shapeOf([
+    const shape = shapeOf([
       session('a', START, START + 10 * MINUTE, { rootUuid: 'root-1' }),
       session('b', START + 11 * MINUTE, START + 20 * MINUTE, {
         rootUuid: 'root-1',
         agent: 'codex',
       }),
-    ])).toEqual([['b'], ['a']]);
+    ]);
+    expect(shape).toEqual([['b'], ['a']]);
   });
 
   test('orders threads by their most recent part', () => {
@@ -85,9 +92,11 @@ describe('buildSessionThreads', () => {
       session('recent', START + 200 * MINUTE, START + 210 * MINUTE),
     ]);
 
-    expect(threads.map((thread) => {
-      return thread.head.id;
-    })).toEqual(['recent', 'old']);
+    const mapped = threads
+      .map((thread) => {
+        return thread.head.id;
+      });
+    expect(mapped).toEqual(['recent', 'old']);
   });
 
   test('reads the threads from the oldest end when asked to', () => {
@@ -96,9 +105,11 @@ describe('buildSessionThreads', () => {
       session('recent', START + 200 * MINUTE, START + 210 * MINUTE),
     ], 'oldest');
 
-    expect(threads.map((thread) => {
-      return thread.head.id;
-    })).toEqual(['old', 'recent']);
+    const mapped = threads
+      .map((thread) => {
+        return thread.head.id;
+      });
+    expect(mapped).toEqual(['old', 'recent']);
   });
 
   test('counts the fullest part rather than the sum, and spans them all', () => {
@@ -121,6 +132,7 @@ describe('buildSessionThreads', () => {
   });
 
   test('returns nothing for a project with no sessions', () => {
-    expect(buildSessionThreads([])).toEqual([]);
+    const sessionThreads = buildSessionThreads([]);
+    expect(sessionThreads).toEqual([]);
   });
 });

@@ -13,7 +13,15 @@ describe('TextInput', () => {
   test('reports typed characters through onInput', async () => {
     const onInput = vi.fn();
 
-    render(<TextInput value="" onInput={onInput} label="Filter" placeholder="type" />);
+    render(
+      <TextInput
+        value=""
+        onInput={onInput}
+        label="Filter"
+        placeholder="type"
+      />,
+    );
+
     await userEvent.type(screen.getByLabelText('Filter'), 'a');
 
     expect(onInput).toHaveBeenCalledWith('a');

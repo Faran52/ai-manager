@@ -8,18 +8,21 @@ const label = (key: string): string => {
 };
 
 const sectionLabels = (items: readonly AppMenuItem[]): readonly string[] => {
-  return items.flatMap((item) => {
-    return typeof item === 'object' && 'submenu' in item ? [item.submenu.label] : [];
-  });
+  return items
+    .flatMap((item) => {
+      const pair = typeof item === 'object' && 'submenu' in item ? [item.submenu.label] : [];
+      return pair;
+    });
 };
 
 const sectionItems = (
   items: readonly AppMenuItem[],
   name: string,
 ): readonly AppMenuItem[] => {
-  const found = items.find((item) => {
-    return typeof item === 'object' && 'submenu' in item && item.submenu.label === name;
-  });
+  const found = items
+    .find((item) => {
+      return typeof item === 'object' && 'submenu' in item && item.submenu.label === name;
+    });
 
   return found != null && typeof found === 'object' && 'submenu' in found
     ? found.submenu.items
@@ -27,13 +30,17 @@ const sectionItems = (
 };
 
 const idsIn = (items: readonly AppMenuItem[]): readonly string[] => {
-  return items.flatMap((item) => {
-    return typeof item === 'object' && 'item' in item ? [item.item.id] : [];
-  });
+  return items
+    .flatMap((item) => {
+      const pair = typeof item === 'object' && 'item' in item ? [item.item.id] : [];
+      return pair;
+    });
 };
 
 test('names every section in the language the page is reading', () => {
-  expect(sectionLabels(applicationMenu(label))).toEqual([
+  const secondSectionLabels = sectionLabels(applicationMenu(label));
+
+  expect(secondSectionLabels).toEqual([
     'AI Manager',
     '<menuEdit>',
     '<menuView>',
@@ -45,8 +52,12 @@ test('names every section in the language the page is reading', () => {
 test('says the same words the rail and the shortcut sheet already use', () => {
   const menu = applicationMenu(label);
 
-  expect(idsIn(sectionItems(menu, 'AI Manager'))).toEqual(['about', 'settings']);
-  expect(idsIn(sectionItems(menu, '<menuView>'))).toEqual([
+  const aiManagerIdsIn = idsIn(sectionItems(menu, 'AI Manager'));
+  expect(aiManagerIdsIn).toEqual(['about', 'settings']);
+
+  const menuViewIdsIn = idsIn(sectionItems(menu, '<menuView>'));
+
+  expect(menuViewIdsIn).toEqual([
     'viewSessions',
     'viewAnalytics',
     'viewHealth',
@@ -56,22 +67,35 @@ test('says the same words the rail and the shortcut sheet already use', () => {
 
 test('leaves cut, copy and paste to the roles a webview needs them from', () => {
   const edit = sectionItems(applicationMenu(label), '<menuEdit>');
-  const roles = edit.flatMap((item) => {
-    return typeof item === 'object' && 'role' in item ? [item.role] : [];
-  });
+  const roles = edit
+    .flatMap((item) => {
+      const pair = typeof item === 'object' && 'role' in item ? [item.role] : [];
+      return pair;
+    });
 
-  expect(roles).toEqual(['undo', 'redo', 'cut', 'copy', 'paste', 'selectAll']);
+  expect(roles).toEqual([
+    'undo',
+    'redo',
+    'cut',
+    'copy',
+    'paste',
+    'selectAll',
+  ]);
 });
 
 test('carries an accelerator only where one belongs', () => {
   const app = sectionItems(applicationMenu(label), 'AI Manager');
+
   const byId = (id: string): AppMenuItem | undefined => {
-    return app.find((item) => {
-      return typeof item === 'object' && 'item' in item && item.item.id === id;
-    });
+    return app
+      .find((item) => {
+        return typeof item === 'object' && 'item' in item && item.item.id === id;
+      });
   };
 
-  expect(byId('settings')).toEqual({
+  const settingsById = byId('settings');
+
+  expect(settingsById).toEqual({
     item: {
       label: '<navSettings>',
       id: 'settings',
@@ -79,7 +103,10 @@ test('carries an accelerator only where one belongs', () => {
       accelerator: 'CmdOrCtrl+,',
     },
   });
-  expect(byId('about')).toEqual({
+
+  const aboutById = byId('about');
+
+  expect(aboutById).toEqual({
     item: {
       label: '<settingsAbout>',
       id: 'about',

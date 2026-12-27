@@ -11,12 +11,17 @@ interface FontSizeState {
   readonly setFontSize: (size: FontSize) => void;
 }
 
-export const fontSizes: readonly FontSize[] = ['compact', 'normal', 'large'];
+export const fontSizes: readonly FontSize[] = [
+  'compact',
+  'normal',
+  'large',
+];
 
 const isFontSize = (value: string | null): value is FontSize => {
-  return fontSizes.some((size) => {
-    return size === value;
-  });
+  return fontSizes
+    .some((size) => {
+      return size === value;
+    });
 };
 
 const readStoredFontSize = (): FontSize => {
@@ -34,8 +39,9 @@ const store = storedSetting(fontSizeStorageKey, readStoredFontSize, applyDocumen
 export const useFontSize = (): FontSizeState => {
   const fontSize = useSyncExternalStore(store.subscribe, store.read);
 
-  return {
+  const fontSizeState: FontSizeState = {
     fontSize,
     setFontSize: store.write,
   };
+  return fontSizeState;
 };

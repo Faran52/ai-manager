@@ -23,15 +23,26 @@ const claudeHome = (home: string = homedir()): string => {
 const promptFrom = (line: string): RawPrompt | undefined => {
   const parsed = parseJsonContainer(line);
 
-  if (!isJsonObject(parsed)
-    || typeof parsed.display !== 'string' || parsed.display.length === 0
-    || typeof parsed.project !== 'string'
-    || typeof parsed.sessionId !== 'string'
-    || typeof parsed.timestamp !== 'number') {
+  if (!isJsonObject(parsed)) {
     return undefined;
   }
 
-  return { sessionId: parsed.sessionId };
+  const {
+    display,
+    project,
+    sessionId,
+    timestamp,
+  } = parsed;
+  const hasPrompt = typeof display === 'string' && display.length > 0;
+  const hasContext = typeof project === 'string' && typeof timestamp === 'number';
+
+  if (!hasPrompt || !hasContext || typeof sessionId !== 'string') {
+    return undefined;
+  }
+
+  const prompt: RawPrompt = { sessionId };
+
+  return prompt;
 };
 
 /*
@@ -53,11 +64,12 @@ export const forgetSessionPrompts = async (
   }
 
   const lines = content.split('\n');
-  const kept = lines.filter((line) => {
-    const prompt = promptFrom(line);
+  const kept = lines
+    .filter((line) => {
+      const prompt = promptFrom(line);
 
-    return prompt?.sessionId !== sessionId;
-  });
+      return prompt?.sessionId !== sessionId;
+    });
 
   if (kept.length === lines.length) {
     return 0;

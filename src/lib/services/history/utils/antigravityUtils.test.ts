@@ -86,9 +86,17 @@ describe('parseAntigravityTranscript', () => {
   test('keeps user prompts and model turns, drops replay and bookkeeping', () => {
     const entries = parseAntigravityTranscript(transcript, CONVERSATION, STAMP);
 
-    expect(entries.map((entry) => {
-      return entry.kind;
-    })).toEqual(['user', 'assistant', 'assistant']);
+    const mapped = entries
+      .map((entry) => {
+        return entry.kind;
+      });
+
+    expect(mapped).toEqual([
+      'user',
+      'assistant',
+      'assistant',
+    ]);
+
     expect(entries[0]).toMatchObject({
       uuid: 'conv-1-step-0',
       text: 'Add a retry',
@@ -104,13 +112,16 @@ describe('parseAntigravityTranscript', () => {
       blockType: 'text',
       text: 'Adding one now.',
     }]);
-    expect((search?.kind === 'assistant' ? search.blocks : []).map((block) => {
-      return block.blockType === 'tool-use' ? block.call.name : block.blockType;
-    })).toEqual(['SEARCH_WEB', 'text']);
+
+    const mapped = (search?.kind === 'assistant' ? search.blocks : [])
+      .map((block) => {
+        return block.blockType === 'tool-use' ? block.call.name : block.blockType;
+      });
+    expect(mapped).toEqual(['SEARCH_WEB', 'text']);
   });
 
   test('carries the last seen time forward across stampless steps', () => {
-    const entries = parseAntigravityTranscript([
+    const path = [
       JSON.stringify({
         source: 'USER_EXPLICIT',
         created_at: ISO,
@@ -120,7 +131,8 @@ describe('parseAntigravityTranscript', () => {
         source: 'MODEL',
         content: 'no stamp of its own',
       }),
-    ].join('\n'), CONVERSATION, 0);
+    ].join('\n');
+    const entries = parseAntigravityTranscript(path, CONVERSATION, 0);
 
     expect(entries[1]?.timestamp).toBe(ISO);
   });
@@ -165,7 +177,8 @@ describe('antigravity discovery', () => {
   };
 
   test('places a conversation in the workspace its index names', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-'));
 
     await writeStore(root, CONVERSATION, transcript, [
       historyLine({}),
@@ -190,14 +203,18 @@ describe('antigravity discovery', () => {
       projectId: '/repo/alpha',
       cwd: '/repo/alpha',
     });
-    expect(await listAntigravitySessions('antigravity', [root], '/repo/alpha')).toHaveLength(1);
+
+    const antigravitySessions = await listAntigravitySessions('antigravity', [root], '/repo/alpha');
+    expect(antigravitySessions).toHaveLength(1);
   });
 
   test('counts the transcript mtime as activity when it outlives the newest step', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-touched-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-touched-'));
     const touched = new Date(Date.parse('2030-01-01T00:00:00.000Z'));
 
     await writeStore(root, CONVERSATION, transcript, [historyLine({})]);
+
     await utimes(
       join(root, 'brain', CONVERSATION, '.system_generated', 'logs', 'transcript_full.jsonl'),
       touched,
@@ -212,7 +229,8 @@ describe('antigravity discovery', () => {
   });
 
   test('groups conversations the index cannot place', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-unplaced-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-unplaced-'));
 
     await writeStore(root, 'conv-lost', transcript);
 
@@ -226,18 +244,21 @@ describe('antigravity discovery', () => {
   });
 
   test('skips a conversation whose transcript has nothing to show', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-empty-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-empty-'));
 
     await writeStore(root, 'conv-empty', JSON.stringify({
       source: 'SYSTEM',
       content: 'bookkeeping only',
     }));
 
-    expect(await listAntigravitySessions('antigravity', [root])).toEqual([]);
+    const antigravitySessions = await listAntigravitySessions('antigravity', [root]);
+    expect(antigravitySessions).toEqual([]);
   });
 
   test('skips an unreadable transcript and a store with no brain folder', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-locked-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-locked-'));
 
     await writeStore(root, 'conv-locked', transcript);
 
@@ -250,34 +271,40 @@ describe('antigravity discovery', () => {
     await chmod(locked, 0o644);
 
     expect(sessions).toEqual([]);
-    expect(await listAntigravityProjects('antigravity', [join(root, 'missing')])).toEqual([]);
+    const antigravityProjects = await listAntigravityProjects('antigravity', [join(root, 'missing')]);
+    expect(antigravityProjects).toEqual([]);
   });
 
   test('loads one conversation and refuses a missing transcript', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-load-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-load-'));
 
     await writeStore(root, CONVERSATION, transcript, [historyLine({})]);
 
     const [session] = await listAntigravitySessions('antigravity', [root]);
 
-    expect(await loadAntigravityEntries(session?.filePath ?? '')).toHaveLength(3);
-    expect(await loadAntigravityEntries(join(root, 'nope.jsonl'))).toBeUndefined();
+    const antigravityEntries = await loadAntigravityEntries(session?.filePath ?? '');
+    expect(antigravityEntries).toHaveLength(3);
+    const nopeJsonlAntigravityEntries = await loadAntigravityEntries(join(root, 'nope.jsonl'));
+    expect(nopeJsonlAntigravityEntries).toBeUndefined();
   });
 
   test('refuses a transcript that parses to nothing', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-noise-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-noise-'));
 
     await writeStore(root, 'conv-noise', 'not json at all');
 
     const path = join(root, 'brain', 'conv-noise', '.system_generated', 'logs', 'transcript_full.jsonl');
 
-    expect(await loadAntigravityEntries(path)).toBeUndefined();
+    const antigravityEntries = await loadAntigravityEntries(path);
+    expect(antigravityEntries).toBeUndefined();
   });
 });
 
 describe('antigravity remaining paths', () => {
   test('ignores a created_at that is not a date, and a step with no source', () => {
-    const entries = parseAntigravityTranscript([
+    const path = [
       JSON.stringify({
         source: 'USER_EXPLICIT',
         created_at: 'never',
@@ -287,7 +314,8 @@ describe('antigravity remaining paths', () => {
         type: 'USER_INPUT',
         content: 'no source at all',
       }),
-    ].join('\n'), CONVERSATION, STAMP);
+    ].join('\n');
+    const entries = parseAntigravityTranscript(path, CONVERSATION, STAMP);
 
     expect(entries).toHaveLength(2);
     expect(entries[0]?.timestamp).toBe(ISO);
@@ -295,12 +323,14 @@ describe('antigravity remaining paths', () => {
   });
 
   test('orders several conversations and workspaces by recency', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-many-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-many-'));
 
     const write = async (id: string, at: number): Promise<void> => {
       const logs = join(root, 'brain', id, '.system_generated', 'logs');
 
       await mkdir(logs, { recursive: true });
+
       await writeFile(join(logs, 'transcript_full.jsonl'), JSON.stringify({
         source: 'USER_EXPLICIT',
         created_at: new Date(at).toISOString(),
@@ -310,7 +340,8 @@ describe('antigravity remaining paths', () => {
 
     await write('conv-old', STAMP);
     await write('conv-new', STAMP + 60_000);
-    await writeFile(join(root, 'history.jsonl'), [
+
+    const path = [
       JSON.stringify({
         conversationId: 'conv-old',
         workspace: '/repo/alpha',
@@ -321,24 +352,32 @@ describe('antigravity remaining paths', () => {
         workspace: '/repo/beta',
         display: 'newer',
       }),
-    ].join('\n'), 'utf8');
+    ].join('\n');
+    await writeFile(join(root, 'history.jsonl'), path, 'utf8');
 
     const sessions = await listAntigravitySessions('antigravity', [root]);
     const projects = await listAntigravityProjects('antigravity', [root]);
 
-    expect(sessions.map((session) => {
-      return session.id;
-    })).toEqual(['conv-new', 'conv-old']);
-    expect(projects.map((project) => {
-      return project.name;
-    })).toEqual(['beta', 'alpha']);
+    const mapped = sessions
+      .map((session) => {
+        return session.id;
+      });
+    expect(mapped).toEqual(['conv-new', 'conv-old']);
+
+    const secondMapped = projects
+      .map((project) => {
+        return project.name;
+      });
+    expect(secondMapped).toEqual(['beta', 'alpha']);
   });
 
   test('leaves the preview empty when the model spoke first', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-nopreview-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-nopreview-'));
     const logs = join(root, 'brain', 'conv-model', '.system_generated', 'logs');
 
     await mkdir(logs, { recursive: true });
+
     await writeFile(join(logs, 'transcript_full.jsonl'), JSON.stringify({
       source: 'MODEL',
       content: 'assistant only',
@@ -352,7 +391,8 @@ describe('antigravity remaining paths', () => {
 
 describe('antigravity desktop', () => {
   const desktopRoot = async (): Promise<string> => {
-    const root = await mkdtemp(join(tmpdir(), 'antigravity-desktop-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'antigravity-desktop-'));
     const dir = join(root, 'brain', 'desk-1');
 
     await mkdir(dir, { recursive: true });

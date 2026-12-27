@@ -14,7 +14,8 @@ export const containedIn = async (roots: readonly string[], candidate: string): 
 
   for (const root of roots) {
     try {
-      const nested = relative(await realpath(root), resolved);
+      const rootRealpath = await realpath(root);
+      const nested = relative(rootRealpath, resolved);
 
       if (!nested.startsWith('..')) {
         return true;

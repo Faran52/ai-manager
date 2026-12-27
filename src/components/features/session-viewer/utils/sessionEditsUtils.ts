@@ -27,26 +27,30 @@ export const editsInSession = (
     return files;
   }
 
-  return files.flatMap((file) => {
-    const recent = file.recent.filter((edit) => {
-      return edit.sessionFilePath === sessionFilePath;
+  return files
+    .flatMap((file) => {
+      const recent = file.recent
+        .filter((edit) => {
+          return edit.sessionFilePath === sessionFilePath;
+        });
+
+      if (recent.length === 0) {
+        return [];
+      }
+
+      const pair = [{
+        ...file,
+        recent,
+        edits: changesOfKind(recent, 'edit'),
+        writes: changesOfKind(recent, 'write'),
+        sessionCount: 1,
+        lastEditedMs: Math.max(...recent
+          .map((edit) => {
+            return edit.timestampMs;
+          })),
+      }];
+      return pair;
     });
-
-    if (recent.length === 0) {
-      return [];
-    }
-
-    return [{
-      ...file,
-      recent,
-      edits: changesOfKind(recent, 'edit'),
-      writes: changesOfKind(recent, 'write'),
-      sessionCount: 1,
-      lastEditedMs: Math.max(...recent.map((edit) => {
-        return edit.timestampMs;
-      })),
-    }];
-  });
 };
 
 /*
@@ -55,12 +59,15 @@ export const editsInSession = (
  */
 export const splitPath = (path: string, projectPath: string | undefined): SplitPath => {
   const relative = projectPath != null && path.startsWith(projectPath)
-    ? path.slice(projectPath.length).replace(/^\//u, '')
+    ? path
+        .slice(projectPath.length)
+        .replace(/^\//u, '')
     : path;
   const cut = relative.lastIndexOf('/');
 
-  return {
+  const parts: SplitPath = {
     name: cut === -1 ? relative : relative.slice(cut + 1),
     directory: cut === -1 ? '' : relative.slice(0, cut),
   };
+  return parts;
 };

@@ -1,11 +1,10 @@
-import { diffLines } from '@services/history/historyService';
-
-import type {
-  FileEditInput,
-  FileWriteInput,
-  MultiEditInput,
-  ToolCall,
-  ToolInputRow,
+import {
+  diffLines,
+  type FileEditInput,
+  type FileWriteInput,
+  type MultiEditInput,
+  type ToolCall,
+  type ToolInputRow,
 } from '@services/history/historyService';
 
 interface RowedInputDiscriminator {
@@ -17,15 +16,20 @@ export type RowedInput = Extract<ToolCall['input'], RowedInputDiscriminator>;
 
 export type FileChange = FileEditInput | FileWriteInput | MultiEditInput;
 
+const PROMPT_PREVIEW = 300;
+
 export const inputRows = (input: RowedInput): readonly ToolInputRow[] => {
   switch (input.kind) {
-    case 'file-read':
-      return [{
+    case 'file-read': {
+      const toolInputRows: readonly ToolInputRow[] = [{
         label: 'read',
         value: input.path,
       }];
-    case 'search-files':
-      return [
+      return toolInputRows;
+    }
+
+    case 'search-files': {
+      const toolInputRows: readonly ToolInputRow[] = [
         {
           label: input.tool,
           value: input.pattern,
@@ -37,18 +41,27 @@ export const inputRows = (input: RowedInput): readonly ToolInputRow[] => {
             }]
           : []),
       ];
-    case 'web-search':
-      return [{
+      return toolInputRows;
+    }
+
+    case 'web-search': {
+      const toolInputRows: readonly ToolInputRow[] = [{
         label: 'query',
         value: input.query,
       }];
-    case 'web-fetch':
-      return [{
+      return toolInputRows;
+    }
+
+    case 'web-fetch': {
+      const toolInputRows: readonly ToolInputRow[] = [{
         label: 'url',
         value: input.url,
       }];
-    case 'task':
-      return [
+      return toolInputRows;
+    }
+
+    case 'task': {
+      const toolInputRows: readonly ToolInputRow[] = [
         ...(input.agentType != null
           ? [{
               label: 'agent',
@@ -64,12 +77,15 @@ export const inputRows = (input: RowedInput): readonly ToolInputRow[] => {
         ...(input.prompt != null
           ? [{
               label: 'prompt',
-              value: input.prompt.slice(0, 300),
+              value: input.prompt.slice(0, PROMPT_PREVIEW),
             }]
           : []),
       ];
-    case 'skill':
-      return [
+      return toolInputRows;
+    }
+
+    case 'skill': {
+      const toolInputRows: readonly ToolInputRow[] = [
         ...(input.skill != null
           ? [{
               label: 'skill',
@@ -79,12 +95,17 @@ export const inputRows = (input: RowedInput): readonly ToolInputRow[] => {
         ...(input.prompt != null
           ? [{
               label: 'prompt',
-              value: input.prompt.slice(0, 300),
+              value: input.prompt.slice(0, PROMPT_PREVIEW),
             }]
           : []),
       ];
-    case 'generic':
-      return [...input.rows];
+      return toolInputRows;
+    }
+
+    case 'generic': {
+      const toolInputRows: readonly ToolInputRow[] = [...input.rows];
+      return toolInputRows;
+    }
   }
 };
 
@@ -99,7 +120,8 @@ export const changeOf = (input: FileChange): ReturnType<typeof diffLines> => {
     return diffLines(input.oldString, input.newString);
   }
 
-  return input.edits.flatMap((edit) => {
-    return diffLines(edit.oldString, edit.newString);
-  });
+  return input.edits
+    .flatMap((edit) => {
+      return diffLines(edit.oldString, edit.newString);
+    });
 };

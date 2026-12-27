@@ -12,9 +12,10 @@ export interface ReportMetricsProps {
 export const ReportMetrics: FC<ReportMetricsProps> = ({ stats }) => {
   const { t } = useTranslation('analytics');
   const { totals } = stats;
-  const priced = stats.models.some((model) => {
-    return model.costUsd != null;
-  });
+  const priced = stats.models
+    .some((model) => {
+      return model.costUsd != null;
+    });
   const figures = [
     {
       label: t('sessions', { ns: 'sidebar' }),
@@ -40,16 +41,17 @@ export const ReportMetrics: FC<ReportMetricsProps> = ({ stats }) => {
 
   return (
     <dl className="flex flex-wrap gap-x-11 gap-y-4" data-report-metrics>
-      {figures.map((figure) => {
-        return (
-          <div key={figure.label}>
-            <dt className="text-body text-muted-foreground">{figure.label}</dt>
-            <dd className="font-mono text-2xl font-semibold text-foreground">
-              {figure.value}
-            </dd>
-          </div>
-        );
-      })}
+      {figures
+        .map((figure) => {
+          return (
+            <div key={figure.label}>
+              <dt className="text-body text-muted-foreground">{figure.label}</dt>
+              <dd className="font-mono text-2xl font-semibold text-foreground">
+                {figure.value}
+              </dd>
+            </div>
+          );
+        })}
     </dl>
   );
 };

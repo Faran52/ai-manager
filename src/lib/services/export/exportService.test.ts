@@ -46,11 +46,12 @@ const command: HistoryEntry = {
 };
 
 const outcomeWith = (overrides: OutcomeId & Partial<ToolOutcome>): ToolOutcome => {
-  return {
+  const toolOutcome: ToolOutcome = {
     status: 'ok',
     images: [],
     ...overrides,
   };
+  return toolOutcome;
 };
 
 const assistant: HistoryEntry = {
@@ -113,7 +114,14 @@ describe('entriesToMarkdown', () => {
         project: 'webapp',
         exportedAtMs: Date.UTC(2026, 0, 1),
       },
-      [user, command, assistant, redacted, system, summary],
+      [
+        user,
+        command,
+        assistant,
+        redacted,
+        system,
+        summary,
+      ],
     );
 
     expect(markdown).toContain('# Login fix');
@@ -267,7 +275,8 @@ describe('entriesToHtml', () => {
   test('writes one file that stands on its own', () => {
     const html = entriesToHtml(meta, everyKind);
 
-    expect(html.startsWith('<!doctype html>')).toBe(true);
+    const startsWith = html.startsWith('<!doctype html>');
+    expect(startsWith).toBe(true);
     expect(html).toContain('<title>Login fixes</title>');
     expect(html).toContain('<dt>Project</dt><dd>/repo/app</dd>');
     expect(html).toContain('<dd>2026-08-01T12:00:00.000Z</dd>');

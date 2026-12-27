@@ -14,11 +14,14 @@ import {
   vi,
 } from 'vitest';
 
-import { ToastProvider, useToast } from './ToastProvider';
+import {
+  ToastProvider,
+  type ToastProviderProps,
+  useToast,
+} from './ToastProvider';
 
 import type { ReactNode } from 'react';
 import type { ToastVariant } from './Toast';
-import type { ToastProviderProps } from './ToastProvider';
 
 interface PusherProps {
   readonly text: string;
@@ -61,15 +64,18 @@ test('shows a pushed toast, defaulting to info', async () => {
   render(<Pusher text="Saved" />, { wrapper });
   await userEvent.click(screen.getByRole('button', { name: 'push Saved' }));
 
-  expect(screen.getByText('Saved')).toBeDefined();
-  expect(document.querySelector('[data-toast][data-variant="info"]')).not.toBeNull();
+  const savedText = screen.getByText('Saved');
+  expect(savedText).toBeDefined();
+  const toastVariantInfo = document.querySelector('[data-toast][data-variant="info"]');
+  expect(toastVariantInfo).not.toBeNull();
 });
 
 test('carries the variant it was pushed with', async () => {
   render(<Pusher text="Could not save" variant="error" />, { wrapper });
   await userEvent.click(screen.getByRole('button', { name: 'push Could not save' }));
 
-  expect(document.querySelector('[data-toast][data-variant="error"]')).not.toBeNull();
+  const toastVariantError = document.querySelector('[data-toast][data-variant="error"]');
+  expect(toastVariantError).not.toBeNull();
 });
 
 test('stacks more than one toast at a time', async () => {
@@ -84,8 +90,10 @@ test('stacks more than one toast at a time', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'push First' }));
   await userEvent.click(screen.getByRole('button', { name: 'push Second' }));
 
-  expect(screen.getByText('First')).toBeDefined();
-  expect(screen.getByText('Second')).toBeDefined();
+  const firstText = screen.getByText('First');
+  expect(firstText).toBeDefined();
+  const secondText = screen.getByText('Second');
+  expect(secondText).toBeDefined();
 });
 
 test('closing one early removes it without waiting', async () => {
@@ -93,7 +101,8 @@ test('closing one early removes it without waiting', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'push Saved' }));
   await userEvent.click(screen.getByRole('button', { name: 'Close notification' }));
 
-  expect(screen.queryByText('Saved')).toBeNull();
+  const savedText = screen.queryByText('Saved');
+  expect(savedText).toBeNull();
 });
 
 test('dismisses on its own after a while', async () => {
@@ -101,14 +110,17 @@ test('dismisses on its own after a while', async () => {
   render(<Pusher text="Saved" />, { wrapper });
   fireEvent.click(screen.getByRole('button', { name: 'push Saved' }));
 
-  expect(screen.getByText('Saved')).toBeDefined();
+  const savedText = screen.getByText('Saved');
+  expect(savedText).toBeDefined();
 
   act(() => {
     vi.advanceTimersByTime(5_000);
   });
+
   vi.useRealTimers();
 
   await waitFor(() => {
-    expect(screen.queryByText('Saved')).toBeNull();
+    const secondSavedText = screen.queryByText('Saved');
+    expect(secondSavedText).toBeNull();
   });
 });

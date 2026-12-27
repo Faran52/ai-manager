@@ -10,10 +10,12 @@ test('resolves default and overridden endpoint agent roots', () => {
   const defaults = resolveEndpointRoots(undefined);
 
   expect(defaults.claude.length).toBeGreaterThan(0);
+
   expect(resolveEndpointRoots({
     claudeDir: '/c',
     codexDir: '/x',
   }).claude).toEqual(['/c']);
+
   expect(resolveEndpointRoots({
     claudeDir: '/c',
     codexDir: '/x',

@@ -11,7 +11,8 @@ import {
 import { readModelCosts, readProjectTrust } from './usageUtils';
 
 const homeWith = async (config: object): Promise<string> => {
-  const home = await mkdtemp(join(tmpdir(), 'usage-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'usage-'));
 
   await writeFile(join(home, '.claude.json'), JSON.stringify(config));
 
@@ -50,7 +51,9 @@ describe('readModelCosts', () => {
       },
     });
 
-    expect(await readModelCosts(home)).toEqual(new Map([
+    const modelCosts = await readModelCosts(home);
+
+    expect(modelCosts).toEqual(new Map([
       ['claude-opus-5[1m]', {
         costUsd: 5,
         billedTokens: 2000,
@@ -63,17 +66,23 @@ describe('readModelCosts', () => {
   });
 
   test('is empty when the config records no projects at all', async () => {
-    expect(await readModelCosts(await homeWith({}))).toEqual(new Map());
+    const secondHomeWith = await homeWith({});
+    const modelCosts = await readModelCosts(secondHomeWith);
+    expect(modelCosts).toEqual(new Map());
   });
 
   test('is empty when the config is absent or unreadable', async () => {
-    const missing = await mkdtemp(join(tmpdir(), 'usage-empty-'));
-    const broken = await mkdtemp(join(tmpdir(), 'usage-broken-'));
+    const tempDir = tmpdir();
+    const missing = await mkdtemp(join(tempDir, 'usage-empty-'));
+    const secondTempDir = tmpdir();
+    const broken = await mkdtemp(join(secondTempDir, 'usage-broken-'));
 
     await writeFile(join(broken, '.claude.json'), '{ truncated');
 
-    expect(await readModelCosts(missing)).toEqual(new Map());
-    expect(await readModelCosts(broken)).toEqual(new Map());
+    const modelCosts = await readModelCosts(missing);
+    expect(modelCosts).toEqual(new Map());
+    const secondModelCosts = await readModelCosts(broken);
+    expect(secondModelCosts).toEqual(new Map());
   });
 
   test('is empty when no project records model usage, entry-shaped or not', async () => {
@@ -85,14 +94,22 @@ describe('readModelCosts', () => {
       },
     });
 
-    expect(await readModelCosts(home)).toEqual(new Map());
+    const modelCosts = await readModelCosts(home);
+    expect(modelCosts).toEqual(new Map());
   });
 });
 
-test.each([{}, { projects: {} }, { projects: { '/elsewhere': 'text' } }])(
+test.each([
+  {},
+  { projects: {} },
+  { projects: { '/elsewhere': 'text' } },
+])(
   'claims no trust for a project Claude Code has never opened',
   async (config) => {
-    expect(await readProjectTrust('/elsewhere', await homeWith(config))).toEqual({
+    const secondHomeWith = await homeWith(config);
+    const projectTrust = await readProjectTrust('/elsewhere', secondHomeWith);
+
+    expect(projectTrust).toEqual({
       known: false,
       trusted: false,
       onboarded: false,
@@ -110,7 +127,9 @@ test('reads the trust Claude Code recorded for a project', async () => {
     },
   });
 
-  expect(await readProjectTrust('/repo', home)).toEqual({
+  const projectTrust = await readProjectTrust('/repo', home);
+
+  expect(projectTrust).toEqual({
     known: true,
     trusted: true,
     onboarded: false,

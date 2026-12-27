@@ -31,7 +31,11 @@ export const InjectedContextBody: FC<InjectedContextBodyProps> = ({ text }) => {
       {parsed.instructions != null && (
         <div className="space-y-1">
           <p className={LABEL_CLASS}>{t('injectedInstructions')}</p>
-          <MarkdownView text={parsed.instructions} trusted bare />
+          <MarkdownView
+            text={parsed.instructions}
+            trusted
+            bare
+          />
         </div>
       )}
       {parsed.environment != null && (
@@ -54,9 +58,10 @@ export const InjectedContextBody: FC<InjectedContextBodyProps> = ({ text }) => {
             space-y-0.5 pt-1 font-mono text-body text-muted-foreground
           "
           >
-            {parsed.plugins.map((name) => {
-              return <li key={name}>{name}</li>;
-            })}
+            {parsed.plugins
+              .map((name) => {
+                return <li key={name}>{name}</li>;
+              })}
           </ul>
         </Disclosure>
       )}

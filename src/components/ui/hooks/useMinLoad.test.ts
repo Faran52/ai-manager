@@ -49,14 +49,17 @@ test('holds a fast read for the beat the loader missed', () => {
   );
 
   rerender(false);
+
   act(() => {
     vi.advanceTimersByTime(LOADER_MIN_MS / 2);
   });
+
   expect(result.current).toBe(true);
 
   act(() => {
     vi.advanceTimersByTime(LOADER_MIN_MS / 2);
   });
+
   expect(result.current).toBe(false);
 });
 

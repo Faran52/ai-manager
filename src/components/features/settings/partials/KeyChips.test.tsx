@@ -4,19 +4,25 @@ import { expect, test } from 'vitest';
 import { KeyChips } from './KeyChips';
 
 test('shows one chip per key, under a label when given one', () => {
+  const keys = [{
+    name: 'hooks',
+    value: 'PreToolUse',
+  }, { name: 'statusLine' }];
   const { rerender } = render(
-    <KeyChips keys={[{
-      name: 'hooks',
-      value: 'PreToolUse',
-    }, { name: 'statusLine' }]}
-    />,
+    <KeyChips keys={keys} />,
   );
 
-  expect(screen.getByText('hooks')).toBeDefined();
-  expect(screen.getByText('PreToolUse')).toBeDefined();
-  expect(screen.getByText('statusLine')).toBeDefined();
-  expect(screen.queryByText('Areas')).toBeNull();
+  const hooksText = screen.getByText('hooks');
+  expect(hooksText).toBeDefined();
+  const preToolUseText = screen.getByText('PreToolUse');
+  expect(preToolUseText).toBeDefined();
+  const statusLineText = screen.getByText('statusLine');
+  expect(statusLineText).toBeDefined();
+  const areasText = screen.queryByText('Areas');
+  expect(areasText).toBeNull();
 
-  rerender(<KeyChips keys={[{ name: 'hooks' }]} label="Areas" />);
-  expect(screen.getByText('Areas')).toBeDefined();
+  const secondKeys = [{ name: 'hooks' }];
+  rerender(<KeyChips keys={secondKeys} label="Areas" />);
+  const secondAreasText = screen.getByText('Areas');
+  expect(secondAreasText).toBeDefined();
 });

@@ -14,13 +14,17 @@ describe('ThinkingCard', () => {
 
     const trigger = screen.getByRole('button', { name: /thinking/i });
 
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('secret reasoning')).toBeNull();
+    const attribute = trigger.getAttribute('aria-expanded');
+    expect(attribute).toBe('false');
+    const secretReasoningText = screen.queryByText('secret reasoning');
+    expect(secretReasoningText).toBeNull();
 
     await userEvent.click(trigger);
 
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('secret reasoning')).toBeDefined();
+    const ariaExpandedAttribute = trigger.getAttribute('aria-expanded');
+    expect(ariaExpandedAttribute).toBe('true');
+    const secondSecretReasoningText = screen.getByText('secret reasoning');
+    expect(secondSecretReasoningText).toBeDefined();
   });
 
   test('renders the reasoning as markdown', async () => {

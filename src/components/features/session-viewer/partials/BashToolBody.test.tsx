@@ -5,11 +5,14 @@ import { BashToolBody } from './BashToolBody';
 test('renders a command with an optional description', () => {
   const { rerender } = render(<BashToolBody command="pnpm check" description="Verify" />);
 
-  expect(screen.getByText('Verify')).toBeDefined();
-  expect(screen.getByText('pnpm check')).toBeDefined();
+  const verifyText = screen.getByText('Verify');
+  expect(verifyText).toBeDefined();
+  const pnpmCheckText = screen.getByText('pnpm check');
+  expect(pnpmCheckText).toBeDefined();
 
   rerender(<BashToolBody command="pnpm test" />);
-  expect(screen.queryByText('Verify')).toBeNull();
+  const secondVerifyText = screen.queryByText('Verify');
+  expect(secondVerifyText).toBeNull();
 });
 
 test('draws nothing for a call with no command or description of its own', () => {

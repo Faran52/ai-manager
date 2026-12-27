@@ -23,7 +23,9 @@ describe('SystemNotice', () => {
 
     render(<SystemNotice entry={entry} />);
 
-    expect(screen.getByText('hooks finished')).toBeDefined();
-    expect(document.querySelector('[data-system-notice][data-timestamp="2026-01-01T00:00:00Z"]')).not.toBeNull();
+    const hooksFinishedText = screen.getByText('hooks finished');
+    expect(hooksFinishedText).toBeDefined();
+    const systemNoticeTimestamp = document.querySelector('[data-system-notice][data-timestamp="2026-01-01T00:00:00Z"]');
+    expect(systemNoticeTimestamp).not.toBeNull();
   });
 });

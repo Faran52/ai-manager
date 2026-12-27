@@ -11,12 +11,21 @@ import { ThemePicker } from './ThemePicker';
 test('offers every mode and marks the active one', () => {
   render(<ThemePicker mode="dark" onChange={vi.fn()} />);
 
-  for (const label of ['Light', 'Dark', 'Match system']) {
-    expect(screen.getByRole('radio', { name: label })).toBeDefined();
+  const items = [
+    'Light',
+    'Dark',
+    'Match system',
+  ];
+
+  for (const label of items) {
+    const radio = screen.getByRole('radio', { name: label });
+    expect(radio).toBeDefined();
   }
 
-  expect(screen.getByRole('radio', { name: 'Dark' })).toHaveProperty('checked', true);
-  expect(screen.getByRole('radio', { name: 'Light' })).toHaveProperty('checked', false);
+  const darkRadio = screen.getByRole('radio', { name: 'Dark' });
+  expect(darkRadio).toHaveProperty('checked', true);
+  const lightRadio = screen.getByRole('radio', { name: 'Light' });
+  expect(lightRadio).toHaveProperty('checked', false);
 });
 
 test('sets the chosen mode', async () => {
@@ -31,5 +40,6 @@ test('sets the chosen mode', async () => {
 test('shows every mode without being opened', () => {
   render(<ThemePicker mode="light" onChange={vi.fn()} />);
 
-  expect(screen.getAllByRole('radio')).toHaveLength(3);
+  const radios = screen.getAllByRole('radio');
+  expect(radios).toHaveLength(3);
 });

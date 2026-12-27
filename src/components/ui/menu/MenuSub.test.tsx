@@ -22,6 +22,7 @@ const open = async (): Promise<void> => {
       </MenuSub>
     </Menu>,
   );
+
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 };
 
@@ -36,7 +37,8 @@ test('opens its list on the arrow pointing toward it', async () => {
   await userEvent.keyboard('{ArrowDown}');
   await userEvent.keyboard('{ArrowRight}');
 
-  expect(await screen.findByRole('menuitem', { name: 'Claude Code' })).toBeDefined();
+  const claudeCodeMenuitem = await screen.findByRole('menuitem', { name: 'Claude Code' });
+  expect(claudeCodeMenuitem).toBeDefined();
 });
 
 test('closes its list on the arrow pointing away', async () => {
@@ -47,6 +49,7 @@ test('closes its list on the arrow pointing away', async () => {
   await userEvent.keyboard('{ArrowLeft}');
 
   await waitFor(() => {
-    expect(screen.queryByRole('menuitem', { name: 'Claude Code' })).toBeNull();
+    const claudeCodeMenuitem = screen.queryByRole('menuitem', { name: 'Claude Code' });
+    expect(claudeCodeMenuitem).toBeNull();
   });
 });

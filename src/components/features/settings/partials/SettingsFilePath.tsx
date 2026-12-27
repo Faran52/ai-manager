@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FileCode2 } from 'lucide-react';
@@ -6,7 +6,6 @@ import { FileCode2 } from 'lucide-react';
 import { Badge, Eyebrow } from '@ui/index';
 
 import type { ScopeSettings } from '@services/settings/settingsService';
-import type { FC } from 'react';
 
 export interface SettingsFilePathProps {
   readonly scope: ScopeSettings;
@@ -25,16 +24,21 @@ export const SettingsFilePath: FC<SettingsFilePathProps> = ({ scope }) => {
         {/* A break opportunity after each slash, so a long path wraps at a
             segment boundary instead of splitting settings.local.json in two. */}
         <span className="font-mono text-body wrap-break-word text-foreground">
-          {scope.path.split('/').map((segment, index, segments) => {
-            return (
-              // The path up to this segment is unique per position, unlike the segment.
-              <Fragment key={segments.slice(0, index + 1).join('/')}>
-                {segment}
-                {index < segments.length - 1 && '/'}
-                {index < segments.length - 1 && <wbr />}
-              </Fragment>
-            );
-          })}
+          {scope.path
+            .split('/')
+            .map((segment, index, segments) => {
+              return (
+                // The path up to this segment is unique per position, unlike the segment.
+                <Fragment key={segments
+                  .slice(0, index + 1)
+                  .join('/')}
+                >
+                  {segment}
+                  {index < segments.length - 1 && '/'}
+                  {index < segments.length - 1 && <wbr />}
+                </Fragment>
+              );
+            })}
         </span>
         {/*
           Under the path so the path keeps the whole row. A read-only surface has

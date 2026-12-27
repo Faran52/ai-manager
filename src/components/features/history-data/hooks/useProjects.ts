@@ -6,7 +6,8 @@ import type { ProjectSummary } from '@services/history/historyService';
 import type { AsyncResource } from '../utils/asyncResourceUtils';
 
 const loadProjects = async (): Promise<readonly ProjectSummary[]> => {
-  return (await fetchProjects()).projects;
+  const projects = (await fetchProjects());
+  return projects.projects;
 };
 
 export const useProjects = (): AsyncResource<readonly ProjectSummary[]> => {

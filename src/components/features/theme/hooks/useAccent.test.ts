@@ -52,11 +52,19 @@ describe('useAccent', () => {
     });
 
     expect(result.current.accent).toBe('sky');
-    expect(localStorage.getItem('acm-accent')).toBe('sky');
+    const stored = localStorage.getItem('acm-accent');
+    expect(stored).toBe('sky');
     expect(document.documentElement.dataset.accent).toBe('sky');
   });
 
   test('offers every accent the stylesheet defines', () => {
-    expect(accentNames).toEqual(['cobalt', 'iris', 'amber', 'rose', 'lime', 'sky']);
+    expect(accentNames).toEqual([
+      'cobalt',
+      'iris',
+      'amber',
+      'rose',
+      'lime',
+      'sky',
+    ]);
   });
 });

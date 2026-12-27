@@ -23,7 +23,12 @@ export const menuKeys: Record<AppCommand, string> = {
 // out: Chromium answers those keys, and the window buttons do the rest.
 export const menuSections: readonly (readonly AppCommand[])[] = [
   ['about', 'settings'],
-  ['viewSessions', 'viewAnalytics', 'viewHealth', 'reload'],
+  [
+    'viewSessions',
+    'viewAnalytics',
+    'viewHealth',
+    'reload',
+  ],
   ['showShortcuts'],
 ];
 
@@ -34,7 +39,7 @@ const entry = (label: Label, id: AppCommand, accelerator?: string): AppMenuItem 
     enabled: true,
   };
 
-  return {
+  const appMenuItem: AppMenuItem = {
     item: accelerator == null
       ? item
       : {
@@ -42,10 +47,12 @@ const entry = (label: Label, id: AppCommand, accelerator?: string): AppMenuItem 
           accelerator,
         },
   };
+  return appMenuItem;
 };
 
 const role = (name: AppMenuRole): AppMenuItem => {
-  return { role: name };
+  const appMenuItem: AppMenuItem = { role: name };
+  return appMenuItem;
 };
 
 /*
@@ -53,7 +60,7 @@ const role = (name: AppMenuRole): AppMenuItem => {
  * a webview takes those from the menu, and without one the shortcuts are gone.
  */
 export const applicationMenu = (label: Label): readonly AppMenuItem[] => {
-  return [
+  const appMenuItems: readonly AppMenuItem[] = [
     {
       submenu: {
         label: APP_NAME,
@@ -105,4 +112,5 @@ export const applicationMenu = (label: Label): readonly AppMenuItem[] => {
       },
     },
   ];
+  return appMenuItems;
 };

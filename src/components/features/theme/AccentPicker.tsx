@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@utils/cnUtils';
 
 import {
+  type AccentName,
   accentNames,
   DEFAULT_CUSTOM_ACCENT,
   isAccentName,
@@ -10,7 +11,6 @@ import {
 } from './hooks/useAccent';
 
 import type { FC } from 'react';
-import type { AccentName } from './hooks/useAccent';
 
 // Keys, not text, the map lives outside the component where t is unavailable.
 const LABEL_KEYS: Record<AccentName, string> = {
@@ -38,30 +38,32 @@ export const AccentPicker: FC = () => {
   const { accent, setAccent } = useAccent();
   const custom = isAccentName(accent) ? DEFAULT_CUSTOM_ACCENT : accent;
 
+  const style = { background: isAccentName(accent) ? undefined : accent };
   return (
     <div className="flex items-center gap-2">
-      {accentNames.map((name) => {
-        return (
-          <button
-            key={name}
-            type="button"
-            data-accent={name}
-            aria-label={t(LABEL_KEYS[name])}
-            aria-pressed={accent === name}
-            className={cn(SWATCH, 'bg-primary', accent === name && SELECTED)}
-            onClick={() => {
-              setAccent(name);
-            }}
-          />
-        );
-      })}
+      {accentNames
+        .map((name) => {
+          return (
+            <button
+              key={name}
+              type="button"
+              data-accent={name}
+              aria-label={t(LABEL_KEYS[name])}
+              aria-pressed={accent === name}
+              className={cn(SWATCH, 'bg-primary', accent === name && SELECTED)}
+              onClick={() => {
+                setAccent(name);
+              }}
+            />
+          );
+        })}
       {/*
         * The seventh swatch is the OS colour picker: a native control, so recent
         * colours and accessibility come from the system.
         */}
       <label
         className={cn(SWATCH, 'relative cursor-pointer', !isAccentName(accent) && SELECTED)}
-        style={{ background: isAccentName(accent) ? undefined : accent }}
+        style={style}
       >
         <span className="sr-only">{t('accentCustom')}</span>
         {isAccentName(accent) && (

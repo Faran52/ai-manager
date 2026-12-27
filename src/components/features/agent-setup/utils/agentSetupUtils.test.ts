@@ -10,7 +10,7 @@ import {
 import type { AgentSetup } from '@services/agents/agentsService';
 
 const setup = (overrides: Partial<AgentSetup> = {}): AgentSetup => {
-  return {
+  const agentSetup: AgentSetup = {
     agent: 'claude',
     mcpServers: [],
     rules: [],
@@ -21,19 +21,24 @@ const setup = (overrides: Partial<AgentSetup> = {}): AgentSetup => {
     },
     ...overrides,
   };
+  return agentSetup;
 };
 
 test('counts an agent as set up once it has servers, rules or claude plugins', () => {
-  expect(agentIsConfigured(setup())).toBe(false);
-  expect(agentIsConfigured(setup({
+  const secondAgentIsConfigured = agentIsConfigured(setup());
+  expect(secondAgentIsConfigured).toBe(false);
+
+  const claudeMdAgentIsConfigured = agentIsConfigured(setup({
     rules: [{
       path: '/CLAUDE.md',
       scope: 'project',
       bytes: 4,
       modifiedMs: 0,
     }],
-  }))).toBe(true);
-  expect(agentIsConfigured(setup({
+  }));
+  expect(claudeMdAgentIsConfigured).toBe(true);
+
+  const reviewOfficialAgentIsConfigured = agentIsConfigured(setup({
     plugins: [{
       id: 'review@official',
       marketplace: 'official',
@@ -42,15 +47,18 @@ test('counts an agent as set up once it has servers, rules or claude plugins', (
       version: '1.0.0',
       knownMarketplace: true,
     }],
-  }))).toBe(true);
+  }));
+  expect(reviewOfficialAgentIsConfigured).toBe(true);
 });
 
 test('reads the model and credentials a claude setup records', () => {
-  expect(modelSummaryOf({
+  const modelSummary = modelSummaryOf({
     format: 'claude',
     model: 'claude-opus-5',
     authMethod: 'oauth',
-  })).toEqual({
+  });
+
+  expect(modelSummary).toEqual({
     model: 'claude-opus-5',
     authMethod: 'oauth',
     provider: undefined,
@@ -58,12 +66,14 @@ test('reads the model and credentials a claude setup records', () => {
 });
 
 test('carries the provider a codex setup adds', () => {
-  expect(modelSummaryOf({
+  const modelSummary = modelSummaryOf({
     format: 'codex',
     model: 'gpt-5.4',
     provider: 'openai',
     authMethod: 'api-key',
-  })).toEqual({
+  });
+
+  expect(modelSummary).toEqual({
     model: 'gpt-5.4',
     authMethod: 'api-key',
     provider: 'openai',
@@ -71,7 +81,9 @@ test('carries the provider a codex setup adds', () => {
 });
 
 test('leaves every field unset for a reader that records neither', () => {
-  expect(modelSummaryOf({ format: 'cursor' })).toEqual({
+  const modelSummary = modelSummaryOf({ format: 'cursor' });
+
+  expect(modelSummary).toEqual({
     model: undefined,
     authMethod: undefined,
     provider: undefined,
@@ -95,8 +107,12 @@ test('finds a setup by its key and the findings that name it', () => {
     detail: '',
   };
 
-  expect(setupByKey([personal, work], 'claude:work')).toBe(work);
-  expect(setupByKey([personal, work], null)).toBeNull();
-  expect(findingsFor([hookMissing, serverMissing], work)).toEqual([hookMissing]);
-  expect(findingsFor([hookMissing, serverMissing], personal)).toEqual([]);
+  const secondSetupByKey = setupByKey([personal, work], 'claude:work');
+  expect(secondSetupByKey).toBe(work);
+  const thirdSetupByKey = setupByKey([personal, work], null);
+  expect(thirdSetupByKey).toBeNull();
+  const findings = findingsFor([hookMissing, serverMissing], work);
+  expect(findings).toEqual([hookMissing]);
+  const secondFindings = findingsFor([hookMissing, serverMissing], personal);
+  expect(secondFindings).toEqual([]);
 });

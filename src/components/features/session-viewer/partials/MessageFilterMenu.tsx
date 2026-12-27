@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -20,18 +20,22 @@ import {
 import {
   defaultMessageFilters,
   hasActiveMessageFilters,
+  type MessageFilterKey,
+  type MessageFilters,
   toggleMessageFilter,
 } from '../utils/messageFilterUtils';
-
-import type { FC } from 'react';
-import type { MessageFilterKey, MessageFilters } from '../utils/messageFilterUtils';
 
 export interface MessageFilterMenuProps {
   readonly filters: MessageFilters;
   readonly onChange: (filters: MessageFilters) => void;
 }
 
-const CONTENT_KEYS = ['text', 'thinking', 'tools', 'commands'] as const;
+const CONTENT_KEYS = [
+  'text',
+  'thinking',
+  'tools',
+  'commands',
+] as const;
 
 // Participants and Content each open as a submenu rather than spilling every
 // checkbox into the parent. The trigger carries data-active when narrowed.
@@ -45,9 +49,10 @@ export const MessageFilterMenu: FC<MessageFilterMenuProps> = ({ filters, onChang
   };
 
   const participantsOn = Number(filters.roles.human) + Number(filters.roles.ai);
-  const contentOn = CONTENT_KEYS.filter((key) => {
-    return filters.content[key];
-  }).length;
+  const contentOn = CONTENT_KEYS
+    .filter((key) => {
+      return filters.content[key];
+    }).length;
 
   return (
     <div className="shrink-0" data-message-filter-menu>

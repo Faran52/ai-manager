@@ -6,19 +6,25 @@ import { StatusBadge } from './StatusBadge';
 test('marks a call still waiting on its result', () => {
   render(<StatusBadge status="ok" pending />);
 
-  expect(screen.getByText('Pending')).toBeDefined();
-  expect(document.querySelector('[data-status-badge="pending"]')).not.toBeNull();
+  const pendingText = screen.getByText('Pending');
+  expect(pendingText).toBeDefined();
+  const statusBadgePending = document.querySelector('[data-status-badge="pending"]');
+  expect(statusBadgePending).not.toBeNull();
 });
 
 test('marks a failure or an interruption, and says nothing of success', () => {
   const { rerender } = render(<StatusBadge status="ok" pending={false} />);
 
-  expect(document.querySelector('[data-status-badge]')).toBeNull();
+  const statusBadge = document.querySelector('[data-status-badge]');
+  expect(statusBadge).toBeNull();
 
   rerender(<StatusBadge status="error" pending={false} />);
-  expect(screen.getByText('Error')).toBeDefined();
-  expect(document.querySelector('[data-status-badge="error"]')).not.toBeNull();
+  const errorText = screen.getByText('Error');
+  expect(errorText).toBeDefined();
+  const statusBadgeError = document.querySelector('[data-status-badge="error"]');
+  expect(statusBadgeError).not.toBeNull();
 
   rerender(<StatusBadge status="interrupted" pending={false} />);
-  expect(screen.getByText('Interrupted')).toBeDefined();
+  const interruptedText = screen.getByText('Interrupted');
+  expect(interruptedText).toBeDefined();
 });

@@ -15,9 +15,7 @@ import {
 
 import { ToastProvider } from '@ui/index';
 
-import { NavRail } from './NavRail';
-
-import type { NavRailProps } from './NavRail';
+import { NavRail, type NavRailProps } from './NavRail';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -46,9 +44,12 @@ describe('NavRail', () => {
   test('offers the three places you work, then refresh', () => {
     mount();
 
-    expect(screen.getAllByRole('button').map((node) => {
-      return node.getAttribute('aria-label');
-    })).toEqual([
+    const mapped = screen.getAllByRole('button')
+      .map((node) => {
+        return node.getAttribute('aria-label');
+      });
+
+    expect(mapped).toEqual([
       'Sessions',
       'Analytics',
       'Health',
@@ -59,24 +60,32 @@ describe('NavRail', () => {
   test('marks where you are for assistive technology', () => {
     mount({ view: 'analytics' });
 
-    expect(screen.getByRole('button', { name: 'Analytics' }).getAttribute('aria-current'))
+    const attribute = screen.getByRole('button', { name: 'Analytics' }).getAttribute('aria-current');
+
+    expect(attribute)
       .toBe('page');
-    expect(screen.getByRole('button', { name: 'Sessions' }).getAttribute('aria-current'))
+
+    const ariaCurrentAttribute = screen.getByRole('button', { name: 'Sessions' }).getAttribute('aria-current');
+
+    expect(ariaCurrentAttribute)
       .toBeNull();
   });
 
   test('still marks the active view for a reduced-motion reader', () => {
     vi.stubGlobal('matchMedia', () => {
-      return {
+      const value = {
         matches: true,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       };
+      return value;
     });
 
     mount({ view: 'health' });
 
-    expect(screen.getByRole('button', { name: 'Health' }).getAttribute('aria-current'))
+    const attribute = screen.getByRole('button', { name: 'Health' }).getAttribute('aria-current');
+
+    expect(attribute)
       .toBe('page');
   });
 
@@ -91,20 +100,23 @@ describe('NavRail', () => {
   test('counts waiting findings on Health', () => {
     mount({ flagged: 2 });
 
-    expect(screen.getByText('2')).toBeDefined();
+    const text = screen.getByText('2');
+    expect(text).toBeDefined();
   });
 
   test('says nothing when there is nothing wrong', () => {
     mount();
 
-    expect(screen.queryByText('0')).toBeNull();
+    const text = screen.queryByText('0');
+    expect(text).toBeNull();
   });
 
   test('names each icon for a keyboard user', async () => {
     mount();
     await userEvent.tab();
 
-    expect(await screen.findByRole('tooltip')).toBeDefined();
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toBeDefined();
   });
 
   test('reloads, and shows refresh progress for three seconds', async () => {
@@ -115,8 +127,10 @@ describe('NavRail', () => {
 
     expect(onReload).toHaveBeenCalledOnce();
     expect(screen.getByRole('status').textContent).toBe('Refreshing conversation history…');
-    expect(screen.getByRole('button', { name: 'Refreshing conversation history' })
-      .hasAttribute('disabled')).toBe(true);
+
+    const attribute = screen.getByRole('button', { name: 'Refreshing conversation history' })
+      .hasAttribute('disabled');
+    expect(attribute).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(3000);
@@ -125,8 +139,12 @@ describe('NavRail', () => {
     await act(async () => {
       await vi.runAllTimersAsync();
     });
-    expect(screen.queryByText('Refreshing conversation history…')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Refresh conversation history' })
-      .hasAttribute('disabled')).toBe(false);
+
+    const refreshingConversationHistoryText = screen.queryByText('Refreshing conversation history…');
+    expect(refreshingConversationHistoryText).toBeNull();
+
+    const disabledAttribute = screen.getByRole('button', { name: 'Refresh conversation history' })
+      .hasAttribute('disabled');
+    expect(disabledAttribute).toBe(false);
   });
 });

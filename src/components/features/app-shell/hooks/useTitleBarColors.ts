@@ -6,8 +6,12 @@ export const useTitleBarColors = (isDark: boolean): void => {
     const styles = getComputedStyle(document.documentElement);
 
     void window.bindings?.setTitleBarColors?.({
-      color: styles.getPropertyValue('--chrome').trim(),
-      symbolColor: styles.getPropertyValue('--foreground').trim(),
+      color: styles
+        .getPropertyValue('--chrome')
+        .trim(),
+      symbolColor: styles
+        .getPropertyValue('--foreground')
+        .trim(),
     });
   }, [isDark]);
 };

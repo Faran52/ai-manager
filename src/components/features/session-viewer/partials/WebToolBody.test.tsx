@@ -2,57 +2,73 @@ import { render, screen } from '@testing-library/react';
 
 import { WebToolBody } from './WebToolBody';
 
+import type { ComponentProps } from 'react';
+
 test('shows the query for a search', () => {
+  const input: ComponentProps<typeof WebToolBody>['input'] = {
+    kind: 'web-search',
+    query: 'astro islands',
+  };
+
   render(
-    <WebToolBody input={{
-      kind: 'web-search',
-      query: 'astro islands',
-    }}
-    />,
+    <WebToolBody input={input} />,
   );
 
-  expect(screen.getByText('astro islands')).toBeDefined();
-  expect(screen.getByText('query')).toBeDefined();
+  const astroIslandsText = screen.getByText('astro islands');
+  expect(astroIslandsText).toBeDefined();
+  const queryText = screen.getByText('query');
+  expect(queryText).toBeDefined();
 });
 
 test('links a fetched url by host and shows the prompt', () => {
+  const input: ComponentProps<typeof WebToolBody>['input'] = {
+    kind: 'web-fetch',
+    url: 'https://example.com/docs',
+    prompt: 'summarise it',
+  };
+
   render(
-    <WebToolBody input={{
-      kind: 'web-fetch',
-      url: 'https://example.com/docs',
-      prompt: 'summarise it',
-    }}
-    />,
+    <WebToolBody input={input} />,
   );
 
   const link = screen.getByRole('link');
 
-  expect(link.getAttribute('href')).toBe('https://example.com/docs');
-  expect(screen.getByText('example.com')).toBeDefined();
-  expect(screen.getByText('summarise it')).toBeDefined();
+  const attribute = link.getAttribute('href');
+  expect(attribute).toBe('https://example.com/docs');
+  const exampleComText = screen.getByText('example.com');
+  expect(exampleComText).toBeDefined();
+  const summariseItText = screen.getByText('summarise it');
+  expect(summariseItText).toBeDefined();
 });
 
 test('renders an unusable url as plain text', () => {
+  const input: ComponentProps<typeof WebToolBody>['input'] = {
+    kind: 'web-fetch',
+    url: 'not a url',
+  };
   const { rerender } = render(
-    <WebToolBody input={{
-      kind: 'web-fetch',
-      url: 'not a url',
-    }}
-    />,
+    <WebToolBody input={input} />,
   );
 
-  expect(screen.queryByRole('link')).toBeNull();
-  expect(screen.getByText('not a url')).toBeDefined();
-  expect(screen.getByText('url')).toBeDefined();
+  const link = screen.queryByRole('link');
+  expect(link).toBeNull();
+  const notAUrlText = screen.getByText('not a url');
+  expect(notAUrlText).toBeDefined();
+  const urlText = screen.getByText('url');
+  expect(urlText).toBeDefined();
+
+  const secondInput: ComponentProps<typeof WebToolBody>['input'] = {
+    kind: 'web-fetch',
+    url: 'file:///etc/hosts',
+    prompt: '',
+  };
 
   rerender(
-    <WebToolBody input={{
-      kind: 'web-fetch',
-      url: 'file:///etc/hosts',
-      prompt: '',
-    }}
-    />,
+    <WebToolBody input={secondInput} />,
   );
-  expect(screen.queryByRole('link')).toBeNull();
-  expect(screen.getByText('file:///etc/hosts')).toBeDefined();
+
+  const linkLink = screen.queryByRole('link');
+  expect(linkLink).toBeNull();
+  const fileEtcHostsText = screen.getByText('file:///etc/hosts');
+  expect(fileEtcHostsText).toBeDefined();
 });

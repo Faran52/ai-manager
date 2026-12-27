@@ -14,17 +14,19 @@ export interface AgentWorkspace {
  * that says which test left it.
  */
 export const newAgentWorkspace = async (prefix: string): Promise<AgentWorkspace> => {
-  const root = await mkdtemp(join(tmpdir(), prefix));
+  const tempDir = tmpdir();
+  const root = await mkdtemp(join(tempDir, prefix));
   const home = join(root, 'home');
   const project = join(root, 'project');
 
   await mkdir(home, { recursive: true });
   await mkdir(project, { recursive: true });
 
-  return {
+  const agentWorkspace: AgentWorkspace = {
     home,
     project,
   };
+  return agentWorkspace;
 };
 
 // The same pair with the .claude directories a Claude reader expects to find.

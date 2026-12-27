@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { appConfig } from '@config/appConfig';
 
+import { hasString, isObject } from '@lib/utils/jsonUtils';
 import { containedIn } from '@utils/pathUtils';
 import { humanPreview } from '@utils/titleUtils';
 
@@ -17,26 +18,29 @@ import type {
   HistoryEntry,
   ProjectSummary,
   SessionSummary,
-} from '@services/history/types';
+} from '../types';
 
 interface CursorReference {
   readonly databasePath: string;
   readonly sessionId: string;
 }
 
-const databaseExtensions = new Set(['.db', '.sqlite', '.sqlite3', '.vscdb']);
+const databaseExtensions = new Set([
+  '.db',
+  '.sqlite',
+  '.sqlite3',
+  '.vscdb',
+]);
 const SQLITE_PREFIX = 'sqlite:';
+const SCAN_DEPTH = 6;
+
 const isCursorReference = (value: unknown): value is CursorReference => {
-  return typeof value === 'object'
-    && value !== null
-    && 'databasePath' in value
-    && typeof value.databasePath === 'string'
-    && 'sessionId' in value
-    && typeof value.sessionId === 'string';
+  return isObject(value) && hasString(value, 'databasePath') && hasString(value, 'sessionId');
 };
 
 export const encodeReference = (reference: CursorReference): string => {
-  return `${SQLITE_PREFIX}${Buffer.from(JSON.stringify(reference)).toString('base64url')}`;
+  const json = JSON.stringify(reference);
+  return `${SQLITE_PREFIX}${Buffer.from(json).toString('base64url')}`;
 };
 
 export const decodeReference = (filePath: string): CursorReference | undefined => {
@@ -45,7 +49,8 @@ export const decodeReference = (filePath: string): CursorReference | undefined =
   }
 
   try {
-    const value: unknown = JSON.parse(Buffer.from(filePath.slice(SQLITE_PREFIX.length), 'base64url').toString());
+    const slice = filePath.slice(SQLITE_PREFIX.length);
+    const value: unknown = JSON.parse(Buffer.from(slice, 'base64url').toString());
 
     return isCursorReference(value) ? value : undefined;
   }
@@ -55,9 +60,12 @@ export const decodeReference = (filePath: string): CursorReference | undefined =
 };
 
 const databaseFiles = async (root: string, depth: number): Promise<readonly string[]> => {
-  return (await listTree(root, depth)).filter((filePath) => {
-    return databaseExtensions.has(extname(filePath).toLowerCase());
-  });
+  const tree = (await listTree(root, depth));
+  return tree
+    .filter((filePath) => {
+      const lowered = extname(filePath).toLowerCase();
+      return databaseExtensions.has(lowered);
+    });
 };
 
 const sessionsFromDatabase = async (databasePath: string): Promise<readonly SessionSummary[]> => {
@@ -68,28 +76,30 @@ const sessionsFromDatabase = async (databasePath: string): Promise<readonly Sess
 
     database = new DatabaseSync(databasePath, { readOnly: true });
 
-    return cursorSessions(database, databasePath, info.mtimeMs).map((session) => {
-      const preview = firstUserMessageText(session.entries);
+    return cursorSessions(database, databasePath, info.mtimeMs)
+      .map((session) => {
+        const preview = firstUserMessageText(session.entries);
 
-      return {
-        agent: 'cursor',
-        actualSessionId: session.actualSessionId,
-        id: `${basename(databasePath)}:${session.actualSessionId}`,
-        filePath: encodeReference({
-          databasePath,
-          sessionId: session.actualSessionId,
-        }),
-        projectId: session.cwd,
-        title: session.title,
-        preview: preview == null ? undefined : humanPreview(preview, appConfig.previewLength),
-        messageCount: conversationMessageCount(session.entries),
-        firstTimestampMs: session.firstTimestampMs,
-        lastTimestampMs: session.lastTimestampMs,
-        modifiedMs: info.mtimeMs,
-        sizeBytes: info.size,
-        cwd: session.cwd,
-      };
-    });
+        const entry: SessionSummary = {
+          agent: 'cursor',
+          actualSessionId: session.actualSessionId,
+          id: `${basename(databasePath)}:${session.actualSessionId}`,
+          filePath: encodeReference({
+            databasePath,
+            sessionId: session.actualSessionId,
+          }),
+          projectId: session.cwd,
+          title: session.title,
+          preview: preview == null ? undefined : humanPreview(preview, appConfig.previewLength),
+          messageCount: conversationMessageCount(session.entries),
+          firstTimestampMs: session.firstTimestampMs,
+          lastTimestampMs: session.lastTimestampMs,
+          modifiedMs: info.mtimeMs,
+          sizeBytes: info.size,
+          cwd: session.cwd,
+        };
+        return entry;
+      });
   }
   catch {
     return [];
@@ -100,34 +110,43 @@ const sessionsFromDatabase = async (databasePath: string): Promise<readonly Sess
 };
 
 const scanCursorSessions = async (roots: readonly string[]): Promise<readonly SessionSummary[]> => {
-  const databases = await Promise.all(roots.map((root) => {
-    return databaseFiles(root, 6);
-  }));
+  const databases = await Promise.all(roots
+    .map((root) => {
+      return databaseFiles(root, SCAN_DEPTH);
+    }));
+  const mapped = databases
+    .flat()
+    .map(sessionsFromDatabase);
   const [stored, transcripts] = await Promise.all([
-    Promise.all(databases.flat().map(sessionsFromDatabase)),
+    Promise.all(mapped),
     listCursorTranscripts(roots),
   ]);
   const sessions = stored.flat();
-  const storedIds = new Set(sessions.map((session) => {
-    return session.actualSessionId;
-  }));
+  const storedIds = new Set(sessions
+    .map((session) => {
+      return session.actualSessionId;
+    }));
 
-  return [
+  const sessionSummaries: readonly SessionSummary[] = [
     ...sessions,
-    ...transcripts.filter((session) => {
-      return !storedIds.has(session.actualSessionId);
-    }),
+    ...transcripts
+      .filter((session) => {
+        return !storedIds.has(session.actualSessionId);
+      }),
   ];
+  return sessionSummaries;
 };
 
 export const listCursorProjects = async (
   roots: readonly string[],
 ): Promise<readonly ProjectSummary[]> => {
-  return projectsFromSessions('cursor', await scanCursorSessions(roots), (id, members) => {
-    return {
+  const sessions = await scanCursorSessions(roots);
+  return projectsFromSessions('cursor', sessions, (id, members) => {
+    const value = {
       name: basename(id),
       actualPath: members[0]?.cwd,
     };
+    return value;
   });
 };
 
@@ -135,9 +154,11 @@ export const listCursorSessions = async (
   roots: readonly string[],
   projectId?: string,
 ): Promise<readonly SessionSummary[]> => {
-  return (await scanCursorSessions(roots)).filter((session) => {
-    return projectId == null || session.projectId === projectId;
-  });
+  const rootsSessions = (await scanCursorSessions(roots));
+  return rootsSessions
+    .filter((session) => {
+      return projectId == null || session.projectId === projectId;
+    });
 };
 
 export const deleteCursorDatabaseSession = async (
@@ -150,7 +171,9 @@ export const deleteCursorDatabaseSession = async (
     throw new Error('This is not a usable session reference.');
   }
 
-  if (!await containedIn(allowedRoots, reference.databasePath)) {
+  const allowedRootsIn = await containedIn(allowedRoots, reference.databasePath);
+
+  if (!allowedRootsIn) {
     throw new Error('The session database is outside its agent history directory.');
   }
 
@@ -160,8 +183,15 @@ export const deleteCursorDatabaseSession = async (
 
   try {
     database.exec('BEGIN');
-    database.prepare('DELETE FROM cursorDiskKV WHERE key = ?').run(`composerData:${reference.sessionId}`);
-    database.prepare('DELETE FROM cursorDiskKV WHERE key LIKE ?').run(`bubbleId:${reference.sessionId}:%`);
+
+    database
+      .prepare('DELETE FROM cursorDiskKV WHERE key = ?')
+      .run(`composerData:${reference.sessionId}`);
+
+    database
+      .prepare('DELETE FROM cursorDiskKV WHERE key LIKE ?')
+      .run(`bubbleId:${reference.sessionId}:%`);
+
     database.exec('COMMIT');
   }
   catch (error) {
@@ -180,7 +210,9 @@ export const loadCursorEntries = async (
 ): Promise<readonly HistoryEntry[] | undefined> => {
   const reference = decodeReference(filePath);
 
-  if (!await containedIn(allowedRoots, reference?.databasePath ?? filePath)) {
+  const allowedRootsIn = await containedIn(allowedRoots, reference?.databasePath ?? filePath);
+
+  if (!allowedRootsIn) {
     return undefined;
   }
 
@@ -193,9 +225,11 @@ export const loadCursorEntries = async (
   try {
     database = new DatabaseSync(reference.databasePath, { readOnly: true });
 
-    return cursorSessions(database, reference.databasePath, Date.now()).find((session) => {
-      return session.actualSessionId === reference.sessionId;
-    })?.entries;
+    const now = Date.now();
+    return cursorSessions(database, reference.databasePath, now)
+      .find((session) => {
+        return session.actualSessionId === reference.sessionId;
+      })?.entries;
   }
   catch {
     return undefined;

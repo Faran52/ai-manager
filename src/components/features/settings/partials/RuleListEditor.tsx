@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Plus, X } from 'lucide-react';
@@ -6,8 +6,6 @@ import { Plus, X } from 'lucide-react';
 import { cn } from '@utils/cnUtils';
 
 import { Button, TextInput } from '@ui/index';
-
-import type { FC } from 'react';
 
 export type RuleTone = 'neutral' | 'allow' | 'deny' | 'ask';
 
@@ -103,39 +101,41 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
       </header>
       {rules.length > 0 && (
         <ul className="grid gap-1">
-          {rules.map((rule) => {
-            return (
-              <li
-                key={rule}
-                className={cn(
-                  'flex items-center gap-2 rounded-md border px-2 py-1',
-                  ROW_TONES[tone],
-                )}
-              >
-                <span className="
-                  min-w-0 flex-1 truncate font-mono text-body text-foreground
-                "
+          {rules
+            .map((rule) => {
+              return (
+                <li
+                  key={rule}
+                  className={cn(
+                    'flex items-center gap-2 rounded-md border px-2 py-1',
+                    ROW_TONES[tone],
+                  )}
                 >
-                  {rule}
-                </span>
-                <button
-                  type="button"
-                  aria-label={t('removeRule', { rule })}
-                  onClick={() => {
-                    onChange(rules.filter((entry) => {
-                      return entry !== rule;
-                    }));
-                  }}
-                  className="
-                    rounded-sm p-0.5 text-muted-foreground
-                    hover:bg-accent hover:text-destructive
+                  <span className="
+                    min-w-0 flex-1 truncate font-mono text-body text-foreground
                   "
-                >
-                  <X className="size-3" />
-                </button>
-              </li>
-            );
-          })}
+                  >
+                    {rule}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t('removeRule', { rule })}
+                    onClick={() => {
+                      onChange(rules
+                        .filter((entry) => {
+                          return entry !== rule;
+                        }));
+                    }}
+                    className="
+                      rounded-sm p-0.5 text-muted-foreground
+                      hover:bg-accent hover:text-destructive
+                    "
+                  >
+                    <X className="size-3" />
+                  </button>
+                </li>
+              );
+            })}
         </ul>
       )}
       {adding && (
@@ -148,10 +148,19 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
             placeholder={placeholder}
             className="min-w-0 flex-1"
           />
-          <Button size="sm" variant="primary" disabled={!canAdd} onClick={add}>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!canAdd}
+            onClick={add}
+          >
             {t('addRule')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={close}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={close}
+          >
             {t('cancel', { ns: 'common' })}
           </Button>
         </div>

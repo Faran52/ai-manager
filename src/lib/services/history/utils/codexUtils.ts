@@ -12,7 +12,7 @@ import { parseToolInput, splitUserText } from '../../session/utils/parserUtils';
 
 import { decodeCodexTool } from './codexToolCallUtils';
 import { diffLines, parseUnifiedDiff } from './diffUtils';
-import { fileFactsStore } from './fileFactsUtils';
+import { type FileFacts, fileFactsStore } from './fileFactsUtils';
 import { conversationMessageCount } from './outcomeUtils';
 
 import type {
@@ -25,7 +25,6 @@ import type {
   ToolOutcome,
 } from '../types';
 import type { RawToolInput } from './claudeRawUtils';
-import type { FileFacts } from './fileFactsUtils';
 
 interface CodexContentPart {
   readonly text?: string | undefined;
@@ -176,9 +175,12 @@ const parsedJson = (text: string): object | undefined => {
 };
 
 const textContent = (payload: CodexPayload): string => {
-  return (payload.content ?? []).flatMap((part) => {
-    return part.text == null ? [] : [part.text];
-  }).join('\n\n');
+  return (payload.content ?? [])
+    .flatMap((part) => {
+      const pair = part.text == null ? [] : [part.text];
+      return pair;
+    })
+    .join('\n\n');
 };
 
 /*
@@ -193,9 +195,12 @@ const rawOutput = (payload: CodexPayload): string => {
     return payload.output;
   }
 
-  return (payload.output ?? []).flatMap((part) => {
-    return part.text == null ? [] : [part.text];
-  }).join('\n');
+  return (payload.output ?? [])
+    .flatMap((part) => {
+      const pair = part.text == null ? [] : [part.text];
+      return pair;
+    })
+    .join('\n');
 };
 
 const outputContent = (payload: CodexPayload): string => {
@@ -206,13 +211,14 @@ const outputContent = (payload: CodexPayload): string => {
 };
 
 const outputFailed = (payload: CodexPayload): boolean => {
-  return /^Script (?:failed|error)\b/u.test(rawOutput(payload).trimStart());
+  const trimStart = rawOutput(payload).trimStart();
+  return /^Script (?:failed|error)\b/u.test(trimStart);
 };
 
 // A patch that named a call goes to that call alone; one that named none is
 // positional and the next outcome takes it.
 const takePatch = (scan: CodexScan, payload: CodexPayload): PendingPatch | undefined => {
-  const pending = scan.pending;
+  const { pending } = scan;
 
   if (pending == null || (pending.callId != null && pending.callId !== (payload.call_id ?? ''))) {
     return undefined;
@@ -230,7 +236,7 @@ const outcomeFrom = (payload: CodexPayload, pending: PendingPatch | undefined): 
   const patch = pending?.patch;
   const changed = pending?.changed;
 
-  return {
+  const toolOutcome: ToolOutcome = {
     toolUseId: payload.call_id ?? '',
     status: outputFailed(payload) ? 'error' : 'ok',
     text,
@@ -238,6 +244,7 @@ const outcomeFrom = (payload: CodexPayload, pending: PendingPatch | undefined): 
     ...patch == null ? {} : { patch },
     ...changed == null ? {} : { changed },
   };
+  return toolOutcome;
 };
 
 // A written file has no earlier version to compare against and a removed one
@@ -258,24 +265,29 @@ const hunksOfChange = (change: CodexFileChange): readonly PatchHunk[] => {
 
 const absorbPatchApply = (scan: CodexScan, payload: CodexPayload): void => {
   const changes = Object.entries(payload.changes ?? {});
-  const hunks = changes.flatMap(([path, change]) => {
-    return hunksOfChange(change).map((hunk) => {
-      // Tag the hunk with its file only when the patch touched more than one, so
-      // the diff can be split by file. A single-file patch names it on the card.
-      return changes.length > 1
-        ? {
-            ...hunk,
-            file: path,
-          }
-        : hunk;
+  const hunks = changes
+    .flatMap(([path, change]) => {
+      return hunksOfChange(change)
+        .map((hunk) => {
+          // Tag the hunk with its file only when the patch touched more than one, so
+          // the diff can be split by file. A single-file patch names it on the card.
+          const entry = changes.length > 1
+            ? {
+                ...hunk,
+                file: path,
+              }
+            : hunk;
+          return entry;
+        });
     });
-  });
-  const changed = changes.map(([path, change]) => {
-    return {
-      path,
-      added: change.type === 'add',
-    };
-  });
+  const changed = changes
+    .map(([path, change]) => {
+      const entry = {
+        path,
+        added: change.type === 'add',
+      };
+      return entry;
+    });
 
   scan.pending = {
     callId: undefined,
@@ -287,7 +299,7 @@ const absorbPatchApply = (scan: CodexScan, payload: CodexPayload): void => {
 // Codex reports an MCP call only once it has finished, one event carrying both, so
 // the call and its outcome are built from the same payload rather than paired later.
 const absorbMcpCall = (scan: CodexScan, payload: CodexPayload, timestamp: string): void => {
-  const invocation = payload.invocation;
+  const { invocation } = payload;
 
   if (invocation == null) {
     return;
@@ -298,10 +310,13 @@ const absorbMcpCall = (scan: CodexScan, payload: CodexPayload, timestamp: string
   const uuid = `${scan.actualSessionId}-mcp-${String(scan.counter)}`;
   const tool = invocation.tool ?? 'tool';
   const callId = payload.call_id ?? uuid;
-  const result = payload.result;
-  const text = (result?.Ok?.content ?? []).flatMap((part) => {
-    return part.text == null ? [] : [part.text];
-  }).join('\n\n');
+  const { result } = payload;
+  const text = (result?.Ok?.content ?? [])
+    .flatMap((part) => {
+      const pair = part.text == null ? [] : [part.text];
+      return pair;
+    })
+    .join('\n\n');
 
   scan.entries.push({
     kind: 'assistant',
@@ -343,19 +358,21 @@ const usageFrom = (payload: CodexPayload): AssistantTurnEntry['usage'] => {
     return undefined;
   }
 
-  return {
+  const value: AssistantTurnEntry['usage'] = {
     inputTokens: usage.input_tokens ?? 0,
     outputTokens: usage.output_tokens ?? 0,
     cacheCreationTokens: usage.cache_write_input_tokens ?? 0,
     cacheReadTokens: usage.cached_input_tokens ?? 0,
   };
+  return value;
 };
 
 const absorbUsage = (scan: CodexScan, payload: CodexPayload): void => {
   const usage = usageFrom(payload);
-  const index = scan.entries.findLastIndex((entry) => {
-    return entry.kind === 'assistant';
-  });
+  const index = scan.entries
+    .findLastIndex((entry) => {
+      return entry.kind === 'assistant';
+    });
   const entry = scan.entries[index];
 
   if (usage != null && entry?.kind === 'assistant') {
@@ -459,6 +476,8 @@ const absorbResponseItem = (scan: CodexScan, payload: CodexPayload, timestamp: s
     });
   }
   else if (payload.type === 'function_call_output' || payload.type === 'custom_tool_call_output') {
+    const pending = takePatch(scan, payload);
+
     scan.entries.push({
       kind: 'user',
       uuid,
@@ -466,13 +485,16 @@ const absorbResponseItem = (scan: CodexScan, payload: CodexPayload, timestamp: s
       sidechain: false,
       meta: true,
       text: '',
-      outcomes: [outcomeFrom(payload, takePatch(scan, payload))],
+      outcomes: [outcomeFrom(payload, pending)],
     });
   }
   else if (payload.type === 'reasoning') {
-    const thinking = (payload.summary ?? []).flatMap((part) => {
-      return part.text == null ? [] : [part.text];
-    }).join('\n\n');
+    const thinking = (payload.summary ?? [])
+      .flatMap((part) => {
+        const pair = part.text == null ? [] : [part.text];
+        return pair;
+      })
+      .join('\n\n');
 
     if (thinking.length > 0) {
       scan.entries.push({
@@ -496,7 +518,7 @@ const nonEmptyBranch = (branch: string | undefined): string | undefined => {
 };
 
 const absorbCodexLine = (scan: CodexScan, line: CodexLine): void => {
-  const payload = line.payload;
+  const { payload } = line;
   const timestamp = line.timestamp ?? '';
 
   absorbTimestamp(scan, timestamp);
@@ -553,7 +575,7 @@ export const parseCodexHistory = (content: string): ParsedCodexSession => {
     }
   }
 
-  return {
+  const parsedCodexSession: ParsedCodexSession = {
     actualSessionId: scan.actualSessionId,
     cwd: scan.cwd || scan.fallbackCwd || 'unknown',
     entries: scan.entries,
@@ -562,12 +584,15 @@ export const parseCodexHistory = (content: string): ParsedCodexSession => {
     title: scan.title,
     gitBranch: scan.gitBranch,
   };
+  return parsedCodexSession;
 };
 
 const rolloutFiles = async (codexDir: string): Promise<readonly string[]> => {
   const files: string[] = [];
 
-  for (const folder of ['sessions', 'archived_sessions']) {
+  const items = ['sessions', 'archived_sessions'];
+
+  for (const folder of items) {
     const root = join(codexDir, folder);
 
     try {
@@ -595,7 +620,7 @@ const fileSession = async (filePath: string): Promise<CodexFileSession | undefin
   const facts = await codexFacts(filePath, (content) => {
     const parsed = parseCodexHistory(content);
 
-    return {
+    const value = {
       actualSessionId: parsed.actualSessionId,
       cwd: parsed.cwd,
       title: parsed.title,
@@ -605,6 +630,7 @@ const fileSession = async (filePath: string): Promise<CodexFileSession | undefin
       firstTimestampMs: parsed.firstTimestampMs,
       lastTimestampMs: parsed.lastTimestampMs,
     };
+    return value;
   });
 
   /* v8 ignore next 3 -- the file can disappear between the directory scan and the read */
@@ -612,44 +638,50 @@ const fileSession = async (filePath: string): Promise<CodexFileSession | undefin
     return undefined;
   }
 
-  return {
+  const codexFileSession: CodexFileSession | undefined = {
     ...facts,
     filePath,
   };
+  return codexFileSession;
 };
 
 export const listCodexSessions = async (codexDir: string, projectId: string): Promise<readonly SessionSummary[]> => {
-  const sessions = await Promise.all((await rolloutFiles(codexDir)).map(fileSession));
+  const files = (await rolloutFiles(codexDir));
+  const sessions = await Promise.all(files.map(fileSession));
 
-  return sessions.flatMap((session) => {
-    if (session?.cwd !== projectId || session.turnCount === 0) {
-      return [];
-    }
+  return sessions
+    .flatMap((session) => {
+      if (session?.cwd !== projectId || session.turnCount === 0) {
+        return [];
+      }
 
-    const summary: SessionSummary = {
-      agent: 'codex',
-      actualSessionId: session.actualSessionId,
-      id: session.filePath,
-      filePath: session.filePath,
-      projectId,
-      title: session.title,
-      messageCount: session.messageCount,
-      firstTimestampMs: session.firstTimestampMs,
-      lastTimestampMs: Math.max(session.lastTimestampMs, session.modifiedMs),
-      modifiedMs: session.modifiedMs,
-      sizeBytes: session.sizeBytes,
-      cwd: session.cwd,
-      gitBranch: session.gitBranch,
-    };
+      const summary: SessionSummary = {
+        agent: 'codex',
+        actualSessionId: session.actualSessionId,
+        id: session.filePath,
+        filePath: session.filePath,
+        projectId,
+        title: session.title,
+        messageCount: session.messageCount,
+        firstTimestampMs: session.firstTimestampMs,
+        lastTimestampMs: Math.max(session.lastTimestampMs, session.modifiedMs),
+        modifiedMs: session.modifiedMs,
+        sizeBytes: session.sizeBytes,
+        cwd: session.cwd,
+        gitBranch: session.gitBranch,
+      };
 
-    return [summary];
-  }).sort((left, right) => {
-    return right.lastTimestampMs - left.lastTimestampMs;
-  });
+      const pair = [summary];
+      return pair;
+    })
+    .sort((left, right) => {
+      return right.lastTimestampMs - left.lastTimestampMs;
+    });
 };
 
 export const listCodexProjects = async (codexDir: string): Promise<readonly ProjectSummary[]> => {
-  const sessions = await Promise.all((await rolloutFiles(codexDir)).map(fileSession));
+  const files = (await rolloutFiles(codexDir));
+  const sessions = await Promise.all(files.map(fileSession));
   const byCwd = new Map<string, CodexFileSession[]>();
 
   for (const session of sessions) {
@@ -663,30 +695,34 @@ export const listCodexProjects = async (codexDir: string): Promise<readonly Proj
     }
   }
 
-  return [...byCwd].map(([cwd, projectSessions]) => {
-    const project: ProjectSummary = {
-      agent: 'codex',
-      id: cwd,
-      name: cwd === 'unknown' ? 'Unknown project' : basename(cwd),
-      actualPath: cwd === 'unknown' ? undefined : cwd,
-      sessionCount: projectSessions.length,
-      messageCount: sumBy(projectSessions, (session) => {
-        return session.messageCount;
-      }),
-      lastActivityMs: maxOf(projectSessions, (session) => {
-        return Math.max(session.lastTimestampMs, session.modifiedMs);
-      }),
-    };
+  const projectSummaries: readonly ProjectSummary[] = [...byCwd]
+    .map(([cwd, projectSessions]) => {
+      const project: ProjectSummary = {
+        agent: 'codex',
+        id: cwd,
+        name: cwd === 'unknown' ? 'Unknown project' : basename(cwd),
+        actualPath: cwd === 'unknown' ? undefined : cwd,
+        sessionCount: projectSessions.length,
+        messageCount: sumBy(projectSessions, (session) => {
+          return session.messageCount;
+        }),
+        lastActivityMs: maxOf(projectSessions, (session) => {
+          return Math.max(session.lastTimestampMs, session.modifiedMs);
+        }),
+      };
 
-    return project;
-  }).sort((left, right) => {
-    return right.lastActivityMs - left.lastActivityMs;
-  });
+      return project;
+    })
+    .sort((left, right) => {
+      return right.lastActivityMs - left.lastActivityMs;
+    });
+  return projectSummaries;
 };
 
 export const loadCodexEntries = async (filePath: string): Promise<readonly HistoryEntry[] | undefined> => {
   try {
-    return parseCodexHistory(await readFile(filePath, 'utf8')).entries;
+    const file = await readFile(filePath, 'utf8');
+    return parseCodexHistory(file).entries;
   }
   catch {
     return undefined;

@@ -39,16 +39,18 @@ export const fileFactsStore = <T>(capacity: number): (
     const known = cache.get(filePath);
 
     if (known?.modifiedMs === facts.modifiedMs && known.sizeBytes === facts.sizeBytes) {
-      return {
+      const value = {
         ...known.value,
         ...facts,
       };
+      return value;
     }
 
     let value: T;
 
     try {
-      value = derive(await readFile(filePath, 'utf8'));
+      const file = await readFile(filePath, 'utf8');
+      value = derive(file);
     }
     catch {
       return undefined;
@@ -59,9 +61,10 @@ export const fileFactsStore = <T>(capacity: number): (
       value,
     });
 
-    return {
+    const nextFacts = {
       ...value,
       ...facts,
     };
+    return nextFacts;
   };
 };

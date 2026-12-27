@@ -12,7 +12,7 @@ const reports = new Set<Report>();
 const entryFor = (target: Element, isIntersecting: boolean): IntersectionObserverEntry => {
   const rect = target.getBoundingClientRect();
 
-  return {
+  const intersectionObserverEntry: IntersectionObserverEntry = {
     boundingClientRect: rect,
     intersectionRatio: isIntersecting ? 1 : 0,
     intersectionRect: rect,
@@ -21,6 +21,7 @@ const entryFor = (target: Element, isIntersecting: boolean): IntersectionObserve
     target,
     time: 0,
   };
+  return intersectionObserverEntry;
 };
 
 class TestIntersectionObserver implements IntersectionObserver {
@@ -41,10 +42,13 @@ class TestIntersectionObserver implements IntersectionObserver {
     this.rootMargin = options?.rootMargin ?? '';
 
     this.report = (isIntersecting) => {
-      callback(
-        [...this.targets].map((target) => {
+      const mapped = [...this.targets]
+        .map((target) => {
           return entryFor(target, isIntersecting);
-        }),
+        });
+
+      callback(
+        mapped,
         this,
       );
     };
@@ -76,7 +80,9 @@ export const installIntersectionObserver = (): void => {
 
 // Reports every observed target as on screen, or off it.
 export const intersect = (isIntersecting = true): void => {
-  for (const report of [...reports]) {
+  const items = [...reports];
+
+  for (const report of items) {
     report(isIntersecting);
   }
 };

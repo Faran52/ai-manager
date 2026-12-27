@@ -6,12 +6,13 @@ export const uniqueKeys = <T>(
 ): readonly string[] => {
   const counts = new Map<string, number>();
 
-  return items.map((item) => {
-    const identity = identityOf(item);
-    const seen = counts.get(identity) ?? 0;
+  return items
+    .map((item) => {
+      const identity = identityOf(item);
+      const seen = counts.get(identity) ?? 0;
 
-    counts.set(identity, seen + 1);
+      counts.set(identity, seen + 1);
 
-    return seen === 0 ? identity : `${identity}-${String(seen)}`;
-  });
+      return seen === 0 ? identity : `${identity}-${String(seen)}`;
+    });
 };

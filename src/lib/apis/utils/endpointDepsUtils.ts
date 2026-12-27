@@ -1,13 +1,13 @@
-import { isAgentId } from '@config/agents';
+import { type AgentId, isAgentId } from '@config/agents';
 
+import { hasText } from '@lib/utils/jsonUtils';
 import {
+  type AgentRoots,
   claudePathsFor,
   resolveAgentPaths,
   runPluginAction,
 } from '@services/agents/agentsService';
 
-import type { AgentId } from '@config/agents';
-import type { AgentRoots } from '@services/agents/agentsService';
 import type { ListSessionsBody } from '../contracts';
 
 /*
@@ -35,9 +35,13 @@ export const claudeDirFor = (
   body: ProfileScoped,
   deps: EndpointDeps | undefined,
 ): string | undefined => {
-  return body.profile == null
-    ? undefined
-    : claudePathsFor(resolveEndpointRoots(deps), body.profile)[0];
+  if (body.profile == null) {
+    return undefined;
+  }
+
+  const roots = resolveEndpointRoots(deps);
+
+  return claudePathsFor(roots, body.profile)[0];
 };
 
 // Parsed JSON never yields undefined, so a present profile must be a string.
@@ -46,18 +50,19 @@ export const profileOf = (body: object): string | undefined => {
 };
 
 export const isRuleList = (value: unknown): value is readonly string[] => {
-  return Array.isArray(value) && value.every((entry) => {
-    return typeof entry === 'string';
-  });
+  return Array.isArray(value) && value
+    .every((entry) => {
+      return typeof entry === 'string';
+    });
+};
+
+export const hasAgent = (body: object): body is Record<'agent', AgentId> => {
+  return 'agent' in body && isAgent(body.agent);
 };
 
 // Shared by the sessions list and the project report, which ask for the same pair.
 export const isSessionsBody = (body: object): body is ListSessionsBody => {
-  return 'projectId' in body
-    && typeof body.projectId === 'string'
-    && body.projectId.length > 0
-    && 'agent' in body
-    && isAgent(body.agent);
+  return hasAgent(body) && hasText(body, 'projectId');
 };
 
 /*
@@ -65,20 +70,22 @@ export const isSessionsBody = (body: object): body is ListSessionsBody => {
  * that pins claudeDir still reads the other agents from the real home.
  */
 export const resolveEndpointRoots = (deps: EndpointDeps | undefined): AgentRoots => {
-  const paths = resolveAgentPaths(deps?.home == null
+  const value = deps?.home == null
     ? { env: process.env }
     : {
         env: process.env,
         home: deps.home,
-      });
+      };
+  const paths = resolveAgentPaths(value);
 
   if (deps == null) {
     return paths;
   }
 
-  return {
+  const agentRoots: AgentRoots = {
     ...paths,
     claude: deps.claudeDir != null ? [deps.claudeDir] as const : paths.claude,
     codex: deps.codexDir != null ? [deps.codexDir] as const : paths.codex,
   };
+  return agentRoots;
 };

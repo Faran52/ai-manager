@@ -23,17 +23,23 @@ afterEach(() => {
 describe('browserPlatform', () => {
   test('names the three desktops, and treats anything else as linux', () => {
     pretend('MacIntel');
-    expect(browserPlatform()).toBe('mac');
-    expect(isApplePlatform()).toBe(true);
+    const secondBrowserPlatform = browserPlatform();
+    expect(secondBrowserPlatform).toBe('mac');
+    const applePlatform = isApplePlatform();
+    expect(applePlatform).toBe(true);
 
     pretend('Win32');
-    expect(browserPlatform()).toBe('windows');
-    expect(isApplePlatform()).toBe(false);
+    const thirdBrowserPlatform = browserPlatform();
+    expect(thirdBrowserPlatform).toBe('windows');
+    const secondApplePlatform = isApplePlatform();
+    expect(secondApplePlatform).toBe(false);
 
     pretend('Linux x86_64');
-    expect(browserPlatform()).toBe('linux');
+    const fourthBrowserPlatform = browserPlatform();
+    expect(fourthBrowserPlatform).toBe('linux');
 
     pretend('');
-    expect(browserPlatform()).toBe('linux');
+    const fifthBrowserPlatform = browserPlatform();
+    expect(fifthBrowserPlatform).toBe('linux');
   });
 });

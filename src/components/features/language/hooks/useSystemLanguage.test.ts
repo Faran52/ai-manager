@@ -42,7 +42,8 @@ describe('useSystemLanguage', () => {
       result.current.choose('ko');
     });
 
-    expect(globalThis.localStorage.getItem(languageStorageKey)).toBe('ko');
+    const stored = globalThis.localStorage.getItem(languageStorageKey);
+    expect(stored).toBe('ko');
     expect(result.current.following).toBe(false);
   });
 
@@ -57,7 +58,8 @@ describe('useSystemLanguage', () => {
       result.current.follow();
     });
 
-    expect(globalThis.localStorage.getItem(languageStorageKey)).toBeNull();
+    const stored = globalThis.localStorage.getItem(languageStorageKey);
+    expect(stored).toBeNull();
     expect(result.current.following).toBe(true);
   });
 

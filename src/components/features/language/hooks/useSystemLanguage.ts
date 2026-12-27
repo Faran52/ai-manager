@@ -69,7 +69,7 @@ export const useSystemLanguage = (): SystemLanguageChoice => {
     };
   }, [i18n]);
 
-  return {
+  const systemLanguageChoice: SystemLanguageChoice = {
     following,
     follow: () => {
       forget();
@@ -83,4 +83,5 @@ export const useSystemLanguage = (): SystemLanguageChoice => {
       void i18n.changeLanguage(language);
     },
   };
+  return systemLanguageChoice;
 };

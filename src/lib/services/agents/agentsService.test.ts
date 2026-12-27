@@ -13,6 +13,7 @@ import {
 } from 'vitest';
 
 import {
+  type AgentRoots,
   listAgentProjects,
   listAgentSessions,
   listNewestSessions,
@@ -20,27 +21,28 @@ import {
   resolveAgentPaths,
 } from './agentsService';
 
-import type { AgentRoots } from './agentsService';
-
 const rootsWith = (
   home: string,
   overrides: Partial<AgentRoots>,
 ): AgentRoots => {
-  return {
+  const agentRoots: AgentRoots = {
     ...resolveAgentPaths({
       env: {},
       home,
     }),
     ...overrides,
   };
+  return agentRoots;
 };
 
 test('aggregates projects and dispatches session discovery by agent', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'agents-home-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'agents-home-'));
   const claude = join(home, 'claude-root');
   const codex = join(home, 'codex-root');
 
   await mkdir(join(claude, 'projects', 'p'), { recursive: true });
+
   await writeFile(join(claude, 'projects', 'p', 's.jsonl'), JSON.stringify({
     type: 'user',
     uuid: 'u',
@@ -50,8 +52,10 @@ test('aggregates projects and dispatches session discovery by agent', async () =
       content: 'Hi',
     },
   }));
+
   await mkdir(join(codex, 'sessions'), { recursive: true });
-  await writeFile(join(codex, 'sessions', 'rollout-c.jsonl'), [
+
+  const path = [
     JSON.stringify({
       type: 'session_meta',
       timestamp: '2026-01-02T00:00:00Z',
@@ -69,7 +73,8 @@ test('aggregates projects and dispatches session discovery by agent', async () =
         content: [{ text: 'Codex' }],
       },
     }),
-  ].join('\n'));
+  ].join('\n');
+  await writeFile(join(codex, 'sessions', 'rollout-c.jsonl'), path);
 
   const roots = rootsWith(home, {
     claude: [claude],
@@ -77,22 +82,31 @@ test('aggregates projects and dispatches session discovery by agent', async () =
   });
   const projects = await listAgentProjects(roots);
 
-  expect(projects.map((project) => {
-    return project.agent;
-  }).sort((left, right) => {
-    return left.localeCompare(right);
-  })).toEqual(['claude', 'codex']);
-  expect(await listAgentSessions(roots, 'claude', 'p')).toHaveLength(1);
-  expect(await listAgentSessions(roots, 'codex', '/c')).toHaveLength(1);
-  expect(await listAgentSessions(roots, 'codex')).toHaveLength(1);
+  const sorted = projects
+    .map((project) => {
+      return project.agent;
+    })
+    .sort((left, right) => {
+      return left.localeCompare(right);
+    });
+  expect(sorted).toEqual(['claude', 'codex']);
+
+  const agentSessions = await listAgentSessions(roots, 'claude', 'p');
+  expect(agentSessions).toHaveLength(1);
+  const secondAgentSessions = await listAgentSessions(roots, 'codex', '/c');
+  expect(secondAgentSessions).toHaveLength(1);
+  const thirdAgentSessions = await listAgentSessions(roots, 'codex');
+  expect(thirdAgentSessions).toHaveLength(1);
 });
 
 test('carries a sibling profile through to its projects and sessions', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'agents-profile-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'agents-profile-'));
   const primary = join(home, '.claude');
   const personal = join(home, '.claude-personal');
 
   await mkdir(join(primary, 'projects', 'p'), { recursive: true });
+
   await writeFile(join(primary, 'projects', 'p', 's.jsonl'), JSON.stringify({
     type: 'user',
     uuid: 'u',
@@ -102,7 +116,9 @@ test('carries a sibling profile through to its projects and sessions', async () 
       content: 'Hi',
     },
   }));
+
   await mkdir(join(personal, 'projects', 'q'), { recursive: true });
+
   await writeFile(join(personal, 'projects', 'q', 's.jsonl'), JSON.stringify({
     type: 'user',
     uuid: 'u2',
@@ -116,12 +132,15 @@ test('carries a sibling profile through to its projects and sessions', async () 
   const roots = rootsWith(home, { claude: [primary, personal] });
   const projects = await listAgentProjects(roots);
 
-  expect(projects.find((project) => {
-    return project.id === 'p';
-  })?.profile).toBeUndefined();
-  expect(projects.find((project) => {
-    return project.id === 'q';
-  })?.profile).toBe('Personal');
+  expect(projects
+    .find((project) => {
+      return project.id === 'p';
+    })?.profile).toBeUndefined();
+
+  expect(projects
+    .find((project) => {
+      return project.id === 'q';
+    })?.profile).toBe('Personal');
 
   const sessions = await listAgentSessions(roots, 'claude', 'q');
 
@@ -129,11 +148,13 @@ test('carries a sibling profile through to its projects and sessions', async () 
 });
 
 test('routes CodeBuddy through the Claude reader and Pi through its own', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'agent-families-'));
+  const tempDir = tmpdir();
+  const root = await mkdtemp(join(tempDir, 'agent-families-'));
   const codebuddy = join(root, 'codebuddy');
   const pi = join(root, 'pi');
 
   await mkdir(join(codebuddy, 'projects', 'buddy'), { recursive: true });
+
   await writeFile(join(codebuddy, 'projects', 'buddy', 'b.jsonl'), JSON.stringify({
     type: 'user',
     uuid: 'b',
@@ -143,7 +164,9 @@ test('routes CodeBuddy through the Claude reader and Pi through its own', async 
       content: 'Buddy',
     },
   }));
+
   await mkdir(join(pi, '--repo--'), { recursive: true });
+
   await writeFile(join(pi, '--repo--', 'p.jsonl'), JSON.stringify({
     type: 'message',
     timestamp: '2026-01-02T00:00:00Z',
@@ -161,28 +184,41 @@ test('routes CodeBuddy through the Claude reader and Pi through its own', async 
   });
   const [session] = await listAgentSessions(roots, 'pi', '--repo--');
 
-  expect(new Set((await listAgentProjects(roots)).map((project) => {
-    return project.agent;
-  }))).toEqual(new Set(['codebuddy', 'pi']));
-  expect(await listAgentSessions(roots, 'codebuddy', 'buddy')).toMatchObject([{ agent: 'codebuddy' }]);
-  expect(await loadAgentEntries(session?.filePath ?? '', 'pi', [pi])).toHaveLength(1);
-  expect(await loadAgentEntries('/missing', 'claude', [...roots.claude])).toBeUndefined();
-  expect(await loadAgentEntries('/missing', 'codex', [...roots.codex])).toBeUndefined();
-  await expect(loadAgentEntries(root, 'codex', [root])).resolves.toBeUndefined();
+  const agentProjects = (await listAgentProjects(roots));
+  const set = new Set(agentProjects
+    .map((project) => {
+      return project.agent;
+    }));
+  expect(set).toEqual(new Set(['codebuddy', 'pi']));
+
+  const agentSessions = await listAgentSessions(roots, 'codebuddy', 'buddy');
+  expect(agentSessions).toMatchObject([{ agent: 'codebuddy' }]);
+  const agentEntries = await loadAgentEntries(session?.filePath ?? '', 'pi', [pi]);
+  expect(agentEntries).toHaveLength(1);
+  const missingAgentEntries = await loadAgentEntries('/missing', 'claude', [...roots.claude]);
+  expect(missingAgentEntries).toBeUndefined();
+  const secondAgentEntries = await loadAgentEntries('/missing', 'codex', [...roots.codex]);
+  expect(secondAgentEntries).toBeUndefined();
+  const thirdAgentEntries = loadAgentEntries(root, 'codex', [root]);
+  await expect(thirdAgentEntries).resolves.toBeUndefined();
 });
 
 test('loadAgentEntries refuses Pi files outside their roots', async () => {
-  const outside = await mkdtemp(join(tmpdir(), 'agent-outside-'));
-  const root = await mkdtemp(join(tmpdir(), 'agent-root-'));
+  const tempDir = tmpdir();
+  const outside = await mkdtemp(join(tempDir, 'agent-outside-'));
+  const secondTempDir = tmpdir();
+  const root = await mkdtemp(join(secondTempDir, 'agent-root-'));
   const file = join(outside, 'chat.jsonl');
 
   await writeFile(file, '{}');
 
-  await expect(loadAgentEntries(file, 'pi', [root])).resolves.toBeUndefined();
+  const agentEntries = loadAgentEntries(file, 'pi', [root]);
+  await expect(agentEntries).resolves.toBeUndefined();
 });
 
 test('loadAgentEntries refuses copilot journals outside their roots', async () => {
-  const outside = await mkdtemp(join(tmpdir(), 'copilot-outside-'));
+  const tempDir = tmpdir();
+  const outside = await mkdtemp(join(tempDir, 'copilot-outside-'));
   const file = join(outside, 'chat.jsonl');
 
   await writeFile(file, JSON.stringify({
@@ -198,13 +234,16 @@ test('loadAgentEntries refuses copilot journals outside their roots', async () =
     },
   }));
 
-  const root = await mkdtemp(join(tmpdir(), 'copilot-root-'));
+  const secondTempDir = tmpdir();
+  const root = await mkdtemp(join(secondTempDir, 'copilot-root-'));
 
-  await expect(loadAgentEntries(file, 'copilot', [root])).resolves.toBeUndefined();
+  const agentEntries = loadAgentEntries(file, 'copilot', [root]);
+  await expect(agentEntries).resolves.toBeUndefined();
 });
 
 test('loadAgentEntries reads antigravity transcripts and refuses ones outside their roots', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'antigravity-root-'));
+  const tempDir = tmpdir();
+  const root = await mkdtemp(join(tempDir, 'antigravity-root-'));
   const logs = join(root, 'brain', 'conv-1', '.system_generated', 'logs');
 
   await mkdir(logs, { recursive: true });
@@ -217,21 +256,27 @@ test('loadAgentEntries reads antigravity transcripts and refuses ones outside th
     content: 'Hello Antigravity',
   }));
 
-  await expect(loadAgentEntries(file, 'antigravity', [root])).resolves.toHaveLength(1);
+  const agentEntries = loadAgentEntries(file, 'antigravity', [root]);
+  await expect(agentEntries).resolves.toHaveLength(1);
 
-  const outside = await mkdtemp(join(tmpdir(), 'antigravity-outside-'));
+  const secondTempDir = tmpdir();
+  const outside = await mkdtemp(join(secondTempDir, 'antigravity-outside-'));
 
-  await expect(loadAgentEntries(file, 'antigravity', [outside])).resolves.toBeUndefined();
+  const secondAgentEntries = loadAgentEntries(file, 'antigravity', [outside]);
+  await expect(secondAgentEntries).resolves.toBeUndefined();
 });
 
 describe('listNewestSessions', () => {
   const homeWithTwo = async (): Promise<string> => {
-    const home = await mkdtemp(join(tmpdir(), 'newest-'));
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'newest-'));
     const claude = join(home, '.claude', 'projects', 'p');
 
     await mkdir(claude, { recursive: true });
 
-    for (const [name, day] of [['old', '01'], ['new', '09']]) {
+    const items = [['old', '01'], ['new', '09']];
+
+    for (const [name, day] of items) {
       await writeFile(join(claude, `${String(name)}.jsonl`), JSON.stringify({
         type: 'user',
         uuid: String(name),
@@ -253,9 +298,11 @@ describe('listNewestSessions', () => {
       home,
     }), 10);
 
-    expect(sessions.map((session) => {
-      return session.id;
-    })).toEqual(['new', 'old']);
+    const mapped = sessions
+      .map((session) => {
+        return session.id;
+      });
+    expect(mapped).toEqual(['new', 'old']);
   });
 
   test('stops at the cap it was given', async () => {
@@ -265,8 +312,10 @@ describe('listNewestSessions', () => {
       home,
     }), 1);
 
-    expect(sessions.map((session) => {
-      return session.id;
-    })).toEqual(['new']);
+    const mapped = sessions
+      .map((session) => {
+        return session.id;
+      });
+    expect(mapped).toEqual(['new']);
   });
 });

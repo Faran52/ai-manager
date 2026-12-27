@@ -1,8 +1,11 @@
 import { homedir } from 'node:os';
 
-import { runClaudeCli } from './claudeCliUtils';
+import {
+  type ClaudeCliResult,
+  type ClaudeCliRunner,
+  runClaudeCli,
+} from './claudeCliUtils';
 
-import type { ClaudeCliResult, ClaudeCliRunner } from './claudeCliUtils';
 import type { SetupScope } from './setupUtils';
 
 export type PluginActionName = 'install' | 'enable' | 'disable';
@@ -28,9 +31,15 @@ const BASE_ARGS: Record<PluginActionName, readonly string[]> = {
  * mandatory: the shell is never a TTY, and a prompt would hang instead of failing.
  */
 export const pluginActionArgs = (request: PluginActionRequest): readonly string[] => {
-  const base = [...BASE_ARGS[request.action], request.plugin, '-s', request.scope];
+  const base = [
+    ...BASE_ARGS[request.action],
+    request.plugin,
+    '-s',
+    request.scope,
+  ];
 
-  return request.action === 'install' ? [...base, '-y'] : base;
+  const texts: readonly string[] = request.action === 'install' ? [...base, '-y'] : base;
+  return texts;
 };
 
 // A project-scoped action resolves the project from the working directory.
@@ -46,7 +55,8 @@ export const runPluginAction = (
   request: PluginActionRequest,
   run: ClaudeCliRunner = runClaudeCli,
 ): Promise<ClaudeCliResult> => {
-  return run(pluginActionArgs(request), {
+  const args = pluginActionArgs(request);
+  return run(args, {
     cwd: pluginActionCwd(request),
     claudeDir: request.claudeDir,
   });

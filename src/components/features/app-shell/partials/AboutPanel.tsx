@@ -8,8 +8,8 @@ import { Button } from '@ui/index';
 
 import { versionLine } from '../utils/aboutUtils';
 
-import type { ProbeStage } from '@features/updates';
 import type { FC } from 'react';
+import type { ProbeStage } from '../../updates';
 
 export interface AboutPanelProps {
   readonly stage: ProbeStage;

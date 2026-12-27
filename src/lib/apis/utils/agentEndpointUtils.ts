@@ -1,11 +1,15 @@
-import { managedAgents } from '@config/agents';
+import { type AgentId, managedAgents } from '@config/agents';
 
+import { hasText } from '@lib/utils/jsonUtils';
 import {
   pathsFor,
+  type PluginActionName,
+  type PluginActionRequest,
   readAgentSetup,
   readClaudePlugins,
   readProjectTrust,
   runPluginAction,
+  type SetupScope,
   validateAgentSetup,
 } from '@services/agents/agentsService';
 
@@ -15,22 +19,17 @@ import {
   readJsonObject,
   withJsonErrors,
 } from '../apiHandler';
-import { BAD_REQUEST } from '../constants';
+import { BAD_GATEWAY, BAD_REQUEST } from '../constants';
 
 import {
   claudeDirFor,
+  type EndpointDeps,
   profileOf,
+  type ProfileScoped,
   resolveEndpointRoots,
 } from './endpointDepsUtils';
 
-import type { AgentId } from '@config/agents';
-import type {
-  PluginActionName,
-  PluginActionRequest,
-  SetupScope,
-} from '@services/agents/agentsService';
 import type { AgentSetupBody } from '../contracts';
-import type { EndpointDeps, ProfileScoped } from './endpointDepsUtils';
 
 // The request plus the profile it names, resolved to a config dir by the handler.
 type PluginActionInput = PluginActionRequest & ProfileScoped;
@@ -56,21 +55,27 @@ const isSetupScope = (value: unknown): value is SetupScope => {
 };
 
 const parsePluginActionBody = (body: object): PluginActionInput | undefined => {
-  if (!('action' in body) || !isPluginActionName(body.action)
-    || !('plugin' in body) || typeof body.plugin !== 'string'
-    || body.plugin.length === 0 || /\s/u.test(body.plugin)
-    || !('scope' in body) || !isSetupScope(body.scope)
-    || !('projectPath' in body) || typeof body.projectPath !== 'string' || body.projectPath.length === 0) {
+  if (!('action' in body) || !isPluginActionName(body.action)) {
     return undefined;
   }
 
-  return {
+  if (!('scope' in body) || !isSetupScope(body.scope) || !hasText(body, 'projectPath')) {
+    return undefined;
+  }
+
+  if (!hasText(body, 'plugin') || /\s/u.test(body.plugin)) {
+    return undefined;
+  }
+
+  const input: PluginActionInput = {
     action: body.action,
     plugin: body.plugin,
     scope: body.scope,
     projectPath: body.projectPath,
     profile: profileOf(body),
   };
+
+  return input;
 };
 
 export const handleAgentSetup = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
@@ -85,21 +90,35 @@ export const handleAgentSetup = async (request: Request, deps?: EndpointDeps): P
      * One Claude card per config dir: each keeps its own rules, MCP servers and
      * settings. Plugins, usage and trust stay facts about the default root.
      */
+    const roots = resolveEndpointRoots(deps);
+
+    const defaultDir = [undefined];
+
     const perDir = (agent: AgentId): readonly (string | undefined)[] => {
-      return agent === 'claude' ? pathsFor(resolveEndpointRoots(deps), agent) : [undefined];
+      return agent === 'claude' ? pathsFor(roots, agent) : defaultDir;
     };
+
     const scoped = body.projectPath.length > 0;
-    const [setups, findings, plugins, trust] = await Promise.all([
-      Promise.all(managedAgents.flatMap((agent) => {
-        return perDir(agent).map((claudeDir) => {
+    const setupReads = managedAgents.flatMap((agent) => {
+      return perDir(agent)
+        .map((claudeDir) => {
           return readAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
         });
-      })),
-      Promise.all(managedAgents.flatMap((agent) => {
-        return perDir(agent).map((claudeDir) => {
+    });
+    const findingReads = managedAgents.flatMap((agent) => {
+      return perDir(agent)
+        .map((claudeDir) => {
           return validateAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
         });
-      })),
+    });
+    const [
+      setups,
+      findings,
+      plugins,
+      trust,
+    ] = await Promise.all([
+      Promise.all(setupReads),
+      Promise.all(findingReads),
       readClaudePlugins(body.projectPath, deps?.home),
       scoped ? readProjectTrust(body.projectPath, deps?.home) : UNSCOPED_TRUST,
     ]);
@@ -129,7 +148,9 @@ export const handlePluginAction = async (request: Request, deps?: EndpointDeps):
     }, deps?.pluginAction);
 
     if (!result.ok) {
-      return jsonError(502, result.output.length > 0 ? result.output : 'The Claude CLI rejected the plugin action.');
+      const reason = result.output.length > 0 ? result.output : 'The Claude CLI rejected the plugin action.';
+
+      return jsonError(BAD_GATEWAY, reason);
     }
 
     return jsonOk({ ok: true });

@@ -47,7 +47,11 @@ export const AnalyticsReport: FC<AnalyticsReportProps> = ({ stats, onOpenSession
         <ModelDistribution models={stats.models} />
       </ReportSection>
 
-      <ReportSection title={t('tools')} aside={t('unitCalls')} index={2}>
+      <ReportSection
+        title={t('tools')}
+        aside={t('unitCalls')}
+        index={2}
+      >
         <ToolUsageList tools={stats.tools} />
       </ReportSection>
 

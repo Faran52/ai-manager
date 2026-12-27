@@ -17,12 +17,17 @@ export const useSettings = (
   // with a project chosen, so a fallback in there would be an unreachable branch.
   const path = projectPath ?? '';
   const load = useCallback(async () => {
-    return (await fetchSettings({
+    const settings = (await fetchSettings({
       projectPath: path,
       agent,
       profile,
-    })).scopes;
-  }, [agent, path, profile]);
+    }));
+    return settings.scopes;
+  }, [
+    agent,
+    path,
+    profile,
+  ]);
 
   return useAsyncResource(load, projectPath != null);
 };

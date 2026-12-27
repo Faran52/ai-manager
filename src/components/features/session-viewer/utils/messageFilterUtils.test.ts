@@ -99,10 +99,13 @@ describe('message filters', () => {
       throw new Error('filter fixtures missing');
     }
 
-    expect(countVisibleEntries(entries, defaults)).toBe(5);
-    expect(assistant.kind === 'assistant' && assistant.blocks.every((block) => {
-      return blockIsVisible(block, defaults);
-    })).toBe(true);
+    const visibleEntries = countVisibleEntries(entries, defaults);
+    expect(visibleEntries).toBe(5);
+
+    expect(assistant.kind === 'assistant' && assistant.blocks
+      .every((block) => {
+        return blockIsVisible(block, defaults);
+      })).toBe(true);
 
     const noHuman = toggleMessageFilter(defaults, 'human');
     const noAi = toggleMessageFilter(defaults, 'ai');
@@ -111,16 +114,30 @@ describe('message filters', () => {
     const noTools = toggleMessageFilter(defaults, 'tools');
     const noCommands = toggleMessageFilter(defaults, 'commands');
 
-    expect(hasActiveMessageFilters(defaults)).toBe(false);
-    expect(hasActiveMessageFilters(noHuman)).toBe(true);
-    expect(countVisibleEntries(entries, noHuman)).toBe(3);
-    expect(entryIsVisible(assistant, noAi)).toBe(false);
-    expect(entryIsVisible(userText, noText)).toBe(false);
-    expect(entryIsVisible(userCommand, noCommands)).toBe(false);
-    expect(entryIsVisible(userTool, noTools)).toBe(false);
-    expect(assistant.kind === 'assistant' && assistant.blocks.map((block) => {
-      return blockIsVisible(block, noThinking);
-    })).toEqual([true, false, false, true]);
+    const activeMessageFilters = hasActiveMessageFilters(defaults);
+    expect(activeMessageFilters).toBe(false);
+    const secondActiveMessageFilters = hasActiveMessageFilters(noHuman);
+    expect(secondActiveMessageFilters).toBe(true);
+    const secondVisibleEntries = countVisibleEntries(entries, noHuman);
+    expect(secondVisibleEntries).toBe(3);
+    const secondEntryIsVisible = entryIsVisible(assistant, noAi);
+    expect(secondEntryIsVisible).toBe(false);
+    const thirdEntryIsVisible = entryIsVisible(userText, noText);
+    expect(thirdEntryIsVisible).toBe(false);
+    const fourthEntryIsVisible = entryIsVisible(userCommand, noCommands);
+    expect(fourthEntryIsVisible).toBe(false);
+    const fifthEntryIsVisible = entryIsVisible(userTool, noTools);
+    expect(fifthEntryIsVisible).toBe(false);
+
+    expect(assistant.kind === 'assistant' && assistant.blocks
+      .map((block) => {
+        return blockIsVisible(block, noThinking);
+      })).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
   });
 });
 
@@ -151,18 +168,31 @@ test('splits a turn into the blocks a filter keeps and the count it drops', () =
 
   expect(result.blocks).toHaveLength(2);
   expect(result.hiddenCount).toBe(1);
-  expect(visibleAssistantBlocks(blocks, defaultMessageFilters()).hiddenCount).toBe(0);
+  const secondDefaultMessageFilters = defaultMessageFilters();
+  expect(visibleAssistantBlocks(blocks, secondDefaultMessageFilters).hiddenCount).toBe(0);
 });
 
 test('round-trips filters through storage and rejects damaged values', () => {
-  const filters = toggleMessageFilter(toggleMessageFilter(defaultMessageFilters(), 'human'), 'thinking');
+  const secondDefaultMessageFilters = defaultMessageFilters();
+  const filters = toggleMessageFilter(toggleMessageFilter(secondDefaultMessageFilters, 'human'), 'thinking');
   const encoded = encodeMessageFilters(filters);
 
   expect(encoded).toBe('011011');
-  expect(decodeMessageFilters(encoded)).toEqual(filters);
-  expect(decodeMessageFilters('111111')).toEqual(defaultMessageFilters());
+  const messageFilters = decodeMessageFilters(encoded);
+  expect(messageFilters).toEqual(filters);
+  const secondMessageFilters = decodeMessageFilters('111111');
+  expect(secondMessageFilters).toEqual(defaultMessageFilters());
 
-  for (const damaged of [null, '', '11111', '1111111', '11111x']) {
-    expect(decodeMessageFilters(damaged)).toEqual(defaultMessageFilters());
+  const items = [
+    null,
+    '',
+    '11111',
+    '1111111',
+    '11111x',
+  ];
+
+  for (const damaged of items) {
+    const thirdMessageFilters = decodeMessageFilters(damaged);
+    expect(thirdMessageFilters).toEqual(defaultMessageFilters());
   }
 });

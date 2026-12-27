@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SlidersHorizontal } from 'lucide-react';
 
-import { projectScopedSettingsAgents } from '@config/agents';
+import { type AgentId, projectScopedSettingsAgents } from '@config/agents';
 
 import { writeSettings } from '@lib/apis/apiClient';
 
@@ -19,13 +19,10 @@ import {
   ReadOnlyScopeCard,
   ScopeTabs,
 } from './partials';
-import { draftOf } from './utils/settingsDraftUtils';
+import { type Draft, draftOf } from './utils/settingsDraftUtils';
 
-import type { AgentId } from '@config/agents';
-import type { AsyncResource } from '@features/history-data';
 import type { ScopeSettings, SettingsScope } from '@services/settings/settingsService';
-import type { FC } from 'react';
-import type { Draft } from './utils/settingsDraftUtils';
+import type { AsyncResource } from '../history-data';
 
 export interface SettingsViewProps {
   readonly settings: AsyncResource<readonly ScopeSettings[]>;
@@ -49,10 +46,11 @@ export const SettingsView: FC<SettingsViewProps> = ({
   const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
   const mutation = useMutationRunner();
   const [savedPath, setSavedPath] = useState<string>();
-  const current = scopes.find((scope) => {
-    return scope.scope === active;
-  });
-  const reload = settings.reload;
+  const current = scopes
+    .find((scope) => {
+      return scope.scope === active;
+    });
+  const { reload } = settings;
 
   const draft = current == null ? undefined : drafts[current.path] ?? draftOf(current);
   const dirty = current != null && drafts[current.path] != null;
@@ -71,20 +69,25 @@ export const SettingsView: FC<SettingsViewProps> = ({
   };
 
   const save = (path: string, value: Draft): void => {
-    void mutation.run(async () => {
-      await writeSettings({
-        projectPath: projectPath ?? '',
-        scope: active,
-        patch: value,
-        agent,
-        profile,
+    void mutation
+      .run(async () => {
+        await writeSettings({
+          projectPath: projectPath ?? '',
+          scope: active,
+          patch: value,
+          agent,
+          profile,
+        });
+
+        const kept = Object.entries(drafts)
+          .filter(([key]) => {
+            return key !== path;
+          });
+        setDrafts(Object.fromEntries(kept));
+
+        setSavedPath(path);
+        reload();
       });
-      setDrafts(Object.fromEntries(Object.entries(drafts).filter(([key]) => {
-        return key !== path;
-      })));
-      setSavedPath(path);
-      reload();
-    });
   };
 
   return (

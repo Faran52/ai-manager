@@ -27,7 +27,9 @@ export const talliedBy = (projects: readonly ProjectSummary[]): readonly AgentTa
     });
   }
 
-  return [...sessions.values()].sort((left, right) => {
-    return right.sessions - left.sessions;
-  });
+  const agentTallies: readonly AgentTally[] = [...sessions.values()]
+    .sort((left, right) => {
+      return right.sessions - left.sessions;
+    });
+  return agentTallies;
 };

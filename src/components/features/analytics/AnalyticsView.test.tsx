@@ -12,8 +12,8 @@ import {
 
 import { AnalyticsView } from './AnalyticsView';
 
-import type { AsyncStatus } from '@features/history-data';
 import type { ProjectStats } from '@services/stats/statsService';
+import type { AsyncStatus } from '../history-data';
 
 const stats: ProjectStats = {
   projectId: 'p',
@@ -88,8 +88,10 @@ const settled = async (view: ReturnType<typeof renderView>) => {
 test('shows project loading and empty states', async () => {
   const view = await settled(renderView(null, 'loading'));
 
-  expect(screen.getByRole('status')).toBeDefined();
-  expect(screen.getByText('Loading analytics')).toBeDefined();
+  const status = screen.getByRole('status');
+  expect(status).toBeDefined();
+  const loadingAnalyticsText = screen.getByText('Loading analytics');
+  expect(loadingAnalyticsText).toBeDefined();
 
   view.rerender(
     <AnalyticsView
@@ -100,7 +102,8 @@ test('shows project loading and empty states', async () => {
     />,
   );
 
-  expect(await screen.findByText(/No analytics for webapp/)).toBeDefined();
+  const noAnalyticsForText = await screen.findByText(/No analytics for webapp/);
+  expect(noAnalyticsForText).toBeDefined();
 });
 
 test('renders project metrics, panels and opens a top session', async () => {
@@ -108,13 +111,19 @@ test('renders project metrics, panels and opens a top session', async () => {
 
   renderView(stats, 'ready', onOpenSession);
 
-  expect(screen.getByText('12k')).toBeDefined();
+  const text = screen.getByText('12k');
+  expect(text).toBeDefined();
   expect(screen.getAllByText('3.5k').length).toBeGreaterThan(0);
-  expect(screen.getAllByText('$0.40')).toHaveLength(2);
-  expect(screen.getByText('claude-sonnet-5')).toBeDefined();
-  expect(screen.getByText('Bash')).toBeDefined();
-  expect(screen.getByText('Big one')).toBeDefined();
-  expect(document.querySelector('[data-activity-heatmap]')).not.toBeNull();
+  const texts = screen.getAllByText('$0.40');
+  expect(texts).toHaveLength(2);
+  const claudeSonnetText = screen.getByText('claude-sonnet-5');
+  expect(claudeSonnetText).toBeDefined();
+  const bashText = screen.getByText('Bash');
+  expect(bashText).toBeDefined();
+  const bigOneText = screen.getByText('Big one');
+  expect(bigOneText).toBeDefined();
+  const activityHeatmap = document.querySelector('[data-activity-heatmap]');
+  expect(activityHeatmap).not.toBeNull();
 
   await userEvent.click(screen.getByText('Big one'));
 
@@ -127,7 +136,8 @@ test('renders project analytics without ranked sessions', async () => {
     topSessions: [],
   }));
 
-  expect(document.querySelector('[data-top-sessions]')).not.toBeNull();
+  const topSessions = document.querySelector('[data-top-sessions]');
+  expect(topSessions).not.toBeNull();
 });
 
 test('labels project metrics without recorded usage', async () => {
@@ -144,9 +154,12 @@ test('labels project metrics without recorded usage', async () => {
     },
   }));
 
-  expect(screen.getByText('Not recorded')).toBeDefined();
-  expect(screen.getByText("Token activity isn't recorded for this agent.")).toBeDefined();
-  expect(document.querySelector('[data-activity-heatmap]')).toBeNull();
+  const notRecordedText = screen.getByText('Not recorded');
+  expect(notRecordedText).toBeDefined();
+  const tokenActivityIsnText = screen.getByText("Token activity isn't recorded for this agent.");
+  expect(tokenActivityIsnText).toBeDefined();
+  const activityHeatmap = document.querySelector('[data-activity-heatmap]');
+  expect(activityHeatmap).toBeNull();
 });
 
 test('shows the session id when a ranked session has no title', async () => {
@@ -164,12 +177,15 @@ test('shows the session id when a ranked session has no title', async () => {
     }],
   }));
 
-  expect(screen.getByText('zzz')).toBeDefined();
+  const zzzText = screen.getByText('zzz');
+  expect(zzzText).toBeDefined();
 });
 
 test('shows a project error state', async () => {
   await settled(renderView(null, 'error'));
 
-  expect(screen.getByText("Couldn't load analytics for webapp")).toBeDefined();
-  expect(screen.getByText('Try refreshing from the header.')).toBeDefined();
+  const couldnTLoadText = screen.getByText("Couldn't load analytics for webapp");
+  expect(couldnTLoadText).toBeDefined();
+  const tryRefreshingFromText = screen.getByText('Try refreshing from the header.');
+  expect(tryRefreshingFromText).toBeDefined();
 });

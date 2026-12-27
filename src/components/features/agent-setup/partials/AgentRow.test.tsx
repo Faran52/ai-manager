@@ -26,7 +26,7 @@ const FINDING: SetupFinding = {
 };
 
 const setup = (overrides: Partial<AgentSetup> = {}): AgentSetup => {
-  return {
+  const agentSetup: AgentSetup = {
     agent: 'claude',
     mcpServers: [],
     rules: [],
@@ -37,6 +37,7 @@ const setup = (overrides: Partial<AgentSetup> = {}): AgentSetup => {
     },
     ...overrides,
   };
+  return agentSetup;
 };
 
 const renderRow = (
@@ -86,25 +87,29 @@ test('sums the agent up in one sentence, with no figure for what it does not rec
         modifiedMs,
       },
     ],
-    plugins: [true, false].map((enabled) => {
-      return {
-        id: `${enabled ? 'review' : 'sleeping'}@official`,
-        marketplace: 'official',
-        scope: 'user',
-        enabled,
-        version: '1.0.0',
-        knownMarketplace: true,
-      };
-    }),
+    plugins: [true, false]
+      .map((enabled) => {
+        const entry = {
+          id: `${enabled ? 'review' : 'sleeping'}@official`,
+          marketplace: 'official',
+          scope: 'user',
+          enabled,
+          version: '1.0.0',
+          knownMarketplace: true,
+        } as const;
+        return entry;
+      }),
   }));
 
-  expect(summaryOf('claude')).toBe('Claude Code1 MCP server, 2 rules files, 1 of 2 plugins on');
+  const summary = summaryOf('claude');
+  expect(summary).toBe('Claude Code1 MCP server, 2 rules files, 1 of 2 plugins on');
 });
 
 test('leaves the sentence out where the agent records nothing', () => {
   renderRow(setup({ agent: 'cursor' }));
 
-  expect(summaryOf('cursor')).toBe('Cursor');
+  const summary = summaryOf('cursor');
+  expect(summary).toBe('Cursor');
 });
 
 test('keeps the detail out of the table until the row is opened', () => {
@@ -117,7 +122,8 @@ test('keeps the detail out of the table until the row is opened', () => {
     }],
   }));
 
-  expect(screen.queryByText('context7')).toBeNull();
+  const context7Text = screen.queryByText('context7');
+  expect(context7Text).toBeNull();
 });
 
 test('names each server with its scope, and keeps the file it came from behind it', () => {
@@ -133,9 +139,12 @@ test('names each server with its scope, and keeps the file it came from behind i
     { open: true },
   );
 
-  expect(screen.getByText('context7')).toBeDefined();
-  expect(screen.getByText('user')).toBeDefined();
-  expect(document.querySelector('[title="/Users/dev/.claude.json"]')).not.toBeNull();
+  const context7Text = screen.getByText('context7');
+  expect(context7Text).toBeDefined();
+  const userText = screen.getByText('user');
+  expect(userText).toBeDefined();
+  const titleUsersDev = document.querySelector('[title="/Users/dev/.claude.json"]');
+  expect(titleUsersDev).not.toBeNull();
 });
 
 test('prefers the launch command over the file when a server records one', () => {
@@ -151,7 +160,8 @@ test('prefers the launch command over the file when a server records one', () =>
     { open: true },
   );
 
-  expect(document.querySelector('[title="npx -y @jetbrains/mcp-proxy"]')).not.toBeNull();
+  const titleNpxY = document.querySelector('[title="npx -y @jetbrains/mcp-proxy"]');
+  expect(titleNpxY).not.toBeNull();
 });
 
 test('sizes and ages a rules file, and calls out an empty one', () => {
@@ -175,10 +185,14 @@ test('sizes and ages a rules file, and calls out an empty one', () => {
     { open: true },
   );
 
-  expect(screen.getByText('CLAUDE.md')).toBeDefined();
-  expect(screen.getByText('~/.claude/CLAUDE.md')).toBeDefined();
-  expect(screen.getByText(/552B/u)).toBeDefined();
-  expect(screen.getByText(/empty/u)).toBeDefined();
+  const claudeMdText = screen.getByText('CLAUDE.md');
+  expect(claudeMdText).toBeDefined();
+  const claudeClaudeMdText = screen.getByText('~/.claude/CLAUDE.md');
+  expect(claudeClaudeMdText).toBeDefined();
+  const bText = screen.getByText(/552B/u);
+  expect(bText).toBeDefined();
+  const emptyText = screen.getByText(/empty/u);
+  expect(emptyText).toBeDefined();
 });
 
 test('leaves out a group the agent records nothing for', () => {
@@ -196,10 +210,14 @@ test('leaves out a group the agent records nothing for', () => {
     { open: true },
   );
 
-  expect(screen.getByText('.cursorrules')).toBeDefined();
-  expect(screen.queryByText('MCP servers')).toBeNull();
-  expect(screen.queryByText('Model')).toBeNull();
-  expect(screen.queryByText('None')).toBeNull();
+  const cursorrulesText = screen.getByText('.cursorrules');
+  expect(cursorrulesText).toBeDefined();
+  const mcpServersText = screen.queryByText('MCP servers');
+  expect(mcpServersText).toBeNull();
+  const modelText = screen.queryByText('Model');
+  expect(modelText).toBeNull();
+  const noneText = screen.queryByText('None');
+  expect(noneText).toBeNull();
 });
 
 test('names the provider and credential the agent records', () => {
@@ -216,9 +234,12 @@ test('names the provider and credential the agent records', () => {
     { open: true },
   );
 
-  expect(screen.getByText('gpt-5.4')).toBeDefined();
-  expect(screen.getByText('openai')).toBeDefined();
-  expect(screen.getByText('API key')).toBeDefined();
+  const gptText = screen.getByText('gpt-5.4');
+  expect(gptText).toBeDefined();
+  const openaiText = screen.getByText('openai');
+  expect(openaiText).toBeDefined();
+  const apiKeyText = screen.getByText('API key');
+  expect(apiKeyText).toBeDefined();
 });
 
 test('says nothing about credentials where the agent reports none', () => {
@@ -230,8 +251,10 @@ test('says nothing about credentials where the agent reports none', () => {
     },
   }), { open: true });
 
-  expect(screen.getByText('sonnet')).toBeDefined();
-  expect(screen.queryByText('No credentials')).toBeNull();
+  const sonnetText = screen.getByText('sonnet');
+  expect(sonnetText).toBeDefined();
+  const noCredentialsText = screen.queryByText('No credentials');
+  expect(noCredentialsText).toBeNull();
 });
 
 test('leads the pane with why the row is flagged', () => {
@@ -240,45 +263,53 @@ test('leads the pane with why the row is flagged', () => {
     open: true,
   });
 
-  expect(screen.getByText('Problem')).toBeDefined();
-  expect(screen.getByText('Hook script is missing or not executable')).toBeDefined();
+  const problemText = screen.getByText('Problem');
+  expect(problemText).toBeDefined();
+  const hookScriptIsText = screen.getByText('Hook script is missing or not executable');
+  expect(hookScriptIsText).toBeDefined();
 });
 
 test('marks a flagged row and says why for a screen reader', () => {
   renderRow(setup(), { findings: [FINDING] });
 
-  expect(screen.getByText('Check setup')).toBeDefined();
+  const checkSetupText = screen.getByText('Check setup');
+  expect(checkSetupText).toBeDefined();
 });
 
 test('names every server of a crowded agent rather than cutting the list', () => {
   renderRow(
     setup({
       mcpServers: Array.from({ length: 12 }, (_, index) => {
-        return {
+        const entry = {
           name: `server-${String(index)}`,
           scope: 'user' as const,
           source: '/Users/dev/.claude.json',
           command: undefined,
         };
+        return entry;
       }),
     }),
     { open: true },
   );
 
-  expect(screen.getByText('server-0')).toBeDefined();
-  expect(screen.getByText('server-11')).toBeDefined();
+  const serverText = screen.getByText('server-0');
+  expect(serverText).toBeDefined();
+  const secondServerText = screen.getByText('server-11');
+  expect(secondServerText).toBeDefined();
 });
 
 test('offers the plugin table to claude alone', () => {
   renderRow(setup(), { open: true });
 
-  expect(screen.getByRole('button', { name: 'Plugins' })).toBeDefined();
+  const pluginsButton = screen.getByRole('button', { name: 'Plugins' });
+  expect(pluginsButton).toBeDefined();
 });
 
 test('offers no plugin table to an agent that has none', () => {
   renderRow(setup({ agent: 'codex' }), { open: true });
 
-  expect(screen.queryByRole('button', { name: 'Plugins' })).toBeNull();
+  const pluginsButton = screen.queryByRole('button', { name: 'Plugins' });
+  expect(pluginsButton).toBeNull();
 });
 
 test('reports a click and leaves the open state to the panel', async () => {
@@ -307,13 +338,15 @@ test('hands the plugin table to the panel rather than nesting it', async () => {
 test('offers configuration to an agent that keeps a settings file', () => {
   renderRow(setup(), { open: true });
 
-  expect(screen.getByRole('button', { name: 'Settings' })).toBeDefined();
+  const settingsButton = screen.getByRole('button', { name: 'Settings' });
+  expect(settingsButton).toBeDefined();
 });
 
 test('offers no configuration to an agent with no settings file of its own', () => {
   renderRow(setup({ agent: 'cursor' }), { open: true });
 
-  expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+  const settingsButton = screen.queryByRole('button', { name: 'Settings' });
+  expect(settingsButton).toBeNull();
 });
 
 test('hands the settings screen to the panel rather than nesting it', async () => {
@@ -332,6 +365,8 @@ test('hands the settings screen to the panel rather than nesting it', async () =
 test('names a sibling profile card and offers its own plugin table', () => {
   renderRow(setup({ profile: 'Personal' }), { open: true });
 
-  expect(screen.getByText('Claude Code Personal')).toBeDefined();
-  expect(screen.getByRole('button', { name: 'Plugins' })).toBeDefined();
+  const claudeCodePersonalText = screen.getByText('Claude Code Personal');
+  expect(claudeCodePersonalText).toBeDefined();
+  const pluginsButton = screen.getByRole('button', { name: 'Plugins' });
+  expect(pluginsButton).toBeDefined();
 });

@@ -77,6 +77,8 @@ const components = {
 };
 
 export const MarkdownText: FC<MarkdownTextProps> = ({ text }) => {
+  const remarkPlugins = [remarkGfm];
+  const fileRefs = unwrapFileRefs(text);
   return (
     <div
       className="
@@ -100,8 +102,8 @@ export const MarkdownText: FC<MarkdownTextProps> = ({ text }) => {
       "
       data-markdown
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {normalizeBoxDrawing(unwrapFileRefs(text))}
+      <ReactMarkdown remarkPlugins={remarkPlugins} components={components}>
+        {normalizeBoxDrawing(fileRefs)}
       </ReactMarkdown>
     </div>
   );

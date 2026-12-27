@@ -20,32 +20,39 @@ describe('OutputBlock', () => {
   test('prints plain output on a bare code line', () => {
     render(<OutputBlock label="output" text="localhost:4321 is up" />);
 
-    expect(screen.getByText(/output · 20 chars/u)).toBeDefined();
-    expect(codeLine()).toBe('localhost:4321 is up');
+    const outputCharsText = screen.getByText(/output · 20 chars/u);
+    expect(outputCharsText).toBeDefined();
+    const secondCodeLine = codeLine();
+    expect(secondCodeLine).toBe('localhost:4321 is up');
   });
 
   test('renders markdown output parsed, with a switch to raw', async () => {
     render(<OutputBlock label="output" text={'# Report\n\n- one\n- two'} />);
 
     expect(screen.getByText('Report').tagName).toBe('H1');
-    expect(codeLine()).toBeUndefined();
+    const secondCodeLine = codeLine();
+    expect(secondCodeLine).toBeUndefined();
 
     await userEvent.click(screen.getByRole('radio', { name: 'Raw' }));
 
-    expect(codeLine()).toContain('# Report');
+    const thirdCodeLine = codeLine();
+    expect(thirdCodeLine).toContain('# Report');
   });
 
   test('renders a fenced code block', () => {
     render(<OutputBlock label="output" text={'here you go\n```ts\nconst a = 1\n```'} />);
 
-    expect(rendersMarkdown()).toBe(true);
+    const secondRendersMarkdown = rendersMarkdown();
+    expect(secondRendersMarkdown).toBe(true);
   });
 
   test('renders a list of two or more items', () => {
     render(<OutputBlock label="output" text={'Findings\n- first issue\n- second issue'} />);
 
-    expect(screen.getByText('first issue').closest('ul')).not.toBeNull();
-    expect(codeLine()).toBeUndefined();
+    const closest = screen.getByText('first issue').closest('ul');
+    expect(closest).not.toBeNull();
+    const secondCodeLine = codeLine();
+    expect(secondCodeLine).toBeUndefined();
   });
 
   test('keeps a diff hunk literal', () => {
@@ -53,25 +60,30 @@ describe('OutputBlock', () => {
 
     render(<OutputBlock label="output" text={diff} />);
 
-    expect(codeLine()).toBe(diff);
+    const secondCodeLine = codeLine();
+    expect(secondCodeLine).toBe(diff);
   });
 
   test('keeps a lone bullet in a log literal', () => {
     render(<OutputBlock label="output" text={'Building project\n- 1 warning suppressed\nBuild finished in 4.2s'} />);
 
-    expect(codeLine()).toContain('1 warning suppressed');
+    const secondCodeLine = codeLine();
+    expect(secondCodeLine).toContain('1 warning suppressed');
   });
 
   test('keeps a one-line summary with backticks and a link literal', () => {
     render(<OutputBlock label="result" text="Read [`endpoints.ts`](file:///repo/endpoints.ts), lines 1 to 40" />);
 
-    expect(codeLine()).toContain('endpoints.ts');
+    const secondCodeLine = codeLine();
+    expect(secondCodeLine).toContain('endpoints.ts');
   });
 
   test('clips a body past the cap but keeps the true length on the label', () => {
     render(<OutputBlock label="output" text={'x'.repeat(20_050)} />);
 
-    expect(screen.getByText(/output · 20050 chars/u)).toBeDefined();
-    expect(codeLine()).toHaveLength(20_002);
+    const outputCharsText = screen.getByText(/output · 20050 chars/u);
+    expect(outputCharsText).toBeDefined();
+    const secondCodeLine = codeLine();
+    expect(secondCodeLine).toHaveLength(20_002);
   });
 });

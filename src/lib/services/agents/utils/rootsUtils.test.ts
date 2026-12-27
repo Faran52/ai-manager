@@ -20,7 +20,8 @@ test('resolves every agent path on Linux with environment overrides', () => {
     },
   });
 
-  expect(Object.keys(paths)).toHaveLength(8);
+  const keys = Object.keys(paths);
+  expect(keys).toHaveLength(8);
   expect(paths.claude).toEqual(['/claude']);
   expect(paths.codex).toEqual(['/codex']);
   expect(paths.codebuddy).toEqual(['/home/me/.codebuddy']);
@@ -49,7 +50,8 @@ test('uses platform-specific editor locations and default paths', () => {
 });
 
 test('finds a differently named sibling profile and keeps the default first', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'roots-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'roots-'));
 
   await mkdir(join(home, '.claude'));
   await mkdir(join(home, '.claude-work'));
@@ -67,11 +69,13 @@ test('finds a differently named sibling profile and keeps the default first', as
     join(home, '.Claude-Personal'),
     join(home, '.claude-work'),
   ]);
+
   expect(paths.codex).toEqual([join(home, '.codex'), join(home, '.codex-alt')]);
 });
 
 test('leaves a file that merely shares the prefix out of the sibling scan', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'roots-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'roots-'));
 
   await mkdir(join(home, '.claude'));
   await writeFile(join(home, '.claude.json'), '{}');
@@ -86,26 +90,34 @@ test('leaves a file that merely shares the prefix out of the sibling scan', asyn
 });
 
 test('labels a sibling by the name that sets it apart from the default', () => {
-  expect(rootProfileLabel('/Users/me/.claude-personal', '.claude')).toBe('Personal');
-  expect(rootProfileLabel('/Users/me/.Claude-Personal', '.claude')).toBe('Personal');
-  expect(rootProfileLabel('/Users/me/.claude_WORK', '.claude')).toBe('Work');
+  const usersMeRootProfileLabel = rootProfileLabel('/Users/me/.claude-personal', '.claude');
+  expect(usersMeRootProfileLabel).toBe('Personal');
+  const secondRootProfileLabel = rootProfileLabel('/Users/me/.Claude-Personal', '.claude');
+  expect(secondRootProfileLabel).toBe('Personal');
+  const thirdRootProfileLabel = rootProfileLabel('/Users/me/.claude_WORK', '.claude');
+  expect(thirdRootProfileLabel).toBe('Work');
 });
 
 test('gives the plain default root no profile label', () => {
-  expect(rootProfileLabel('/Users/me/.claude', '.claude')).toBeUndefined();
-  expect(rootProfileLabel('/Users/me/.CLAUDE', '.claude')).toBeUndefined();
+  const usersMeRootProfileLabel = rootProfileLabel('/Users/me/.claude', '.claude');
+  expect(usersMeRootProfileLabel).toBeUndefined();
+  const secondRootProfileLabel = rootProfileLabel('/Users/me/.CLAUDE', '.claude');
+  expect(secondRootProfileLabel).toBeUndefined();
 });
 
 test('gives a root outside the naming convention no profile label', () => {
-  expect(rootProfileLabel('/Users/me/custom-claude-dir', '.claude')).toBeUndefined();
+  const usersMeRootProfileLabel = rootProfileLabel('/Users/me/custom-claude-dir', '.claude');
+  expect(usersMeRootProfileLabel).toBeUndefined();
 });
 
 test('gives a sibling with nothing left after the separator no profile label', () => {
-  expect(rootProfileLabel('/Users/me/.claude---', '.claude')).toBeUndefined();
+  const usersMeRootProfileLabel = rootProfileLabel('/Users/me/.claude---', '.claude');
+  expect(usersMeRootProfileLabel).toBeUndefined();
 });
 
 test('finds a sibling even where an explicit CLAUDE_CONFIG_DIR points elsewhere', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'roots-'));
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'roots-'));
 
   await mkdir(join(home, '.claude'));
   await mkdir(join(home, '.claude-work'));

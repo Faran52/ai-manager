@@ -10,7 +10,7 @@ import {
   OutputBlock,
 } from '@ui/index';
 
-import { defaultMessageFilters } from '../utils/messageFilterUtils';
+import { defaultMessageFilters, type MessageContentFilters } from '../utils/messageFilterUtils';
 
 import { InjectedContextBody } from './InjectedContextBody';
 import { MessageHeader } from './MessageHeader';
@@ -20,7 +20,6 @@ import { TurnFrame } from './TurnFrame';
 import type { AgentId } from '@config/agents';
 import type { ToolOutcome, UserTurnEntry } from '@services/history/historyService';
 import type { FC } from 'react';
-import type { MessageContentFilters } from '../utils/messageFilterUtils';
 
 export interface UserTurnProps {
   readonly entry: UserTurnEntry;
@@ -31,11 +30,13 @@ export interface UserTurnProps {
   readonly showHeader?: boolean;
 }
 
+const DEFAULT_CONTENT = defaultMessageFilters().content;
+
 export const UserTurn: FC<UserTurnProps> = ({
   entry,
   agent,
   orphans,
-  filters = defaultMessageFilters().content,
+  filters = DEFAULT_CONTENT,
   showHeader = true,
 }) => {
   const { t } = useTranslation('session');
@@ -48,7 +49,11 @@ export const UserTurn: FC<UserTurnProps> = ({
       data-meta={entry.meta ? 'true' : 'false'}
       data-timestamp={entry.timestamp}
     >
-      <TurnFrame speaker="user" agent={agent} continued={!showHeader}>
+      <TurnFrame
+        speaker="user"
+        agent={agent}
+        continued={!showHeader}
+      >
         <div className="space-y-2">
           {showHeader && (
             <MessageHeader
@@ -100,15 +105,20 @@ export const UserTurn: FC<UserTurnProps> = ({
           )}
           {filters.tools && orphans.length > 0 && (
             <div className="space-y-2">
-              {orphans.map((outcome) => {
-                if (outcome.text == null) {
-                  return null;
-                }
+              {orphans
+                .map((outcome) => {
+                  if (outcome.text == null) {
+                    return null;
+                  }
 
-                return (
-                  <OutputBlock key={outcome.toolUseId} label={t('result')} text={outcome.text} />
-                );
-              })}
+                  return (
+                    <OutputBlock
+                      key={outcome.toolUseId}
+                      label={t('result')}
+                      text={outcome.text}
+                    />
+                  );
+                })}
             </div>
           )}
         </div>

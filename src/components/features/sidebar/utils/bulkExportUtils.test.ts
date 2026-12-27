@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 const session = (id: string, title?: string): SessionSummary => {
-  return {
+  const sessionSummary: SessionSummary = {
     agent: 'claude',
     actualSessionId: id,
     id,
@@ -30,10 +30,11 @@ const session = (id: string, title?: string): SessionSummary => {
     modifiedMs: NOW,
     sizeBytes: 10,
   };
+  return sessionSummary;
 };
 
 const page = (text: string, hasMore: boolean, nextOffset: number): object => {
-  return {
+  const value: object = {
     entries: [{
       kind: 'user',
       uuid: text,
@@ -48,12 +49,14 @@ const page = (text: string, hasMore: boolean, nextOffset: number): object => {
     hasMore,
     nextOffset,
   };
+  return value;
 };
 
 describe('exportSessions', () => {
   test('writes one document per session, separated', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json(page('the question', false, 1));
+      const theQuestionPage = page('the question', false, 1);
+      return Response.json(theQuestionPage);
     }));
 
     const result = await exportSessions([session('a', 'First'), session('b', 'Second')], 'webapp', NOW);
@@ -70,7 +73,8 @@ describe('exportSessions', () => {
     vi.stubGlobal('fetch', vi.fn(() => {
       calls += 1;
 
-      return Response.json(page(`chunk ${String(calls)}`, calls < 3, calls));
+      const secondPage = page(`chunk ${String(calls)}`, calls < 3, calls);
+      return Response.json(secondPage);
     }));
 
     const result = await exportSessions([session('a')], 'webapp', NOW);
@@ -86,7 +90,8 @@ describe('exportSessions', () => {
     vi.stubGlobal('fetch', vi.fn(() => {
       calls += 1;
 
-      return Response.json(page('endless', true, calls));
+      const endlessPage = page('endless', true, calls);
+      return Response.json(endlessPage);
     }));
 
     await exportSessions([session('a')], 'webapp', NOW);
@@ -96,9 +101,10 @@ describe('exportSessions', () => {
 
   test('counts a session it could not read rather than losing the rest', async () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => {
-      return url.endsWith('/messages')
+      const value = url.endsWith('/messages')
         ? new Response('{"error":"gone"}', { status: 500 })
         : Response.json(page('q', false, 1));
+      return value;
     }));
 
     const result = await exportSessions([session('a')], 'webapp', NOW);
@@ -109,7 +115,8 @@ describe('exportSessions', () => {
 
   test('falls back through the titles a session might carry', async () => {
     vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json(page('q', false, 1));
+      const qPage = page('q', false, 1);
+      return Response.json(qPage);
     }));
 
     const bare = {
@@ -124,7 +131,9 @@ describe('exportSessions', () => {
   });
 
   test('produces nothing for an empty selection', async () => {
-    expect(await exportSessions([], 'webapp', NOW)).toEqual({
+    const secondExportSessions = await exportSessions([], 'webapp', NOW);
+
+    expect(secondExportSessions).toEqual({
       markdown: '',
       failed: 0,
     });

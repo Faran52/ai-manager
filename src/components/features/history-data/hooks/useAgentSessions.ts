@@ -33,21 +33,27 @@ export const useAgentSessions = (
   const agentProjects = useMemo(() => {
     return agent == null
       ? []
-      : projects.filter((project) => {
-          return project.agent === agent && project.profile === profile;
-        });
-  }, [agent, profile, projects]);
+      : projects
+          .filter((project) => {
+            return project.agent === agent && project.profile === profile;
+          });
+  }, [
+    agent,
+    profile,
+    projects,
+  ]);
   const load = useCallback(async () => {
     if (agent == null) {
       return EMPTY;
     }
 
-    const results = await Promise.all(agentProjects.map((project) => {
-      return fetchSessions({
-        projectId: project.id,
-        agent,
-      });
-    }));
+    const results = await Promise.all(agentProjects
+      .map((project) => {
+        return fetchSessions({
+          projectId: project.id,
+          agent,
+        });
+      }));
 
     return results
       .flatMap((result) => {
@@ -56,7 +62,11 @@ export const useAgentSessions = (
       .filter((session) => {
         return session.profile === profile;
       });
-  }, [agent, agentProjects, profile]);
+  }, [
+    agent,
+    agentProjects,
+    profile,
+  ]);
 
   return useLiveList(key, load);
 };

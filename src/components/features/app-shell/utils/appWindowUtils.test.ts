@@ -42,9 +42,13 @@ test('opens the same pages as popups in a browser', () => {
   openAbout();
   openSettings();
 
-  expect(open.mock.calls.map(([url, target]) => {
-    return [url, target];
-  })).toEqual([
+  const mapped = open.mock.calls
+    .map(([url, target]) => {
+      const pair = [url, target];
+      return pair;
+    });
+
+  expect(mapped).toEqual([
     ['/about', 'ai-manager-about'],
     ['/settings', 'ai-manager-settings'],
   ]);

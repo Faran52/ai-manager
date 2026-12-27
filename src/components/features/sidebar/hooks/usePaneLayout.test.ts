@@ -55,7 +55,9 @@ describe('usePaneLayout', () => {
 
     expect(result.current.projectsWidth).toBe(PROJECTS_WIDTH.min);
     expect(result.current.sessionsWidth).toBe(340);
-    expect(localStorage.getItem(projectsPaneStorageKey)).toBe(String(PROJECTS_WIDTH.min));
-    expect(localStorage.getItem(sessionsListStorageKey)).toBe('false');
+    const stored = localStorage.getItem(projectsPaneStorageKey);
+    expect(stored).toBe(String(PROJECTS_WIDTH.min));
+    const secondStored = localStorage.getItem(sessionsListStorageKey);
+    expect(secondStored).toBe('false');
   });
 });

@@ -16,9 +16,12 @@ test('carries what the macOS menu bar carries, and runs what is chosen', async (
 
   const items = await screen.findAllByRole('menuitem');
 
-  expect(items.map((item) => {
-    return item.textContent;
-  })).toEqual([
+  const mapped = items
+    .map((item) => {
+      return item.textContent;
+    });
+
+  expect(mapped).toEqual([
     'About',
     'Settings',
     'Sessions',

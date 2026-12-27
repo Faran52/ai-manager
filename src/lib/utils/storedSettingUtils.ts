@@ -35,7 +35,7 @@ export const storedSetting = <T extends string>(
     };
   };
 
-  return {
+  const setting: StoredSetting<T> = {
     subscribe,
     read,
     write: (value: T): void => {
@@ -48,4 +48,5 @@ export const storedSetting = <T extends string>(
       }
     },
   };
+  return setting;
 };

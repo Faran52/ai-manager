@@ -19,7 +19,7 @@ import { repoRootOf, withRepoRoots } from './worktreeUtils';
 import type { ProjectSummary } from '../types';
 
 const project = (overrides: Partial<ProjectSummary> = {}): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent: 'claude',
     id: 'p1',
     name: 'app',
@@ -29,13 +29,15 @@ const project = (overrides: Partial<ProjectSummary> = {}): ProjectSummary => {
     lastActivityMs: 10,
     ...overrides,
   };
+  return projectSummary;
 };
 
 describe('repoRootOf', () => {
   let root = '';
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'aim-worktree-'));
+    const tempDir = tmpdir();
+    root = await mkdtemp(join(tempDir, 'aim-worktree-'));
   });
 
   afterEach(async () => {
@@ -48,23 +50,27 @@ describe('repoRootOf', () => {
   test('names the repository a linked worktree belongs to', async () => {
     await writeFile(join(root, '.git'), 'gitdir: /repo/app/.git/worktrees/feature-x\n', 'utf8');
 
-    expect(await repoRootOf(root)).toBe('/repo/app');
+    const repoRoot = await repoRootOf(root);
+    expect(repoRoot).toBe('/repo/app');
   });
 
   test('tolerates the whitespace git writes around the pointer', async () => {
     await writeFile(join(root, '.git'), '  gitdir:   /repo/app/.git/worktrees/wt  \n\n', 'utf8');
 
-    expect(await repoRootOf(root)).toBe('/repo/app');
+    const repoRoot = await repoRootOf(root);
+    expect(repoRoot).toBe('/repo/app');
   });
 
   test('says nothing for a folder with no git marker at all', async () => {
-    expect(await repoRootOf(root)).toBeUndefined();
+    const repoRoot = await repoRootOf(root);
+    expect(repoRoot).toBeUndefined();
   });
 
   test('says nothing for a main tree, whose .git is a directory', async () => {
     await writeFile(join(root, 'other'), 'x', 'utf8');
 
-    expect(await repoRootOf(join(root, 'missing'))).toBeUndefined();
+    const repoRoot = await repoRootOf(join(root, 'missing'));
+    expect(repoRoot).toBeUndefined();
   });
 
   test.each([
@@ -74,7 +80,8 @@ describe('repoRootOf', () => {
   ])('says nothing for %s', async (_case, marker) => {
     await writeFile(join(root, '.git'), marker, 'utf8');
 
-    expect(await repoRootOf(root)).toBeUndefined();
+    const repoRoot = await repoRootOf(root);
+    expect(repoRoot).toBeUndefined();
   });
 });
 
@@ -82,7 +89,8 @@ describe('withRepoRoots', () => {
   let root = '';
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'aim-worktree-'));
+    const tempDir = tmpdir();
+    root = await mkdtemp(join(tempDir, 'aim-worktree-'));
   });
 
   afterEach(async () => {
@@ -119,7 +127,8 @@ describe('withRepoRoots', () => {
       actualPath: undefined,
     })];
 
-    expect(await withRepoRoots(projects)).toBe(projects);
+    const secondWithRepoRoots = await withRepoRoots(projects);
+    expect(secondWithRepoRoots).toBe(projects);
   });
 
   test('reads a folder once however many agents report it', async () => {
@@ -134,8 +143,10 @@ describe('withRepoRoots', () => {
       }),
     ]);
 
-    expect(tagged.map((entry) => {
-      return entry.repoPath;
-    })).toEqual(['/repo/app', '/repo/app']);
+    const mapped = tagged
+      .map((entry) => {
+        return entry.repoPath;
+      });
+    expect(mapped).toEqual(['/repo/app', '/repo/app']);
   });
 });

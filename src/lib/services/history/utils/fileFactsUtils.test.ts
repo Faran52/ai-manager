@@ -24,7 +24,8 @@ interface Counter {
 }
 
 const newFile = async (content: string): Promise<string> => {
-  const dir = await mkdtemp(join(tmpdir(), 'file-facts-'));
+  const tempDir = tmpdir();
+  const dir = await mkdtemp(join(tempDir, 'file-facts-'));
   const path = join(dir, 'session.jsonl');
 
   await writeFile(path, content, 'utf8');
@@ -35,16 +36,18 @@ const newFile = async (content: string): Promise<string> => {
 const counter = (): Counter => {
   let reads = 0;
 
-  return {
+  const secondCounter: Counter = {
     derive: (content) => {
       reads += 1;
 
-      return { length: content.length };
+      const derive = { length: content.length };
+      return derive;
     },
     reads: () => {
       return reads;
     },
   };
+  return secondCounter;
 };
 
 describe('fileFactsStore', () => {
@@ -53,12 +56,17 @@ describe('fileFactsStore', () => {
     const path = await newFile('hello');
     const { derive, reads } = counter();
 
-    expect(await store(path, derive)).toMatchObject({
+    const secondStore = await store(path, derive);
+
+    expect(secondStore).toMatchObject({
       length: 5,
       sizeBytes: 5,
     });
-    expect(await store(path, derive)).toMatchObject({ length: 5 });
-    expect(reads()).toBe(1);
+
+    const thirdStore = await store(path, derive);
+    expect(thirdStore).toMatchObject({ length: 5 });
+    const secondReads = reads();
+    expect(secondReads).toBe(1);
   });
 
   test('reads it again once its content changed', async () => {
@@ -69,8 +77,10 @@ describe('fileFactsStore', () => {
     await store(path, derive);
     await writeFile(path, 'hello again', 'utf8');
 
-    expect(await store(path, derive)).toMatchObject({ length: 11 });
-    expect(reads()).toBe(2);
+    const secondStore = await store(path, derive);
+    expect(secondStore).toMatchObject({ length: 11 });
+    const secondReads = reads();
+    expect(secondReads).toBe(2);
   });
 
   test('reads it again when it was touched at the same size', async () => {
@@ -82,25 +92,31 @@ describe('fileFactsStore', () => {
     await utimes(path, new Date(), new Date(Date.now() + 60_000));
     await store(path, derive);
 
-    expect(reads()).toBe(2);
+    const secondReads = reads();
+    expect(secondReads).toBe(2);
   });
 
   test('reports nothing for a file that is not there', async () => {
     const store = fileFactsStore<Measured>(8);
 
-    expect(await store('/missing/session.jsonl', (content) => {
-      return { length: content.length };
-    })).toBeUndefined();
+    const missingSessionStore = await store('/missing/session.jsonl', (content) => {
+      const value = { length: content.length };
+      return value;
+    });
+    expect(missingSessionStore).toBeUndefined();
   });
 
   // A directory stats like a file and refuses to be read, which is the shape of
   // a session file replaced between the scan and the read.
   test('reports nothing when the read fails after the stat succeeded', async () => {
     const store = fileFactsStore<Measured>(8);
-    const directory = await mkdtemp(join(tmpdir(), 'file-facts-dir-'));
+    const tempDir = tmpdir();
+    const directory = await mkdtemp(join(tempDir, 'file-facts-dir-'));
 
-    expect(await store(directory, (content) => {
-      return { length: content.length };
-    })).toBeUndefined();
+    const secondStore = await store(directory, (content) => {
+      const value = { length: content.length };
+      return value;
+    });
+    expect(secondStore).toBeUndefined();
   });
 });

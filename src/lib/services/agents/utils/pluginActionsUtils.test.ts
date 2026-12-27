@@ -16,17 +16,17 @@ import {
 import {
   pluginActionArgs,
   pluginActionCwd,
+  type PluginActionRequest,
   runPluginAction,
 } from './pluginActionsUtils';
-
-import type { PluginActionRequest } from './pluginActionsUtils';
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
 const stubbedClaude = async (): Promise<string> => {
-  const bin = await mkdtemp(join(tmpdir(), 'claude-bin-'));
+  const tempDir = tmpdir();
+  const bin = await mkdtemp(join(tempDir, 'claude-bin-'));
   const script = join(bin, 'claude');
 
   await writeFile(script, '#!/bin/sh\necho stub\n');
@@ -37,13 +37,14 @@ const stubbedClaude = async (): Promise<string> => {
 };
 
 const request = (overrides: Partial<PluginActionRequest>): PluginActionRequest => {
-  return {
+  const pluginActionRequest: PluginActionRequest = {
     action: 'enable',
     plugin: 'code-review@claude-plugins-official',
     scope: 'user',
     projectPath: '/projects/demo',
     ...overrides,
   };
+  return pluginActionRequest;
 };
 
 const runner = (ok = true) => {
@@ -57,7 +58,9 @@ const runner = (ok = true) => {
 
 describe('pluginActionArgs', () => {
   test('installs with the scope and the non-interactive yes flag', () => {
-    expect(pluginActionArgs(request({ action: 'install' }))).toEqual([
+    const installPluginActionArgs = pluginActionArgs(request({ action: 'install' }));
+
+    expect(installPluginActionArgs).toEqual([
       'plugin',
       'install',
       'code-review@claude-plugins-official',
@@ -68,14 +71,19 @@ describe('pluginActionArgs', () => {
   });
 
   test('enables and disables without the yes flag', () => {
-    expect(pluginActionArgs(request({ action: 'enable' }))).toEqual([
+    const enablePluginActionArgs = pluginActionArgs(request({ action: 'enable' }));
+
+    expect(enablePluginActionArgs).toEqual([
       'plugin',
       'enable',
       'code-review@claude-plugins-official',
       '-s',
       'user',
     ]);
-    expect(pluginActionArgs(request({ action: 'disable' }))).toEqual([
+
+    const disablePluginActionArgs = pluginActionArgs(request({ action: 'disable' }));
+
+    expect(disablePluginActionArgs).toEqual([
       'plugin',
       'disable',
       'code-review@claude-plugins-official',
@@ -87,15 +95,19 @@ describe('pluginActionArgs', () => {
 
 describe('pluginActionCwd', () => {
   test('runs project-scoped actions from the project', () => {
-    expect(pluginActionCwd(request({ scope: 'project' }))).toBe('/projects/demo');
+    const projectPluginActionCwd = pluginActionCwd(request({ scope: 'project' }));
+    expect(projectPluginActionCwd).toBe('/projects/demo');
   });
 
   test('runs user-scoped actions from home', () => {
-    expect(pluginActionCwd(request({
+    const userPluginActionCwd = pluginActionCwd(request({
       scope: 'user',
       home: '/home/x',
-    }))).toBe('/home/x');
-    expect(pluginActionCwd(request({ scope: 'user' }))).toBe(homedir());
+    }));
+    expect(userPluginActionCwd).toBe('/home/x');
+
+    const secondPluginActionCwd = pluginActionCwd(request({ scope: 'user' }));
+    expect(secondPluginActionCwd).toBe(homedir());
   });
 });
 
@@ -121,7 +133,9 @@ describe('runPluginAction', () => {
   test('surfaces a refused action to the caller', async () => {
     const run = runner(false);
 
-    await expect(runPluginAction(request({ action: 'disable' }), run)).resolves.toEqual({
+    const pluginAction = runPluginAction(request({ action: 'disable' }), run);
+
+    await expect(pluginAction).resolves.toEqual({
       ok: false,
       output: 'refused',
     });
@@ -130,7 +144,9 @@ describe('runPluginAction', () => {
   test('runs the real claude binary through PATH by default', async () => {
     await stubbedClaude();
 
-    await expect(runPluginAction(request({ action: 'enable' }))).resolves.toEqual({
+    const pluginAction = runPluginAction(request({ action: 'enable' }));
+
+    await expect(pluginAction).resolves.toEqual({
       ok: true,
       output: 'stub',
     });

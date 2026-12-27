@@ -61,10 +61,11 @@ export const parseFeed = (yml: string): Feed => {
     return line[1];
   };
 
-  return {
+  const feed: Feed = {
     owner: read('owner'),
     repo: read('repo'),
   };
+  return feed;
 };
 
 /*
@@ -72,9 +73,11 @@ export const parseFeed = (yml: string): Feed => {
  * The rule electron-updater uses, by the same tell: the arch is in the name.
  */
 export const pickZip = (files: readonly UpdateFile[], arm64: boolean): UpdateFile | undefined => {
-  const zips = files.filter((file) => {
-    return file.url.endsWith('.zip');
-  });
+  const zips = files
+    .filter((file) => {
+      return file.url.endsWith('.zip');
+    });
+
   const named = (file: UpdateFile): boolean => {
     return file.url.includes('arm64');
   };
@@ -83,9 +86,10 @@ export const pickZip = (files: readonly UpdateFile[], arm64: boolean): UpdateFil
     return zips.find(named);
   }
 
-  return zips.find((file) => {
-    return !named(file);
-  });
+  return zips
+    .find((file) => {
+      return !named(file);
+    });
 };
 
 // Where a GitHub release keeps its artifacts. The tag is the version, prefixed.
@@ -164,23 +168,32 @@ const download = async (
 const unpack = async (zip: string, into: string): Promise<string> => {
   await new Promise<void>((resolve, reject) => {
     // ditto, not unzip: a bundle's symlinks and permissions have to survive.
-    const extract = spawn('/usr/bin/ditto', ['-x', '-k', zip, into], { stdio: 'ignore' });
+    const extract = spawn('/usr/bin/ditto', [
+      '-x',
+      '-k',
+      zip,
+      into,
+    ], { stdio: 'ignore' });
 
     extract.on('error', reject);
-    extract.on('exit', (code) => {
-      if (code === 0) {
-        resolve();
 
-        return;
-      }
+    extract
+      .on('exit', (code) => {
+        if (code === 0) {
+          resolve();
 
-      reject(new Error(`unpacking the update exited ${String(code)}`));
+          return;
+        }
+
+        reject(new Error(`unpacking the update exited ${String(code)}`));
+      });
+  });
+
+  const intoReaddir = (await readdir(into));
+  const unpacked = intoReaddir
+    .find((entry) => {
+      return entry.endsWith('.app');
     });
-  });
-
-  const unpacked = (await readdir(into)).find((entry) => {
-    return entry.endsWith('.app');
-  });
 
   if (unpacked == null) {
     throw new Error('the update holds no application bundle');
@@ -191,7 +204,8 @@ const unpack = async (zip: string, into: string): Promise<string> => {
 
 // Returns once the swap script is running. The caller quits; the script does the rest.
 export const installUpdate = async (options: InstallOptions): Promise<void> => {
-  const feed = parseFeed(await readFile(join(options.resourcesPath, 'app-update.yml'), 'utf8'));
+  const yml = await readFile(join(options.resourcesPath, 'app-update.yml'), 'utf8');
+  const feed = parseFeed(yml);
   const file = pickZip(options.files, options.arm64);
 
   if (file == null) {
@@ -211,7 +225,9 @@ export const installUpdate = async (options: InstallOptions): Promise<void> => {
   }
 
   const staged = await unpack(zip, staging);
-  const script = join(await mkdtemp(join(tmpdir(), 'ai-manager-swap-')), 'swap.sh');
+  const tempDir = tmpdir();
+  const swapDir = await mkdtemp(join(tempDir, 'ai-manager-swap-'));
+  const script = join(swapDir, 'swap.sh');
 
   await writeFile(script, swapScript, 'utf8');
 

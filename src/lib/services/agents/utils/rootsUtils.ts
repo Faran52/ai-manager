@@ -27,16 +27,21 @@ const siblingRoots = (home: string, defaultName: string): readonly string[] => {
   const needle = defaultName.toLowerCase();
 
   try {
-    const siblings = readdirSync(home, { withFileTypes: true }).filter((entry) => {
-      return entry.isDirectory() && entry.name.toLowerCase().startsWith(needle);
-    });
-    const paths = siblings.map((entry) => {
-      return join(home, entry.name);
-    });
+    const siblings = readdirSync(home, { withFileTypes: true })
+      .filter((entry) => {
+        return entry.isDirectory() && entry.name
+          .toLowerCase()
+          .startsWith(needle);
+      });
+    const paths = siblings
+      .map((entry) => {
+        return join(home, entry.name);
+      });
 
-    return paths.sort((left, right) => {
-      return left.localeCompare(right, undefined, { sensitivity: 'base' });
-    });
+    return paths
+      .sort((left, right) => {
+        return left.localeCompare(right, undefined, { sensitivity: 'base' });
+      });
   }
   catch {
     return [];
@@ -46,9 +51,11 @@ const siblingRoots = (home: string, defaultName: string): readonly string[] => {
 // The default stays first: a rename or delete always targets index 0, so it
 // can never be displaced by a sibling found this way.
 const withSiblings = (primary: string, home: string, defaultName: string): readonly [string, ...string[]] => {
-  return [primary, ...siblingRoots(home, defaultName).filter((root) => {
-    return root !== primary;
-  })];
+  const items: readonly [string, ...string[]] = [primary, ...siblingRoots(home, defaultName)
+    .filter((root) => {
+      return root !== primary;
+    })];
+  return items;
 };
 
 export const CLAUDE_HOME_NAME = '.claude';
@@ -62,15 +69,23 @@ export const rootProfileLabel = (root: string, defaultName: string): string | un
   const name = basename(root);
   const needle = defaultName.toLowerCase();
 
-  if (name.toLowerCase() === needle || !name.toLowerCase().startsWith(needle)) {
+  if (name.toLowerCase() === needle || !name
+    .toLowerCase()
+    .startsWith(needle)) {
     return undefined;
   }
 
-  const suffix = name.slice(defaultName.length).replace(/^[-_.\s]+/, '');
+  const suffix = name
+    .slice(defaultName.length)
+    .replace(/^[-_.\s]+/, '');
 
   return suffix.length === 0
     ? undefined
-    : `${suffix.charAt(0).toUpperCase()}${suffix.slice(1).toLowerCase()}`;
+    : `${suffix
+      .charAt(0)
+      .toUpperCase()}${suffix
+      .slice(1)
+      .toLowerCase()}`;
 };
 
 const envPath = (
@@ -103,14 +118,16 @@ export const resolveAgentPaths = ({
   const vscode = editorStorage(home, platform, 'Code');
   const cursor = editorStorage(home, platform, 'Cursor');
 
-  return {
+  const primary = envPath(env, 'CLAUDE_CONFIG_DIR', join(home, CLAUDE_HOME_NAME));
+  const path = envPath(env, 'CODEX_HOME', join(home, CODEX_HOME_NAME));
+  const agentPathMap: AgentPathMap = {
     antigravity: [
       join(home, '.gemini', 'antigravity-cli'),
       join(home, '.gemini', 'antigravity'),
     ],
-    claude: withSiblings(envPath(env, 'CLAUDE_CONFIG_DIR', join(home, CLAUDE_HOME_NAME)), home, CLAUDE_HOME_NAME),
+    claude: withSiblings(primary, home, CLAUDE_HOME_NAME),
     codebuddy: [join(home, '.codebuddy')],
-    codex: withSiblings(envPath(env, 'CODEX_HOME', join(home, CODEX_HOME_NAME)), home, CODEX_HOME_NAME),
+    codex: withSiblings(path, home, CODEX_HOME_NAME),
     copilot: [join(vscode, 'workspaceStorage')],
     cursor: [
       join(cursor, 'globalStorage', 'state.vscdb'),
@@ -120,4 +137,5 @@ export const resolveAgentPaths = ({
     ompi: [join(home, '.omp', 'agent', 'sessions')],
     pi: [join(home, '.pi', 'agent', 'sessions')],
   };
+  return agentPathMap;
 };

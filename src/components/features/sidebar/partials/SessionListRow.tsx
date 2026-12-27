@@ -5,13 +5,16 @@ import { motion } from 'motion/react';
 
 import { agentBadgeLabel } from '@config/agents';
 
-import { projectKeyOf, sessionLabel } from '@services/history/historyService';
+import {
+  projectKeyOf,
+  sessionLabel,
+  type SessionSummary,
+} from '@services/history/historyService';
 import { cn } from '@utils/cnUtils';
 import { formatTimeAgo } from '@utils/formatUtils';
 
 import { arriveInSequence, Tooltip } from '@ui/index';
 
-import type { SessionSummary } from '@services/history/historyService';
 import type { FC, MouseEvent } from 'react';
 import type { SessionRow } from '../utils/sessionThreadUtils';
 
@@ -51,10 +54,11 @@ export const SessionListRow: FC<SessionListRowProps> = ({
   context,
 }) => {
   const { t, i18n } = useTranslation('sidebar');
-  const session = row.session;
+  const { session } = row;
   const active = session.filePath === context.selectedFilePath;
   const selectedForDelete = context.selectedPaths.includes(session.filePath);
   const agentName = agentBadgeLabel(session.agent, session.profile);
+  const projectKey = projectKeyOf(session.agent, session.projectId);
   const threaded = row.partCount > 1;
   const open = context.expandedThreads.includes(row.threadKey);
   const highlighted = selectedForDelete || (!context.selecting && active);
@@ -124,7 +128,7 @@ export const SessionListRow: FC<SessionListRowProps> = ({
           <span className="shrink-0">{t('messageCount', { count: row.messageCount })}</span>
           {context.projectNames != null && (
             <span className="min-w-0 truncate">
-              {context.projectNames.get(projectKeyOf(session.agent, session.projectId)) ?? session.projectId}
+              {context.projectNames.get(projectKey) ?? session.projectId}
             </span>
           )}
           {threaded && (

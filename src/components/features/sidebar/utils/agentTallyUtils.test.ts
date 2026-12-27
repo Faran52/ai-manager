@@ -6,7 +6,7 @@ import type { AgentId } from '@config/agents';
 import type { ProjectSummary } from '@services/history/historyService';
 
 const project = (agent: AgentId, sessionCount: number, profile?: string): ProjectSummary => {
-  return {
+  const projectSummary: ProjectSummary = {
     agent,
     id: `${agent}-${profile ?? 'root'}`,
     name: 'app',
@@ -15,6 +15,7 @@ const project = (agent: AgentId, sessionCount: number, profile?: string): Projec
     lastActivityMs: 0,
     profile,
   };
+  return projectSummary;
 };
 
 const EXPECTED_TALLIES = [

@@ -3,13 +3,15 @@ import { render, screen } from '@testing-library/react';
 import { ToolInputBody } from './ToolInputBody';
 
 import type { ToolCall } from '@services/history/historyService';
+import type { ComponentProps } from 'react';
 
 const call = (input: ToolCall['input']): ToolCall => {
-  return {
+  const toolCall: ToolCall = {
     id: input.kind,
     name: input.kind,
     input,
   };
+  return toolCall;
 };
 
 test('renders each supported tool input family', () => {
@@ -62,7 +64,8 @@ test('renders each supported tool input family', () => {
   for (const input of inputs) {
     const { unmount } = render(<ToolInputBody call={call(input)} />);
 
-    expect(document.body.hasChildNodes()).toBe(true);
+    const childNodes = document.body.hasChildNodes();
+    expect(childNodes).toBe(true);
     unmount();
   }
 
@@ -77,7 +80,9 @@ test('renders each supported tool input family', () => {
       })}
     />,
   );
-  expect(screen.queryByText('/a')).toBeNull();
+
+  const aText = screen.queryByText('/a');
+  expect(aText).toBeNull();
 });
 
 test('shows the change a file tool asked for', () => {
@@ -91,7 +96,8 @@ test('shows the change a file tool asked for', () => {
     />,
   );
 
-  expect(screen.getByText('+written')).toBeDefined();
+  const writtenText = screen.getByText('+written');
+  expect(writtenText).toBeDefined();
 });
 
 test('leaves the asked-for change out once the agent recorded what it applied', () => {
@@ -106,27 +112,32 @@ test('leaves the asked-for change out once the agent recorded what it applied', 
     />,
   );
 
-  expect(screen.queryByText('+written')).toBeNull();
+  const writtenText = screen.queryByText('+written');
+  expect(writtenText).toBeNull();
 });
 
 test('renders an mcp call through its server identity', () => {
+  const secondCall: ComponentProps<typeof ToolInputBody>['call'] = {
+    id: 'm1',
+    name: 'mcp__linear__search',
+    input: {
+      kind: 'generic',
+      title: 'search',
+      rows: [{
+        label: 'query',
+        value: 'open bugs',
+      }],
+    },
+  };
+
   render(
     <ToolInputBody
-      call={{
-        id: 'm1',
-        name: 'mcp__linear__search',
-        input: {
-          kind: 'generic',
-          title: 'search',
-          rows: [{
-            label: 'query',
-            value: 'open bugs',
-          }],
-        },
-      }}
+      call={secondCall}
     />,
   );
 
-  expect(screen.getByText('linear')).toBeDefined();
-  expect(screen.getByText('search')).toBeDefined();
+  const linearText = screen.getByText('linear');
+  expect(linearText).toBeDefined();
+  const searchText = screen.getByText('search');
+  expect(searchText).toBeDefined();
 });

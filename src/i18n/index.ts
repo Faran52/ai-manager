@@ -62,7 +62,7 @@ const bundle = (
   sidebar: typeof enSidebar,
   update: typeof enUpdate,
 ) => {
-  return {
+  const value = {
     analytics,
     common,
     session,
@@ -71,6 +71,7 @@ const bundle = (
     sidebar,
     update,
   };
+  return value;
 };
 
 export const resources = {

@@ -157,127 +157,232 @@ describe('parseCopilotHistory', () => {
   };
 
   test('replays set patches and appends rebuild turn records across nested paths', () => {
+    const patch = setPatch([
+      'requests',
+      0,
+      'promptTokens',
+    ], 999);
+    const sessionSnapshot = snapshot({
+      version: 3,
+      sessionId: 'session-1',
+      requests: [{
+        requestId: 'r0',
+        timestamp: STAMP,
+        responseTimestamp: STAMP + 1,
+        message: { text: 'First question' },
+        response: [],
+      }],
+    });
+    const json = JSON.stringify({
+      kind: 99,
+      k: ['requests'],
+      v: [],
+    });
+    const secondJson = JSON.stringify({ kind: 1 });
+    const requestsJson = JSON.stringify({
+      kind: 1,
+      k: 'requests',
+    });
+    const hasPendingJson = JSON.stringify({
+      kind: 1,
+      k: ['hasPendingEdits'],
+      v: false,
+    });
+    const ghostJson = JSON.stringify({
+      kind: 1,
+      k: ['ghost', 'x'],
+      v: true,
+    });
+    const thirdJson = JSON.stringify({
+      kind: 1,
+      k: ['requests', 0],
+      v: {},
+    });
+    const fourthJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        4,
+        'promptTokens',
+      ],
+      v: 5,
+    });
+    const fifthJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        -1,
+        'promptTokens',
+      ],
+      v: 6,
+    });
+    const sixthJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        0.5,
+        'promptTokens',
+      ],
+      v: 7,
+    });
+    const seventhJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        '0',
+        'promptTokens',
+      ],
+      v: 8,
+    });
+    const eighthJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        0,
+        'response',
+      ],
+      v: 'scalar-response',
+    });
+    const ninthJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        0,
+        'completionTokens',
+      ],
+      v: 'soon',
+    });
+    const tenthJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        0,
+        'copilotCredits',
+      ],
+      v: null,
+    });
+    const json11 = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        0,
+        'modelId',
+      ],
+      v: 42,
+    });
+    const followupsJson = JSON.stringify({
+      kind: 2,
+      k: ['followups'],
+      v: [{ noop: true }],
+    });
+    const json12 = JSON.stringify({
+      kind: 2,
+      k: ['requests'],
+      v: 'not-an-array',
+    });
+    const requestsPatch = setPatch([
+      'requests',
+      0,
+      'promptTokens',
+    ], 111);
+    const secondPatch = setPatch([
+      'requests',
+      0,
+      'completionTokens',
+    ], 222);
+    const thirdPatch = setPatch([
+      'requests',
+      0,
+      'copilotCredits',
+    ], 12.5);
+    const fourthPatch = setPatch([
+      'requests',
+      0,
+      'elapsedMs',
+    ], 88_000);
+    const fifthPatch = setPatch([
+      'requests',
+      0,
+      'result',
+    ], { metadata: { resolvedModel: 'kimi-k3' } });
+    const requestsAppendPatch = appendPatch(['requests'], [{
+      timestamp: STAMP + 100,
+      requestId: 'r1',
+      message: { text: 'Second question' },
+    }]);
+    const sixthPatch = setPatch([
+      'requests',
+      1,
+      'modelId',
+    ], 'copilot/kimi-k3');
+    const seventhPatch = setPatch([
+      'requests',
+      1,
+      'responseTimestamp',
+    ], STAMP + 150);
+    const secondAppendPatch = appendPatch([
+      'requests',
+      1,
+      'response',
+    ], [
+      {
+        kind: 'thinking',
+        value: 'Thinking about it.',
+      },
+    ]);
+    const json13 = JSON.stringify({
+      kind: 2,
+      k: [
+        'requests',
+        1,
+        'response',
+      ],
+      v: 'scalar',
+    });
+    const json14 = JSON.stringify({
+      kind: 2,
+      k: [
+        'requests',
+        9,
+        'response',
+      ],
+      v: [{ value: 'ghost' }],
+    });
     const parsed = parseCopilotHistory(journal(
-      setPatch(['requests', 0, 'promptTokens'], 999),
-      snapshot({
-        version: 3,
-        sessionId: 'session-1',
-        requests: [{
-          requestId: 'r0',
-          timestamp: STAMP,
-          responseTimestamp: STAMP + 1,
-          message: { text: 'First question' },
-          response: [],
-        }],
-      }),
+      patch,
+      sessionSnapshot,
       '{bad',
       '',
       'null',
       '[1]',
       '42',
-      JSON.stringify({
-        kind: 99,
-        k: ['requests'],
-        v: [],
-      }),
-      JSON.stringify({ kind: 1 }),
-      JSON.stringify({
-        kind: 1,
-        k: 'requests',
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['hasPendingEdits'],
-        v: false,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['ghost', 'x'],
-        v: true,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0],
-        v: {},
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 4, 'promptTokens'],
-        v: 5,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', -1, 'promptTokens'],
-        v: 6,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0.5, 'promptTokens'],
-        v: 7,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', '0', 'promptTokens'],
-        v: 8,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0, 'response'],
-        v: 'scalar-response',
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0, 'completionTokens'],
-        v: 'soon',
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0, 'copilotCredits'],
-        v: null,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0, 'modelId'],
-        v: 42,
-      }),
-      JSON.stringify({
-        kind: 2,
-        k: ['followups'],
-        v: [{ noop: true }],
-      }),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests'],
-        v: 'not-an-array',
-      }),
-      setPatch(['requests', 0, 'promptTokens'], 111),
-      setPatch(['requests', 0, 'completionTokens'], 222),
-      setPatch(['requests', 0, 'copilotCredits'], 12.5),
-      setPatch(['requests', 0, 'elapsedMs'], 88_000),
-      setPatch(['requests', 0, 'result'], { metadata: { resolvedModel: 'kimi-k3' } }),
-      appendPatch(['requests'], [{
-        timestamp: STAMP + 100,
-        requestId: 'r1',
-        message: { text: 'Second question' },
-      }]),
-      setPatch(['requests', 1, 'modelId'], 'copilot/kimi-k3'),
-      setPatch(['requests', 1, 'responseTimestamp'], STAMP + 150),
-      appendPatch(['requests', 1, 'response'], [
-        {
-          kind: 'thinking',
-          value: 'Thinking about it.',
-        },
-      ]),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests', 1, 'response'],
-        v: 'scalar',
-      }),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests', 9, 'response'],
-        v: [{ value: 'ghost' }],
-      }),
+      json,
+      secondJson,
+      requestsJson,
+      hasPendingJson,
+      ghostJson,
+      thirdJson,
+      fourthJson,
+      fifthJson,
+      sixthJson,
+      seventhJson,
+      eighthJson,
+      ninthJson,
+      tenthJson,
+      json11,
+      followupsJson,
+      json12,
+      requestsPatch,
+      secondPatch,
+      thirdPatch,
+      fourthPatch,
+      fifthPatch,
+      requestsAppendPatch,
+      sixthPatch,
+      seventhPatch,
+      secondAppendPatch,
+      json13,
+      json14,
     ));
 
     expect(parsed).toMatchObject({
@@ -285,18 +390,23 @@ describe('parseCopilotHistory', () => {
       firstTimestampMs: STAMP,
       lastTimestampMs: STAMP + 150,
     });
+
     expect(parsed?.entries).toHaveLength(4);
+
     expect(parsed?.entries[0]).toMatchObject({
       kind: 'user',
       uuid: 'r0',
       text: 'First question',
     });
+
     expect(parsed?.entries[1]).toMatchObject(EXPECTED_ENTRIES_5);
+
     expect(parsed?.entries[2]).toMatchObject({
       kind: 'user',
       uuid: 'r1',
       text: 'Second question',
     });
+
     expect(parsed?.entries[3]).toMatchObject(EXPECTED_ENTRIES_4);
   });
 
@@ -394,6 +504,7 @@ describe('parseCopilotHistory', () => {
 
     expect(parsed?.entries).toHaveLength(3);
     expect(parsed?.entries[1]).toMatchObject(EXPECTED_ENTRIES_3);
+
     expect(parsed?.entries[2]).toMatchObject({
       kind: 'user',
       meta: true,
@@ -402,7 +513,9 @@ describe('parseCopilotHistory', () => {
 
     const outcomes = pairToolOutcomes(parsed?.entries ?? []);
 
-    expect(outcomes.get('tc-1')).toMatchObject({
+    const found = outcomes.get('tc-1');
+
+    expect(found).toMatchObject({
       status: 'ok',
       text: 'Updated todo list',
     });
@@ -762,20 +875,25 @@ describe('parseCopilotHistory', () => {
       }],
     }));
 
-    const assistant = parsed?.entries.find((entry) => {
-      return entry.kind === 'assistant';
-    });
+    const assistant = parsed?.entries
+      .find((entry) => {
+        return entry.kind === 'assistant';
+      });
     const calls = assistant?.kind === 'assistant'
-      ? assistant.blocks.flatMap((block) => {
-          return block.blockType === 'tool-use' ? [block.call] : [];
-        })
+      ? assistant.blocks
+          .flatMap((block) => {
+            const pair = block.blockType === 'tool-use' ? [block.call] : [];
+            return pair;
+          })
       : [];
 
     expect(calls).toHaveLength(18);
     expect(calls).toMatchObject(EXPECTED_CALLS);
 
-    expect(calls[16]?.id.startsWith('rt-')).toBe(true);
-    expect(calls[17]?.id.startsWith('rt-')).toBe(true);
+    const startsWith = calls[16]?.id.startsWith('rt-');
+    expect(startsWith).toBe(true);
+    const rtStartsWith = calls[17]?.id.startsWith('rt-');
+    expect(rtStartsWith).toBe(true);
     expect(calls[16]?.id).not.toBe(calls[17]?.id);
 
     const outcomes = pairToolOutcomes(parsed?.entries ?? []);
@@ -784,16 +902,24 @@ describe('parseCopilotHistory', () => {
     const brokenId = calls[17]?.id ?? '';
 
     expect(outcomes.get('t-edit')?.filePath).toBe('/repo/plain2.md');
-    expect(outcomes.get('t-multi')).toMatchObject({
+
+    const found = outcomes.get('t-multi');
+
+    expect(found).toMatchObject({
       status: 'ok',
       text: 'Multi-Replace String in Files',
     });
+
     expect(outcomes.get('t-multi')?.filePath).toBeUndefined();
     expect(outcomes.get('t-unknown')?.status).toBe('ok');
-    expect(outcomes.get(brokenId)).toMatchObject({
+
+    const secondFound = outcomes.get(brokenId);
+
+    expect(secondFound).toMatchObject({
       status: 'interrupted',
       text: 'Broken link fallback [](broken-%zz',
     });
+
     expect(outcomes.get(brokenId)?.filePath).toBeUndefined();
   });
 
@@ -811,11 +937,11 @@ describe('parseCopilotHistory', () => {
   };
 
   test('carries models, token usage, credits, durations, titles, previews, and identity', () => {
-    const parsed = parseCopilotHistory(journal(
-      snapshot({
-        customTitle: 'Refine docs wording',
-        sessionId: 'sid-9',
-        requests: [{
+    const refineDocsSnapshot = snapshot({
+      customTitle: 'Refine docs wording',
+      sessionId: 'sid-9',
+      requests: [
+        {
           requestId: 'ra',
           timestamp: STAMP,
           responseTimestamp: STAMP + 40,
@@ -839,18 +965,23 @@ describe('parseCopilotHistory', () => {
             },
             { value: 'All finished.' },
           ],
-        }, {
+        },
+        {
           timestamp: STAMP + 90,
           responseTimestamp: STAMP + 95,
           result: { metadata: { resolvedModel: 'kimi-k3' } },
           response: [{ value: 'Another prose answer' }],
-        }, {
+        },
+        {
           timestamp: STAMP + 120,
           promptTokens: 0,
           message: { text: '<environment_context>summary-only</environment_context>' },
           response: [],
-        }],
-      }),
+        },
+      ],
+    });
+    const parsed = parseCopilotHistory(journal(
+      refineDocsSnapshot,
     ));
 
     expect(parsed).toMatchObject({
@@ -860,23 +991,29 @@ describe('parseCopilotHistory', () => {
       firstTimestampMs: STAMP,
       lastTimestampMs: STAMP + 120,
     });
+
     expect(parsed?.entries).toHaveLength(6);
+
     expect(parsed?.entries[0]).toMatchObject({
       kind: 'user',
       meta: false,
       text: 'Do the thing',
       injectedText: '<environment_context>injected</environment_context>',
     });
+
     expect(parsed?.entries[1]).toMatchObject(EXPECTED_ENTRIES_2);
+
     expect(parsed?.entries[2]).toMatchObject({
       kind: 'user',
       uuid: 'ra-outcomes',
       meta: true,
     });
+
     expect(parsed?.entries[3]).toMatchObject({
       kind: 'assistant',
       model: 'kimi-k3',
     });
+
     expect(parsed?.entries[5]).toMatchObject({
       kind: 'assistant',
       usage: {
@@ -904,51 +1041,99 @@ describe('parseCopilotHistory', () => {
   };
 
   test('skips pre-snapshot patches, rotates snapshots cleanly, and rejects snapshot-less files', () => {
+    const oldTitleSnapshot = snapshot({
+      customTitle: 'Old title',
+      sessionId: 'old-session',
+      requests: [{
+        requestId: 'gone',
+        timestamp: STAMP,
+        message: { text: 'Lost question' },
+      }],
+    });
+    const newTitleSnapshot = snapshot({
+      customTitle: 'New title',
+      sessionId: 'new-session',
+      requests: [{
+        requestId: 'kept',
+        timestamp: STAMP + 500,
+        message: { text: 'Kept question' },
+      }],
+    });
+    const patch = setPatch([
+      'requests',
+      0,
+      'completionTokens',
+    ], 42);
+    const requestsPatch = setPatch([
+      'requests',
+      0,
+      'modelId',
+    ], 'copilot/next');
+    const secondPatch = setPatch([
+      'requests',
+      9,
+      'completionTokens',
+    ], 43);
+    const requestsAppendPatch = appendPatch([
+      'requests',
+      0,
+      'response',
+    ], [{
+      kind: 'thinking',
+      value: 'Fresh thinking',
+    }]);
+    const secondAppendPatch = appendPatch([
+      'requests',
+      0,
+      'response',
+    ], [31, { value: 'plain item' }]);
+    const thirdAppendPatch = appendPatch([
+      'requests',
+      3,
+      'response',
+    ], [{ noop: true }]);
+    const fourthAppendPatch = appendPatch([
+      'requests',
+      0,
+      'followups',
+    ], []);
+    const json = JSON.stringify({
+      kind: 2,
+      k: ['requests', 0],
+      v: [{}],
+    });
+    const requestsJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        0,
+        'timestamp',
+      ],
+      v: false,
+    });
+    const secondJson = JSON.stringify({
+      kind: 1,
+      k: [
+        'requests',
+        0,
+        'message',
+      ],
+      v: { text: 'Replaced question' },
+    });
     const rotated = parseCopilotHistory(journal(
-      snapshot({
-        customTitle: 'Old title',
-        sessionId: 'old-session',
-        requests: [{
-          requestId: 'gone',
-          timestamp: STAMP,
-          message: { text: 'Lost question' },
-        }],
-      }),
+      oldTitleSnapshot,
       '{ "kind": 0, "v": {',
-      snapshot({
-        customTitle: 'New title',
-        sessionId: 'new-session',
-        requests: [{
-          requestId: 'kept',
-          timestamp: STAMP + 500,
-          message: { text: 'Kept question' },
-        }],
-      }),
-      setPatch(['requests', 0, 'completionTokens'], 42),
-      setPatch(['requests', 0, 'modelId'], 'copilot/next'),
-      setPatch(['requests', 9, 'completionTokens'], 43),
-      appendPatch(['requests', 0, 'response'], [{
-        kind: 'thinking',
-        value: 'Fresh thinking',
-      }]),
-      appendPatch(['requests', 0, 'response'], [31, { value: 'plain item' }]),
-      appendPatch(['requests', 3, 'response'], [{ noop: true }]),
-      appendPatch(['requests', 0, 'followups'], []),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests', 0],
-        v: [{}],
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0, 'timestamp'],
-        v: false,
-      }),
-      JSON.stringify({
-        kind: 1,
-        k: ['requests', 0, 'message'],
-        v: { text: 'Replaced question' },
-      }),
+      newTitleSnapshot,
+      patch,
+      requestsPatch,
+      secondPatch,
+      requestsAppendPatch,
+      secondAppendPatch,
+      thirdAppendPatch,
+      fourthAppendPatch,
+      json,
+      requestsJson,
+      secondJson,
     ));
 
     expect(rotated).toMatchObject({
@@ -957,32 +1142,45 @@ describe('parseCopilotHistory', () => {
       firstTimestampMs: STAMP + 500,
       lastTimestampMs: STAMP + 500,
     });
-    expect(rotated?.entries.map((entry) => {
-      return entry.kind === 'user' ? entry.text : entry.kind;
-    })).toEqual([
+
+    const mapped = rotated?.entries
+      .map((entry) => {
+        return entry.kind === 'user' ? entry.text : entry.kind;
+      });
+
+    expect(mapped).toEqual([
       'Replaced question',
       'assistant',
     ]);
+
     expect(rotated?.entries[1]).toMatchObject(EXPECTED_ENTRIES);
 
-    expect(parseCopilotHistory(setPatch(['requests'], []))).toBeUndefined();
-    expect(parseCopilotHistory('')).toBeUndefined();
-    expect(parseCopilotHistory(JSON.stringify({
+    const copilotHistory = parseCopilotHistory(setPatch(['requests'], []));
+    expect(copilotHistory).toBeUndefined();
+    const secondCopilotHistory = parseCopilotHistory('');
+    expect(secondCopilotHistory).toBeUndefined();
+
+    const bareStringCopilotHistory = parseCopilotHistory(JSON.stringify({
       kind: 0,
       v: 'bare-string',
-    }))).toBeUndefined();
-    expect(parseCopilotHistory(JSON.stringify({
+    }));
+    expect(bareStringCopilotHistory).toBeUndefined();
+
+    const thirdCopilotHistory = parseCopilotHistory(JSON.stringify({
       kind: 0,
       v: null,
-    }))).toBeUndefined();
+    }));
+    expect(thirdCopilotHistory).toBeUndefined();
 
+    const secondSnapshot = snapshot({});
+    const fifthAppendPatch = appendPatch(['requests'], [{
+      requestId: 'rb',
+      timestamp: STAMP,
+      message: { text: 'Late arrival' },
+    }]);
     const bare = parseCopilotHistory(journal(
-      snapshot({}),
-      appendPatch(['requests'], [{
-        requestId: 'rb',
-        timestamp: STAMP,
-        message: { text: 'Late arrival' },
-      }]),
+      secondSnapshot,
+      fifthAppendPatch,
     ));
 
     expect(bare).toMatchObject({
@@ -992,53 +1190,63 @@ describe('parseCopilotHistory', () => {
       firstTimestampMs: STAMP,
       lastTimestampMs: STAMP,
     });
+
     expect(bare?.entries).toHaveLength(2);
   });
 });
 
 describe('Copilot history discovery', () => {
   test('discovers chat session journals grouped by their VS Code workspace folder', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'copilot-scan-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'copilot-scan-'));
     const hash = join(root, 'hash-one');
     const sessionsDir = join(hash, 'chatSessions');
 
     await mkdir(sessionsDir, { recursive: true });
     await mkdir(join(root, 'stray'), { recursive: true });
     await writeFile(join(hash, 'workspace.json'), JSON.stringify({ folder: 'file:///Users/dev/my-app' }));
+
+    const laterChatSnapshot = snapshot({
+      customTitle: 'Later chat',
+      sessionId: 'sb',
+      requests: [{
+        requestId: 'rb',
+        timestamp: STAMP + 2000,
+        responseTimestamp: STAMP + 3000,
+        promptTokens: 10,
+        completionTokens: 5,
+        message: { text: 'Second prompt' },
+        response: [{ value: 'Answer two' }],
+      }],
+    });
+
     await writeFile(join(sessionsDir, 'b.jsonl'), journal(
-      snapshot({
-        customTitle: 'Later chat',
-        sessionId: 'sb',
-        requests: [{
-          requestId: 'rb',
-          timestamp: STAMP + 2000,
-          responseTimestamp: STAMP + 3000,
-          promptTokens: 10,
-          completionTokens: 5,
-          message: { text: 'Second prompt' },
-          response: [{ value: 'Answer two' }],
-        }],
-      }),
+      laterChatSnapshot,
     ));
+
+    const raSnapshot = snapshot({
+      requests: [{
+        requestId: 'ra',
+        timestamp: STAMP,
+        message: { text: 'First prompt' },
+        response: [{
+          kind: 'toolInvocationSerialized',
+          invocationMessage: 'read it',
+          isComplete: true,
+          toolCallId: 'ta',
+          toolId: 'copilot_readFile',
+        }],
+      }],
+    });
+
     await writeFile(join(sessionsDir, 'a.jsonl'), journal(
-      snapshot({
-        requests: [{
-          requestId: 'ra',
-          timestamp: STAMP,
-          message: { text: 'First prompt' },
-          response: [{
-            kind: 'toolInvocationSerialized',
-            invocationMessage: 'read it',
-            isComplete: true,
-            toolCallId: 'ta',
-            toolId: 'copilot_readFile',
-          }],
-        }],
-      }),
+      raSnapshot,
     ));
+
     await writeFile(join(sessionsDir, 'broken.jsonl'), '{trunc');
     await writeFile(join(sessionsDir, 'empty.jsonl'), snapshot({}));
     await writeFile(join(sessionsDir, 'notes.txt'), 'not a chat');
+
     await writeFile(join(root, 'stray', 'outside.jsonl'), snapshot({
       requests: [{
         requestId: 'rx',
@@ -1051,13 +1259,20 @@ describe('Copilot history discovery', () => {
     const projects = await listCopilotProjects('copilot', [root]);
 
     expect(sessions).toHaveLength(2);
-    expect(new Set(sessions.map((session) => {
-      return session.actualSessionId;
-    }))).toEqual(new Set(['sb', 'a']));
-    expect(sessions.every((session) => {
-      return session.projectId === '/Users/dev/my-app'
-        && session.cwd === '/Users/dev/my-app';
-    })).toBe(true);
+
+    const set = new Set(sessions
+      .map((session) => {
+        return session.actualSessionId;
+      }));
+    expect(set).toEqual(new Set(['sb', 'a']));
+
+    const every = sessions
+      .every((session) => {
+        return session.projectId === '/Users/dev/my-app'
+          && session.cwd === '/Users/dev/my-app';
+      });
+    expect(every).toBe(true);
+
     expect(projects).toEqual([expect.objectContaining({
       agent: 'copilot',
       id: '/Users/dev/my-app',
@@ -1070,20 +1285,24 @@ describe('Copilot history discovery', () => {
     const projectSessions = await listCopilotSessions('copilot', [root], '/Users/dev/my-app');
 
     expect(projectSessions).toHaveLength(2);
-    expect(await listCopilotSessions('copilot', [root], '/elsewhere')).toEqual([]);
+    const copilotSessions = await listCopilotSessions('copilot', [root], '/elsewhere');
+    expect(copilotSessions).toEqual([]);
 
     const loaded = await loadCopilotEntries(
-      sessions.find((session) => {
-        return session.actualSessionId === 'sb';
-      })?.filePath ?? '',
+      sessions
+        .find((session) => {
+          return session.actualSessionId === 'sb';
+        })?.filePath ?? '',
     );
 
     expect(loaded).toHaveLength(2);
-    expect(await loadCopilotEntries(join(sessionsDir, 'broken.jsonl'))).toBeUndefined();
+    const copilotEntries = await loadCopilotEntries(join(sessionsDir, 'broken.jsonl'));
+    expect(copilotEntries).toBeUndefined();
   });
 
   test('falls back to unknown projects when workspace records are unusable or absent', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'copilot-fallback-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'copilot-fallback-'));
     const junkHash = join(root, 'junky');
     const brokenUrlHash = join(root, 'badurl');
     const deepSessions = join(root, 'levelA', 'chatSessions');
@@ -1093,36 +1312,45 @@ describe('Copilot history discovery', () => {
     await mkdir(deepSessions, { recursive: true });
     await writeFile(join(junkHash, 'workspace.json'), JSON.stringify({ folder: 42 }));
     await writeFile(join(brokenUrlHash, 'workspace.json'), JSON.stringify({ folder: 'not-a-file-url' }));
+
+    const r1Snapshot = snapshot({
+      requests: [{
+        requestId: 'r1',
+        timestamp: STAMP,
+        message: { text: 'Prompt one' },
+        response: [{ value: 'Done one' }],
+      }],
+    });
+
     await writeFile(join(junkHash, 'chatSessions', 'one.jsonl'), journal(
-      snapshot({
-        requests: [{
-          requestId: 'r1',
-          timestamp: STAMP,
-          message: { text: 'Prompt one' },
-          response: [{ value: 'Done one' }],
-        }],
-      }),
+      r1Snapshot,
     ));
+
+    const r2Snapshot = snapshot({
+      requests: [{
+        requestId: 'r2',
+        timestamp: STAMP + 10,
+        message: { text: 'Prompt two' },
+        response: [{ value: 'Done two' }],
+      }],
+    });
+
     await writeFile(join(brokenUrlHash, 'chatSessions', 'two.jsonl'), journal(
-      snapshot({
-        requests: [{
-          requestId: 'r2',
-          timestamp: STAMP + 10,
-          message: { text: 'Prompt two' },
-          response: [{ value: 'Done two' }],
-        }],
-      }),
+      r2Snapshot,
     ));
+
+    const deepSessionSnapshot = snapshot({
+      sessionId: 'deep-session',
+      requests: [{
+        requestId: 'r3',
+        timestamp: STAMP + 20,
+        message: { text: 'Prompt three' },
+        response: [{ value: 'Done three' }],
+      }],
+    });
+
     await writeFile(join(deepSessions, 'three.jsonl'), journal(
-      snapshot({
-        sessionId: 'deep-session',
-        requests: [{
-          requestId: 'r3',
-          timestamp: STAMP + 20,
-          message: { text: 'Prompt three' },
-          response: [{ value: 'Done three' }],
-        }],
-      }),
+      deepSessionSnapshot,
     ));
 
     const projects = await listCopilotProjects('copilot', [root]);
@@ -1138,35 +1366,82 @@ describe('Copilot history discovery', () => {
     const sessions = await listCopilotSessions('copilot', [root]);
 
     expect(sessions).toHaveLength(3);
-    expect(sessions.every((session) => {
-      return session.projectId === 'unknown' && session.cwd == null;
-    })).toBe(true);
-    expect(await loadCopilotEntries('/nope/nothing.jsonl')).toBeUndefined();
-    expect(await listCopilotProjects('copilot', [join(root, 'missing-root')])).toEqual([]);
+
+    const every = sessions
+      .every((session) => {
+        return session.projectId === 'unknown' && session.cwd == null;
+      });
+    expect(every).toBe(true);
+
+    const copilotEntries = await loadCopilotEntries('/nope/nothing.jsonl');
+    expect(copilotEntries).toBeUndefined();
+    const copilotProjects = await listCopilotProjects('copilot', [join(root, 'missing-root')]);
+    expect(copilotProjects).toEqual([]);
   });
 });
 
 describe('copilot defensive paths', () => {
   test('ignores journal fields whose values carry the wrong type', () => {
+    const defensiveSnapshot = snapshot({
+      sessionId: 'defensive',
+      requests: [{
+        requestId: 'r0',
+        timestamp: STAMP,
+        modelId: 'kept-model',
+        message: { text: 'Kept prompt' },
+        response: [],
+      }],
+    });
+    const patch = setPatch([
+      'requests',
+      0,
+      'elapsedMs',
+    ], 'soon');
+    const requestsPatch = setPatch([
+      'requests',
+      0,
+      'promptTokens',
+    ], 'many');
+    const secondPatch = setPatch([
+      'requests',
+      0,
+      'responseTimestamp',
+    ], 'later');
+    const thirdPatch = setPatch([
+      'requests',
+      0,
+      'modelId',
+    ], 42);
+    const fourthPatch = setPatch([
+      'requests',
+      0,
+      'requestId',
+    ], 42);
+    const fifthPatch = setPatch([
+      'requests',
+      0,
+      'message',
+    ], { text: 42 });
+    const sixthPatch = setPatch([
+      'requests',
+      0,
+      'result',
+    ], { metadata: {} });
+    const seventhPatch = setPatch([
+      'requests',
+      0,
+      'response',
+    ], { notAnArray: true });
     const parsed = parseCopilotHistory(journal(
-      snapshot({
-        sessionId: 'defensive',
-        requests: [{
-          requestId: 'r0',
-          timestamp: STAMP,
-          modelId: 'kept-model',
-          message: { text: 'Kept prompt' },
-          response: [],
-        }],
-      }),
-      setPatch(['requests', 0, 'elapsedMs'], 'soon'),
-      setPatch(['requests', 0, 'promptTokens'], 'many'),
-      setPatch(['requests', 0, 'responseTimestamp'], 'later'),
-      setPatch(['requests', 0, 'modelId'], 42),
-      setPatch(['requests', 0, 'requestId'], 42),
-      setPatch(['requests', 0, 'message'], { text: 42 }),
-      setPatch(['requests', 0, 'result'], { metadata: {} }),
-      setPatch(['requests', 0, 'response'], { notAnArray: true }),
+      defensiveSnapshot,
+      patch,
+      requestsPatch,
+      secondPatch,
+      thirdPatch,
+      fourthPatch,
+      fifthPatch,
+      sixthPatch,
+      seventhPatch,
     ));
 
     expect(parsed?.entries[0]).toMatchObject({
@@ -1174,40 +1449,62 @@ describe('copilot defensive paths', () => {
       uuid: 'r0',
       text: 'Kept prompt',
     });
+
     expect(parsed?.entries[1]).toMatchObject({
       kind: 'assistant',
       model: 'kept-model',
     });
+
     expect(parsed?.entries[1]?.kind === 'assistant' ? parsed.entries[1].durationMs : 0)
       .toBeUndefined();
   });
 
   test('skips non-object records in snapshots and append patches', () => {
-    const parsed = parseCopilotHistory(journal(
-      JSON.stringify({
-        kind: 0,
-        v: {
-          sessionId: 'mixed',
-          requests: ['scalar', null, 7],
-        },
-      }),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests'],
-        v: ['scalar', null, {
+    const json = JSON.stringify({
+      kind: 0,
+      v: {
+        sessionId: 'mixed',
+        requests: [
+          'scalar',
+          null,
+          7,
+        ],
+      },
+    });
+    const requestsJson = JSON.stringify({
+      kind: 2,
+      k: ['requests'],
+      v: [
+        'scalar',
+        null,
+        {
           timestamp: STAMP,
           message: { text: 'Real one' },
-        }],
-      }),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests', 0, 'response'],
-      }),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests', 77, 'response'],
-        v: [{ value: 'ghost' }],
-      }),
+        },
+      ],
+    });
+    const secondJson = JSON.stringify({
+      kind: 2,
+      k: [
+        'requests',
+        0,
+        'response',
+      ],
+    });
+    const thirdJson = JSON.stringify({
+      kind: 2,
+      k: [
+        'requests',
+        77,
+        'response',
+      ],
+      v: [{ value: 'ghost' }],
+    });
+    const parsed = parseCopilotHistory(journal(
+      json,
+      requestsJson,
+      secondJson,
+      thirdJson,
     ));
 
     expect(parsed?.entries[0]).toMatchObject({
@@ -1251,9 +1548,11 @@ describe('copilot defensive paths', () => {
     }));
 
     const blocks = parsed?.entries[1]?.kind === 'assistant' ? parsed.entries[1].blocks : [];
-    const names = blocks.flatMap((block) => {
-      return block.blockType === 'tool-use' ? [block.call.name] : [];
-    });
+    const names = blocks
+      .flatMap((block) => {
+        const pair = block.blockType === 'tool-use' ? [block.call.name] : [];
+        return pair;
+      });
 
     expect(names).toContain('Tool');
     expect(names).toHaveLength(3);
@@ -1293,25 +1592,35 @@ describe('copilot defensive paths', () => {
     }));
 
     const blocks = parsed?.entries[1]?.kind === 'assistant' ? parsed.entries[1].blocks : [];
-    const inputs = blocks.flatMap((block) => {
-      return block.blockType === 'tool-use' ? [block.call.input] : [];
-    });
+    const inputs = blocks
+      .flatMap((block) => {
+        const pair = block.blockType === 'tool-use' ? [block.call.input] : [];
+        return pair;
+      });
 
     expect(inputs).toHaveLength(3);
-    expect(inputs.some((input) => {
-      return input.kind === 'search-files' && input.searchPath == null;
-    })).toBe(true);
-    expect(inputs.some((input) => {
-      return input.kind === 'search-files' && input.searchPath === 'src';
-    })).toBe(true);
+
+    const any = inputs
+      .some((input) => {
+        return input.kind === 'search-files' && input.searchPath == null;
+      });
+    expect(any).toBe(true);
+
+    const searchFilesAny = inputs
+      .some((input) => {
+        return input.kind === 'search-files' && input.searchPath === 'src';
+      });
+    expect(searchFilesAny).toBe(true);
   });
 
   test('ignores a workspace record without a usable folder', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'copilot-folderless-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'copilot-folderless-'));
     const workspace = join(root, 'hash-1');
 
     await mkdir(join(workspace, 'chatSessions'), { recursive: true });
     await writeFile(join(workspace, 'workspace.json'), JSON.stringify({ folder: 7 }), 'utf8');
+
     await writeFile(
       join(workspace, 'chatSessions', 'a.jsonl'),
       snapshot({
@@ -1335,30 +1644,41 @@ describe('copilot defensive paths', () => {
 
 describe('copilot remaining edge paths', () => {
   test('drops empty link targets and indexes that are not turn positions', () => {
+    const json = JSON.stringify({
+      kind: 0,
+      v: {
+        sessionId: 'edges',
+        requests: [{
+          timestamp: STAMP,
+          message: { text: 'Go' },
+          response: 'not-an-array',
+        }],
+      },
+    });
+    const requestsJson = JSON.stringify({
+      kind: 2,
+      k: [
+        'requests',
+        'x',
+        'response',
+      ],
+      v: [{ value: 'ghost' }],
+    });
+    const requestsAppendPatch = appendPatch([
+      'requests',
+      0,
+      'response',
+    ], [{
+      kind: 'toolInvocationSerialized',
+      toolCallId: 'tc-empty-link',
+      toolId: 'copilot_readFile',
+      isComplete: true,
+      invocationMessage: { value: 'Reading []()' },
+    }]);
     const parsed = parseCopilotHistory(journal(
-      JSON.stringify({
-        kind: 0,
-        v: {
-          sessionId: 'edges',
-          requests: [{
-            timestamp: STAMP,
-            message: { text: 'Go' },
-            response: 'not-an-array',
-          }],
-        },
-      }),
-      JSON.stringify({
-        kind: 2,
-        k: ['requests', 'x', 'response'],
-        v: [{ value: 'ghost' }],
-      }),
-      appendPatch(['requests', 0, 'response'], [{
-        kind: 'toolInvocationSerialized',
-        toolCallId: 'tc-empty-link',
-        toolId: 'copilot_readFile',
-        isComplete: true,
-        invocationMessage: { value: 'Reading []()' },
-      }]),
+      json,
+      requestsJson,
+      requestsAppendPatch,
     ));
 
     expect(parsed?.entries[0]).toMatchObject({
@@ -1406,11 +1726,13 @@ describe('copilot remaining edge paths', () => {
     }));
 
     const blocks = parsed?.entries[1]?.kind === 'assistant' ? parsed.entries[1].blocks : [];
-    const paths = blocks.flatMap((block) => {
-      return block.blockType === 'tool-use' && block.call.input.kind === 'search-files'
-        ? [block.call.input.searchPath]
-        : [];
-    });
+    const paths = blocks
+      .flatMap((block) => {
+        const pair = block.blockType === 'tool-use' && block.call.input.kind === 'search-files'
+          ? [block.call.input.searchPath]
+          : [];
+        return pair;
+      });
 
     expect(paths).toContain('src');
     expect(paths).toContain('lib');
@@ -1418,17 +1740,22 @@ describe('copilot remaining edge paths', () => {
   });
 
   test('skips unreadable session files and orders projects by last activity', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'copilot-projects-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'copilot-projects-'));
 
-    for (const [index, name] of ['alpha', 'beta'].entries()) {
+    const entries = ['alpha', 'beta'].entries();
+
+    for (const [index, name] of entries) {
       const workspace = join(root, `hash-${name}`);
 
       await mkdir(join(workspace, 'chatSessions'), { recursive: true });
+
       await writeFile(
         join(workspace, 'workspace.json'),
         JSON.stringify({ folder: `file:///repo/${name}` }),
         'utf8',
       );
+
       await writeFile(
         join(workspace, 'chatSessions', 'session.jsonl'),
         snapshot({
@@ -1499,23 +1826,27 @@ describe('copilot last edge paths', () => {
     });
 
     const blocks = parsed?.entries[1]?.kind === 'assistant' ? parsed.entries[1].blocks : [];
-    const patterns = blocks.flatMap((block) => {
-      return block.blockType === 'tool-use' && block.call.input.kind === 'search-files'
-        ? [block.call.input.pattern]
-        : [];
-    });
+    const patterns = blocks
+      .flatMap((block) => {
+        const pair = block.blockType === 'tool-use' && block.call.input.kind === 'search-files'
+          ? [block.call.input.pattern]
+          : [];
+        return pair;
+      });
 
     expect(blocks).toHaveLength(3);
     expect(patterns).toEqual(['', '']);
   });
 
   test('ignores workspace records that are not objects and sessions that cannot be read', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'copilot-unreadable-'));
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'copilot-unreadable-'));
     const workspace = join(root, 'hash-1');
     const sessions = join(workspace, 'chatSessions');
 
     await mkdir(sessions, { recursive: true });
     await writeFile(join(workspace, 'workspace.json'), '["not-an-object"]', 'utf8');
+
     await writeFile(
       join(sessions, 'good.jsonl'),
       snapshot({

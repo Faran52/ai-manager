@@ -14,24 +14,34 @@ import {
 
 describe('levelFor', () => {
   test('is idle without tokens or a peak', () => {
-    expect(levelFor(0, 100)).toBe(0);
-    expect(levelFor(50, 0)).toBe(0);
+    const level = levelFor(0, 100);
+    expect(level).toBe(0);
+    const secondLevel = levelFor(50, 0);
+    expect(secondLevel).toBe(0);
   });
 
   test('buckets against quarter and sixty percent of the peak', () => {
-    expect(levelFor(24, 100)).toBe(1);
-    expect(levelFor(25, 100)).toBe(2);
-    expect(levelFor(59, 100)).toBe(2);
-    expect(levelFor(60, 100)).toBe(3);
+    const level = levelFor(24, 100);
+    expect(level).toBe(1);
+    const secondLevel = levelFor(25, 100);
+    expect(secondLevel).toBe(2);
+    const thirdLevel = levelFor(59, 100);
+    expect(thirdLevel).toBe(2);
+    const fourthLevel = levelFor(60, 100);
+    expect(fourthLevel).toBe(3);
   });
 });
 
 describe('levelClass', () => {
   test('maps each level to its wash', () => {
-    expect(levelClass(0, 100)).toBe(IDLE_CLASS);
-    expect(levelClass(10, 100)).toBe('bg-primary/40');
-    expect(levelClass(30, 100)).toBe('bg-primary/70');
-    expect(levelClass(90, 100)).toBe('bg-primary');
+    const secondLevelClass = levelClass(0, 100);
+    expect(secondLevelClass).toBe(IDLE_CLASS);
+    const thirdLevelClass = levelClass(10, 100);
+    expect(thirdLevelClass).toBe('bg-primary/40');
+    const fourthLevelClass = levelClass(30, 100);
+    expect(fourthLevelClass).toBe('bg-primary/70');
+    const fifthLevelClass = levelClass(90, 100);
+    expect(fifthLevelClass).toBe('bg-primary');
   });
 });
 
@@ -43,28 +53,38 @@ describe('weeksTo', () => {
     const last = weeks.at(-1);
 
     expect(weeks).toHaveLength(WEEKS_SHOWN);
-    expect(weeks.every((week) => {
-      return week.days.length === 7;
-    })).toBe(true);
+
+    const every = weeks
+      .every((week) => {
+        return week.days.length === 7;
+      });
+    expect(every).toBe(true);
+
     expect(last?.days[0]?.date).toBe('2026-08-24');
     expect(last?.days.at(-1)?.date).toBe('2026-08-30');
   });
 
   test('starts every column on a Monday', () => {
-    expect(weeksTo([], FRIDAY).every((week) => {
-      return new Date(`${String(week.days[0]?.date)}T00:00:00Z`).getUTCDay() === 1;
-    })).toBe(true);
+    const every = weeksTo([], FRIDAY)
+      .every((week) => {
+        return new Date(`${String(week.days[0]?.date)}T00:00:00Z`).getUTCDay() === 1;
+      });
+    expect(every).toBe(true);
   });
 
   test('names a month on the first week that reaches it and no other', () => {
-    const named = weeksTo([], FRIDAY).filter((week) => {
-      return week.month != null;
-    });
+    const named = weeksTo([], FRIDAY)
+      .filter((week) => {
+        return week.month != null;
+      });
 
     expect(named.length).toBeGreaterThan(1);
-    expect(new Set(named.map((week) => {
-      return week.month;
-    })).size).toBe(named.length);
+
+    const mapped = named
+      .map((week) => {
+        return week.month;
+      });
+    expect(new Set(mapped).size).toBe(named.length);
   });
 
   test('carries a day its own totals and leaves the rest empty', () => {
@@ -73,17 +93,22 @@ describe('weeksTo', () => {
       tokens: 900,
       messages: 4,
     }], FRIDAY);
-    const days = weeks.flatMap((week) => {
-      return week.days;
-    });
-    const busy = days.find((day) => {
-      return day.date === '2026-08-26';
-    });
+    const days = weeks
+      .flatMap((week) => {
+        return week.days;
+      });
+    const busy = days
+      .find((day) => {
+        return day.date === '2026-08-26';
+      });
 
     expect(busy?.tokens).toBe(900);
     expect(busy?.messages).toBe(4);
-    expect(days.filter((day) => {
-      return day.tokens > 0;
-    })).toHaveLength(1);
+
+    const kept = days
+      .filter((day) => {
+        return day.tokens > 0;
+      });
+    expect(kept).toHaveLength(1);
   });
 });

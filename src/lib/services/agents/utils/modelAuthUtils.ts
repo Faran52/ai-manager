@@ -50,6 +50,7 @@ const readClaudeModelAuth = async (claudeDir: string): Promise<ModelAuthState> =
   const env = isJsonObject(settings.env) ? settings.env : {};
 
   let authMethod: 'api-key' | 'oauth' | 'env' | 'none' = 'none';
+
   if (typeof env.ANTHROPIC_API_KEY === 'string') {
     authMethod = 'api-key';
   }
@@ -60,11 +61,12 @@ const readClaudeModelAuth = async (claudeDir: string): Promise<ModelAuthState> =
     authMethod = 'env';
   }
 
-  return {
+  const modelAuthState: ModelAuthState = {
     format: 'claude',
     model,
     authMethod,
   };
+  return modelAuthState;
 };
 
 // Codex keeps model selection in TOML and credentials in a sidecar JSON file.
@@ -90,9 +92,11 @@ const readCodexModelAuth = async (home: string): Promise<ModelAuthState> => {
       }
 
       const match = /^(\w+)\s*=\s*"([^"]*)"/u.exec(trimmed);
+
       if (match?.[1] === 'model') {
         model = match[2];
       }
+
       if (match?.[1] === 'provider') {
         provider = match[2];
       }
@@ -111,12 +115,13 @@ const readCodexModelAuth = async (home: string): Promise<ModelAuthState> => {
       : 'api-key';
   }
 
-  return {
+  const modelAuthState: ModelAuthState = {
     format: 'codex',
     model,
     provider,
     authMethod,
   };
+  return modelAuthState;
 };
 
 export const readModelAuth = async (
@@ -129,17 +134,26 @@ export const readModelAuth = async (
       return readClaudeModelAuth(claudeDir);
     case 'codex':
       return readCodexModelAuth(home);
-    case 'copilot':
-      return {
+
+    case 'copilot': {
+      const modelAuthState: ModelAuthState = {
         format: 'copilot',
         model: undefined,
       };
-    case 'antigravity':
-      return {
+      return modelAuthState;
+    }
+
+    case 'antigravity': {
+      const modelAuthState: ModelAuthState = {
         format: 'antigravity',
         model: undefined,
       };
-    case 'cursor':
-      return { format: 'cursor' };
+      return modelAuthState;
+    }
+
+    case 'cursor': {
+      const modelAuthState: ModelAuthState = { format: 'cursor' };
+      return modelAuthState;
+    }
   }
 };

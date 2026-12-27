@@ -30,7 +30,8 @@ describe('handleProjectStats', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await jsonOf(response)).toEqual({ stats: null });
+    const json = await jsonOf(response);
+    expect(json).toEqual({ stats: null });
   });
 
   test('aggregates stats for a real project', async () => {
@@ -48,13 +49,15 @@ describe('handleProjectStats', () => {
 
     const body = await jsonOf(response);
 
-    expect(JSON.stringify(body)).toContain('"inputTokens":3');
+    const json = JSON.stringify(body);
+    expect(json).toContain('"inputTokens":3');
   });
 });
 
 describe('stats validation', () => {
   test('rejects stats requests without a projectId', async () => {
-    expect((await handleProjectStats(post({}))).status).toBe(400);
+    const projectStats = (await handleProjectStats(post({})));
+    expect(projectStats.status).toBe(400);
   });
 
   test('returns empty stats when a agent has no configured test path', async () => {
@@ -66,7 +69,8 @@ describe('stats validation', () => {
       codexDir: '/missing',
     });
 
-    expect(await jsonOf(response)).toEqual({ stats: null });
+    const json = await jsonOf(response);
+    expect(json).toEqual({ stats: null });
   });
 
   test('routes Codex stats through the Codex history root', async () => {
@@ -78,6 +82,7 @@ describe('stats validation', () => {
       codexDir: '/missing-codex',
     });
 
-    expect(await jsonOf(response)).toEqual({ stats: null });
+    const json = await jsonOf(response);
+    expect(json).toEqual({ stats: null });
   });
 });

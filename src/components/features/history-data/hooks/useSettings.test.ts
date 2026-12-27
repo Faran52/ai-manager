@@ -37,6 +37,7 @@ describe('useSettings', () => {
     const fetchMock = vi.fn();
 
     vi.stubGlobal('fetch', fetchMock);
+
     renderHook(() => {
       return useSettings(null);
     });
@@ -58,6 +59,7 @@ describe('useSettings', () => {
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
     });
+
     expect(result.current.data).toEqual([scope]);
 
     act(() => {

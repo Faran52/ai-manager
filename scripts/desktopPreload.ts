@@ -1,11 +1,8 @@
-/**
- * The page's side of the desktop shell. CommonJS and plain JavaScript, alone in
- * this repo: Electron loads a sandboxed preload with `require`, and neither ES
- * modules nor type stripping survive that. Sandbox on, so no logic lives here.
- */
-const { contextBridge, ipcRenderer } = require('electron');
+// The page's side of the desktop shell. Electron loads a sandboxed preload as
+// CommonJS, so buildPreload.ts compiles this one file after `astro build`.
+import { contextBridge, ipcRenderer } from 'electron';
 
-contextBridge.exposeInMainWorld('bindings', {
+const bindings: DesktopBindings = {
   desktopPlatform: () => {
     return ipcRenderer.invoke('desktop:platform');
   },
@@ -36,17 +33,21 @@ contextBridge.exposeInMainWorld('bindings', {
           return ipcRenderer.invoke('desktop:titlebar', colors);
         },
       },
-});
+};
+
+contextBridge.exposeInMainWorld('bindings', bindings);
 
 // A menu click lands in the main process, so it is handed back to the page as
 // the event the page's own handlers already listen for.
-ipcRenderer.on('app-menu-command', (_event, id) => {
-  window.dispatchEvent(new CustomEvent('app-menu-command', { detail: id }));
-});
+ipcRenderer
+  .on('app-menu-command', (_event, id: string) => {
+    window.dispatchEvent(new CustomEvent('app-menu-command', { detail: id }));
+  });
 
-ipcRenderer.on('app-update-progress', (_event, fraction) => {
-  window.dispatchEvent(new CustomEvent('app-update-progress', { detail: fraction }));
-});
+ipcRenderer
+  .on('app-update-progress', (_event, fraction: number) => {
+    window.dispatchEvent(new CustomEvent('app-update-progress', { detail: fraction }));
+  });
 
 /*
  * Only macOS keeps the window's buttons over the app's own first row, and only the
