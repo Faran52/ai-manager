@@ -4,9 +4,6 @@ const config = {
     'stylelint-config-recess-order',
     'stylelint-config-tailwindcss',
   ],
-  rules: {
-    'nesting-selector-no-missing-scoping-root': null,
-  },
   overrides: [
     {
       files: ['**/*.module.css'],

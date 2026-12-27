@@ -39,11 +39,9 @@ const buildCommit = () => {
   }
 };
 
-// React Compiler, via @astrojs/react's babel passthrough. Off under Vitest: its memo cache
-// leaves a permanently-uncovered branch per component, failing the 100% branch gate.
-const reactCompiler = process.env.VITEST === undefined
-  ? { babel: { plugins: ['babel-plugin-react-compiler'] } }
-  : {};
+// Off under Vitest: the compiler's memo cache leaves a permanently-uncovered branch per component,
+// failing the 100% branch gate.
+const isCompiled = process.env.VITEST === undefined;
 
 /*
  * Vite's dev module runner cannot inline CommonJS packages: forcing
@@ -59,7 +57,7 @@ const commit = buildCommit();
 export default defineConfig({
   output: 'static',
   adapter: node({ mode: 'standalone' }),
-  integrations: [react(reactCompiler)],
+  integrations: [react({ compiler: isCompiled })],
   /*
    * Nothing here goes through `astro:assets`: every image is either in `public/`
    * or a runtime `<img src>` in a React component. Astro still bundles its

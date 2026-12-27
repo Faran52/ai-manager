@@ -220,7 +220,7 @@ const outputFailed = (payload: CodexPayload): boolean => {
 const takePatch = (scan: CodexScan, payload: CodexPayload): PendingPatch | undefined => {
   const { pending } = scan;
 
-  if (pending == null || (pending.callId != null && pending.callId !== (payload.call_id ?? ''))) {
+  if (pending == null || (pending.callId != null && pending.callId !== payload.call_id)) {
     return undefined;
   }
 

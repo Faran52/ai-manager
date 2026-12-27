@@ -76,6 +76,13 @@ Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
   },
 });
 
+Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+  configurable: true,
+  get: () => {
+    return VIEWPORT_PX;
+  },
+});
+
 Element.prototype.getBoundingClientRect = function getBoundingClientRect(this: Element): DOMRect {
   const height = this.hasAttribute('data-index') ? ROW_PX : VIEWPORT_PX;
 

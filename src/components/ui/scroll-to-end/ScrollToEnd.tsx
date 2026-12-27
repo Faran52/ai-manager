@@ -105,11 +105,6 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
       observer.observe(scrollElement.firstElementChild);
     }
 
-    // The box keeps its size; it is the content inside that grows.
-    if (scrollElement.firstElementChild != null) {
-      observer.observe(scrollElement.firstElementChild);
-    }
-
     return () => {
       scrollElement.removeEventListener('scroll', notify);
       observer.disconnect();
