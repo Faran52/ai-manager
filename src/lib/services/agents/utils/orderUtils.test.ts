@@ -40,10 +40,10 @@ describe('compareProjects', () => {
   });
 
   test('falls back to agent for one folder opened in two agents', () => {
-    const openCode = project('opencode', 'ai-manager', 1_000);
+    const cursor = project('cursor', 'ai-manager', 1_000);
     const claude = project('claude', 'ai-manager', 1_000);
 
-    expect([openCode, claude].sort(compareProjects)).toEqual([claude, openCode]);
+    expect([cursor, claude].sort(compareProjects)).toEqual([claude, cursor]);
   });
 
   test('is stable for a project compared with itself', () => {

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { FolderX, TriangleAlert } from 'lucide-react';
 
-import { agentBadgeLabel, agentOption } from '@config/agents';
+import { agentBadgeLabel, usesClaudeStore } from '@config/agents';
 
 import { ConfirmDialog, useLastPresent } from '@ui/index';
 
@@ -26,7 +26,7 @@ export const ConfirmDeleteProjectDialog: FC<ConfirmDeleteProjectDialogProps> = (
   const open = project != null;
   const target = useLastPresent(project);
   const agentLabel = target == null ? 'the agent' : agentBadgeLabel(target.agent, target.profile);
-  const wholeFolder = target != null && agentOption(target.agent).format === 'claude';
+  const wholeFolder = target != null && usesClaudeStore(target.agent);
 
   return (
     <ConfirmDialog

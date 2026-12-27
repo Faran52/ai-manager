@@ -15,10 +15,8 @@ import {
 } from 'vitest';
 
 import { writeSession } from '@mocks/claudeSessionFixtures';
-import { openCodeStore } from '@mocks/openCodeStoreFixtures';
 
-import { listOpenCodeSessions } from '../../history/utils/openCodeUtils';
-import { listSqliteSessions } from '../../history/utils/sqliteUtils';
+import { listCursorSessions } from '../../history/utils/cursorStoreUtils';
 
 import { loadSessionEntriesOrEmpty, loadSessionPage } from './loaderUtils';
 
@@ -272,53 +270,28 @@ describe('loadSessionPage', () => {
   });
 });
 
-test('loads a virtual SQLite session page', async () => {
+test('loads a page of a session kept in the Cursor store', async () => {
   const root = await claudeDir();
-  const filePath = join(root, 'history.db');
+  const filePath = join(root, 'state.vscdb');
   const database = new DatabaseSync(filePath);
 
-  database.exec('CREATE TABLE messages (role TEXT, content TEXT)');
-  database.prepare('INSERT INTO messages VALUES (?, ?)').run('user', 'Question');
-  database.close();
-
-  const sessions = await listSqliteSessions('goose', [filePath], root);
-  const page = await loadSessionPage(
-    sessions[0]?.filePath ?? '',
-    {
-      offset: 0,
-      limit: 5,
-      includeSidechain: false,
-    },
-    'goose',
-    [filePath],
-  );
-
-  expect(page).toMatchObject({
-    messageCount: 1,
-    total: 1,
-  });
-});
-
-test('loads a virtual OpenCode session page from its synthetic reference', async () => {
-  const root = await claudeDir();
-  const filePath = join(root, 'opencode.db');
-  const database = openCodeStore(filePath);
-
-  database.prepare(
-    'INSERT INTO session (id, title, directory, parent_id, time_created, time_updated) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run('ses_1', null, root, null, 1_000, 2_000);
-  database.prepare(
-    'INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)',
-  ).run('msg_1', 'ses_1', 1_000, JSON.stringify({ role: 'user' }));
-  database.prepare(
-    'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-  ).run('part_1', 'msg_1', 'ses_1', 1_000, JSON.stringify({
-    type: 'text',
-    text: 'Open it',
+  database.exec('CREATE TABLE cursorDiskKV (key TEXT, value TEXT)');
+  database.prepare('INSERT INTO cursorDiskKV VALUES (?, ?)').run('composerData:c1', JSON.stringify({
+    composerId: 'c1',
+    createdAt: 1_000,
+    fullConversationHeadersOnly: [{
+      bubbleId: 'b1',
+      type: 1,
+    }],
+  }));
+  database.prepare('INSERT INTO cursorDiskKV VALUES (?, ?)').run('bubbleId:c1:b1', JSON.stringify({
+    type: 1,
+    text: 'Question',
+    createdAt: 1_000,
   }));
   database.close();
 
-  const sessions = await listOpenCodeSessions('opencode', [root]);
+  const sessions = await listCursorSessions([filePath]);
   const page = await loadSessionPage(
     sessions[0]?.filePath ?? '',
     {
@@ -326,11 +299,10 @@ test('loads a virtual OpenCode session page from its synthetic reference', async
       limit: 5,
       includeSidechain: false,
     },
-    'opencode',
-    [root],
+    'cursor',
+    [filePath],
   );
 
-  expect(sessions[0]?.title).toBe('Open it');
   expect(page).toMatchObject({
     messageCount: 1,
     total: 1,

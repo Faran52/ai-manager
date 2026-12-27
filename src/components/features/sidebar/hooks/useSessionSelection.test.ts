@@ -33,10 +33,10 @@ const session = (id: string, agent: SessionSummary['agent'] = 'claude'): Session
 };
 
 const FIRST = session('a');
-const ALL = [FIRST, session('b'), session('c', 'trae')];
+const ALL = [FIRST, session('b'), session('c', 'pi')];
 
 describe('useSessionSelection', () => {
-  test('picks rows one at a time, or every deletable one at once', () => {
+  test('picks rows one at a time, or every one at once', () => {
     const { result } = renderHook(() => {
       return useSessionSelection(ALL, ALL, false);
     });
@@ -53,7 +53,7 @@ describe('useSessionSelection', () => {
     act(() => {
       result.current.toggleAll();
     });
-    expect(result.current.selectedPaths).toEqual(['/r/a.jsonl', '/r/b.jsonl']);
+    expect(result.current.selectedPaths).toEqual(['/r/a.jsonl', '/r/b.jsonl', '/r/c.jsonl']);
     expect(result.current.allSelected).toBe(true);
 
     act(() => {

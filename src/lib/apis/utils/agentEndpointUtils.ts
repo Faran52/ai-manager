@@ -1,9 +1,7 @@
+import { managedAgents } from '@config/agents';
+
 import {
   attributePluginCosts,
-  checkAgentInstalled,
-  installableAgents,
-  installCommandText,
-  managedAgents,
   pathsFor,
   readAgentSetup,
   readBlendedRate,
@@ -11,7 +9,6 @@ import {
   readPluginCosts,
   readProjectTrust,
   readProjectUsage,
-  runAgentInstall,
   runPluginAction,
   validateAgentSetup,
 } from '@services/agents/agentsService';
@@ -26,7 +23,6 @@ import { BAD_REQUEST } from '../constants';
 
 import {
   claudeDirFor,
-  isAgent,
   profileOf,
   resolveEndpointRoots,
 } from './endpointDepsUtils';
@@ -37,7 +33,7 @@ import type {
   PluginActionRequest,
   SetupScope,
 } from '@services/agents/agentsService';
-import type { AgentInstallBody, AgentSetupBody } from '../contracts';
+import type { AgentSetupBody } from '../contracts';
 import type { EndpointDeps, ProfileScoped } from './endpointDepsUtils';
 
 // The request plus the profile it names, resolved to a config dir by the handler.
@@ -80,14 +76,6 @@ const parsePluginActionBody = (body: object): PluginActionInput | undefined => {
     projectPath: body.projectPath,
     profile: profileOf(body),
   };
-};
-
-const parseAgentInstallBody = (body: object): AgentInstallBody | undefined => {
-  if (!('agent' in body) || !isAgent(body.agent) || !installableAgents.includes(body.agent)) {
-    return undefined;
-  }
-
-  return { agent: body.agent };
 };
 
 export const handleAgentSetup = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
@@ -176,44 +164,5 @@ export const handlePluginCosts = async (request: Request, deps?: EndpointDeps): 
     }, deps?.pluginDetails);
 
     return jsonOk({ costs: attributePluginCosts(usage, estimates, blendedRate) });
-  });
-};
-
-/*
- * Whether a CLI is on PATH is a fact about the machine, not the selected project,
- * so this checks every installable agent at once and takes no projectPath.
- */
-export const handleAgentInstallCheck = (deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const entries = await Promise.all(installableAgents.map(async (agent) => {
-      return [agent, {
-        installed: await checkAgentInstalled(agent, deps?.agentInstallCheck),
-        // installableAgents is built from AGENT_INSTALLS' own keys, so every entry
-        // has a command; the fallback is only for installCommandText's signature.
-        /* v8 ignore next */
-        command: installCommandText(agent) ?? '',
-      }] as const;
-    }));
-
-    return jsonOk({ agents: Object.fromEntries(entries) });
-  });
-};
-
-export const handleAgentInstall = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
-    const target = body == null ? undefined : parseAgentInstallBody(body);
-
-    if (target == null) {
-      return jsonError(BAD_REQUEST, 'A supported agent is required.');
-    }
-
-    const result = await runAgentInstall(target.agent, deps?.agentInstall);
-
-    if (!result.ok) {
-      return jsonError(502, result.output.length > 0 ? result.output : 'The install command failed.');
-    }
-
-    return jsonOk({ ok: true });
   });
 };

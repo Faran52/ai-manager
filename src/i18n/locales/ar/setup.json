@@ -62,10 +62,6 @@
   "sessionCount_few": "{{count}} جلسات",
   "sessionCount_many": "{{count}} جلسة",
   "sessionCount_other": "{{count}} جلسة",
-  "installAgentsTitle": "غير مثبَّت",
-  "agentInstalled": "مثبَّت",
   "install": "تثبيت",
-  "installing": "جارٍ التثبيت…",
-  "confirmInstallHeading": "تثبيت {{agent}}؟",
-  "confirmInstallBody": "سيؤدي هذا إلى تشغيل الأمر التالي على جهازك:"
+  "installing": "جارٍ التثبيت…"
 }

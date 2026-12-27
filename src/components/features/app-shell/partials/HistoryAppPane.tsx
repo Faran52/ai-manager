@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { AgentInstallSection, AgentSetupPanel } from '@features/agent-setup';
+import { AgentSetupPanel } from '@features/agent-setup';
 import { AnalyticsView } from '@features/analytics';
 import { ArchiveView } from '@features/archive';
 import { editsInSession, SessionViewer } from '@features/session-viewer';
@@ -154,8 +154,6 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
         nowMs={nowMs}
         onPluginToggle={onPluginToggle}
       />
-      {/* A fact about this machine, not the project, so it reads last. */}
-      <AgentInstallSection />
     </div>
   );
 };

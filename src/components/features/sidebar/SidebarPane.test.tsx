@@ -436,15 +436,15 @@ describe('SidebarPane agent and mutation actions', () => {
       ...project('codex', 'codex-app'),
       agent: 'codex',
     };
-    const geminiProject: ProjectSummary = {
-      ...project('gemini', 'gemini-app'),
-      agent: 'gemini',
+    const cursorProject: ProjectSummary = {
+      ...project('cursor', 'cursor-app'),
+      agent: 'cursor',
     };
 
     render(
       <SidebarPane
         {...base}
-        projects={[project('claude', 'claude-app'), codexProject, geminiProject]}
+        projects={[project('claude', 'claude-app'), codexProject, cursorProject]}
         sessions={[]}
       />,
     );
@@ -454,11 +454,11 @@ describe('SidebarPane agent and mutation actions', () => {
 
     await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u }));
     expect(screen.queryByText('codex-app')).toBeNull();
-    expect(screen.queryByText('gemini-app')).toBeNull();
+    expect(screen.queryByText('cursor-app')).toBeNull();
 
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Codex CLI/u }));
     expect(screen.getByText('codex-app')).toBeDefined();
-    expect(screen.queryByText('gemini-app')).toBeNull();
+    expect(screen.queryByText('cursor-app')).toBeNull();
 
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: /Claude Code/u }));
     expect(screen.queryByText('claude-app')).toBeNull();

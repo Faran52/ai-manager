@@ -71,7 +71,7 @@ test('carries the provider a codex setup adds', () => {
 });
 
 test('leaves every field unset for a reader that records neither', () => {
-  expect(modelSummaryOf({ format: 'sqlite' })).toEqual({
+  expect(modelSummaryOf({ format: 'cursor' })).toEqual({
     model: undefined,
     authMethod: undefined,
     provider: undefined,

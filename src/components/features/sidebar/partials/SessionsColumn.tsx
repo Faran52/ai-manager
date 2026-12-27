@@ -166,7 +166,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
       />
     );
   }
-  else if (selection.selectableSessions.length > 0) {
+  else if (selection.visibleSessions.length > 0) {
     headerAction = (
       <IconButton
         label={t('selectSessions')}

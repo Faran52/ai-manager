@@ -5,15 +5,12 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 
 import {
   describe,
   expect,
   test,
 } from 'vitest';
-
-import { openCodeStore } from '@mocks/openCodeStoreFixtures';
 
 import {
   listAgentProjects,
@@ -131,13 +128,10 @@ test('carries a sibling profile through to its projects and sessions', async () 
   expect(sessions[0]?.profile).toBe('Personal');
 });
 
-test('routes compatible, structured, SQLite, and OpenCode agent families', async () => {
+test('routes CodeBuddy through the Claude reader and Pi through its own', async () => {
   const root = await mkdtemp(join(tmpdir(), 'agent-families-'));
   const codebuddy = join(root, 'codebuddy');
-  const interpreter = join(root, 'interpreter');
-  const continueDir = join(root, 'continue');
-  const sqlitePath = join(root, 'goose.db');
-  const openCodeDb = join(root, 'opencode', 'opencode.db');
+  const pi = join(root, 'pi');
 
   await mkdir(join(codebuddy, 'projects', 'buddy'), { recursive: true });
   await writeFile(join(codebuddy, 'projects', 'buddy', 'b.jsonl'), JSON.stringify({
@@ -149,176 +143,42 @@ test('routes compatible, structured, SQLite, and OpenCode agent families', async
       content: 'Buddy',
     },
   }));
-  await mkdir(join(interpreter, 'conversations'), { recursive: true });
-  await writeFile(join(interpreter, 'conversations', 'i.json'), JSON.stringify([
-    {
+  await mkdir(join(pi, '--repo--'), { recursive: true });
+  await writeFile(join(pi, '--repo--', 'p.jsonl'), JSON.stringify({
+    type: 'message',
+    timestamp: '2026-01-02T00:00:00Z',
+    message: {
       role: 'user',
-      content: 'Interpreter',
-    },
-  ]));
-  await mkdir(join(continueDir, 'project'), { recursive: true });
-  await writeFile(join(continueDir, 'project', 'chat.json'), JSON.stringify({
-    messages: [{
-      role: 'user',
-      content: 'Continue',
-    }],
-  }));
-
-  const database = new DatabaseSync(sqlitePath);
-
-  database.exec('CREATE TABLE messages (role TEXT, content TEXT)');
-  database.prepare('INSERT INTO messages VALUES (?, ?)').run('user', 'Goose');
-  database.close();
-
-  await mkdir(join(root, 'opencode'), { recursive: true });
-
-  const openCode = openCodeStore(openCodeDb);
-  const sessionStart = Date.parse('2026-01-03T00:00:00Z');
-
-  openCode.prepare(
-    'INSERT INTO session VALUES (?, ?, ?, ?, ?, ?)',
-  ).run('ses_1', 'OpenCode chat', '/oc/project', null, sessionStart, sessionStart + 5_000);
-  openCode.prepare(
-    'INSERT INTO message VALUES (?, ?, ?, ?)',
-  ).run('msg_1', 'ses_1', sessionStart, JSON.stringify({ role: 'user' }));
-  openCode.prepare(
-    'INSERT INTO part VALUES (?, ?, ?, ?, ?)',
-  ).run('part_1', 'msg_1', 'ses_1', sessionStart, JSON.stringify({
-    type: 'text',
-    text: 'Hello OpenCode',
-  }));
-  openCode.prepare(
-    'INSERT INTO message VALUES (?, ?, ?, ?)',
-  ).run('msg_2', 'ses_1', sessionStart + 1_000, JSON.stringify({ role: 'assistant' }));
-  openCode.prepare(
-    'INSERT INTO part VALUES (?, ?, ?, ?, ?)',
-  ).run('part_2', 'msg_2', 'ses_1', sessionStart + 1_000, JSON.stringify({
-    type: 'tool',
-    tool: 'bash',
-    callID: 'call_1',
-    state: {
-      status: 'completed',
-      input: { command: 'ls' },
-      output: 'file.txt',
+      content: 'Pi',
     },
   }));
-  openCode.prepare(
-    'INSERT INTO part VALUES (?, ?, ?, ?, ?)',
-  ).run('part_3', 'msg_2', 'ses_1', sessionStart + 2_000, JSON.stringify({
-    type: 'reasoning',
-    text: 'Thinking it through',
-  }));
-  openCode.close();
 
   const roots = rootsWith(root, {
     claude: [join(root, 'missing-claude')],
     codex: [join(root, 'missing-codex')],
     codebuddy: [codebuddy],
-    openinterpreter: [interpreter],
-    continue: [continueDir],
-    goose: [sqlitePath],
-    opencode: [join(root, 'opencode')],
+    pi: [pi],
   });
-  const projects = await listAgentProjects(roots);
-  const byAgent = new Map(projects.map((project) => {
-    return [project.agent, project];
-  }));
-  const continueProject = byAgent.get('continue');
-  const gooseProject = byAgent.get('goose');
+  const [session] = await listAgentSessions(roots, 'pi', '--repo--');
 
-  expect(projects.map((project) => {
+  expect(new Set((await listAgentProjects(roots)).map((project) => {
     return project.agent;
-  })).toEqual(expect.arrayContaining([
-    'codebuddy', 'openinterpreter', 'continue', 'goose', 'opencode',
-  ]));
+  }))).toEqual(new Set(['codebuddy', 'pi']));
   expect(await listAgentSessions(roots, 'codebuddy', 'buddy')).toMatchObject([{ agent: 'codebuddy' }]);
-  expect(await listAgentSessions(roots, 'openinterpreter', 'conversations'))
-    .toMatchObject([{ agent: 'openinterpreter' }]);
-
-  const structured = await listAgentSessions(roots, 'continue', continueProject?.id ?? '');
-  const sqlite = await listAgentSessions(roots, 'goose', gooseProject?.id ?? '');
-  const openCodeSessions = await listAgentSessions(roots, 'opencode', '/oc/project');
-
-  expect(await loadAgentEntries(structured[0]?.filePath ?? '', 'continue', [continueDir])).toHaveLength(1);
-  expect(await loadAgentEntries(sqlite[0]?.filePath ?? '', 'goose', [sqlitePath])).toHaveLength(1);
+  expect(await loadAgentEntries(session?.filePath ?? '', 'pi', [pi])).toHaveLength(1);
   expect(await loadAgentEntries('/missing', 'claude', [...roots.claude])).toBeUndefined();
   expect(await loadAgentEntries('/missing', 'codex', [...roots.codex])).toBeUndefined();
   await expect(loadAgentEntries(root, 'codex', [root])).resolves.toBeUndefined();
-
-  expect(openCodeSessions).toHaveLength(1);
-  expect(openCodeSessions[0]).toMatchObject({
-    title: 'OpenCode chat',
-    projectId: '/oc/project',
-    cwd: '/oc/project',
-  });
-
-  const openCodeEntries = await loadAgentEntries(openCodeSessions[0]?.filePath ?? '', 'opencode', [root]);
-
-  expect(openCodeEntries).toEqual([
-    {
-      kind: 'user',
-      uuid: 'msg_1',
-      timestamp: new Date(sessionStart).toISOString(),
-      sidechain: false,
-      meta: false,
-      text: 'Hello OpenCode',
-      outcomes: [],
-    },
-    {
-      kind: 'assistant',
-      uuid: 'msg_2',
-      timestamp: new Date(sessionStart + 1_000).toISOString(),
-      sidechain: false,
-      blocks: [
-        {
-          blockType: 'tool-use',
-          call: {
-            id: 'call_1',
-            name: 'bash',
-            input: {
-              kind: 'bash',
-              command: 'ls',
-              description: undefined,
-            },
-          },
-        },
-        {
-          blockType: 'thinking',
-          thinking: 'Thinking it through',
-        },
-      ],
-    },
-    {
-      kind: 'user',
-      uuid: 'msg_2-outcomes',
-      timestamp: new Date(sessionStart + 1_000).toISOString(),
-      sidechain: false,
-      meta: true,
-      text: '',
-      outcomes: [{
-        toolUseId: 'call_1',
-        status: 'ok',
-        text: 'file.txt',
-        images: [],
-      }],
-    },
-  ]);
 });
 
-test('loadAgentEntries refuses structured files outside their roots', async () => {
+test('loadAgentEntries refuses Pi files outside their roots', async () => {
   const outside = await mkdtemp(join(tmpdir(), 'agent-outside-'));
-  const file = join(outside, 'chat.json');
-
-  await writeFile(file, JSON.stringify({
-    messages: [{
-      role: 'user',
-      content: 'x',
-    }],
-  }));
-
   const root = await mkdtemp(join(tmpdir(), 'agent-root-'));
+  const file = join(outside, 'chat.jsonl');
 
-  await expect(loadAgentEntries(file, 'continue', [root])).resolves.toBeUndefined();
+  await writeFile(file, '{}');
+
+  await expect(loadAgentEntries(file, 'pi', [root])).resolves.toBeUndefined();
 });
 
 test('loadAgentEntries refuses copilot journals outside their roots', async () => {
@@ -341,31 +201,6 @@ test('loadAgentEntries refuses copilot journals outside their roots', async () =
   const root = await mkdtemp(join(tmpdir(), 'copilot-root-'));
 
   await expect(loadAgentEntries(file, 'copilot', [root])).resolves.toBeUndefined();
-});
-
-test('loadAgentEntries reads gemini logs and refuses ones outside their roots', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'gemini-root-'));
-  const chats = join(root, 'hash-a', 'chats');
-
-  await mkdir(chats, { recursive: true });
-  await writeFile(join(root, 'hash-a', '.project_root'), '/repo/alpha');
-  await writeFile(join(chats, 'session-1.jsonl'), [
-    JSON.stringify({ sessionId: 'sess-1' }),
-    JSON.stringify({
-      id: 'u1',
-      type: 'user',
-      timestamp: '2026-03-01T09:00:00.000Z',
-      content: 'Hello Gemini',
-    }),
-  ].join('\n'));
-
-  const file = join(chats, 'session-1.jsonl');
-
-  await expect(loadAgentEntries(file, 'gemini', [root])).resolves.toHaveLength(1);
-
-  const outside = await mkdtemp(join(tmpdir(), 'gemini-outside-'));
-
-  await expect(loadAgentEntries(file, 'gemini', [outside])).resolves.toBeUndefined();
 });
 
 test('loadAgentEntries reads antigravity transcripts and refuses ones outside their roots', async () => {

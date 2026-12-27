@@ -2,11 +2,10 @@ import { stat } from 'node:fs/promises';
 
 import { clamp } from 'es-toolkit';
 
-import { agentOption } from '@config/agents';
-
 import { LruCache } from '@utils/lruCacheUtils';
 
 import { loadAgentEntries } from '../../agents/agentsService';
+import { decodeReference } from '../../history/utils/cursorStoreUtils';
 import { conversationMessageCount } from '../../history/utils/outcomeUtils';
 import { SESSION_CACHE_BYTES } from '../constants';
 
@@ -82,9 +81,8 @@ const readEntries = async (
   retain: boolean,
 ): Promise<readonly HistoryEntry[] | undefined> => {
   try {
-    // Database-backed formats hand out synthetic references (`sqlite:`/`oc:`), so
-    // there is no file to stat; their loaders do their own containment checks.
-    if (agentOption(agent).format === 'sqlite' || agentOption(agent).format === 'opencode') {
+    // A database session is a synthetic reference, so there is no file to stat.
+    if (decodeReference(filePath) != null) {
       return await loadAgentEntries(filePath, agent, allowedRoots);
     }
 

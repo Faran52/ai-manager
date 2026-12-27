@@ -8,11 +8,7 @@ import {
 } from '@services/agents/agentsService';
 
 import type { AgentId } from '@config/agents';
-import type {
-  AgentBinaryResolver,
-  AgentBinaryRunner,
-  AgentRoots,
-} from '@services/agents/agentsService';
+import type { AgentRoots } from '@services/agents/agentsService';
 import type { ListSessionsBody } from '../contracts';
 
 /*
@@ -25,8 +21,6 @@ export interface EndpointDeps {
   readonly home?: string;
   readonly pluginAction?: Parameters<typeof runPluginAction>[1];
   readonly pluginDetails?: Parameters<typeof readPluginCosts>[1];
-  readonly agentInstallCheck?: AgentBinaryResolver;
-  readonly agentInstall?: AgentBinaryRunner;
 }
 
 export interface ProfileScoped {

@@ -1,5 +1,4 @@
 import type {
-  AgentInstallCheckResponse,
   AgentSetupResponse,
   ArchiveDetailResponse,
   ArchivesResponse,
@@ -33,10 +32,6 @@ export interface EndpointDefinition<T extends object> {
 
 export const isAgentSetupResponse = (value: object): value is AgentSetupResponse => {
   return 'setups' in value && Array.isArray(value.setups);
-};
-
-const isAgentInstallCheckResponse = (value: object): value is AgentInstallCheckResponse => {
-  return 'agents' in value && typeof value.agents === 'object' && value.agents !== null;
 };
 
 const hasCosts = (value: object): value is PluginCostsResponse => {
@@ -155,16 +150,6 @@ export const PLUGIN_ACTION: EndpointDefinition<MutationResponse> = {
   path: '/api/plugin-action',
   accepts: isMutationResponse,
   label: 'plugin action',
-};
-export const AGENT_INSTALL_CHECK: EndpointDefinition<AgentInstallCheckResponse> = {
-  path: '/api/agent-install-check',
-  accepts: isAgentInstallCheckResponse,
-  label: 'agent install check',
-};
-export const AGENT_INSTALL: EndpointDefinition<MutationResponse> = {
-  path: '/api/agent-install',
-  accepts: isMutationResponse,
-  label: 'agent install',
 };
 export const PLUGIN_COSTS: EndpointDefinition<PluginCostsResponse> = {
   path: '/api/plugin-costs',

@@ -78,10 +78,10 @@ describe('FunnelMenu', () => {
     await open();
     await openSub(/Agents/u);
 
-    const gemini = await screen.findByRole('menuitemcheckbox', { name: /Gemini/u });
+    const antigravity = await screen.findByRole('menuitemcheckbox', { name: /Antigravity/u });
 
-    expect(gemini.getAttribute('aria-disabled')).toBe('true');
-    await userEvent.click(gemini);
+    expect(antigravity.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.click(antigravity);
     expect(onToggle).not.toHaveBeenCalled();
 
     await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Claude Code/u }));
@@ -109,7 +109,7 @@ describe('FunnelMenu', () => {
       checked: true,
     })).toBeDefined();
     expect(screen.getByRole('menuitemcheckbox', {
-      name: /Gemini/u,
+      name: /Antigravity/u,
       checked: true,
     }).getAttribute('aria-disabled')).toBe('true');
   });

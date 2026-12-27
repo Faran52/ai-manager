@@ -22,12 +22,11 @@
 | Claude Code | `~/.claude/projects` 的 JSONL | 支援 |
 | Codex CLI | `~/.codex` 的 JSONL | 支援 |
 | GitHub Copilot | VS Code 的 `chatSessions` 日誌 | 支援 |
-| OpenCode | SQLite 儲存區 | 支援 |
 | Cursor | `state.vscdb`（`cursorDiskKV`） | 支援 |
-| Gemini CLI | `~/.gemini/tmp/*/chats` 日誌 | 支援 |
 | Antigravity CLI | `~/.gemini/antigravity-cli` 的 brain 轉錄 | 步驟標記 |
-| Goose、Zed、Amazon Q、Kiro、ForgeCode | SQLite | 部分 |
-| Cline、Aider、Continue、Qwen 等約 15 種 | 檔案 | 僅文字 |
+| CodeBuddy Code | `~/.codebuddy/projects` 的 JSONL | 支援 |
+| Pi | `~/.pi/agent/sessions` 的 JSONL | 支援 |
+| oh-my-pi | `~/.omp/agent/sessions` 的 JSONL | 支援 |
 
 所有代理都會正規化為同一個時間軸模型，因此無論工作階段由哪個工具產生，檢視器
 的呈現都一致。

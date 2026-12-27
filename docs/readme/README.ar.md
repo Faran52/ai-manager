@@ -22,12 +22,11 @@
 | Claude Code | ملفات JSONL في `~/.claude/projects` | نعم |
 | Codex CLI | ملفات JSONL في `~/.codex` | نعم |
 | GitHub Copilot | سجلات `chatSessions` في VS Code | نعم |
-| OpenCode | مخزن SQLite | نعم |
 | Cursor | ‏`state.vscdb` (‏`cursorDiskKV`) | نعم |
-| Gemini CLI | سجلات `~/.gemini/tmp/*/chats` | نعم |
 | Antigravity CLI | نصوص brain في `~/.gemini/antigravity-cli` | علامات خطوات |
-| Goose، Zed، Amazon Q، Kiro، ForgeCode | SQLite | متفاوت |
-| Cline، Aider، Continue، Qwen ونحو 15 غيرها | ملفات | نص فقط |
+| CodeBuddy Code | ملفات JSONL في `~/.codebuddy/projects` | نعم |
+| Pi | ملفات JSONL في `~/.pi/agent/sessions` | نعم |
+| oh-my-pi | ملفات JSONL في `~/.omp/agent/sessions` | نعم |
 
 كل وكيل يُحوَّل إلى نموذج زمني واحد، فيبدو العارض متطابقًا مهما كانت الأداة
 التي أنتجت الجلسة.

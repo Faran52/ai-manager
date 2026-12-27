@@ -6,56 +6,26 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  expect,
-  test,
-  vi,
-} from 'vitest';
+import { expect, test } from 'vitest';
 
 import { resolveAgentPaths, rootProfileLabel } from './rootsUtils';
 
 test('resolves every agent path on Linux with environment overrides', () => {
-  vi.spyOn(process, 'cwd').mockReturnValue('/home/me/work');
-
   const paths = resolveAgentPaths({
     home: '/home/me',
     platform: 'linux',
     env: {
       CLAUDE_CONFIG_DIR: '/claude',
       CODEX_HOME: '/codex',
-      CONTINUE_GLOBAL_DIR: '/continue',
-      GEMINI_CLI_HOME: '/gemini',
-      INTERPRETER_HOME: '/interpreter',
-      QWEN_CODE_HOME: '/qwen',
-      VIBE_HOME: '/vibe',
-      XDG_CONFIG_HOME: '/config',
-      XDG_DATA_HOME: '/data',
     },
   });
 
-  expect(Object.keys(paths)).toHaveLength(29);
+  expect(Object.keys(paths)).toHaveLength(8);
   expect(paths.claude).toEqual(['/claude']);
   expect(paths.codex).toEqual(['/codex']);
-  expect(paths.continue).toEqual(['/continue']);
-  expect(paths.gemini).toEqual(['/gemini/tmp']);
-  expect(paths.openinterpreter).toEqual(['/interpreter']);
-  expect(paths.qwen).toEqual(['/qwen']);
-  expect(paths.vibe).toContain('/vibe/sessions');
-  expect(paths.aider).toContain('/home/me/work');
-  expect(paths.trae).toContain('/config/Trae/User/workspaceStorage');
-});
-
-test('ignores a working directory that sits outside the home directory', () => {
-  vi.spyOn(process, 'cwd').mockReturnValue('/');
-
-  const paths = resolveAgentPaths({
-    home: '/home/me',
-    platform: 'linux',
-    env: {},
-  });
-
-  expect(paths.aider).toEqual(['/home/me/src', '/home/me/Projects', '/home/me/Developer']);
-  expect(paths.aider).not.toContain('/');
+  expect(paths.codebuddy).toEqual(['/home/me/.codebuddy']);
+  expect(paths.pi).toEqual(['/home/me/.pi/agent/sessions']);
+  expect(paths.ompi).toEqual(['/home/me/.omp/agent/sessions']);
 });
 
 test('uses platform-specific editor locations and default paths', () => {
@@ -71,7 +41,6 @@ test('uses platform-specific editor locations and default paths', () => {
   });
 
   expect(mac.copilot[0]).toContain('Library/Application Support/Code/User/workspaceStorage');
-  expect(mac.zed[0]).toContain('Library/Application Support/Zed');
   expect(windows.copilot[0]).toContain('AppData/Roaming/Code/User/workspaceStorage');
   expect(windows.cursor[0]).toContain('AppData/Roaming/Cursor/User/globalStorage/state.vscdb');
   expect(windows.cursor[1]).toContain('AppData/Roaming/Cursor/User/workspaceStorage');

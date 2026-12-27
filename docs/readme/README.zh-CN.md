@@ -22,12 +22,11 @@
 | Claude Code | `~/.claude/projects` 中的 JSONL | 支持 |
 | Codex CLI | `~/.codex` 中的 JSONL | 支持 |
 | GitHub Copilot | VS Code 的 `chatSessions` 日志 | 支持 |
-| OpenCode | SQLite 存储 | 支持 |
 | Cursor | `state.vscdb`（`cursorDiskKV`） | 支持 |
-| Gemini CLI | `~/.gemini/tmp/*/chats` 日志 | 支持 |
 | Antigravity CLI | `~/.gemini/antigravity-cli` 的 brain 转录 | 步骤标记 |
-| Goose、Zed、Amazon Q、Kiro、ForgeCode | SQLite | 部分 |
-| Cline、Aider、Continue、Qwen 等约 15 种 | 文件 | 仅文本 |
+| CodeBuddy Code | `~/.codebuddy/projects` 中的 JSONL | 支持 |
+| Pi | `~/.pi/agent/sessions` 中的 JSONL | 支持 |
+| oh-my-pi | `~/.omp/agent/sessions` 中的 JSONL | 支持 |
 
 所有智能体都会归一化为同一个时间线模型，因此无论会话来自哪个工具，查看器的
 呈现都是一致的。

@@ -85,21 +85,6 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
   const totalCount = sumBy(offered, (entry) => {
     return entry.count;
   });
-  // Both groups are always populated: offered is the whole supported set.
-  const agentGroups = [
-    {
-      label: t('popularAgents'),
-      options: offered.filter((entry) => {
-        return entry.option.popular === true;
-      }),
-    },
-    {
-      label: t('moreSupported'),
-      options: offered.filter((entry) => {
-        return entry.option.popular !== true;
-      }),
-    },
-  ];
 
   return (
     <div className="shrink-0" data-funnel>
@@ -131,36 +116,27 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
               <MenuCheckboxItem checked={allAgents} hint={totalCount} onChange={agents.onClear}>
                 {t('allAgents')}
               </MenuCheckboxItem>
-              {agentGroups.map((group) => {
+              <MenuSeparator />
+              {offered.map(({ option, count }) => {
                 return (
-                  <div key={group.label}>
-                    <MenuSeparator />
-                    <MenuLabel>{group.label}</MenuLabel>
-                    {group.options.map(({ option, count }) => {
-                      return (
-                        <MenuCheckboxItem
-                          key={option.id}
-                          checked={allAgents || active.includes(option.id)}
-                          disabled={count === 0}
-                          hint={count}
-                          onChange={() => {
-                            agents.onToggle(option.id);
-                          }}
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <span
-                              data-agent={option.id}
-                              className="
-                                agent-dot size-1.5 shrink-0 rounded-full
-                              "
-                              aria-hidden
-                            />
-                            {option.label}
-                          </span>
-                        </MenuCheckboxItem>
-                      );
-                    })}
-                  </div>
+                  <MenuCheckboxItem
+                    key={option.id}
+                    checked={allAgents || active.includes(option.id)}
+                    disabled={count === 0}
+                    hint={count}
+                    onChange={() => {
+                      agents.onToggle(option.id);
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        data-agent={option.id}
+                        className="agent-dot size-1.5 shrink-0 rounded-full"
+                        aria-hidden
+                      />
+                      {option.label}
+                    </span>
+                  </MenuCheckboxItem>
                 );
               })}
             </div>

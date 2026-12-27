@@ -86,7 +86,7 @@ test('lists every configured agent with its servers and rules', async () => {
             command: undefined,
           }],
         }),
-        setup('gemini'),
+        setup('cursor'),
       ]}
     />,
   );
@@ -97,7 +97,7 @@ test('lists every configured agent with its servers and rules', async () => {
   expect(screen.getByRole('heading', { name: 'Configured agents look healthy' })).toBeDefined();
   expect(screen.getByText('Claude Code')).toBeDefined();
   expect(screen.getByText('Codex CLI')).toBeDefined();
-  expect(screen.getByText('Gemini CLI')).toBeDefined();
+  expect(screen.getByText('Cursor')).toBeDefined();
   expect(screen.getByText('Not set up')).toBeDefined();
   expect(screen.getByText('context7')).toBeDefined();
   expect(screen.getByText('CLAUDE.md')).toBeDefined();
@@ -267,7 +267,7 @@ test('orders flagged agents first, then healthy, then unused', () => {
       setups={[
         setup('codex', { rules: [rule(`${PROJECT}/AGENTS.md`, 4)] }),
         setup('claude', { rules: [rule(`${PROJECT}/CLAUDE.md`, 3)] }),
-        setup('gemini'),
+        setup('cursor'),
       ]}
       findings={[{
         agent: 'codex',
@@ -287,7 +287,7 @@ test('orders flagged agents first, then healthy, then unused', () => {
 
   expect(screen.getByText('Not set up here')).toBeDefined();
   expect(screen.getByText('1 agent needs attention')).toBeDefined();
-  expect(order).toEqual(['codex', 'claude', 'gemini']);
+  expect(order).toEqual(['codex', 'claude', 'cursor']);
 });
 
 test('flags an agent that a setup finding names', () => {

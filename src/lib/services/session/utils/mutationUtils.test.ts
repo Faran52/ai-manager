@@ -7,7 +7,11 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import {
+  basename,
+  dirname,
+  join,
+} from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import {
@@ -19,7 +23,7 @@ import {
 
 import { resolveAgentPaths } from '@services/agents/agentsService';
 
-import { openCodeStore } from '@mocks/openCodeStoreFixtures';
+import { encodeReference } from '../../history/utils/cursorStoreUtils';
 
 import {
   deleteProject,
@@ -27,13 +31,7 @@ import {
   renameSession,
 } from './mutationUtils';
 
-import type { AgentId } from '@config/agents';
 import type { AgentRoots } from '@services/agents/agentsService';
-
-interface OpenCodeDataDir {
-  data: string;
-  home: string;
-}
 
 interface MutationFixtures {
   readonly roots: AgentRoots;
@@ -41,9 +39,9 @@ interface MutationFixtures {
   readonly codexFile: string;
 }
 
-interface ClineFixture {
+interface AntigravityFixture {
   readonly roots: AgentRoots;
-  readonly taskDir: string;
+  readonly conversationDir: string;
   readonly transcript: string;
 }
 
@@ -220,31 +218,6 @@ describe('session deletion by artifact shape', () => {
       actualSessionId: 'folder',
     })).rejects.toThrow('outside');
   });
-
-  test('refuses an agent whose sessions live in a shared database', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'mutations-amazonq-'));
-    const databasePath = join(root, 'amazon-q', 'data.sqlite3');
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home: root,
-        platform: 'linux',
-      }),
-      amazonq: [databasePath],
-    };
-
-    await expect(deleteSession(
-      roots,
-      {
-        agent: 'amazonq',
-        filePath: `sqlite:${Buffer.from(JSON.stringify({
-          databasePath,
-          table: 't',
-        })).toString('base64url')}`,
-        actualSessionId: 's',
-      },
-    )).rejects.toThrow('shared database');
-  });
 });
 
 describe('session deletion', () => {
@@ -274,156 +247,30 @@ describe('session deletion', () => {
   });
 });
 
-describe('OpenCode session deletion', () => {
-  const dataDir = async (): Promise<OpenCodeDataDir> => {
-    const home = await mkdtemp(join(tmpdir(), 'mutations-opencode-home-'));
-    const data = join(home, 'data');
+test('takes the subagents of an oh-my-pi session with it and leaves its neighbours', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'mutations-ompi-'));
+  const bucket = join(home, '.omp', 'agent', 'sessions', '-repo');
+  const session = join(bucket, 'one.jsonl');
+  const neighbour = join(bucket, 'one-more', 'child.jsonl');
 
-    await mkdir(data, { recursive: true });
+  for (const file of [session, join(bucket, 'one', 'child.jsonl'), neighbour]) {
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, '{}');
+  }
 
-    return {
-      data,
-      home,
-    };
-  };
-
-  const createDatabase = (
-    data: string,
-    name = 'opencode.db',
-  ): DatabaseSync => {
-    const database = openCodeStore(join(data, name));
-
-    return database;
-  };
-
-  const seedSession = (database: DatabaseSync, sessionId: string): void => {
-    database.prepare(
-      'INSERT INTO session (id, title, directory, parent_id, time_created, time_updated) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(sessionId, null, '/repo', null, 1_000, 2_000);
-    database.prepare('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)')
-      .run(`msg_${sessionId}`, sessionId, 1_000, JSON.stringify({ role: 'user' }));
-    database.prepare('INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)')
-      .run(`part_${sessionId}`, `msg_${sessionId}`, sessionId, 1_000, JSON.stringify({
-        type: 'text',
-        text: 'hi',
-      }));
-  };
-
-  const countRows = (database: DatabaseSync, table: string): number => {
-    return Number(database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()?.n ?? 0);
-  };
-
-  const ocReference = (data: string, sessionId: string, name?: string): string => {
-    return `oc:${Buffer.from(JSON.stringify({
-      databasePath: join(data, name ?? 'opencode.db'),
-      sessionId,
-    })).toString('base64url')}`;
-  };
-
-  test('removes the session row with its messages and parts in one transaction', async () => {
-    const { data, home } = await dataDir();
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-        platform: 'linux',
-      }),
-      opencode: [data],
-    };
-    const database = createDatabase(data);
-
-    seedSession(database, 'ses_a');
-    seedSession(database, 'ses_b');
-    database.close();
-
-    await deleteSession(roots, {
-      agent: 'opencode',
-      filePath: ocReference(data, 'ses_a'),
-      actualSessionId: 'ses_a',
-    });
-
-    const reopened = new DatabaseSync(join(data, 'opencode.db'), { readOnly: true });
-
-    expect(reopened.prepare('SELECT id FROM session').all()).toEqual([{ id: 'ses_b' }]);
-    expect(countRows(reopened, 'message')).toBe(1);
-    expect(countRows(reopened, 'part')).toBe(1);
-    reopened.close();
+  await deleteSession(resolveAgentPaths({
+    env: {},
+    home,
+    platform: 'linux',
+  }), {
+    agent: 'ompi',
+    filePath: session,
+    actualSessionId: 'one',
   });
 
-  test('refuses a reference whose database sits outside the agent history root', async () => {
-    const { data, home } = await dataDir();
-    const other = await mkdtemp(join(tmpdir(), 'mutations-opencode-other-'));
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-        platform: 'linux',
-      }),
-      opencode: [data],
-    };
-    const database = createDatabase(other);
-
-    seedSession(database, 'ses_x');
-    database.close();
-
-    await expect(deleteSession(roots, {
-      agent: 'opencode',
-      filePath: ocReference(other, 'ses_x'),
-      actualSessionId: 'ses_x',
-    })).rejects.toThrow('outside its agent history directory');
-
-    const reopened = new DatabaseSync(join(other, 'opencode.db'), { readOnly: true });
-
-    expect(countRows(reopened, 'session')).toBe(1);
-    reopened.close();
-  });
-
-  test('rolls the transaction back when a delete fails halfway', async () => {
-    const { data, home } = await dataDir();
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-        platform: 'linux',
-      }),
-      opencode: [data],
-    };
-    const database = createDatabase(data);
-
-    seedSession(database, 'ses_a');
-    database.exec('DROP TABLE part');
-    database.close();
-
-    await expect(deleteSession(roots, {
-      agent: 'opencode',
-      filePath: ocReference(data, 'ses_a'),
-      actualSessionId: 'ses_a',
-    })).rejects.toThrow();
-
-    const reopened = new DatabaseSync(join(data, 'opencode.db'), { readOnly: true });
-
-    expect(countRows(reopened, 'session')).toBe(1);
-    expect(countRows(reopened, 'message')).toBe(1);
-    reopened.close();
-  });
-
-  test('rejects a malformed OpenCode session reference', async () => {
-    const { data, home } = await dataDir();
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-        platform: 'linux',
-      }),
-      opencode: [data],
-    };
-
-    await expect(deleteSession(roots, {
-      agent: 'opencode',
-      filePath: '/not-a-reference',
-      actualSessionId: 's',
-    })).rejects.toThrow('not a usable OpenCode session reference');
-  });
+  await expect(stat(session)).rejects.toThrow();
+  await expect(stat(join(bucket, 'one'))).rejects.toThrow();
+  expect((await stat(neighbour)).isFile()).toBe(true);
 });
 
 describe('project deletion', () => {
@@ -438,7 +285,7 @@ describe('project deletion', () => {
     await expect(readFile(claudeFile)).rejects.toThrow();
   });
 
-  test('rejects agents and unsafe project history folders', async () => {
+  test('rejects unsafe project history folders', async () => {
     const { roots } = await rootsWithFiles();
     const outside = await mkdtemp(join(tmpdir(), 'project-outside-'));
     const link = join(roots.claude[0], 'projects', 'link');
@@ -447,12 +294,6 @@ describe('project deletion', () => {
     await symlink(outside, link);
     await writeFile(file, '{}');
 
-    await expect(deleteProject(roots, {
-      agent: 'trae',
-      projectId: 'p',
-    })).rejects.toThrow(
-      'does not store projects',
-    );
     await expect(deleteProject(roots, {
       agent: 'claude',
       projectId: 'link',
@@ -472,16 +313,11 @@ describe('project deletion', () => {
   });
 });
 
-test('rejects mutations for an undecoded shared store', async () => {
+test('refuses to rename for an agent with no title of its own', async () => {
   const { roots, claudeFile } = await rootsWithFiles();
 
-  await expect(deleteSession(roots, {
-    agent: 'kiro',
-    filePath: claudeFile,
-    actualSessionId: 's',
-  })).rejects.toThrow('stay read-only');
   await expect(renameSession(roots, {
-    agent: 'gemini',
+    agent: 'pi',
     filePath: claudeFile,
     actualSessionId: 's',
   }, 'New')).rejects.toThrow('does not support renaming');
@@ -532,15 +368,15 @@ describe('deleting a session and its prompts', () => {
 });
 
 describe('folder-backed session deletion', () => {
-  const clineRoots = async (): Promise<ClineFixture> => {
-    const home = await mkdtemp(join(tmpdir(), 'mutations-cline-'));
-    const tasks = join(home, 'ext', 'tasks');
-    const taskDir = join(tasks, 'task-1');
-    const transcript = join(taskDir, 'api_conversation_history.json');
+  const antigravityRoots = async (): Promise<AntigravityFixture> => {
+    const home = await mkdtemp(join(tmpdir(), 'mutations-antigravity-'));
+    const brain = join(home, 'brain');
+    const conversationDir = join(brain, 'task-1');
+    const logs = join(conversationDir, '.system_generated', 'logs');
+    const transcript = join(logs, 'transcript_full.jsonl');
 
-    await mkdir(taskDir, { recursive: true });
-    await writeFile(transcript, '[]');
-    await writeFile(join(taskDir, 'ui_messages.json'), '[]');
+    await mkdir(logs, { recursive: true });
+    await writeFile(transcript, '{}');
 
     return {
       roots: {
@@ -549,110 +385,100 @@ describe('folder-backed session deletion', () => {
           home,
           platform: 'linux',
         }),
-        cline: [tasks],
+        antigravity: [brain],
       },
-      taskDir,
+      conversationDir,
       transcript,
     };
   };
 
-  test('takes the whole task folder, not just the transcript the reader opened', async () => {
+  test('takes the whole conversation folder, not just the transcript the reader opened', async () => {
     const {
       roots,
-      taskDir,
+      conversationDir,
       transcript,
-    } = await clineRoots();
+    } = await antigravityRoots();
 
     await deleteSession(roots, {
-      agent: 'cline',
+      agent: 'antigravity',
       filePath: transcript,
       actualSessionId: 'task-1',
     });
 
-    await expect(stat(taskDir)).rejects.toThrow();
+    await expect(stat(conversationDir)).rejects.toThrow();
   });
 
   test('takes a folder the reader opened directly', async () => {
-    const { roots, taskDir } = await clineRoots();
+    const { roots, conversationDir } = await antigravityRoots();
 
     await deleteSession(roots, {
-      agent: 'cline',
-      filePath: taskDir,
+      agent: 'antigravity',
+      filePath: conversationDir,
       actualSessionId: 'task-1',
     });
 
-    await expect(stat(taskDir)).rejects.toThrow();
+    await expect(stat(conversationDir)).rejects.toThrow();
   });
 
   test('refuses when no folder above the file carries the session id', async () => {
     const {
       roots,
-      taskDir,
+      conversationDir,
       transcript,
-    } = await clineRoots();
+    } = await antigravityRoots();
 
     await expect(deleteSession(roots, {
-      agent: 'cline',
+      agent: 'antigravity',
       filePath: transcript,
       actualSessionId: 'other',
     })).rejects.toThrow('carries the session id');
 
-    expect((await stat(taskDir)).isDirectory()).toBe(true);
+    expect((await stat(conversationDir)).isDirectory()).toBe(true);
   });
 
   test('refuses a session id that names a file rather than a folder', async () => {
-    const { roots } = await clineRoots();
-    const stray = join(roots.cline[0] ?? '', 'task-9');
+    const { roots } = await antigravityRoots();
+    const stray = join(roots.antigravity[0] ?? '', 'task-9');
 
     await writeFile(stray, 'not a folder');
 
     await expect(deleteSession(roots, {
-      agent: 'cline',
+      agent: 'antigravity',
       filePath: stray,
       actualSessionId: 'task-9',
     })).rejects.toThrow('outside');
   });
 
   test('refuses a folder outside the agent history root', async () => {
-    const { roots } = await clineRoots();
-    const outside = await mkdtemp(join(tmpdir(), 'mutations-cline-outside-'));
-    const taskDir = join(outside, 'task-2');
+    const { roots } = await antigravityRoots();
+    const outside = await mkdtemp(join(tmpdir(), 'mutations-antigravity-outside-'));
+    const conversationDir = join(outside, 'task-2');
 
-    await mkdir(taskDir, { recursive: true });
+    await mkdir(conversationDir, { recursive: true });
 
     await expect(deleteSession(roots, {
-      agent: 'cline',
-      filePath: taskDir,
+      agent: 'antigravity',
+      filePath: conversationDir,
       actualSessionId: 'task-2',
     })).rejects.toThrow('outside');
   });
 });
 
-describe('shared store session deletion', () => {
-  const storeRoots = async (name: string, agent: AgentId): Promise<StoreFixture> => {
-    const home = await mkdtemp(join(tmpdir(), `mutations-${name}-`));
-    const databasePath = join(home, `${name}.db`);
+describe('Cursor store session deletion', () => {
+  const storeRoots = async (): Promise<StoreFixture> => {
+    const home = await mkdtemp(join(tmpdir(), 'mutations-cursor-'));
 
     return {
-      databasePath,
+      databasePath: join(home, 'state.vscdb'),
       roots: {
         ...resolveAgentPaths({
           env: {},
           home,
           platform: 'linux',
         }),
-        [agent]: [home],
+        cursor: [home],
       },
     };
-  };
-
-  const sqliteReference = (databasePath: string, decoder: string, sessionId: string, table: string): string => {
-    return `sqlite:${Buffer.from(JSON.stringify({
-      databasePath,
-      decoder,
-      sessionId,
-      table,
-    })).toString('base64url')}`;
   };
 
   const rows = (databasePath: string, sql: string): number => {
@@ -664,69 +490,8 @@ describe('shared store session deletion', () => {
     return count;
   };
 
-  test('removes a Goose session with its messages and leaves the others', async () => {
-    const { databasePath, roots } = await storeRoots('goose', 'goose');
-    const database = new DatabaseSync(databasePath);
-
-    database.exec('CREATE TABLE sessions (id TEXT PRIMARY KEY, name TEXT, working_dir TEXT)');
-    database.exec('CREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT, role TEXT)');
-    database.prepare('INSERT INTO sessions (id, name, working_dir) VALUES (?, ?, ?)').run('s1', 'One', '/repo');
-    database.prepare('INSERT INTO sessions (id, name, working_dir) VALUES (?, ?, ?)').run('s2', 'Two', '/repo');
-    database.prepare('INSERT INTO messages (session_id, role) VALUES (?, ?)').run('s1', 'user');
-    database.prepare('INSERT INTO messages (session_id, role) VALUES (?, ?)').run('s2', 'user');
-    database.close();
-
-    await deleteSession(roots, {
-      agent: 'goose',
-      filePath: sqliteReference(databasePath, 'goose', 's1', 'messages'),
-      actualSessionId: 's1',
-    });
-
-    expect(rows(databasePath, "SELECT COUNT(*) AS n FROM sessions WHERE id = 's1'")).toBe(0);
-    expect(rows(databasePath, "SELECT COUNT(*) AS n FROM messages WHERE session_id = 's1'")).toBe(0);
-    expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM sessions')).toBe(1);
-    expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM messages')).toBe(1);
-  });
-
-  test('removes an LLM conversation with its responses', async () => {
-    const { databasePath, roots } = await storeRoots('llm', 'llm');
-    const database = new DatabaseSync(databasePath);
-
-    database.exec('CREATE TABLE conversations (id TEXT PRIMARY KEY, name TEXT)');
-    database.exec('CREATE TABLE responses (id INTEGER PRIMARY KEY, conversation_id TEXT, prompt TEXT)');
-    database.prepare('INSERT INTO conversations (id, name) VALUES (?, ?)').run('c1', 'One');
-    database.prepare('INSERT INTO responses (conversation_id, prompt) VALUES (?, ?)').run('c1', 'hi');
-    database.close();
-
-    await deleteSession(roots, {
-      agent: 'llm',
-      filePath: sqliteReference(databasePath, 'llm', 'c1', 'responses'),
-      actualSessionId: 'c1',
-    });
-
-    expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM conversations')).toBe(0);
-    expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM responses')).toBe(0);
-  });
-
-  test('removes a Zed thread', async () => {
-    const { databasePath, roots } = await storeRoots('zed', 'zed');
-    const database = new DatabaseSync(databasePath);
-
-    database.exec('CREATE TABLE threads (id TEXT PRIMARY KEY, summary TEXT)');
-    database.prepare('INSERT INTO threads (id, summary) VALUES (?, ?)').run('t1', 'One');
-    database.close();
-
-    await deleteSession(roots, {
-      agent: 'zed',
-      filePath: sqliteReference(databasePath, 'zed', 't1', 'threads'),
-      actualSessionId: 't1',
-    });
-
-    expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM threads')).toBe(0);
-  });
-
   test('removes a Cursor composer with every bubble filed under it', async () => {
-    const { databasePath, roots } = await storeRoots('cursor', 'cursor');
+    const { databasePath, roots } = await storeRoots();
     const database = new DatabaseSync(databasePath);
 
     database.exec('CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)');
@@ -745,7 +510,10 @@ describe('shared store session deletion', () => {
 
     await deleteSession(roots, {
       agent: 'cursor',
-      filePath: sqliteReference(databasePath, 'cursor', 'one', 'cursorDiskKV'),
+      filePath: encodeReference({
+        databasePath,
+        sessionId: 'one',
+      }),
       actualSessionId: 'one',
     });
 
@@ -753,102 +521,84 @@ describe('shared store session deletion', () => {
     expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM cursorDiskKV')).toBe(2);
   });
 
-  test('refuses a reference naming a table rather than a decoded session', async () => {
-    const { databasePath, roots } = await storeRoots('crush', 'crush');
-
-    await expect(deleteSession(roots, {
-      agent: 'crush',
-      filePath: sqliteReference(databasePath, 'table', 's1', 'anything'),
-      actualSessionId: 's1',
-    })).rejects.toThrow('stay read-only');
-  });
-
-  test('refuses a reference carrying no decoder or no session', async () => {
-    const { databasePath, roots } = await storeRoots('crush', 'crush');
-
-    await expect(deleteSession(roots, {
-      agent: 'crush',
-      filePath: `sqlite:${Buffer.from(JSON.stringify({
-        databasePath,
-        table: 'messages',
-      })).toString('base64url')}`,
-      actualSessionId: 's1',
-    })).rejects.toThrow('not a usable session reference');
-  });
-
-  test('refuses a store outside the agent history root and rolls a failure back', async () => {
-    const { databasePath, roots } = await storeRoots('crush', 'crush');
-    const outsideHome = await mkdtemp(join(tmpdir(), 'mutations-crush-outside-'));
-    const outside = join(outsideHome, 'crush.db');
+  test('refuses a store outside the agent history root', async () => {
+    const { roots } = await storeRoots();
+    const { databasePath: outside } = await storeRoots();
     const database = new DatabaseSync(outside);
 
-    database.exec('CREATE TABLE sessions (id TEXT PRIMARY KEY)');
-    database.exec('CREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT)');
-    database.prepare('INSERT INTO sessions (id) VALUES (?)').run('s1');
+    database.exec('CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)');
+    database.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)').run('composerData:one', '{}');
     database.close();
 
     await expect(deleteSession(roots, {
-      agent: 'crush',
-      filePath: sqliteReference(outside, 'crush', 's1', 'messages'),
-      actualSessionId: 's1',
+      agent: 'cursor',
+      filePath: encodeReference({
+        databasePath: outside,
+        sessionId: 'one',
+      }),
+      actualSessionId: 'one',
     })).rejects.toThrow('outside its agent history directory');
 
-    const broken = new DatabaseSync(databasePath);
+    expect(rows(outside, 'SELECT COUNT(*) AS n FROM cursorDiskKV')).toBe(1);
+  });
 
-    broken.exec('CREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT)');
-    broken.prepare('INSERT INTO messages (session_id) VALUES (?)').run('s1');
-    broken.close();
+  test('rolls the transaction back when a delete fails halfway', async () => {
+    const { databasePath, roots } = await storeRoots();
+    const database = new DatabaseSync(databasePath);
+
+    database.exec('CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT)');
+
+    for (const key of ['composerData:one', 'bubbleId:one:a']) {
+      database.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)').run(key, '{}');
+    }
+
+    database.exec(`CREATE TRIGGER keep_bubbles BEFORE DELETE ON cursorDiskKV
+      WHEN OLD.key LIKE 'bubbleId:%' BEGIN SELECT RAISE(ABORT, 'locked'); END`);
+    database.close();
 
     await expect(deleteSession(roots, {
-      agent: 'crush',
-      filePath: sqliteReference(databasePath, 'crush', 's1', 'messages'),
-      actualSessionId: 's1',
-    })).rejects.toThrow();
+      agent: 'cursor',
+      filePath: encodeReference({
+        databasePath,
+        sessionId: 'one',
+      }),
+      actualSessionId: 'one',
+    })).rejects.toThrow('locked');
 
-    expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM messages')).toBe(1);
+    expect(rows(databasePath, 'SELECT COUNT(*) AS n FROM cursorDiskKV')).toBe(2);
   });
 });
 
 describe('project deletion beyond a history folder', () => {
   test('takes every session filed under the project with it', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'mutations-grok-'));
-    const sessions = join(home, '.grok', 'sessions');
-    const kept = join(home, '.grok', 'elsewhere');
+    const home = await mkdtemp(join(tmpdir(), 'mutations-pi-'));
+    const root = join(home, '.pi', 'agent', 'sessions');
+    const files = [join(root, 'one', 'a.jsonl'), join(root, 'one', 'b.jsonl'), join(root, 'two', 'c.jsonl')];
 
-    await mkdir(sessions, { recursive: true });
-    await mkdir(kept, { recursive: true });
-
-    const transcript = (dir: string, name: string, cwd: string): Promise<void> => {
-      return writeFile(join(dir, name), JSON.stringify([
-        {
+    for (const file of files) {
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, JSON.stringify({
+        type: 'message',
+        timestamp: '2026-01-01T00:00:00Z',
+        message: {
           role: 'user',
-          content: `asked in ${cwd}`,
-          timestamp: 1,
+          content: 'Hi',
         },
-      ]));
-    };
+      }));
+    }
 
-    await transcript(sessions, 'a.json', 'sessions');
-    await transcript(sessions, 'b.json', 'sessions');
-    await transcript(kept, 'c.json', 'elsewhere');
-
-    const roots: AgentRoots = {
-      ...resolveAgentPaths({
-        env: {},
-        home,
-        platform: 'linux',
-      }),
-      grok: [join(home, '.grok')],
-    };
-
-    await deleteProject(roots, {
-      agent: 'grok',
-      projectId: 'sessions',
+    await deleteProject(resolveAgentPaths({
+      env: {},
+      home,
+      platform: 'linux',
+    }), {
+      agent: 'pi',
+      projectId: 'one',
     });
 
-    await expect(stat(join(sessions, 'a.json'))).rejects.toThrow();
-    await expect(stat(join(sessions, 'b.json'))).rejects.toThrow();
-    expect((await stat(join(kept, 'c.json'))).isFile()).toBe(true);
+    await expect(stat(files[0] ?? '')).rejects.toThrow();
+    await expect(stat(files[1] ?? '')).rejects.toThrow();
+    expect((await stat(files[2] ?? '')).isFile()).toBe(true);
   });
 
   test('deletes a CodeBuddy history folder the way it deletes Claude Code', async () => {

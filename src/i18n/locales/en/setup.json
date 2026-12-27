@@ -50,10 +50,6 @@
   "noSessions": "no sessions",
   "sessionCount_one": "{{count}} session",
   "sessionCount_other": "{{count}} sessions",
-  "installAgentsTitle": "Not installed",
-  "agentInstalled": "Installed",
   "install": "Install",
-  "installing": "Installing…",
-  "confirmInstallHeading": "Install {{agent}}?",
-  "confirmInstallBody": "This runs the following command on your machine:"
+  "installing": "Installing…"
 }

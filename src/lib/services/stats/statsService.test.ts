@@ -5,7 +5,6 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 
 import {
   describe,
@@ -14,7 +13,6 @@ import {
 } from 'vitest';
 
 import { writeSession } from '@mocks/claudeSessionFixtures';
-import { openCodeStore } from '@mocks/openCodeStoreFixtures';
 
 import { resolveAgentPaths } from '../agents/agentsService';
 
@@ -392,32 +390,8 @@ describe('stats usage defaults', () => {
   });
 });
 
-describe('structured and SQLite statistics', () => {
-  test('loads both non-JSONL agent families', async () => {
-    const structured = await newDir();
-    const project = join(structured, 'project');
-
-    await mkdir(project);
-    await writeFile(join(project, 'chat.json'), JSON.stringify({
-      messages: [{
-        role: 'assistant',
-        content: 'Done',
-      }],
-    }));
-
-    expect((await computeProjectStats(structured, 'project', 'continue'))?.totals.sessions).toBe(1);
-
-    const sqlite = await newDir();
-    const databasePath = join(sqlite, 'history.db');
-    const database = new DatabaseSync(databasePath);
-
-    database.exec('CREATE TABLE messages (role TEXT, content TEXT)');
-    database.prepare('INSERT INTO messages VALUES (?, ?)').run('assistant', 'Done');
-    database.close();
-
-    expect((await computeProjectStats(databasePath, sqlite, 'goose'))?.totals.sessions).toBe(1);
-  });
-  test('loads copilot journals and opencode databases for stats', async () => {
+describe('statistics of an agent without a token split', () => {
+  test('loads copilot journals for stats', async () => {
     const copilotRoot = await newDir();
     const sessions = join(copilotRoot, 'hash-1', 'chatSessions');
 
@@ -447,26 +421,6 @@ describe('structured and SQLite statistics', () => {
       billingTokens: 30,
       splitUnavailable: true,
     });
-
-    const openCodeRoot = await newDir();
-    const databasePath = join(openCodeRoot, 'opencode.db');
-    const database = openCodeStore(databasePath);
-
-    database.prepare(
-      'INSERT INTO session (id, title, directory, parent_id, time_created, time_updated) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run('ses_a', 'Session', '/repo/alpha', null, 1_000, 2_000);
-    database.prepare(
-      'INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)',
-    ).run('msg_1', 'ses_a', 1_000, JSON.stringify({ role: 'user' }));
-    database.prepare(
-      'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
-    ).run('part_1', 'msg_1', 'ses_a', 1_000, JSON.stringify({
-      type: 'text',
-      text: 'First question',
-    }));
-    database.close();
-
-    expect((await computeProjectStats(openCodeRoot, '/repo/alpha', 'opencode'))?.totals.sessions).toBe(1);
   });
 });
 

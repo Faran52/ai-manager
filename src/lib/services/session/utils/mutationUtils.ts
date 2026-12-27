@@ -14,16 +14,15 @@ import {
 } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { agentOption } from '@config/agents';
+import { agentOption, usesClaudeStore } from '@config/agents';
 
 import { containedIn } from '@utils/pathUtils';
 
 import { listAgentSessions, pathsFor } from '../../agents/agentsService';
-import { deleteOpenCodeSession } from '../../history/utils/openCodeUtils';
-import { deleteSqliteSession } from '../../history/utils/sqliteUtils';
+import { decodeReference, deleteCursorDatabaseSession } from '../../history/utils/cursorStoreUtils';
 import { forgetSessionPrompts } from '../../prompts/promptsService';
 
-import type { AgentId, AgentOption } from '@config/agents';
+import type { AgentId } from '@config/agents';
 import type { AgentRoots } from '../../agents/agentsService';
 
 export interface SessionMutationTarget {
@@ -40,12 +39,6 @@ export interface ProjectMutationTarget {
 const SESSION_EXTENSIONS = new Set(['.json', '.jsonl', '.md', '.ndjson', '.txt']);
 
 const OUTSIDE = 'The session path is outside its agent history directory.';
-
-const requireDeletable = (option: AgentOption): void => {
-  if (!option.canDelete) {
-    throw new Error('This agent keeps its sessions inside a shared database, so they stay read-only.');
-  }
-};
 
 const safeSessionPath = async (
   roots: AgentRoots,
@@ -151,24 +144,29 @@ export const deleteSession = async (
 ): Promise<void> => {
   const option = agentOption(target.agent);
 
-  requireDeletable(option);
-
-  if (option.artifact === 'shared-db') {
-    await (option.format === 'opencode' ? deleteOpenCodeSession : deleteSqliteSession)(
-      target.filePath,
-      pathsFor(roots, target.agent),
-    );
+  if (decodeReference(target.filePath) != null) {
+    await deleteCursorDatabaseSession(target.filePath, pathsFor(roots, target.agent));
 
     return;
   }
 
-  if (option.artifact === 'directory') {
+  if (option.artifact !== 'file') {
     await rm(await safeSessionDirectory(roots, target), { recursive: true });
 
     return;
   }
 
-  await rm(await safeSessionFile(roots, target));
+  const sessionFile = await safeSessionFile(roots, target);
+
+  await rm(sessionFile);
+
+  // Pi files a session's subagents in a folder that carries the session file's name.
+  if (target.agent === 'pi' || target.agent === 'ompi') {
+    await rm(sessionFile.slice(0, -extname(sessionFile).length), {
+      recursive: true,
+      force: true,
+    });
+  }
 
   // Only Claude Code keeps a prompt record, and only its own sessions appear in it.
   if (target.agent === 'claude') {
@@ -217,13 +215,7 @@ export const deleteProject = async (
   roots: AgentRoots,
   target: ProjectMutationTarget,
 ): Promise<void> => {
-  const option = agentOption(target.agent);
-
-  if (!option.canDeleteProject) {
-    throw new Error('This agent does not store projects in deletable history folders.');
-  }
-
-  if (option.format === 'claude') {
+  if (usesClaudeStore(target.agent)) {
     await deleteProjectFolder(roots, target);
 
     return;

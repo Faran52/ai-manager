@@ -7,7 +7,8 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 import {
   afterEach,
@@ -17,8 +18,6 @@ import {
   test,
   vi,
 } from 'vitest';
-
-import { openCodeStore } from '@mocks/openCodeStoreFixtures';
 
 import { resolveAgentPaths } from '../agents/agentsService';
 
@@ -72,27 +71,35 @@ const newHome = async (): Promise<string> => {
   return home;
 };
 
-const addSharedDatabase = async (home: string): Promise<void> => {
-  const dataDir = join(home, '.local', 'share', 'opencode', 'data');
-
-  await mkdir(dataDir, { recursive: true });
-
-  const database = openCodeStore(join(dataDir, 'opencode.db'));
-
-  database.prepare(
-    'INSERT INTO session (id, title, directory, parent_id, time_created, time_updated) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run('ses_a', 'Session A', '/repo/alpha', null, 1_000, 2_000);
-  database.prepare(
-    'INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)',
-  ).run('msg_1', 'ses_a', 1_000, JSON.stringify({ role: 'user' }));
-  database.close();
-};
-
 const rootsFor = (home: string): AgentRoots => {
   return resolveAgentPaths({
     env: {},
     home,
   });
+};
+
+const addSharedDatabase = async (home: string): Promise<void> => {
+  const databasePath = rootsFor(home).cursor[0] ?? '';
+
+  await mkdir(dirname(databasePath), { recursive: true });
+
+  const database = new DatabaseSync(databasePath);
+
+  database.exec('CREATE TABLE cursorDiskKV (key TEXT, value TEXT)');
+  database.prepare('INSERT INTO cursorDiskKV VALUES (?, ?)').run('composerData:c1', JSON.stringify({
+    composerId: 'c1',
+    createdAt: 1_000,
+    fullConversationHeadersOnly: [{
+      bubbleId: 'b1',
+      type: 1,
+    }],
+  }));
+  database.prepare('INSERT INTO cursorDiskKV VALUES (?, ?)').run('bubbleId:c1:b1', JSON.stringify({
+    type: 1,
+    text: 'Question',
+    createdAt: 1_000,
+  }));
+  database.close();
 };
 
 describe('createArchive', () => {

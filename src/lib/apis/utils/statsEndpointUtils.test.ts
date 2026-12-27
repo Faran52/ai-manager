@@ -65,7 +65,7 @@ describe('stats validation', () => {
   test('returns empty stats when a agent has no configured test path', async () => {
     const response = await handleProjectStats(post({
       projectId: 'p',
-      agent: 'continue',
+      agent: 'pi',
     }), {
       claudeDir: '/missing',
       codexDir: '/missing',

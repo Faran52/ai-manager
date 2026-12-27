@@ -15,6 +15,8 @@ import {
   test,
 } from 'vitest';
 
+import { resolveAgentPaths } from '../agents/agentsService';
+
 import { readStorageReport, reclaimStorage } from './storageService';
 
 interface ResolveOptions {
@@ -84,14 +86,16 @@ describe('readStorageReport', () => {
 
   test('refuses to count a source tree as agent storage', async () => {
     const home = await newHome();
+    const projects = join(home, 'Projects');
 
-    await fill(join(home, 'Projects', 'app', 'node_modules', 'huge.js'), 50_000);
+    await fill(join(projects, 'app', 'node_modules', 'huge.js'), 5_000);
 
-    const report = await readStorageReport(options(home));
+    const report = await readStorageReport({
+      home,
+      env: { CLAUDE_CONFIG_DIR: projects },
+    });
 
-    expect(report.agents.some((agent) => {
-      return agent.agent === 'aider' || agent.agent === 'crush';
-    })).toBe(false);
+    expect(report.agents).toEqual([]);
   });
 
   test('reports nothing for a home with no agents in it', async () => {
@@ -158,15 +162,15 @@ describe('readStorageReport', () => {
   test('measures a root that is a single file rather than a directory', async () => {
     const home = await newHome();
 
-    await fill(join(home, '.local', 'share', 'amazon-q', 'data.sqlite3'), 700);
+    await fill(resolveAgentPaths(options(home)).cursor[0] ?? '', 700);
 
     const report = await readStorageReport(options(home));
-    const amazon = report.agents.find((agent) => {
-      return agent.agent === 'amazonq';
+    const cursor = report.agents.find((agent) => {
+      return agent.agent === 'cursor';
     });
 
-    expect(amazon?.bytes).toBe(700);
-    expect(amazon?.entries).toEqual([]);
+    expect(cursor?.bytes).toBe(700);
+    expect(cursor?.entries).toEqual([]);
   });
 
   test('omits an agent whose root cannot be listed', async () => {

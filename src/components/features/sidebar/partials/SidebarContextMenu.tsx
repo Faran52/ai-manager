@@ -114,16 +114,14 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
                   void reveal(projectPath);
                 },
               }]),
-          ...(agentOption(target.project.agent).canDeleteProject
-            ? [{
-                label: t('deleteProjectHistory'),
-                icon: <FolderX className="size-3.5" />,
-                onSelect: () => {
-                  onClose();
-                  onDeleteProject(target.project);
-                },
-              }]
-            : []),
+          {
+            label: t('deleteProjectHistory'),
+            icon: <FolderX className="size-3.5" />,
+            onSelect: () => {
+              onClose();
+              onDeleteProject(target.project);
+            },
+          },
         ] satisfies readonly MenuAction[],
       }
     : {
@@ -169,16 +167,14 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
                 },
               }]
             : []),
-          ...(sessionAgent?.canDelete === true
-            ? [{
-                label: t('deleteSession'),
-                icon: <Trash2 className="size-3.5" />,
-                onSelect: () => {
-                  onClose();
-                  onDeleteSession(target.session);
-                },
-              }]
-            : []),
+          {
+            label: t('deleteSession'),
+            icon: <Trash2 className="size-3.5" />,
+            onSelect: () => {
+              onClose();
+              onDeleteSession(target.session);
+            },
+          },
         ] satisfies readonly MenuAction[],
       };
 

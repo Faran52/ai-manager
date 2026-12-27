@@ -106,18 +106,6 @@ describe('settingsSurfacesFor', () => {
       editable: false,
       path: '/home/.codex/config.toml',
     }]);
-    expect(settingsSurfacesFor('gemini', '/repo', '/home').map((surface) => {
-      return surface.editable;
-    })).toEqual([false, false]);
-  });
-
-  test('names the file each remaining agent keeps', () => {
-    expect(settingsSurfacesFor('opencode', '/repo', '/home').map((surface) => {
-      return surface.path;
-    })).toEqual(['/home/.config/opencode/opencode.json']);
-    expect(settingsSurfacesFor('grok', '/repo', '/home').map((surface) => {
-      return surface.path;
-    })).toEqual(['/home/.grok/config.toml', '/repo/.grok/config.toml']);
   });
 
   test('offers nothing for an agent with no settings file of its own', () => {
@@ -336,35 +324,10 @@ describe('readAgentSettings across agents', () => {
     expect(scope?.preservedKeys).toEqual([]);
   });
 
-  test('reads a json config it may not write', async () => {
-    const { home, project } = await newProject();
-
-    await mkdir(join(home, '.gemini'), { recursive: true });
-    await writeFile(join(home, '.gemini', 'settings.json'), JSON.stringify({
-      theme: 'dark',
-      selectedAuthType: 'oauth',
-    }), 'utf8');
-
-    const [scope] = await readAgentSettings('gemini', project, home);
-
-    expect(scope?.exists).toBe(true);
-    expect(scope?.editable).toBe(false);
-    expect(scope?.preservedKeys).toEqual([
-      {
-        name: 'theme',
-        value: 'dark',
-      },
-      {
-        name: 'selectedAuthType',
-        value: 'oauth',
-      },
-    ]);
-  });
-
   test('refuses to write a surface whose schema is not Claude\'s', async () => {
     const { home, project } = await newProject();
 
-    await expect(writeScopeSettings('user', project, EMPTY_PATCH, home, 'gemini'))
+    await expect(writeScopeSettings('user', project, EMPTY_PATCH, home, 'codex'))
       .rejects.toThrow('read-only');
     await expect(writeScopeSettings('local', project, EMPTY_PATCH, home, 'codex'))
       .rejects.toThrow('no settings file for that scope');

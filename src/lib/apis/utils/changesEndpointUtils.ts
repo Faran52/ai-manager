@@ -1,6 +1,6 @@
 import { watch } from 'node:fs';
 
-import { decodeReference } from '@services/history/utils/sqliteUtils';
+import { decodeReference } from '@services/history/utils/cursorStoreUtils';
 import { containedIn } from '@utils/pathUtils';
 
 import {

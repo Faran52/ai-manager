@@ -12,7 +12,7 @@ import {
   vi,
 } from 'vitest';
 
-import { encodeReference } from '@services/history/utils/sqliteUtils';
+import { encodeReference } from '@services/history/utils/cursorStoreUtils';
 
 import { HEARTBEAT_MS } from '../constants';
 
@@ -141,7 +141,7 @@ test('watches a session held in a database, and shrugs at the absent sidecar', a
   const controller = new AbortController();
   const response = await streamFor(encodeReference({
     databasePath,
-    table: 'chat',
+    sessionId: 'chat',
   }), home, controller);
   const stream = reading(response);
 

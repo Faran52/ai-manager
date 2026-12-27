@@ -1,4 +1,3 @@
-export * from './AgentInstallSection';
 export * from './AgentRow';
 export * from './HealthHeader';
 export * from './PluginInventory';

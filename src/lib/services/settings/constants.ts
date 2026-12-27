@@ -51,32 +51,6 @@ export const SURFACES: Partial<Record<AgentId, readonly SurfaceSpec[]>> = {
       },
     },
   ],
-  gemini: [
-    {
-      scope: 'user',
-      format: 'json',
-      editable: false,
-      path: (home) => {
-        return join(home, '.gemini', 'settings.json');
-      },
-    },
-    {
-      scope: 'project',
-      format: 'json',
-      editable: false,
-      path: (_home, project) => {
-        return join(project, '.gemini', 'settings.json');
-      },
-    },
-  ],
-  opencode: [{
-    scope: 'user',
-    format: 'json',
-    editable: false,
-    path: (home) => {
-      return join(home, '.config', 'opencode', 'opencode.json');
-    },
-  }],
   codex: [{
     scope: 'user',
     format: 'toml',
@@ -85,24 +59,6 @@ export const SURFACES: Partial<Record<AgentId, readonly SurfaceSpec[]>> = {
       return join(home, '.codex', 'config.toml');
     },
   }],
-  grok: [
-    {
-      scope: 'user',
-      format: 'toml',
-      editable: false,
-      path: (home) => {
-        return join(home, '.grok', 'config.toml');
-      },
-    },
-    {
-      scope: 'project',
-      format: 'toml',
-      editable: false,
-      path: (_home, project) => {
-        return join(project, '.grok', 'config.toml');
-      },
-    },
-  ],
 };
 
 export const EMPTY_PERMISSIONS: SettingsPermissions = {

@@ -1,16 +1,11 @@
-import { agentOption } from '@config/agents';
+import { usesClaudeStore } from '@config/agents';
 
 import {
   listAgentProjects,
+  listSessionsUnder,
   pathsForProfile,
   readModelCosts,
 } from '../agents/agentsService';
-import { listSessions } from '../history/utils/claudeUtils';
-import { listCodexSessions } from '../history/utils/codexUtils';
-import { listCopilotSessions } from '../history/utils/copilotUtils';
-import { listOpenCodeSessions } from '../history/utils/openCodeUtils';
-import { listSqliteSessions } from '../history/utils/sqliteUtils';
-import { listStructuredSessions } from '../history/utils/structuredUtils';
 import { loadSessionEntriesOrEmpty } from '../session/utils/loaderUtils';
 
 import {
@@ -146,46 +141,8 @@ const rankedUsage = (counts: ReadonlyMap<string, number>): readonly ToolUsage[] 
     });
 };
 
-const sessionsForStats = async (
-  agentDirs: readonly string[],
-  projectId: string,
-  agent: AgentId,
-): Promise<readonly SessionSummary[]> => {
-  const format = agentOption(agent).format;
-
-  if (format === 'copilot') {
-    return listCopilotSessions(agent, agentDirs, projectId);
-  }
-
-  if (format === 'opencode') {
-    return listOpenCodeSessions(agent, agentDirs, projectId);
-  }
-
-  if (format === 'codex') {
-    const sessions = await Promise.all(agentDirs.map(async (agentDir) => {
-      return listCodexSessions(agentDir, projectId);
-    }));
-
-    return sessions.flat();
-  }
-
-  if (format === 'claude') {
-    const sessions = await Promise.all(agentDirs.map(async (agentDir) => {
-      return listSessions(agentDir, projectId);
-    }));
-
-    return sessions.flat();
-  }
-
-  return format === 'sqlite'
-    ? listSqliteSessions(agent, agentDirs, projectId)
-    : listStructuredSessions(agent, agentDirs, projectId);
-};
-
 const splitAvailableFor = (agent: AgentId): boolean => {
-  const format = agentOption(agent).format;
-
-  return format === 'claude' || format === 'codex' || format === 'opencode';
+  return usesClaudeStore(agent) || agent === 'codex';
 };
 
 const aggregateFor = async (
@@ -223,7 +180,7 @@ const countProject = async (
   roots: AgentRoots,
 ): Promise<readonly CountedSession[]> => {
   const agentDirs = pathsForProfile(roots, project.agent, project.profile);
-  const sessions = await sessionsForStats(agentDirs, project.id, project.agent);
+  const sessions = await listSessionsUnder(project.agent, agentDirs, project.id);
   const counted: CountedSession[] = [];
 
   for (const session of sessions) {
@@ -285,7 +242,7 @@ export const computeProjectStats = async (
   agent: AgentId = 'claude',
 ): Promise<ProjectStats | undefined> => {
   const agentDirs = typeof agentDir === 'string' ? [agentDir] : agentDir;
-  const sessions = await sessionsForStats(agentDirs, projectId, agent);
+  const sessions = await listSessionsUnder(agent, agentDirs, projectId);
 
   if (sessions.length === 0) {
     return undefined;

@@ -1,10 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import {
-  basename,
-  join,
-  sep,
-} from 'node:path';
+import { basename, join } from 'node:path';
 
 import type { AgentId } from '@config/agents';
 
@@ -21,20 +17,6 @@ export interface RootResolutionOptions {
   readonly home?: string | undefined;
   readonly platform?: NodeJS.Platform | undefined;
 }
-
-// Scanning a root that sits inside another walks the same tree twice for no new
-// results.
-const withoutNested = (roots: readonly string[]): readonly string[] => {
-  const outermost = [...new Set(roots)].sort((left, right) => {
-    return left.length - right.length;
-  });
-
-  return outermost.filter((root, index) => {
-    return !outermost.slice(0, index).some((earlier) => {
-      return root.startsWith(`${earlier}${sep}`);
-    });
-  });
-};
 
 /*
  * CLAUDE_CONFIG_DIR only reaches this process when whatever launched it set the
@@ -113,96 +95,29 @@ const editorStorage = (home: string, platform: NodeJS.Platform, editor: string):
   return join(home, '.config', editor, 'User');
 };
 
-const appData = (home: string, platform: NodeJS.Platform): string => {
-  if (platform === 'darwin') {
-    return join(home, 'Library', 'Application Support');
-  }
-
-  return platform === 'win32'
-    ? join(home, 'AppData', 'Roaming')
-    : join(home, '.local', 'share');
-};
-
-/*
- * A packaged app is launched by the OS, so its working directory is the filesystem
- * root and scanning walks the whole disk. Only plausible when it sits inside home.
- */
-const workingRoot = (home: string): readonly string[] => {
-  const cwd = process.cwd();
-
-  return cwd.startsWith(`${home}${sep}`) ? [cwd] : [];
-};
-
 export const resolveAgentPaths = ({
   env,
   home = homedir(),
   platform = process.platform,
 }: RootResolutionOptions): AgentPathMap => {
-  const data = envPath(env, 'XDG_DATA_HOME', join(home, '.local', 'share'));
-  const config = envPath(env, 'XDG_CONFIG_HOME', join(home, '.config'));
-  const apps = appData(home, platform);
   const vscode = editorStorage(home, platform, 'Code');
   const cursor = editorStorage(home, platform, 'Cursor');
-  const pearai = editorStorage(home, platform, 'PearAI');
-  const commonProjects = withoutNested([
-    ...workingRoot(home),
-    join(home, 'Projects'),
-    join(home, 'Developer'),
-    join(home, 'src'),
-  ]);
 
   return {
-    'aider': commonProjects,
-    'amazonq': [join(apps, 'amazon-q', 'data.sqlite3'), join(data, 'amazon-q', 'data.sqlite3')],
-    'antigravity': [
+    antigravity: [
       join(home, '.gemini', 'antigravity-cli'),
       join(home, '.gemini', 'antigravity'),
     ],
-    'claude': withSiblings(envPath(env, 'CLAUDE_CONFIG_DIR', join(home, CLAUDE_HOME_NAME)), home, CLAUDE_HOME_NAME),
-    'cline': [
-      join(vscode, 'globalStorage', 'saoudrizwan.claude-dev', 'tasks'),
-      join(vscode, 'globalStorage', 'rooveterinaryinc.roo-cline', 'tasks'),
-      join(vscode, 'globalStorage', 'kilocode.kilo-code', 'tasks'),
-    ],
-    'codebuddy': [join(home, '.codebuddy')],
-    'codex': withSiblings(envPath(env, 'CODEX_HOME', join(home, CODEX_HOME_NAME)), home, CODEX_HOME_NAME),
-    'continue': [envPath(env, 'CONTINUE_GLOBAL_DIR', join(home, '.continue', 'sessions'))],
-    'copilot': [join(vscode, 'workspaceStorage')],
-    'crush': commonProjects,
-    'cursor': [
+    claude: withSiblings(envPath(env, 'CLAUDE_CONFIG_DIR', join(home, CLAUDE_HOME_NAME)), home, CLAUDE_HOME_NAME),
+    codebuddy: [join(home, '.codebuddy')],
+    codex: withSiblings(envPath(env, 'CODEX_HOME', join(home, CODEX_HOME_NAME)), home, CODEX_HOME_NAME),
+    copilot: [join(vscode, 'workspaceStorage')],
+    cursor: [
       join(cursor, 'globalStorage', 'state.vscdb'),
       join(cursor, 'workspaceStorage'),
       join(home, '.cursor'),
     ],
-    'cursor-agent': [join(home, '.cursor', 'projects')],
-    'forgecode': [join(home, '.forge', '.forge.db')],
-    'gemini': [join(envPath(env, 'GEMINI_CLI_HOME', join(home, '.gemini')), 'tmp')],
-    'goose': [join(data, 'goose', 'sessions', 'sessions.db')],
-    'grok': [join(home, '.grok', 'sessions')],
-    // Real config lives at .kimi-code (KIMI_CODE_HOME); .kimi is a different,
-    // unrelated product sharing the display name.
-    'kimi': [envPath(env, 'KIMI_CODE_HOME', join(home, '.kimi-code'))],
-    'kiro': [join(apps, 'kiro-cli', 'data.sqlite3'), join(data, 'kiro-cli', 'data.sqlite3')],
-    // click.get_app_dir("io.datasette.llm"): platform app-data, not XDG on
-    // every OS (macOS is Library/Application Support, not .local/share).
-    'llm': [join(apps, 'io.datasette.llm', 'logs.db')],
-    'ompi': [join(home, '.omp', 'agent', 'sessions')],
-    'opencode': [join(data, 'opencode'), join(apps, 'ai.opencode.desktop', 'opencode')],
-    // Root, not .../sessions: V0 nests under "sessions", V1 renamed that segment
-    // "conversations". The base dir ($OPENHANDS_PERSISTENCE_DIR) covers either.
-    'openhands': [envPath(env, 'OPENHANDS_PERSISTENCE_DIR', join(home, '.openhands'))],
-    'openinterpreter': [envPath(env, 'INTERPRETER_HOME', join(home, '.openinterpreter'))],
-    /*
-     * PearAI is a VS Code fork whose chat is a Continue fork, so its data is most
-     * likely the globalStorage layout. Unconfirmed against a real install, so both stay.
-     */
-    'pearai': [join(home, '.pearai', 'sessions'), join(pearai, 'globalStorage')],
-    'pi': [join(home, '.pi', 'agent', 'sessions')],
-    'qwen': [envPath(env, 'QWEN_CODE_HOME', join(home, '.qwen', 'projects'))],
-    'trae': [join(apps, 'Trae', 'User', 'workspaceStorage'), join(config, 'Trae', 'User', 'workspaceStorage')],
-    // logs/session was the config doc's example for a project-local override, not
-    // the global default: session_logging.save_dir is <VIBE_HOME>/sessions.
-    'vibe': [join(envPath(env, 'VIBE_HOME', join(home, '.vibe')), 'sessions')],
-    'zed': [join(apps, 'Zed', 'threads', 'threads.db'), join(data, 'zed', 'threads', 'threads.db')],
+    ompi: [join(home, '.omp', 'agent', 'sessions')],
+    pi: [join(home, '.pi', 'agent', 'sessions')],
   };
 };

@@ -40,7 +40,7 @@ export interface RawToolInput {
   readonly command?: string | undefined;
   readonly description?: string | undefined;
   readonly file_path?: string;
-  /* OpenCode names the same fields in camel case. */
+  /* Some agents name the same fields in camel case. */
   readonly filePath?: string;
   readonly path?: string | undefined;
   readonly pattern?: string | undefined;

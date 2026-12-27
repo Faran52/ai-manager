@@ -4,8 +4,6 @@ import {
   useState,
 } from 'react';
 
-import { agentOption } from '@config/agents';
-
 import { toggleInArray } from '@utils/arrayUtils';
 
 import type { SessionSummary } from '@services/history/historyService';
@@ -15,7 +13,7 @@ export interface SessionSelection {
   readonly selectedPaths: readonly string[];
   readonly selectedSessions: readonly SessionSummary[];
   // The visible sessions whose agent lets them be deleted; the rest cannot be picked.
-  readonly selectableSessions: readonly SessionSummary[];
+  readonly visibleSessions: readonly SessionSummary[];
   readonly allSelected: boolean;
   readonly enter: () => void;
   readonly exit: () => void;
@@ -35,20 +33,14 @@ export const useSessionSelection = (
   const [active, setActive] = useState(false);
   const [selectedPaths, setSelectedPaths] = useState<readonly string[]>([]);
 
-  const selectableSessions = useMemo(() => {
-    return visibleSessions.filter((session) => {
-      return agentOption(session.agent).canDelete;
-    });
-  }, [visibleSessions]);
-
   const selectedSessions = useMemo(() => {
     return sessions.filter((session) => {
       return selectedPaths.includes(session.filePath);
     });
   }, [selectedPaths, sessions]);
 
-  const allSelected = selectableSessions.length > 0
-    && selectableSessions.every((session) => {
+  const allSelected = visibleSessions.length > 0
+    && visibleSessions.every((session) => {
       return selectedPaths.includes(session.filePath);
     });
 
@@ -80,7 +72,7 @@ export const useSessionSelection = (
     active,
     selectedPaths,
     selectedSessions,
-    selectableSessions,
+    visibleSessions,
     allSelected,
     enter: () => {
       setActive(true);
@@ -94,7 +86,7 @@ export const useSessionSelection = (
     toggleAll: () => {
       setSelectedPaths(allSelected
         ? []
-        : selectableSessions.map((session) => {
+        : visibleSessions.map((session) => {
             return session.filePath;
           }));
     },

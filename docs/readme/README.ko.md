@@ -23,12 +23,11 @@ AI 코딩 세션 기록을 로컬 우선으로 빠르게 보는 뷰어입니다.
 | Claude Code | `~/.claude/projects`의 JSONL | 지원 |
 | Codex CLI | `~/.codex`의 JSONL | 지원 |
 | GitHub Copilot | VS Code `chatSessions` 저널 | 지원 |
-| OpenCode | SQLite 저장소 | 지원 |
 | Cursor | `state.vscdb`(`cursorDiskKV`) | 지원 |
-| Gemini CLI | `~/.gemini/tmp/*/chats` 로그 | 지원 |
 | Antigravity CLI | `~/.gemini/antigravity-cli` brain 기록 | 단계 표시 |
-| Goose, Zed, Amazon Q, Kiro, ForgeCode | SQLite | 일부 |
-| Cline, Aider, Continue, Qwen 외 약 15종 | 파일 | 텍스트만 |
+| CodeBuddy Code | `~/.codebuddy/projects`의 JSONL | 지원 |
+| Pi | `~/.pi/agent/sessions`의 JSONL | 지원 |
+| oh-my-pi | `~/.omp/agent/sessions`의 JSONL | 지원 |
 
 모든 에이전트가 하나의 타임라인 모델로 정규화되므로, 어떤 도구가 만든
 세션이든 동일한 모습으로 보입니다.

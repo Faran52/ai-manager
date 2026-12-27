@@ -42,8 +42,19 @@ const searchRoots = (root: string): AgentRoots => {
     }),
     claude: [join(root, 'claude')],
     codex: [join(root, 'codex')],
-    continue: [root],
+    pi: [root],
   };
+};
+
+const piTurn = (content: string): string => {
+  return JSON.stringify({
+    type: 'message',
+    timestamp: '2026-01-01T00:00:00Z',
+    message: {
+      role: 'user',
+      content,
+    },
+  });
 };
 
 const newDir = async (): Promise<string> => {
@@ -382,19 +393,14 @@ describe('assistant block kinds during search', () => {
 });
 
 describe('agent-aware search', () => {
-  test('searches structured agents and handles blank, scoped, and capped results', async () => {
+  test('searches every agent and handles blank, scoped, and capped results', async () => {
     const root = await newDir();
     const project = join(root, 'project');
 
     await mkdir(project);
-    await writeFile(join(project, 'chat.json'), JSON.stringify({
-      messages: Array.from({ length: 6 }, (_, index) => {
-        return {
-          role: 'user',
-          content: `agent needle ${String(index)}`,
-        };
-      }),
-    }));
+    await writeFile(join(project, 'chat.jsonl'), Array.from({ length: 6 }, (_, index) => {
+      return piTurn(`agent needle ${String(index)}`);
+    }).join('\n'));
 
     const roots = searchRoots(root);
 
@@ -411,7 +417,7 @@ describe('agent-aware search', () => {
 
     expect(outcome.truncated).toBe(true);
     expect(outcome.hits[0]).toMatchObject({
-      agent: 'continue',
+      agent: 'pi',
       projectId: 'project',
     });
   });
@@ -423,12 +429,7 @@ describe('agent-aware search', () => {
       const project = join(root, String(index));
 
       await mkdir(project);
-      await writeFile(join(project, 'chat.json'), JSON.stringify({
-        messages: [{
-          role: 'user',
-          content: 'global needle',
-        }],
-      }));
+      await writeFile(join(project, 'chat.jsonl'), piTurn('global needle'));
     }));
 
     const outcome = await searchAgentHistory(searchRoots(root), 'needle');

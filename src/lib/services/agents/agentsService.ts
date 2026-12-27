@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import { agentOption, agentOptions } from '@config/agents';
+import { agentOptions } from '@config/agents';
 
 import { containedIn } from '@utils/pathUtils';
 
@@ -21,30 +21,15 @@ import {
   loadCopilotEntries,
 } from '../history/utils/copilotUtils';
 import {
-  listGeminiProjects,
-  listGeminiSessions,
-  loadGeminiEntries,
-} from '../history/utils/geminiUtils';
+  listCursorProjects,
+  listCursorSessions,
+  loadCursorEntries,
+} from '../history/utils/cursorStoreUtils';
 import {
-  listOpenCodeProjects,
-  listOpenCodeSessions,
-  loadOpenCodeEntries,
-} from '../history/utils/openCodeUtils';
-import {
-  listOpenHandsProjects,
-  listOpenHandsSessions,
-  loadOpenHandsEntries,
-} from '../history/utils/openHandsUtils';
-import {
-  listSqliteProjects,
-  listSqliteSessions,
-  loadSqliteEntries,
-} from '../history/utils/sqliteUtils';
-import {
-  listStructuredProjects,
-  listStructuredSessions,
-  loadStructuredEntries,
-} from '../history/utils/structuredUtils';
+  listPiProjects,
+  listPiSessions,
+  loadPiEntries,
+} from '../history/utils/piUtils';
 import { withRepoRoots } from '../history/utils/worktreeUtils';
 import { parseHistoryLine } from '../session/utils/parserUtils';
 
@@ -55,7 +40,7 @@ import {
   rootProfileLabel,
 } from './utils/rootsUtils';
 
-import type { AgentId, AgentOption } from '@config/agents';
+import type { AgentId } from '@config/agents';
 import type {
   HistoryEntry,
   ProjectSummary,
@@ -65,7 +50,7 @@ import type { AgentPathMap } from './utils/rootsUtils';
 
 export type AgentRoots = AgentPathMap;
 
-interface FormatRoutes {
+interface AgentRoutes {
   readonly projects: (
     agent: AgentId,
     paths: readonly string[],
@@ -81,17 +66,6 @@ interface FormatRoutes {
   ) => Promise<readonly HistoryEntry[] | undefined>;
 }
 
-export { managedAgents } from './constants';
-export type {
-  AgentBinaryResolver,
-  AgentBinaryRunner,
-} from './utils/installUtils';
-export {
-  checkAgentInstalled,
-  installableAgents,
-  installCommandText,
-  runAgentInstall,
-} from './utils/installUtils';
 export type {
   PluginActionName,
   PluginActionRequest,
@@ -204,7 +178,7 @@ const sessionsUnder = (
   };
 };
 
-const claudeRoutes: FormatRoutes = {
+const claudeRoutes: AgentRoutes = {
   projects: (agent, paths) => {
     return perRootWithProfile(agent, paths, listProjects, withProjectAgent);
   },
@@ -239,7 +213,7 @@ const claudeRoutes: FormatRoutes = {
   },
 };
 
-const codexRoutes: FormatRoutes = {
+const codexRoutes: AgentRoutes = {
   projects: (agent, paths) => {
     return perRootWithProfile(agent, paths, listCodexProjects, withProjectAgent);
   },
@@ -266,17 +240,6 @@ const codexRoutes: FormatRoutes = {
   },
 };
 
-const structuredEntries = async (
-  filePath: string,
-  allowedRoots: readonly string[],
-): Promise<readonly HistoryEntry[] | undefined> => {
-  if (!await containedIn(allowedRoots, filePath)) {
-    return undefined;
-  }
-
-  return loadStructuredEntries(filePath);
-};
-
 const antigravityEntries = async (
   filePath: string,
   allowedRoots: readonly string[],
@@ -286,17 +249,6 @@ const antigravityEntries = async (
   }
 
   return loadAntigravityEntries(filePath);
-};
-
-const geminiEntries = async (
-  filePath: string,
-  allowedRoots: readonly string[],
-): Promise<readonly HistoryEntry[] | undefined> => {
-  if (!await containedIn(allowedRoots, filePath)) {
-    return undefined;
-  }
-
-  return loadGeminiEntries(filePath);
 };
 
 const copilotEntries = async (
@@ -310,58 +262,53 @@ const copilotEntries = async (
   return loadCopilotEntries(filePath);
 };
 
-const ROUTES_BY_FORMAT: Record<AgentOption['format'], FormatRoutes> = {
-  claude: claudeRoutes,
-  codex: codexRoutes,
-  files: {
-    projects: listStructuredProjects,
-    sessions: listStructuredSessions,
-    entries: structuredEntries,
-  },
-  copilot: {
-    projects: listCopilotProjects,
-    sessions: listCopilotSessions,
-    entries: copilotEntries,
-  },
+const piEntries = async (
+  filePath: string,
+  allowedRoots: readonly string[],
+): Promise<readonly HistoryEntry[] | undefined> => {
+  if (!await containedIn(allowedRoots, filePath)) {
+    return undefined;
+  }
+
+  return loadPiEntries(filePath);
+};
+
+const piRoutes: AgentRoutes = {
+  projects: listPiProjects,
+  sessions: listPiSessions,
+  entries: piEntries,
+};
+
+const ROUTES: Record<AgentId, AgentRoutes> = {
   antigravity: {
     projects: listAntigravityProjects,
     sessions: listAntigravitySessions,
     entries: antigravityEntries,
   },
-  gemini: {
-    projects: listGeminiProjects,
-    sessions: listGeminiSessions,
-    entries: geminiEntries,
+  claude: claudeRoutes,
+  codebuddy: claudeRoutes,
+  codex: codexRoutes,
+  copilot: {
+    projects: listCopilotProjects,
+    sessions: listCopilotSessions,
+    entries: copilotEntries,
   },
-  sqlite: {
-    projects: listSqliteProjects,
-    sessions: listSqliteSessions,
-    entries: loadSqliteEntries,
+  cursor: {
+    projects: (_agent, paths) => {
+      return listCursorProjects(paths);
+    },
+    sessions: (_agent, paths, projectId) => {
+      return listCursorSessions(paths, projectId);
+    },
+    entries: loadCursorEntries,
   },
-  opencode: {
-    projects: listOpenCodeProjects,
-    sessions: listOpenCodeSessions,
-    entries: loadOpenCodeEntries,
-  },
-  openhands: {
-    projects: listOpenHandsProjects,
-    sessions: listOpenHandsSessions,
-    entries: loadOpenHandsEntries,
-  },
-  grok: {
-    projects: listStructuredProjects,
-    sessions: listStructuredSessions,
-    entries: structuredEntries,
-  },
-};
-
-const routesFor = (agent: AgentId): FormatRoutes => {
-  return ROUTES_BY_FORMAT[agentOption(agent).format];
+  ompi: piRoutes,
+  pi: piRoutes,
 };
 
 export const listAgentProjects = async (roots: AgentRoots): Promise<readonly ProjectSummary[]> => {
   const projects = await Promise.all(agentOptions.map(async (option) => {
-    return routesFor(option.id).projects(option.id, roots[option.id]);
+    return ROUTES[option.id].projects(option.id, roots[option.id]);
   }));
 
   // Worktrees are resolved once over the merged list rather than in each of the
@@ -381,7 +328,7 @@ export const listNewestSessions = async (
 ): Promise<readonly SessionSummary[]> => {
   const projects = await listAgentProjects(roots);
   const found = await Promise.all(projects.map(async (project) => {
-    return routesFor(project.agent).sessions(project.agent, roots[project.agent], project.id);
+    return ROUTES[project.agent].sessions(project.agent, roots[project.agent], project.id);
   }));
 
   const newestFirst = found.flat().sort((left, right) => {
@@ -391,12 +338,20 @@ export const listNewestSessions = async (
   return newestFirst.slice(0, limit);
 };
 
+export const listSessionsUnder = (
+  agent: AgentId,
+  paths: readonly string[],
+  projectId: string,
+): Promise<readonly SessionSummary[]> => {
+  return ROUTES[agent].sessions(agent, paths, projectId);
+};
+
 export const listAgentSessions = async (
   roots: AgentRoots,
   agent: AgentId,
   projectId?: string,
 ): Promise<readonly SessionSummary[]> => {
-  return routesFor(agent).sessions(agent, roots[agent], projectId);
+  return ROUTES[agent].sessions(agent, roots[agent], projectId);
 };
 
 export const loadAgentEntries = async (
@@ -404,5 +359,5 @@ export const loadAgentEntries = async (
   agent: AgentId,
   allowedRoots: readonly string[],
 ): Promise<readonly HistoryEntry[] | undefined> => {
-  return routesFor(agent).entries(filePath, allowedRoots);
+  return ROUTES[agent].entries(filePath, allowedRoots);
 };

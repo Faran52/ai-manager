@@ -22,12 +22,11 @@ An [Astro](https://astro.build) island app, shipped to the desktop with
 | Claude Code | `~/.claude/projects` JSONL | yes |
 | Codex CLI | `~/.codex` JSONL | yes |
 | GitHub Copilot | VS Code `chatSessions` journals | yes |
-| OpenCode | SQLite store | yes |
 | Cursor | `state.vscdb` (`cursorDiskKV`) | yes |
-| Gemini CLI | `~/.gemini/tmp/*/chats` logs | yes |
 | Antigravity CLI | `~/.gemini/antigravity-cli` brain transcripts | step markers |
-| Goose, Zed, Amazon Q, Kiro, ForgeCode | SQLite | varies |
-| Cline, Aider, Continue, Qwen and ~15 more | files | text only |
+| CodeBuddy Code | `~/.codebuddy/projects` JSONL | yes |
+| Pi | `~/.pi/agent/sessions` JSONL | yes |
+| oh-my-pi | `~/.omp/agent/sessions` JSONL | yes |
 
 Every agent normalises into one timeline model, so the viewer looks the same
 whichever tool produced the session.

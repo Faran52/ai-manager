@@ -24,12 +24,11 @@ AI コーディングセッション履歴を、ローカル優先で高速に�
 | Claude Code | `~/.claude/projects` の JSONL | あり |
 | Codex CLI | `~/.codex` の JSONL | あり |
 | GitHub Copilot | VS Code の `chatSessions` ジャーナル | あり |
-| OpenCode | SQLite ストア | あり |
 | Cursor | `state.vscdb`（`cursorDiskKV`） | あり |
-| Gemini CLI | `~/.gemini/tmp/*/chats` ログ | あり |
 | Antigravity CLI | `~/.gemini/antigravity-cli` の brain トランスクリプト | ステップマーカー |
-| Goose、Zed、Amazon Q、Kiro、ForgeCode | SQLite | 一部 |
-| Cline、Aider、Continue、Qwen ほか約 15 種 | ファイル | テキストのみ |
+| CodeBuddy Code | `~/.codebuddy/projects` の JSONL | あり |
+| Pi | `~/.pi/agent/sessions` の JSONL | あり |
+| oh-my-pi | `~/.omp/agent/sessions` の JSONL | あり |
 
 すべてのエージェントは単一のタイムラインモデルに正規化されるため、どのツールが
 生成したセッションでも同じ見た目で表示されます。

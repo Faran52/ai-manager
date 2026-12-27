@@ -1,6 +1,4 @@
 import {
-  AGENT_INSTALL,
-  AGENT_INSTALL_CHECK,
   AGENT_SETUP,
   ARCHIVE_CREATE,
   ARCHIVE_DELETE,
@@ -29,8 +27,6 @@ import {
 
 import type { EndpointDefinition } from './constants';
 import type {
-  AgentInstallBody,
-  AgentInstallCheckResponse,
   AgentSetupBody,
   AgentSetupResponse,
   ArchiveBody,
@@ -219,14 +215,6 @@ export const fetchAgentSetup = (body: AgentSetupBody): Promise<AgentSetupRespons
 
 export const postPluginAction = (body: PluginActionBody): Promise<MutationResponse> => {
   return requestEndpoint(PLUGIN_ACTION, body);
-};
-
-export const checkAgentInstalls = (): Promise<AgentInstallCheckResponse> => {
-  return requestEndpoint(AGENT_INSTALL_CHECK, {});
-};
-
-export const postAgentInstall = (body: AgentInstallBody): Promise<MutationResponse> => {
-  return requestEndpoint(AGENT_INSTALL, body);
 };
 
 export const fetchPluginCosts = (body: PluginCostsBody): Promise<PluginCostsResponse> => {

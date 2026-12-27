@@ -8,9 +8,9 @@ import {
   test,
 } from 'vitest';
 
-import { newAgentWorkspace } from '@mocks/agentWorkspaceFixtures';
+import { managedAgents } from '@config/agents';
 
-import { managedAgents } from '../constants';
+import { newAgentWorkspace } from '@mocks/agentWorkspaceFixtures';
 
 import { readModelAuth } from './modelAuthUtils';
 import {
@@ -20,49 +20,6 @@ import {
 } from './setupUtils';
 
 describe('readAgentSetup', () => {
-  test('reads Gemini servers from user and project settings, and its rules file', async () => {
-    const { home, project } = await newAgentWorkspace('setup-');
-
-    await mkdir(join(home, '.gemini'), { recursive: true });
-    await mkdir(join(project, '.gemini'), { recursive: true });
-    await writeFile(
-      join(home, '.gemini', 'settings.json'),
-      JSON.stringify({
-        security: {},
-        mcpServers: { context7: { command: 'npx' } },
-      }),
-    );
-    await writeFile(
-      join(project, '.gemini', 'settings.json'),
-      JSON.stringify({ mcpServers: { local: { command: 'node' } } }),
-    );
-    await writeFile(join(project, 'GEMINI.md'), '# rules');
-
-    const setup = await readAgentSetup('gemini', project, home);
-
-    expect(setup.mcpServers).toEqual([
-      {
-        name: 'context7',
-        scope: 'user',
-        source: join(home, '.gemini', 'settings.json'),
-        command: undefined,
-      },
-      {
-        name: 'local',
-        scope: 'project',
-        source: join(project, '.gemini', 'settings.json'),
-        command: undefined,
-      },
-    ]);
-    expect(setup.rules).toHaveLength(1);
-    expect(setup.rules[0]).toMatchObject({
-      path: join(project, 'GEMINI.md'),
-      scope: 'project',
-      bytes: 7,
-    });
-    expect(setup.rules[0]?.modifiedMs).toBeGreaterThan(0);
-  });
-
   test('separates Claude user-wide servers from the project entry in the same file', async () => {
     const { home, project } = await newAgentWorkspace('setup-');
 
@@ -136,24 +93,13 @@ describe('readAgentSetup', () => {
     }
   });
 
-  test('reports nothing for an agent with no setup surface', async () => {
-    const { home, project } = await newAgentWorkspace('setup-');
-
-    expect(await readAgentSetup('aider', project, home)).toEqual({
-      agent: 'aider',
-      mcpServers: [],
-      rules: [],
-      modelAuth: await readModelAuth('aider', home),
-    });
-  });
-
   test('ignores a settings file that is not valid JSON', async () => {
     const { home, project } = await newAgentWorkspace('setup-');
 
-    await mkdir(join(home, '.gemini'), { recursive: true });
-    await writeFile(join(home, '.gemini', 'settings.json'), '{ truncated');
+    await mkdir(join(home, '.cursor'), { recursive: true });
+    await writeFile(join(home, '.cursor', 'mcp.json'), '{ truncated');
 
-    expect((await readAgentSetup('gemini', project, home)).mcpServers).toEqual([]);
+    expect((await readAgentSetup('cursor', project, home)).mcpServers).toEqual([]);
   });
 
   test('lists a Cursor rules directory file by file', async () => {
@@ -176,10 +122,10 @@ describe('readAgentSetup', () => {
     const socket = createServer();
 
     await new Promise<void>((resolve) => {
-      socket.listen(join(project, 'GEMINI.md'), resolve);
+      socket.listen(join(project, 'AGENTS.md'), resolve);
     });
 
-    const setup = await readAgentSetup('gemini', project, home);
+    const setup = await readAgentSetup('cursor', project, home);
 
     await new Promise<void>((resolve) => {
       socket.close(() => {
@@ -210,11 +156,6 @@ describe('readAgentSetup', () => {
     expect(codex.mcpServers.map((server) => {
       return server.name;
     })).toEqual(['good']);
-  });
-
-  test('lists nothing for an agent without a setup spec', async () => {
-    await expect(readAgentMcp('aider', '/projects/demo', '/home/x')).resolves.toEqual([]);
-    await expect(readAgentRules('aider', '/projects/demo', '/home/x')).resolves.toEqual([]);
   });
 
   test('reads antigravity MCP from user and project config files', async () => {
@@ -257,49 +198,7 @@ describe('readAgentSetup', () => {
     ]);
   });
 
-  test('reads grok MCP from TOML user and project configs', async () => {
-    const { home, project } = await newAgentWorkspace('setup-');
-
-    await mkdir(join(home, '.grok'), { recursive: true });
-    await mkdir(join(project, '.grok'), { recursive: true });
-    await writeFile(join(home, '.grok', 'config.toml'), [
-      '[mcp_servers.context7]',
-      'command = "npx"',
-    ].join('\n'));
-    await writeFile(join(project, '.grok', 'config.toml'), [
-      '[mcp_servers.local]',
-      'command = "node"',
-    ].join('\n'));
-
-    const mcp = await readAgentMcp('grok', project, home);
-
-    expect(mcp.map((server) => {
-      return [server.name, server.scope];
-    })).toEqual([['context7', 'user'], ['local', 'project']]);
-  });
-
-  test('reads grok rules from project AGENTS.md and user GEMINI.md-style file', async () => {
-    const { home, project } = await newAgentWorkspace('setup-');
-
-    await writeFile(join(project, 'AGENTS.md'), 'rules');
-    await mkdir(join(home, '.grok'), { recursive: true });
-    await writeFile(join(home, '.grok', 'AGENTS.md'), 'global rules');
-
-    const rules = await readAgentRules('grok', project, home);
-
-    expect(rules).toEqual([
-      expect.objectContaining({
-        path: join(project, 'AGENTS.md'),
-        scope: 'project',
-      }),
-      expect.objectContaining({
-        path: join(home, '.grok', 'AGENTS.md'),
-        scope: 'user',
-      }),
-    ]);
-  });
-
-  test('reads cursor-agent MCP from user and project mcp.json', async () => {
+  test('reads cursor MCP from user and project mcp.json', async () => {
     const { home, project } = await newAgentWorkspace('setup-');
 
     await mkdir(join(home, '.cursor'), { recursive: true });
@@ -311,14 +210,14 @@ describe('readAgentSetup', () => {
       mcpServers: { local: { command: 'node' } },
     }));
 
-    const mcp = await readAgentMcp('cursor-agent', project, home);
+    const mcp = await readAgentMcp('cursor', project, home);
 
     expect(mcp.map((server) => {
       return [server.name, server.scope];
     })).toEqual([['context7', 'user'], ['local', 'project']]);
   });
 
-  test('reads cursor-agent rules from project directory, AGENTS.md, and user rules', async () => {
+  test('reads cursor rules from project directory, AGENTS.md, and user rules', async () => {
     const { home, project } = await newAgentWorkspace('setup-');
 
     await mkdir(join(project, '.cursor', 'rules'), { recursive: true });
@@ -327,7 +226,7 @@ describe('readAgentSetup', () => {
     await mkdir(join(home, '.cursor', 'rules'), { recursive: true });
     await writeFile(join(home, '.cursor', 'rules', 'global.mdc'), 'global');
 
-    const rules = await readAgentRules('cursor-agent', project, home);
+    const rules = await readAgentRules('cursor', project, home);
 
     const paths = rules.map((rule) => {
       return rule.path.replace(`${project}/`, '');

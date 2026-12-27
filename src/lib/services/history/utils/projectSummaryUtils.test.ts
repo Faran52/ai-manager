@@ -6,7 +6,7 @@ import type { SessionSummary } from '../types';
 
 const session = (id: string, projectId: string, lastTimestampMs: number, cwd?: string): SessionSummary => {
   return {
-    agent: 'gemini',
+    agent: 'cursor',
     actualSessionId: id,
     id,
     filePath: `/r/${id}`,
@@ -21,7 +21,7 @@ const session = (id: string, projectId: string, lastTimestampMs: number, cwd?: s
 };
 
 test('folds sessions into projects by id, newest project first, named by a recorded folder', () => {
-  const projects = projectsFromSessions('gemini', [
+  const projects = projectsFromSessions('cursor', [
     session('a', 'p1', 10),
     session('b', 'p2', 50, '/home/me/web'),
     session('c', 'p1', 30, '/home/me/api'),
@@ -29,7 +29,7 @@ test('folds sessions into projects by id, newest project first, named by a recor
 
   expect(projects).toEqual([
     {
-      agent: 'gemini',
+      agent: 'cursor',
       id: 'p2',
       name: 'web',
       actualPath: '/home/me/web',
@@ -38,7 +38,7 @@ test('folds sessions into projects by id, newest project first, named by a recor
       lastActivityMs: 50,
     },
     {
-      agent: 'gemini',
+      agent: 'cursor',
       id: 'p1',
       name: 'api',
       actualPath: '/home/me/api',
@@ -50,7 +50,7 @@ test('folds sessions into projects by id, newest project first, named by a recor
 });
 
 test('falls back to the given name when no session recorded a folder', () => {
-  const [project] = projectsFromSessions('gemini', [session('a', 'p1', 10)], namedByFolder('Unplaced'));
+  const [project] = projectsFromSessions('cursor', [session('a', 'p1', 10)], namedByFolder('Unplaced'));
 
   expect(project?.name).toBe('Unplaced');
   expect(project?.actualPath).toBeUndefined();

@@ -12,7 +12,7 @@ test('draws the agent initials on the agent hue', () => {
 });
 
 test('keeps two letters of a single-word agent name', () => {
-  render(<AgentMark agent="kimi" />);
+  render(<AgentMark agent="cursor" />);
 
-  expect(screen.getByText('Ki')).toBeDefined();
+  expect(screen.getByText('Cu')).toBeDefined();
 });

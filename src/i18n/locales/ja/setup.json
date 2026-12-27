@@ -50,10 +50,6 @@
   "noSessions": "セッションなし",
   "sessionCount_one": "{{count}} セッション",
   "sessionCount_other": "{{count}} セッション",
-  "installAgentsTitle": "未インストール",
-  "agentInstalled": "インストール済み",
   "install": "インストール",
-  "installing": "インストール中…",
-  "confirmInstallHeading": "{{agent}} をインストールしますか？",
-  "confirmInstallBody": "このマシンで次のコマンドを実行します:"
+  "installing": "インストール中…"
 }

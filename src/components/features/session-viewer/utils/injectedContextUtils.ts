@@ -1,7 +1,6 @@
 import { unwrapFileRefs } from '@utils/markdownUtils';
 
 import {
-  CLINE_FIELDS,
   ENV_FIELDS,
   HEADER,
   LONE_WRAPPER,
@@ -15,8 +14,7 @@ import type { ToolInputRow } from '@services/history/historyService';
 export interface ParsedInjectedContext {
   // The AGENTS.md body Codex wraps in <INSTRUCTIONS>, kept as markdown.
   readonly instructions?: string | undefined;
-  // cwd, shell, date and timezone from Codex, or cwd and mode from Cline. The
-  // parts a transcript reader does not need are dropped.
+  // cwd, shell, date and timezone from Codex, without what a reader does not need.
   readonly environment?: readonly ToolInputRow[] | undefined;
   // Display names from <recommended_plugins>, without the trailing `(id@source)`.
   readonly plugins?: readonly string[] | undefined;
@@ -120,26 +118,6 @@ const environmentRows = (block: string): readonly ToolInputRow[] => {
   });
 };
 
-const clineEnvironmentRows = (block: string): readonly ToolInputRow[] => {
-  return CLINE_FIELDS.flatMap(([label, pattern]) => {
-    const match = pattern.exec(block);
-
-    if (match === null) {
-      return [];
-    }
-
-    /* v8 ignore next -- every CLINE_FIELDS pattern has a mandatory capture group */
-    const value = (match[1] ?? '').trim();
-
-    return value.length > 0
-      ? [{
-          label,
-          value,
-        }]
-      : [];
-  });
-};
-
 // "Airtable (airtable@openai-curated-remote)" -> "Airtable". The id in the
 // trailing parenthesis is noise once the name is on its own line.
 const pluginName = (line: string): string => {
@@ -162,14 +140,10 @@ const pluginNames = (block: string): readonly string[] => {
  */
 export const parseInjectedContext = (text: string): ParsedInjectedContext | undefined => {
   const env = carve(text, '<environment_context>', '</environment_context>');
-  const details = carve(env.rest, '<environment_details>', '</environment_details>');
-  const plugin = carve(details.rest, '<recommended_plugins>', '</recommended_plugins>');
+  const plugin = carve(env.rest, '<recommended_plugins>', '</recommended_plugins>');
   const wrapped = carve(plugin.rest, '<INSTRUCTIONS>', '</INSTRUCTIONS>');
 
-  const environment = [
-    ...environmentRows(env.inner),
-    ...clineEnvironmentRows(details.inner),
-  ];
+  const environment = environmentRows(env.inner);
   const plugins = pluginNames(plugin.inner);
   const remainder = dropNoise(wrapped.rest);
   // With no <INSTRUCTIONS> wrapper the body is whatever follows a header line at

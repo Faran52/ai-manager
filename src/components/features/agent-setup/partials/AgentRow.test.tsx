@@ -113,7 +113,7 @@ test('counts the plugins that are switched on, for claude alone', () => {
 });
 
 test('prints nothing at all for what the agent does not record', () => {
-  renderRow(setup({ agent: 'gemini' }));
+  renderRow(setup({ agent: 'cursor' }));
 
   expect(screen.queryByText('—')).toBeNull();
   expect(screen.getByText('no sessions')).toBeDefined();
@@ -203,7 +203,7 @@ test('leaves out a group the agent records nothing for', () => {
         bytes: 210,
         modifiedMs,
       }],
-      modelAuth: { format: 'files' },
+      modelAuth: { format: 'cursor' },
     }),
     { open: true },
   );
@@ -235,9 +235,9 @@ test('names the provider and credential the agent records', () => {
 
 test('says nothing about credentials where the agent reports none', () => {
   renderRow(setup({
-    agent: 'opencode',
+    agent: 'copilot',
     modelAuth: {
-      format: 'opencode',
+      format: 'copilot',
       model: 'sonnet',
     },
   }), { open: true });

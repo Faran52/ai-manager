@@ -6,6 +6,17 @@ version is missing here rather than shipping empty notes.
 
 ## 0.3.0
 
+### Fewer agents, each read properly
+
+- Eight agents are supported: Claude Code, Codex CLI, GitHub Copilot, Cursor,
+  Antigravity, CodeBuddy Code, Pi and oh-my-pi. The others are gone, along with
+  the generic file and SQLite readers that could only show their text. Their
+  files on disk are untouched
+- Pi and oh-my-pi sessions show tool calls, results, thinking, token usage and
+  cost. An oh-my-pi subagent no longer appears as a session of its own
+- Cursor covers both the editor and the command line agent, under one name
+- The agent installer is gone
+
 ### Renamed to AI Manager
 
 - The scope is moving from reading history to managing agent setup, and the name

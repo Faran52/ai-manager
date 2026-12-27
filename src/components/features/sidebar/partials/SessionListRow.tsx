@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
 
-import { agentOption } from '@config/agents';
-
 import { projectKeyOf } from '@services/history/historyService';
 import { cn } from '@utils/cnUtils';
 import { formatTimeAgo } from '@utils/formatUtils';
@@ -58,7 +56,6 @@ export const SessionListRow: FC<SessionListRowProps> = ({
   const { t, i18n } = useTranslation('sidebar');
   const session = row.session;
   const active = session.filePath === context.selectedFilePath;
-  const canDelete = agentOption(session.agent).canDelete;
   const selectedForDelete = context.selectedPaths.includes(session.filePath);
   const preview = previewOf(session);
   const threaded = row.partCount > 1;
@@ -111,7 +108,6 @@ export const SessionListRow: FC<SessionListRowProps> = ({
               context.onSelect(session);
             }
           }}
-          disabled={context.selecting && !canDelete}
           onContextMenu={(event) => {
             if (context.selecting) {
               event.preventDefault();

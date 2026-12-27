@@ -12,7 +12,7 @@ import { readModelAuth } from './modelAuthUtils';
 import { readClaudePlugins } from './pluginsUtils';
 import { CLAUDE_HOME_NAME, rootProfileLabel } from './rootsUtils';
 
-import type { AgentId } from '@config/agents';
+import type { AgentId, ManagedAgentId } from '@config/agents';
 import type { JsonObject, JsonValue } from '@utils/jsonUtils';
 import type { ModelAuthState } from './modelAuthUtils';
 import type { InstalledPlugin } from './pluginsUtils';
@@ -145,8 +145,8 @@ const claudeUserConfig = (home: string, _project: string, claudeDir: string): st
     : join(claudeDir, '.claude.json');
 };
 
-const SPECS: Partial<Record<AgentId, AgentSetupSpec>> = {
-  'claude': {
+const SPECS: Readonly<Record<ManagedAgentId, AgentSetupSpec>> = {
+  claude: {
     mcp: [
       {
         scope: 'user',
@@ -181,7 +181,7 @@ const SPECS: Partial<Record<AgentId, AgentSetupSpec>> = {
       },
     ],
   },
-  'codex': {
+  codex: {
     mcp: [{
       scope: 'user',
       path: (home) => {
@@ -203,39 +203,7 @@ const SPECS: Partial<Record<AgentId, AgentSetupSpec>> = {
       },
     ],
   },
-  'gemini': {
-    mcp: [
-      {
-        scope: 'user',
-        path: (home) => {
-          return join(home, '.gemini', 'settings.json');
-        },
-        read: topLevel('mcpServers'),
-      },
-      {
-        scope: 'project',
-        path: (_home, project) => {
-          return join(project, '.gemini', 'settings.json');
-        },
-        read: topLevel('mcpServers'),
-      },
-    ],
-    rules: [
-      {
-        scope: 'project',
-        path: (_home, project) => {
-          return join(project, 'GEMINI.md');
-        },
-      },
-      {
-        scope: 'user',
-        path: (home) => {
-          return join(home, '.gemini', 'GEMINI.md');
-        },
-      },
-    ],
-  },
-  'copilot': {
+  copilot: {
     mcp: [{
       scope: 'project',
       path: (_home, project) => {
@@ -250,7 +218,7 @@ const SPECS: Partial<Record<AgentId, AgentSetupSpec>> = {
       },
     }],
   },
-  'cursor': {
+  cursor: {
     mcp: [
       {
         scope: 'user',
@@ -286,24 +254,15 @@ const SPECS: Partial<Record<AgentId, AgentSetupSpec>> = {
           return join(project, '.cursorrules');
         },
       },
+      {
+        scope: 'user',
+        path: (home) => {
+          return join(home, '.cursor', 'rules');
+        },
+      },
     ],
   },
-  'opencode': {
-    mcp: [{
-      scope: 'user',
-      path: (home) => {
-        return join(home, '.config', 'opencode', 'opencode.json');
-      },
-      read: topLevel('mcp'),
-    }],
-    rules: [{
-      scope: 'project',
-      path: (_home, project) => {
-        return join(project, 'AGENTS.md');
-      },
-    }],
-  },
-  'antigravity': {
+  antigravity: {
     mcp: [
       {
         scope: 'user',
@@ -331,74 +290,6 @@ const SPECS: Partial<Record<AgentId, AgentSetupSpec>> = {
         scope: 'user',
         path: (home) => {
           return join(home, '.gemini', 'GEMINI.md');
-        },
-      },
-    ],
-  },
-  'grok': {
-    mcp: [
-      {
-        scope: 'user',
-        path: (home) => {
-          return join(home, '.grok', 'config.toml');
-        },
-      },
-      {
-        scope: 'project',
-        path: (_home, project) => {
-          return join(project, '.grok', 'config.toml');
-        },
-      },
-    ],
-    rules: [
-      {
-        scope: 'project',
-        path: (_home, project) => {
-          return join(project, 'AGENTS.md');
-        },
-      },
-      {
-        scope: 'user',
-        path: (home) => {
-          return join(home, '.grok', 'AGENTS.md');
-        },
-      },
-    ],
-  },
-  'cursor-agent': {
-    mcp: [
-      {
-        scope: 'user',
-        path: (home) => {
-          return join(home, '.cursor', 'mcp.json');
-        },
-        read: topLevel('mcpServers'),
-      },
-      {
-        scope: 'project',
-        path: (_home, project) => {
-          return join(project, '.cursor', 'mcp.json');
-        },
-        read: topLevel('mcpServers'),
-      },
-    ],
-    rules: [
-      {
-        scope: 'project',
-        path: (_home, project) => {
-          return join(project, '.cursor', 'rules');
-        },
-      },
-      {
-        scope: 'project',
-        path: (_home, project) => {
-          return join(project, 'AGENTS.md');
-        },
-      },
-      {
-        scope: 'user',
-        path: (home) => {
-          return join(home, '.cursor', 'rules');
         },
       },
     ],
@@ -486,25 +377,14 @@ const inScope = <T extends SetupLocation>(
   });
 };
 
-// A config surface is readable exactly when SPECS names where its files live.
-export const hasAgentSetup = (agent: AgentId): boolean => {
-  return SPECS[agent] != null;
-};
-
 // Only files named in SPECS are opened; credential stores beside them are never read.
 export const readAgentMcp = async (
-  agent: AgentId,
+  agent: ManagedAgentId,
   projectPath: string,
   home = homedir(),
   claudeDir = defaultClaudeDir(home),
 ): Promise<readonly McpServerSummary[]> => {
-  const spec = SPECS[agent];
-
-  if (spec == null) {
-    return [];
-  }
-
-  const servers = await Promise.all(inScope(spec.mcp, projectPath).map((location) => {
+  const servers = await Promise.all(inScope(SPECS[agent].mcp, projectPath).map((location) => {
     return serversAt(location, home, projectPath, claudeDir);
   }));
 
@@ -512,18 +392,12 @@ export const readAgentMcp = async (
 };
 
 export const readAgentRules = async (
-  agent: AgentId,
+  agent: ManagedAgentId,
   projectPath: string,
   home = homedir(),
   claudeDir = defaultClaudeDir(home),
 ): Promise<readonly RulesFileSummary[]> => {
-  const spec = SPECS[agent];
-
-  if (spec == null) {
-    return [];
-  }
-
-  const files = await Promise.all(inScope(spec.rules, projectPath).map((location) => {
+  const files = await Promise.all(inScope(SPECS[agent].rules, projectPath).map((location) => {
     return rulesPresent(location, home, projectPath, claudeDir);
   }));
 
@@ -532,7 +406,7 @@ export const readAgentRules = async (
 
 // `claudeDir` only matters for Claude; every other agent ignores it.
 export const readAgentSetup = async (
-  agent: AgentId,
+  agent: ManagedAgentId,
   projectPath: string,
   home = homedir(),
   claudeDir = defaultClaudeDir(home),

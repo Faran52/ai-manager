@@ -35,24 +35,6 @@ describe('InjectedContextBody', () => {
     expect(screen.queryByText(/system-reminder/u)).toBeNull();
   });
 
-  test('lifts a Cline environment_details into rows without printing its tags', () => {
-    const text = [
-      '<environment_details>',
-      '# Current Working Directory (/Users/x/proj) Files',
-      '(not shown)',
-      '',
-      '# Current Mode',
-      'ACT MODE',
-      '</environment_details>',
-    ].join('\n');
-
-    render(<InjectedContextBody text={text} />);
-
-    expect(screen.getByText('/Users/x/proj')).toBeDefined();
-    expect(screen.getByText('ACT MODE')).toBeDefined();
-    expect(screen.queryByText(/environment_details/u)).toBeNull();
-  });
-
   test('renders codex instructions as markdown and the environment as rows', () => {
     const text = [
       '<INSTRUCTIONS>',

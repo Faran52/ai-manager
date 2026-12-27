@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('renders only supported actions for the selected project', () => {
+test('renders the project actions', () => {
   const props = {
     position: {
       x: 0,
@@ -22,7 +22,7 @@ test('renders only supported actions for the selected project', () => {
     onRenameSession: vi.fn(),
     onDeleteSession: vi.fn(),
   };
-  const { rerender } = render(
+  render(
     <SidebarContextMenu
       target={{
         kind: 'project',
@@ -42,25 +42,6 @@ test('renders only supported actions for the selected project', () => {
   expect(screen.getByRole('menu', { name: 'Project actions' })).toBeDefined();
   expect(screen.getByRole('menuitem', { name: 'Copy project ID' })).toBeDefined();
   expect(screen.getByRole('menuitem', { name: 'Delete project history' })).toBeDefined();
-
-  rerender(
-    <SidebarContextMenu
-      {...props}
-      target={{
-        kind: 'project',
-        project: {
-          agent: 'trae',
-          id: '/repo',
-          name: 'Repo',
-          actualPath: '/repo',
-          sessionCount: 1,
-          messageCount: 2,
-          lastActivityMs: 0,
-        },
-      }}
-    />,
-  );
-  expect(screen.queryByText('Delete project history')).toBeNull();
 });
 
 test('runs Codex resume, rename, and delete actions', async () => {
@@ -178,13 +159,13 @@ test('names the profile a session came from in the rename action', () => {
   expect(screen.getByText('Rename session in Claude Code Personal')).toBeDefined();
 });
 
-test('hides native mutation actions for read-only agents', () => {
+test('offers neither rename nor resume where the agent has no such command', () => {
   render(
     <SidebarContextMenu
       target={{
         kind: 'session',
         session: {
-          agent: 'trae',
+          agent: 'pi',
           actualSessionId: 'chat',
           id: 'chat',
           filePath: '/chat.json',
@@ -209,7 +190,7 @@ test('hides native mutation actions for read-only agents', () => {
   );
 
   expect(screen.queryByText(/Rename session in/u)).toBeNull();
-  expect(screen.queryByText('Delete session')).toBeNull();
+  expect(screen.getByText('Delete session')).toBeDefined();
   expect(screen.queryByText('Copy resume command')).toBeNull();
 });
 

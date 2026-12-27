@@ -1,5 +1,4 @@
 import {
-  AUTHORED_BLOCK,
   COMMAND_ARGS,
   COMMAND_ECHO,
   COMMAND_NAME,
@@ -56,25 +55,10 @@ const injectionBoundary = (text: string): number | undefined => {
   return Number.isFinite(boundary) ? boundary : undefined;
 };
 
-/*
- * Context injectors append, so the first marker is the safe boundary. An authored
- * block is read first: Cline appends environment_details to the task itself.
- */
+// Context injectors append, so the first marker is the safe boundary.
 export const splitUserText = (text: string): SplitUserText => {
   const tag = WRAPPED_BLOCK.exec(text)?.[1];
   const wrapped = tag != null && text.includes(`</${tag}>`);
-
-  if (tag === AUTHORED_BLOCK && wrapped) {
-    const closer = `</${tag}>`;
-    const end = text.indexOf(closer);
-    const trailing = text.slice(end + closer.length).trim();
-
-    return {
-      text: text.slice(tag.length + 2, end).trim(),
-      ...(trailing.length === 0 ? {} : { injectedText: trailing }),
-      meta: false,
-    };
-  }
 
   const boundary = injectionBoundary(text);
 
@@ -234,7 +218,7 @@ const genericRows = (input: RawToolInput): readonly ToolInputRow[] => {
 };
 
 /*
- * Agents disagree about casing: Claude writes file_path, OpenCode filePath. Reading
+ * Agents disagree about casing: Claude writes file_path, others filePath. Reading
  * both keeps one shape downstream and stops an edit arriving with no file.
  */
 const pathOf = (input: RawToolInput): string => {

@@ -55,10 +55,3 @@ export const ENV_FIELDS: readonly (readonly [string, string])[] = [
  * regex: a lazy match to a backreferenced close backtracks super-linearly.
  */
 export const NOISE_BLOCKS = ['apps_instructions', 'plugins_instructions', 'skills_instructions'];
-
-// The working directory and the mode are the two a transcript reader needs. The
-// file list, open tabs and context gauge are noise, like the filesystem tree.
-export const CLINE_FIELDS: readonly (readonly [string, RegExp])[] = [
-  ['cwd', /^# Current Working Directory \(([^)]+)\) Files$/mu],
-  ['mode', /^# Current Mode\r?\n(.+)$/mu],
-];

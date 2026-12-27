@@ -14,7 +14,6 @@ export const INJECTED_CONTEXT_PREFIXES = [
   ...META_PREFIXES,
   '<recommended_plugins>',
   '<environment_context>',
-  '<environment_details>',
   '<app-context>',
   '<permissions',
   '<skills_instructions>',
@@ -25,12 +24,6 @@ export const INJECTED_CONTEXT_PREFIXES = [
   'Base directory for this skill: ',
 ];
 export const WRAPPED_BLOCK = /^<([a-z][a-z\d_-]*)>/u;
-
-/*
- * Cline wraps the typed prompt in <task>, so unlike every other WRAPPED_BLOCK its
- * content is the message, not context. Hiding it titled the session by a tool result.
- */
-export const AUTHORED_BLOCK = 'task';
 
 // Source bytes, not parsed bytes, which cost several times more.
 export const SESSION_CACHE_BYTES = 128 * 1024 * 1024;

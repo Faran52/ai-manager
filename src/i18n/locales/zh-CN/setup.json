@@ -50,10 +50,6 @@
   "noSessions": "无会话",
   "sessionCount_one": "{{count}} 个会话",
   "sessionCount_other": "{{count}} 个会话",
-  "installAgentsTitle": "未安装",
-  "agentInstalled": "已安装",
   "install": "安装",
-  "installing": "安装中…",
-  "confirmInstallHeading": "安装 {{agent}}？",
-  "confirmInstallBody": "这将在您的电脑上运行以下命令："
+  "installing": "安装中…"
 }

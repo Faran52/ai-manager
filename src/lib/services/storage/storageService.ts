@@ -222,8 +222,7 @@ const isReclaimable = (name: string): boolean => {
   return DISPOSABLE_STEMS.has(stem) || stem.startsWith('log_') || stem.startsWith('logs_');
 };
 
-// Some agents keep history inside the projects themselves, so sizing these
-// roots would report the user code and node_modules as agent storage.
+// A config override can point an agent at a source tree, which is never its storage.
 const projectRoots = (home: string): ReadonlySet<string> => {
   return new Set([
     process.cwd(),
@@ -243,17 +242,14 @@ export const readStorageReport = async (
   const agents: AgentStorage[] = [];
 
   for (const option of agentOptions) {
-    const seen = new Set<string>();
     let bytes = 0;
     let reclaimableBytes = 0;
     let entries: readonly StorageEntry[] = [];
 
     for (const root of roots[option.id]) {
-      if (seen.has(root) || shared.has(root)) {
+      if (shared.has(root)) {
         continue;
       }
-
-      seen.add(root);
 
       const measured = await measureRoot(root, budget);
 
