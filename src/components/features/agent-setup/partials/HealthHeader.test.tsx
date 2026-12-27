@@ -3,79 +3,15 @@ import { expect, test } from 'vitest';
 
 import { HealthHeader } from './HealthHeader';
 
-test('leads with the verdict, and the counts', () => {
-  render(
-    <HealthHeader
-      configured={7}
-      total={9}
-      flagged={0}
-      findingCount={0}
-      trust={{
-        known: true,
-        trusted: true,
-        onboarded: true,
-      }}
-    />,
-  );
+test('leads with the verdict, and how many agents are set up', () => {
+  const { rerender } = render(<HealthHeader configured={2} total={8} flagged={0} />);
+  const verdict = screen.getByRole('heading', { name: 'Configured agents look healthy' });
 
-  expect(screen.getByRole('heading', { name: 'Configured agents look healthy' })).toBeDefined();
-  expect(screen.getByText('7 of 9 set up')).toBeDefined();
-  expect(screen.getByText('Trusted')).toBeDefined();
-  expect(screen.queryByText(/setup problem/u)).toBeNull();
-});
+  expect(verdict.className).not.toContain('text-warn');
+  expect(screen.getByText('2 of 8 agents set up')).toBeDefined();
 
-test('turns the verdict and the findings chip over to the warning', () => {
-  render(
-    <HealthHeader
-      configured={7}
-      total={9}
-      flagged={2}
-      findingCount={3}
-      trust={{
-        known: true,
-        trusted: true,
-        onboarded: true,
-      }}
-    />,
-  );
+  rerender(<HealthHeader configured={2} total={8} flagged={1} />);
 
-  expect(screen.getByRole('heading', { name: '2 agents need attention' })).toBeDefined();
-  expect(screen.getByText('3 setup problems')).toBeDefined();
-});
-
-test('calls a known but untrusted project restricted', () => {
-  render(
-    <HealthHeader
-      configured={1}
-      total={1}
-      flagged={0}
-      findingCount={0}
-      trust={{
-        known: true,
-        trusted: false,
-        onboarded: true,
-      }}
-    />,
-  );
-
-  expect(screen.getByText('Restricted')).toBeDefined();
-});
-
-test('calls trust unknown for a project never opened', () => {
-  render(
-    <HealthHeader
-      configured={0}
-      total={4}
-      flagged={0}
-      findingCount={0}
-      trust={{
-        known: false,
-        trusted: false,
-        onboarded: false,
-      }}
-    />,
-  );
-
-  expect(screen.getByText('0 of 4 set up')).toBeDefined();
-  expect(screen.getByText('Unknown')).toBeDefined();
+  expect(screen.getByRole('heading', { name: '1 agent needs attention' }).className)
+    .toContain('text-warn');
 });

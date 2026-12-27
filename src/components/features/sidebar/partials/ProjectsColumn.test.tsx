@@ -40,7 +40,7 @@ const base: ProjectsColumnProps = {
   wholeMachine: false,
   reportScope: null,
   showAllProjects: true,
-  showAgentChips: true,
+  showActivity: true,
   onSelectProject: noop,
   onSelectAllProjects: noop,
   onSelectReportAgent: noop,

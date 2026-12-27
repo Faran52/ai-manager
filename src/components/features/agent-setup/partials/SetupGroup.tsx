@@ -1,33 +1,16 @@
-import { Eyebrow } from '@ui/index';
-
 import type { FC, ReactNode } from 'react';
 
 export interface SetupGroupProps {
   readonly label: string;
   readonly children: ReactNode;
-  readonly tone?: 'default' | 'warn';
 }
 
-// The label column is fixed so MCP, RULES and MODEL line up down the left. A
-// crowded group wraps inside its own line rather than shoving the next along.
-export const SetupGroup: FC<SetupGroupProps> = ({
-  label,
-  children,
-  tone = 'default',
-}) => {
+// The label column is fixed so the values line up down the page.
+export const SetupGroup: FC<SetupGroupProps> = ({ label, children }) => {
   return (
-    <div className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-3">
-      <Eyebrow
-        as="dt"
-        size="figure"
-        tone={tone === 'warn' ? 'warn' : 'muted'}
-        className="pt-0.5"
-      >
-        {label}
-      </Eyebrow>
-      <dd className="flex min-w-0 flex-wrap items-baseline gap-1">
-        {children}
-      </dd>
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0">{children}</dd>
     </div>
   );
 };

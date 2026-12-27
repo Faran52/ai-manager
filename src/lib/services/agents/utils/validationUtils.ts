@@ -15,6 +15,7 @@ import {
   valueAt,
 } from '@utils/jsonUtils';
 
+import { BUILTIN_MARKETPLACE } from './pluginsUtils';
 import { CLAUDE_HOME_NAME, rootProfileLabel } from './rootsUtils';
 import { defaultClaudeDir } from './setupUtils';
 
@@ -116,6 +117,7 @@ const brokenHooks = async (settings: JsonValue): Promise<readonly SetupFinding[]
 
 const unknownMarketplaces = (settings: JsonValue, known: JsonValue): readonly SetupFinding[] => {
   const names = new Set([
+    BUILTIN_MARKETPLACE,
     ...Object.keys(isJsonObject(known) ? known : {}),
     ...Object.keys(objectAt(settings, 'extraKnownMarketplaces') ?? {}),
   ]);

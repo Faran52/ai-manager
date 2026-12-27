@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { projectKeyOf } from '@services/history/historyService';
 
-import { setupKey, usePluginToggle } from '@features/agent-setup';
+import { usePluginToggle } from '@features/agent-setup';
 import {
   useAgentSessions,
   useAgentSetup,
@@ -26,7 +26,6 @@ export interface HistoryAppData {
   readonly sessionList: readonly SessionSummary[];
   readonly selectedSession: SessionSummary | null;
   readonly projectNames: ReadonlyMap<string, string>;
-  readonly sessionCounts: Record<string, number>;
   readonly stats: ReturnType<typeof useProjectStats>;
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly togglePlugin: ReturnType<typeof usePluginToggle>;
@@ -77,21 +76,6 @@ export const useHistoryAppData = (
     search: useSearch(),
   };
 
-  const sessionCounts = useMemo(() => {
-    const path = selectedProject?.actualPath;
-
-    return (projects.data ?? EMPTY_PROJECTS).reduce<Record<string, number>>((totals, project) => {
-      const key = setupKey(project);
-
-      return project.actualPath != null && project.actualPath === path
-        ? {
-            ...totals,
-            [key]: (totals[key] ?? 0) + project.sessionCount,
-          }
-        : totals;
-    }, {});
-  }, [projects.data, selectedProject]);
-
   const selectedSession = useMemo(() => {
     return sessions.data?.find((session) => {
       return session.filePath === selectedFilePath;
@@ -113,7 +97,6 @@ export const useHistoryAppData = (
     sessionList: sessions.data ?? [],
     selectedSession,
     projectNames,
-    sessionCounts,
     agentSetup,
     findingCount: (agentSetup.data?.findings ?? []).length,
   };

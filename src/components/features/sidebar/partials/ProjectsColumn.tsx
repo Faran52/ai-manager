@@ -43,7 +43,7 @@ export interface ProjectsColumnProps {
   readonly wholeMachine: boolean;
   readonly reportScope: ReportScope | null;
   readonly showAllProjects: boolean;
-  readonly showAgentChips: boolean;
+  readonly showActivity: boolean;
   readonly onSelectProject: (project: ProjectSummary) => void;
   readonly onSelectAllProjects: () => void;
   readonly onSelectReportAgent: (agent: AgentId, profile?: string) => void;
@@ -63,7 +63,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
   wholeMachine,
   reportScope,
   showAllProjects,
-  showAgentChips,
+  showActivity,
   onSelectProject,
   onSelectAllProjects,
   onSelectReportAgent,
@@ -223,7 +223,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         order={order}
         selectedProject={selectedProject}
         nowMs={nowMs}
-        showAgentChips={showAgentChips}
+        showActivity={showActivity}
         onSelectProject={onSelectProject}
         onOpenMenu={onOpenMenu}
       />

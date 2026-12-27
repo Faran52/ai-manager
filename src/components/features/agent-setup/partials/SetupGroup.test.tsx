@@ -3,25 +3,15 @@ import { expect, test } from 'vitest';
 
 import { SetupGroup } from './SetupGroup';
 
-test('labels its values, in the warning tone when asked', () => {
-  const { rerender } = render(
+test('labels its values', () => {
+  render(
     <dl>
-      <SetupGroup label="MCP">
+      <SetupGroup label="MCP servers">
         <span>filesystem</span>
       </SetupGroup>
     </dl>,
   );
 
-  expect(screen.getByText('MCP').tagName).toBe('DT');
-  expect(screen.getByText('filesystem')).toBeDefined();
-  expect(screen.getByText('MCP').dataset.tone).toBe('muted');
-
-  rerender(
-    <dl>
-      <SetupGroup label="Issues" tone="warn">
-        <span>missing key</span>
-      </SetupGroup>
-    </dl>,
-  );
-  expect(screen.getByText('Issues').dataset.tone).toBe('warn');
+  expect(screen.getByText('MCP servers').tagName).toBe('DT');
+  expect(screen.getByText('filesystem').closest('dd')).not.toBeNull();
 });

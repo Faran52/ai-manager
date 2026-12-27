@@ -59,8 +59,8 @@ export interface SidebarPaneProps {
   readonly showSessions?: boolean;
   // The scope card is pinned above the list where a report can be global.
   readonly showAllProjects?: boolean;
-  // Health reads a project as one folder, so its cards carry no agent chips.
-  readonly showAgentChips?: boolean;
+  // Health reads a project as one folder, so its cards carry no agents or session counts.
+  readonly showActivity?: boolean;
 }
 
 /*
@@ -86,7 +86,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   onDeleteSession,
   showSessions = true,
   showAllProjects = true,
-  showAgentChips = true,
+  showActivity = true,
 }) => {
   const { t } = useTranslation('sidebar');
   const layout = usePaneLayout();
@@ -181,7 +181,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
         wholeMachine={wholeMachine}
         reportScope={reportScope}
         showAllProjects={showAllProjects}
-        showAgentChips={showAgentChips}
+        showActivity={showActivity}
         onSelectProject={selectProject}
         onSelectAllProjects={selectAllProjects}
         onSelectReportAgent={onSelectReportAgent}

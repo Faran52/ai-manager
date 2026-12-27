@@ -37,7 +37,7 @@ export interface ProjectTreeProps {
   readonly onOpenMenu: (event: MouseEvent, project: ProjectSummary) => void;
   // The per-agent tally chips under a card. Health reads the project as one
   // folder, so it leaves them off.
-  readonly showAgentChips?: boolean;
+  readonly showActivity?: boolean;
 }
 
 export const ProjectTree: FC<ProjectTreeProps> = ({
@@ -51,7 +51,7 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
   nowMs,
   onSelectProject,
   onOpenMenu,
-  showAgentChips = true,
+  showActivity = true,
 }) => {
   const { t, i18n } = useTranslation('sidebar');
   const groups = useMemo(() => {
@@ -124,14 +124,16 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
                 {initialsOf(group.name)}
               </span>
               <span className="project-card-name">{group.name}</span>
-              <span className="project-card-total">
-                {t('sessionCount', { count: group.sessionCount })}
-              </span>
+              {showActivity && (
+                <span className="project-card-total">
+                  {t('sessionCount', { count: group.sessionCount })}
+                </span>
+              )}
             </button>
             {group.actualPath != null && (
               <p className="project-card-path" title={group.actualPath}>{tildePath(group.actualPath)}</p>
             )}
-            {showAgentChips && (
+            {showActivity && (
               <div className="project-providers">
                 {group.agents.map((branch) => {
                   const selected = selectedProject?.agent === branch.agent

@@ -49,6 +49,16 @@ version is missing here rather than shipping empty notes.
 - Plugins are a plain list with a version and a switch. The estimated token and
   cost columns, and the wait for them, are gone
 
+### Clearer Health
+
+- Each problem comes first, with its reason in words and a button to the
+  settings that fix it
+- Agents are one list with a sentence each, opening to their servers, rules and
+  model. Agents not set up are one line of names
+- Session counts, trust badges and count chips are gone. Trust is mentioned only
+  when Claude Code does not trust the project
+- Plugins that ship with Claude Code no longer count as an unknown marketplace
+
 ### Renamed to AI Manager
 
 - The scope is moving from reading history to managing agent setup, and the name

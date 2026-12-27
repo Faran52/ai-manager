@@ -94,7 +94,6 @@ export const HistoryAppView: FC = () => {
     shownProject,
     selectedSession,
     projectNames,
-    sessionCounts,
     stats,
     agentSetup,
     togglePlugin,
@@ -219,7 +218,7 @@ export const HistoryAppView: FC = () => {
               onSelectReportAgent={workspace.selectReportAgent}
               showSessions={view === 'sessions'}
               showAllProjects={view === 'sessions'}
-              showAgentChips={view !== 'health'}
+              showActivity={view !== 'health'}
               projects={visibleProjects}
               projectsStatus={projects.status}
               projectNames={projectNames}
@@ -260,7 +259,6 @@ export const HistoryAppView: FC = () => {
                 openAgent={open.agent}
                 openProfile={open.profile}
                 openTitle={open.title}
-                sessionCounts={sessionCounts}
                 agentSetup={agentSetup}
                 stats={stats}
                 edits={edits}

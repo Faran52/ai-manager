@@ -15,7 +15,7 @@ meaning.
 
 **A figure appears only if the thing records it. Nothing prints a dash.** The Health table once put
 nine agents against four numeric columns and five of them showed three dashes each: four columns
-holding one number. An agent that records no MCP servers prints no MCP chip. A dash cannot
+holding one number. An agent that records no MCP servers is never said to have none. A dash cannot
 distinguish "records nothing" from "recorded zero", so it is never the answer.
 
 **Success is silence, so only failures take a colour.** Seven green checks in a column say nothing.
@@ -325,7 +325,7 @@ here, which goes stale the first time one lands.
 What a kit does not cover is the point. These are bespoke and no headless library ships them: the
 icon rail, the collapsible drawer and its collapsed strip, the project card with agent branches, the
 session row, the tool-call card, the transcript turn, the ranked-row card, the activity heatmap,
-the agent health card, the plugin inventory row, the settings
+the agent health row, the plugin inventory row, the settings
 scope column and the accent swatch. A component kit covers the generic third of this interface and
 none of its identity.
 

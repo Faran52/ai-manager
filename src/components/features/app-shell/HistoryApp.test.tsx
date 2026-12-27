@@ -378,7 +378,7 @@ describe('HistoryApp', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Health/ }));
 
-    expect(await screen.findByText('Claude Code')).toBeDefined();
+    expect(await screen.findByText(/^Not set up: .*Claude Code/u)).toBeDefined();
     expect(screen.queryByText('No project selected')).toBeNull();
     // The empty path is the scope, and trust belongs to a project so none is claimed.
     expect(bodies).toContain(JSON.stringify({ projectPath: '' }));
@@ -493,7 +493,7 @@ describe('HistoryApp', () => {
       name: /Claude Code/u,
       expanded: false,
     }));
-    await userEvent.click(await screen.findByRole('button', { name: 'View plugins' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Plugins' }));
     await userEvent.click(await screen.findByRole('switch', { name: 'review' }));
 
     await waitFor(() => {
@@ -562,7 +562,7 @@ describe('HistoryApp', () => {
       name: /Claude Code/u,
       expanded: false,
     }));
-    await userEvent.click(await screen.findByRole('button', { name: 'View plugins' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Plugins' }));
     await userEvent.click(await screen.findByRole('switch', { name: 'review' }));
 
     expect(await screen.findByText('the cli refused')).toBeDefined();

@@ -110,6 +110,14 @@ describe('validateAgentSetup', () => {
     ]);
   });
 
+  test('accepts the plugins Claude Code ships with', async () => {
+    const { home, project } = await newClaudeWorkspace('validate-');
+
+    await userSettings(home, { enabledPlugins: { 'claude-platform@builtin': true } });
+
+    expect(await validateAgentSetup('claude', project, home)).toEqual([]);
+  });
+
   test('accepts a marketplace declared only in settings', async () => {
     const { home, project } = await newClaudeWorkspace('validate-');
 

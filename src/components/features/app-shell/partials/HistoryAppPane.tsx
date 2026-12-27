@@ -28,7 +28,6 @@ export interface HistoryAppPaneProps {
   readonly openAgent: AgentId;
   readonly openProfile: string | undefined;
   readonly openTitle: string | undefined;
-  readonly sessionCounts: Record<string, number>;
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly stats: ReturnType<typeof useProjectStats>;
   readonly edits: ReturnType<typeof useRecentEdits>;
@@ -54,7 +53,6 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   openAgent,
   openProfile,
   openTitle,
-  sessionCounts,
   agentSetup,
   stats,
   edits,
@@ -108,7 +106,6 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
         setups={agentSetup.data?.setups ?? []}
         findings={agentSetup.data?.findings ?? []}
         trust={agentSetup.data?.trust ?? NO_TRUST}
-        sessionCounts={sessionCounts}
         nowMs={nowMs}
         onPluginToggle={onPluginToggle}
       />

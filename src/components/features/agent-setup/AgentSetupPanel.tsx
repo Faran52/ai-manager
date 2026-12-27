@@ -4,12 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { HeartPulse } from 'lucide-react';
 import { motion } from 'motion/react';
 
-import { agentBadgeLabel } from '@config/agents';
+import { agentBadgeLabel, settingsAgents } from '@config/agents';
 
 import {
-  Badge,
+  Button,
   EmptyState,
-  Eyebrow,
   fadeTransition,
   Loader,
   Modal,
@@ -22,7 +21,7 @@ import {
   AgentRow,
   HealthHeader,
   PluginInventory,
-  ProjectTrustCard,
+  ProblemRow,
 } from './partials';
 import {
   agentIsConfigured,
@@ -48,8 +47,6 @@ export interface AgentSetupPanelProps {
   readonly setups: readonly AgentSetup[];
   readonly findings: readonly SetupFinding[];
   readonly trust: ProjectTrust;
-  // Keyed by setupKey, so each Claude profile card counts its own sessions.
-  readonly sessionCounts: Readonly<Record<string, number>>;
   readonly nowMs: number;
   readonly onPluginToggle: (plugin: InstalledPlugin, profile?: string) => Promise<void>;
 }
@@ -61,14 +58,11 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
   setups,
   findings,
   trust,
-  sessionCounts,
   nowMs,
   onPluginToggle,
 }) => {
-  const { t } = useTranslation('setup');
-  // undefined is nobody having chosen yet, so the first flagged agent opens
-  // itself. null is a row the reader shut, and has to outrank that default.
-  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const { t, i18n } = useTranslation('setup');
+  const [expanded, setExpanded] = useState<string | null>(null);
   /*
    * Which card's table or sheet is open, by key rather than by the setup object: a
    * toggle reloads the setups and a held object would show the pre-toggle plugins.
@@ -105,23 +99,17 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
   const hasFinding = (setup: AgentSetup): boolean => {
     return findingsFor(findings, setup).length > 0;
   };
-  const configured = setups.filter(agentIsConfigured);
-  const unconfigured = setups.filter((setup) => {
-    return !agentIsConfigured(setup);
-  });
-  const flagged = configured.filter((setup) => {
-    return hasFinding(setup);
-  });
-  /*
-   * A flagged row leads and its warning marker says why, replacing the separate
-   * "needs attention" heading: one header row cannot introduce three groups.
-   */
-  const listed = [...configured].sort((left, right) => {
+  const untrusted = projectSelected && trust.known && !trust.trusted;
+  const flagged = setups.filter(hasFinding);
+  // A flagged agent leads, and is listed even with nothing else set up.
+  const listed = setups.filter((setup) => {
+    return agentIsConfigured(setup) || hasFinding(setup);
+  }).sort((left, right) => {
     return Number(hasFinding(right)) - Number(hasFinding(left));
   });
-  const first = flagged[0];
-  const firstKey = first == null ? null : setupKey(first);
-  const expanded = picked === undefined ? firstKey : picked;
+  const unused = setups.filter((setup) => {
+    return !listed.includes(setup);
+  });
   const openPlugins = pluginsFor?.plugins ?? [];
   const enabledPlugins = openPlugins.filter((plugin) => {
     return plugin.enabled;
@@ -129,94 +117,85 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
 
   return (
     <motion.div
-      className="flex min-w-0 flex-col gap-4"
+      className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 p-2"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={fadeTransition}
     >
       <HealthHeader
-        configured={configured.length}
+        configured={setups.filter(agentIsConfigured).length}
         total={setups.length}
         flagged={flagged.length}
-        findingCount={findings.length}
-        trust={projectSelected ? trust : undefined}
       />
-      {projectSelected && <ProjectTrustCard trust={trust} />}
-      {/* A card per agent, because most of the table was dashes. Cards let a
-          bare agent be two lines and a configured one be twelve, which is the
-          information a fixed row shape threw away. */}
+      {(findings.length > 0 || untrusted) && (
+        <ul className="grid gap-2">
+          {findings.map((finding) => {
+            return (
+              <ProblemRow
+                key={`${setupKey(finding)}-${finding.kind}-${finding.detail}`}
+                title={`${agentBadgeLabel(finding.agent, finding.profile)}: ${finding.summary}`}
+                detail={finding.detail}
+                action={settingsAgents.includes(finding.agent) && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setSettingsKey(setupKey(finding));
+                    }}
+                  >
+                    {t('openSettings')}
+                  </Button>
+                )}
+              />
+            );
+          })}
+          {untrusted && (
+            <ProblemRow title={t('trustNeverTrusted')} detail={t('trustHint')} />
+          )}
+        </ul>
+      )}
       {listed.length > 0 && (
         <ul
           className="
-            grid gap-2.5
-            lg:grid-cols-2
+            divide-y divide-hair rounded-lg border border-border bg-card
           "
           data-agent-list
         >
-          {listed.map((setup, index) => {
+          {listed.map((setup) => {
+            const key = setupKey(setup);
+
             return (
               <AgentRow
-                key={setupKey(setup)}
-                index={index}
+                key={key}
                 setup={setup}
                 projectPath={projectPath}
-                plugins={setup.plugins ?? []}
-                sessionCount={sessionCounts[setupKey(setup)] ?? 0}
                 findings={findingsFor(findings, setup)}
                 nowMs={nowMs}
-                open={expanded === setupKey(setup)}
+                open={expanded === key}
                 onToggle={() => {
-                  setPicked(expanded === setupKey(setup) ? null : setupKey(setup));
+                  setExpanded(expanded === key ? null : key);
                 }}
                 onOpenPlugins={() => {
-                  setPluginsKey(setupKey(setup));
+                  setPluginsKey(key);
                 }}
                 onOpenSettings={() => {
-                  setSettingsKey(setupKey(setup));
+                  setSettingsKey(key);
                 }}
               />
             );
           })}
         </ul>
       )}
-      {unconfigured.length > 0 && (
-        <section className="mt-6" data-health-group="not-set-up">
-          <Eyebrow as="h3" className="px-1 pb-3">{t('notSetUpHere')}</Eyebrow>
-          <ul
-            className="
-              grid gap-2.5
-              lg:grid-cols-2
-            "
-          >
-            {unconfigured.map((setup) => {
-              return (
-                <li
-                  key={setupKey(setup)}
-                  data-agent={setup.agent}
-                  className="
-                    flex items-center gap-2 rounded-lg border border-border
-                    bg-card px-3 py-2.5
-                  "
-                >
-                  <span
-                    aria-hidden="true"
-                    className="
-                      project-provider-dot size-2 shrink-0 rounded-full
-                      bg-current
-                    "
-                  />
-                  <span className="
-                    min-w-0 flex-1 truncate text-ui font-semibold
-                  "
-                  >
-                    {agentBadgeLabel(setup.agent, setup.profile)}
-                  </span>
-                  <Badge>{t('notSetUp')}</Badge>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {unused.length > 0 && (
+        <p className="text-body text-muted-foreground" data-not-set-up>
+          {t('notSetUpNames', {
+            names: new Intl.ListFormat(i18n.language, {
+              type: 'unit',
+              style: 'short',
+            }).format(unused.map((setup) => {
+              return agentBadgeLabel(setup.agent, setup.profile);
+            })),
+          })}
+        </p>
       )}
       <Modal
         open={pluginsFor != null}
@@ -242,10 +221,6 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
               {`${String(enabledPlugins)}/${String(openPlugins.length)}`}
             </span>
           </h3>
-          {/*
-            * The body is the one scroller the sticky heads stick to. No top
-            * padding: a gap above the head shows scrolled rows through it.
-            */}
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
             <PluginInventory
               plugins={openPlugins}

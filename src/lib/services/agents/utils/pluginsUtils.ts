@@ -37,6 +37,9 @@ const applicableInstall = (installs: JsonValue, projectPath: string): JsonObject
 };
 
 // Read from the files Claude Code maintains, so no subprocess is involved.
+// Claude Code ships these plugins itself, so no marketplace file lists them.
+export const BUILTIN_MARKETPLACE = 'builtin';
+
 export const readClaudePlugins = async (
   projectPath: string,
   home = homedir(),
@@ -56,6 +59,7 @@ export const readClaudePlugins = async (
     ...(objectAt(projectSettings, 'enabledPlugins') ?? {}),
   };
   const marketplaces = new Set([
+    BUILTIN_MARKETPLACE,
     ...Object.keys(isJsonObject(known) ? known : {}),
     ...Object.keys((objectAt(userSettings, 'extraKnownMarketplaces') ?? {})),
     ...Object.keys((objectAt(projectSettings, 'extraKnownMarketplaces') ?? {})),

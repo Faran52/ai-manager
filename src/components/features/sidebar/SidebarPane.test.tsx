@@ -1178,16 +1178,17 @@ describe('SidebarPane view scope', () => {
   });
 });
 
-test('leaves the agent chips off the project cards when asked, as Health does', () => {
+test('leaves agents and session counts off the project cards when asked, as Health does', () => {
   render(
     <SidebarPane
       {...base}
       projects={[project('p', 'webapp')]}
       sessions={[]}
-      showAgentChips={false}
+      showActivity={false}
     />,
   );
 
   expect(screen.getByText('webapp')).toBeDefined();
   expect(document.querySelector('[data-project-navigator] .project-provider')).toBeNull();
+  expect(document.querySelector('[data-project-navigator] .project-card-total')).toBeNull();
 });

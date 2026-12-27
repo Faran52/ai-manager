@@ -62,7 +62,6 @@ test('lists every configured agent with its servers and rules', async () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
       nowMs={0}
@@ -92,12 +91,11 @@ test('lists every configured agent with its servers and rules', async () => {
 
   await expand(/Claude Code/u);
 
-  expect(screen.getByText(/2 of 3 set up/u)).toBeDefined();
+  expect(screen.getByText(/2 of 3 agents set up/u)).toBeDefined();
   expect(screen.getByRole('heading', { name: 'Configured agents look healthy' })).toBeDefined();
   expect(screen.getByText('Claude Code')).toBeDefined();
   expect(screen.getByText('Codex CLI')).toBeDefined();
-  expect(screen.getByText('Cursor')).toBeDefined();
-  expect(screen.getByText('Not set up')).toBeDefined();
+  expect(screen.getByText('Not set up: Cursor')).toBeDefined();
   expect(screen.getByText('context7')).toBeDefined();
   expect(screen.getByText('CLAUDE.md')).toBeDefined();
 });
@@ -105,11 +103,11 @@ test('lists every configured agent with its servers and rules', async () => {
 const SETUP_COUNTS = [
   {
     configured: true,
-    count: /1 of 1 set up/u,
+    count: /1 of 1 agents set up/u,
   },
   {
     configured: false,
-    count: /0 of 1 set up/u,
+    count: /0 of 1 agents set up/u,
   },
 ];
 
@@ -125,7 +123,6 @@ test.each(SETUP_COUNTS)(
           trusted: true,
           onboarded: true,
         }}
-        sessionCounts={{}}
         projectPath={PROJECT}
         findings={[]}
         nowMs={1000}
@@ -150,7 +147,6 @@ test('reports every project with none selected, and claims no trust for them', (
         trusted: false,
         onboarded: false,
       }}
-      sessionCounts={{}}
       projectPath=""
       setups={[setup('claude', { rules: [rule('/Users/dev/.claude/CLAUDE.md')] })]}
       findings={[]}
@@ -161,7 +157,7 @@ test('reports every project with none selected, and claims no trust for them', (
 
   expect(screen.queryByText('No project selected')).toBeNull();
   expect(screen.queryByText('Project location unknown')).toBeNull();
-  expect(screen.queryByText('Trust unknown')).toBeNull();
+  expect(document.querySelector('[data-problem]')).toBeNull();
 });
 
 test('says the location is unknown when the project has no folder', () => {
@@ -174,7 +170,6 @@ test('says the location is unknown when the project has no folder', () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath=""
       setups={[setup('claude')]}
       findings={[]}
@@ -197,7 +192,6 @@ test('waits on the read behind the panel', () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       setups={[setup('claude')]}
       findings={[]}
@@ -220,7 +214,6 @@ test('names every agent, set up or not', () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       setups={[setup('claude'), setup('codex')]}
       findings={[]}
@@ -229,8 +222,9 @@ test('names every agent, set up or not', () => {
     />,
   );
 
-  expect(screen.getByText(/0 of 2 set up/u)).toBeDefined();
-  expect(screen.getAllByText('Not set up')).toHaveLength(2);
+  expect(screen.getByText(/0 of 2 agents set up/u)).toBeDefined();
+  expect(screen.getByText('Not set up: Claude Code, Codex CLI')).toBeDefined();
+  expect(document.querySelector('[data-agent-list]')).toBeNull();
 });
 
 test('orders flagged agents first, then healthy, then unused', () => {
@@ -243,7 +237,6 @@ test('orders flagged agents first, then healthy, then unused', () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       setups={[
         setup('codex', { rules: [rule(`${PROJECT}/AGENTS.md`, 4)] }),
@@ -265,9 +258,9 @@ test('orders flagged agents first, then healthy, then unused', () => {
     return card.getAttribute('data-agent');
   });
 
-  expect(screen.getByText('Not set up here')).toBeDefined();
+  expect(screen.getByText('Not set up: Cursor')).toBeDefined();
   expect(screen.getByText('1 agent needs attention')).toBeDefined();
-  expect(order).toEqual(['codex', 'claude', 'cursor']);
+  expect(order).toEqual(['codex', 'claude']);
 });
 
 test('flags an agent that a setup finding names', () => {
@@ -280,7 +273,6 @@ test('flags an agent that a setup finding names', () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       setups={[setup('claude', { rules: [rule(`${PROJECT}/CLAUDE.md`, 3)] })]}
       findings={[{
@@ -297,7 +289,7 @@ test('flags an agent that a setup finding names', () => {
   expect(screen.getByText('Check setup')).toBeDefined();
 });
 
-test('leads with setup problems when there are any', () => {
+test('leads with each problem and the way to its settings', async () => {
   render(
     <AgentSetupPanel
       projectSelected
@@ -307,7 +299,6 @@ test('leads with setup problems when there are any', () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       nowMs={0}
       onPluginToggle={noToggle}
@@ -321,44 +312,12 @@ test('leads with setup problems when there are any', () => {
     />,
   );
 
-  expect(screen.getByText('1 setup problem')).toBeDefined();
-  expect(screen.getByText('Hook script is missing or not executable')).toBeDefined();
+  expect(screen.getByText('Claude Code: Hook script is missing or not executable')).toBeDefined();
   expect(screen.getByText('/gone.sh')).toBeDefined();
-});
 
-test('counts multiple setup problems', () => {
-  render(
-    <AgentSetupPanel
-      projectSelected
-      status="ready"
-      trust={{
-        known: true,
-        trusted: true,
-        onboarded: true,
-      }}
-      sessionCounts={{}}
-      projectPath={PROJECT}
-      nowMs={0}
-      onPluginToggle={noToggle}
-      findings={[
-        {
-          agent: 'claude',
-          kind: 'hook',
-          summary: 'Hook script is missing',
-          detail: '/gone.sh',
-        },
-        {
-          agent: 'claude',
-          kind: 'mcp',
-          summary: 'Server was never approved',
-          detail: 'pending',
-        },
-      ]}
-      setups={[setup('claude')]}
-    />,
-  );
+  await userEvent.click(screen.getByRole('button', { name: 'Open settings' }));
 
-  expect(screen.getByText('2 setup problems')).toBeDefined();
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeDefined();
 });
 
 test('opens the plugin table in a dialog and closes it again', async () => {
@@ -374,7 +333,6 @@ test('opens the plugin table in a dialog and closes it again', async () => {
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
       nowMs={0}
@@ -393,7 +351,7 @@ test('opens the plugin table in a dialog and closes it again', async () => {
   );
 
   await expand(/Claude Code/u);
-  await userEvent.click(screen.getByRole('button', { name: 'View plugins' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Plugins' }));
 
   expect(await screen.findByRole('switch', { name: 'review' })).toBeDefined();
 
@@ -417,7 +375,6 @@ test('opens an agent\'s configuration in a dialog and closes it again', async ()
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
       nowMs={0}
@@ -427,7 +384,7 @@ test('opens an agent\'s configuration in a dialog and closes it again', async ()
   );
 
   await expand(/Claude Code/u);
-  await userEvent.click(screen.getByRole('button', { name: 'View configuration' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
   expect(await screen.findByText(/no settings file of its own/u)).toBeDefined();
 
@@ -448,7 +405,6 @@ test('shuts a card that is already open instead of leaving it stuck', async () =
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
       nowMs={0}
@@ -471,7 +427,7 @@ test('shuts a card that is already open instead of leaving it stuck', async () =
   });
 });
 
-test('shows one card per Claude profile, each with its own findings and count', async () => {
+test('shows one card per Claude profile, each with its own findings', () => {
   render(
     <AgentSetupPanel
       projectSelected
@@ -480,10 +436,6 @@ test('shows one card per Claude profile, each with its own findings and count', 
         known: true,
         trusted: true,
         onboarded: true,
-      }}
-      sessionCounts={{
-        'claude:': 3,
-        'claude:Personal': 5,
       }}
       projectPath={PROJECT}
       findings={[{
@@ -507,8 +459,8 @@ test('shows one card per Claude profile, each with its own findings and count', 
 
   expect(screen.getByText('Claude Code')).toBeDefined();
   expect(screen.getByText('Claude Code Personal')).toBeDefined();
-  expect(await screen.findByText('Hook script missing')).toBeDefined();
-  expect(screen.getByText('5 sessions')).toBeDefined();
+  expect(screen.getByText('Claude Code Personal: Hook script missing')).toBeDefined();
+  expect(screen.getAllByText('Check setup')).toHaveLength(1);
 });
 
 test('opens a profile card\'s own plugins, not the default root\'s', async () => {
@@ -524,7 +476,6 @@ test('opens a profile card\'s own plugins, not the default root\'s', async () =>
         trusted: true,
         onboarded: true,
       }}
-      sessionCounts={{}}
       projectPath={PROJECT}
       findings={[]}
       nowMs={0}
@@ -556,8 +507,54 @@ test('opens a profile card\'s own plugins, not the default root\'s', async () =>
   );
 
   await expand(/Claude Code Personal/u);
-  await userEvent.click(screen.getByRole('button', { name: 'View plugins' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Plugins' }));
 
   expect(await screen.findByText('personal')).toBeDefined();
   expect(screen.queryByText('default')).toBeNull();
 });
+
+const TRUST = [
+  {
+    known: true,
+    trusted: false,
+    warned: true,
+  },
+  {
+    known: true,
+    trusted: true,
+    warned: false,
+  },
+  {
+    known: false,
+    trusted: false,
+    warned: false,
+  },
+];
+
+test.each(TRUST)(
+  'speaks of trust only where it was refused (known: $known, trusted: $trusted)',
+  ({
+    known,
+    trusted,
+    warned,
+  }) => {
+    render(
+      <AgentSetupPanel
+        projectSelected
+        status="ready"
+        trust={{
+          known,
+          trusted,
+          onboarded: true,
+        }}
+        projectPath={PROJECT}
+        findings={[]}
+        nowMs={0}
+        onPluginToggle={noToggle}
+        setups={[setup('claude')]}
+      />,
+    );
+
+    expect(screen.queryByText('Claude Code does not trust this project yet') != null).toBe(warned);
+  },
+);
