@@ -102,8 +102,8 @@ export const Tooltip: FC<TooltipProps> = ({
                   initial={initial}
                   transition={popoverTransition}
                   className="
-                    z-50 rounded-md border border-border bg-popover px-2 py-1
-                    text-xs text-foreground shadow-md
+                    glass-float z-50 rounded-md border border-border bg-popover
+                    px-2 py-1 text-xs text-foreground shadow-md
                   "
                 >
                   {content}

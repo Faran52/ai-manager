@@ -88,7 +88,7 @@ export const Modal: FC<ModalProps> = ({
                 transition={riseTransition}
                 className={cn(
                   `
-                    fixed inset-s-1/2 z-50 w-full -translate-x-1/2
+                    glass-float fixed inset-s-1/2 z-50 w-full -translate-x-1/2
                     overflow-hidden rounded-lg border border-border bg-popover
                     shadow-2xl outline-none
                     rtl:translate-x-1/2

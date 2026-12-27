@@ -106,8 +106,8 @@ export const NavRail: FC<NavRailProps> = ({
       aria-label={t('navPrimary')}
       data-nav-rail
       className="
-        flex w-14 shrink-0 flex-col items-center gap-1.5 border-e border-border
-        bg-recess py-3
+        glass-pane flex w-14 shrink-0 flex-col items-center gap-1.5 border-e
+        border-border bg-recess py-3
       "
     >
       {DESTINATIONS

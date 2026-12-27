@@ -2,6 +2,7 @@
 import {
   accentStorageKey,
   fontSizeStorageKey,
+  lookStorageKey,
   themeStorageKey,
 } from '@config/storageKeys';
 
@@ -22,6 +23,7 @@ const bootKeys = {
   themeStorageKey,
   accentStorageKey,
   fontSizeStorageKey,
+  lookStorageKey,
 };
 ---
 
@@ -72,6 +74,7 @@ const bootKeys = {
     }
 
     document.documentElement.dataset.fontSize = localStorage.getItem(fontSizeStorageKey) || 'normal';
+    document.documentElement.dataset.look = localStorage.getItem(lookStorageKey) || 'flat';
     </script>
   </head>
   <body>

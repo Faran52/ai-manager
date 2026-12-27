@@ -24,6 +24,12 @@ version is missing here rather than shipping empty notes.
   `~/.ai-manager/archives`
 - Settings moves from `5` to `4`
 
+### Flat or glass
+
+- Settings has a Look: flat keeps every surface solid, glass lets the accent
+  colour through the window's chrome and blurs what sits behind a menu. The six
+  accents and the colour picker work with both
+
 ### One About, one Settings
 
 - Both open in a window of their own on every platform, Windows included. The

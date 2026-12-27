@@ -11,6 +11,7 @@
 @import "../components/ui/segmented-control/SegmentedControl.css";
 @import "../components/features/language/LanguagePicker.css";
 @import "../components/ui/toast/Toast.css";
+@import "./look.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

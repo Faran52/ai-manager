@@ -14,6 +14,7 @@ import { LanguagePicker } from '../language';
 import {
   AccentPicker,
   FontSizePicker,
+  LookPicker,
   type ThemeMode,
   ThemePicker,
 } from '../theme';
@@ -63,7 +64,9 @@ export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange
       <nav
         aria-label={t('navSettings')}
         data-settings-rail
-        className="w-44 shrink-0 border-e border-border bg-background p-2"
+        className="
+          glass-pane w-44 shrink-0 border-e border-border bg-background p-2
+        "
       >
         {PANES
           .map((destination) => {
@@ -91,7 +94,7 @@ export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange
           })}
       </nav>
 
-      <div className="min-w-0 flex-1 overflow-y-auto p-5">
+      <div className="min-w-0 flex-1 overflow-y-auto bg-popover p-5">
         {pane === 'appearance'
           ? (
               <section>
@@ -102,6 +105,9 @@ export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange
                 <div className="mt-4">
                   <SettingRow label={t('theme')} hint={t('themeHint')}>
                     <ThemePicker mode={themeMode} onChange={onThemeChange} />
+                  </SettingRow>
+                  <SettingRow label={t('look')} hint={t('lookHint')}>
+                    <LookPicker />
                   </SettingRow>
                   <SettingRow label={t('accent')} hint={t('accentHint')}>
                     <AccentPicker />

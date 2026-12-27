@@ -36,7 +36,7 @@ export interface MenuProps {
 
 export const MENU_SURFACE = `
   z-50 min-w-56 max-w-[calc(100vw-1rem)] rounded-lg border border-raised
-  bg-popover p-1 shadow-2xl shadow-black/25
+  bg-popover p-1 shadow-2xl shadow-black/25 glass-float
 `;
 
 const TRIGGER_GAP = 6;

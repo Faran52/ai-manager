@@ -140,11 +140,28 @@ colours selection, bars and active marks, all of which are also marked by positi
 Status is `--ok`, `--warn` and `--destructive`, and per the silence rule only the last two are
 normally seen. These never move with the accent. `--ok` is teal even when the accent is not.
 
+### Flat or glass
+
+`[data-look]` on the root picks one of two materials, and flat is the default. In glass, the accent
+washes the canvas and **the chrome takes the glass while the content stays solid**: the title bar, the
+rail and the sidebar columns let the wash through, menus and dialogs blur what is behind them, and
+the transcript, the reports and the settings rows keep an opaque surface because they are read.
+
+Three classes carry it, all in `look.css`, and none does anything in flat.
+
+| Class          | Goes on                                                         |
+|----------------|-----------------------------------------------------------------|
+| `glass-canvas` | the window's outermost element, which holds the wash             |
+| `glass-pane`   | chrome resting on the canvas. No blur: a blurred gradient is the same gradient |
+| `glass-float`  | a surface above content: menu, tooltip, dialog. This one blurs   |
+
+A reader who asks the system for less transparency gets solid surfaces in either look.
+
 ### Agent colours already exist. Use them.
 
 `AgentTag.css` holds the palette, keyed on `[data-agent]` so navigation reuses it, with a neutral
-default for an agent with no hue of its own. Agent colour is identity, never status, and twenty-nine
-agents means a hue cannot be the only thing telling two apart: the mark always sits beside the name
+default for an agent with no hue of its own. Agent colour is identity, never status, and eight
+agents on one screen means a hue cannot be the only thing telling two apart: the mark always sits beside the name
 and never replaces it.
 
 ## Type

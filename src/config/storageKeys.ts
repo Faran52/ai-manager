@@ -3,6 +3,7 @@
 export const themeStorageKey = 'acm-theme';
 // Absent means the reader has not chosen, so the system's own language decides.
 export const languageStorageKey = 'ai-manager-language';
+export const lookStorageKey = 'acm-look';
 export const accentStorageKey = 'acm-accent';
 export const fontSizeStorageKey = 'acm-font-size';
 export const projectsPaneStorageKey = 'acm-projects-pane';

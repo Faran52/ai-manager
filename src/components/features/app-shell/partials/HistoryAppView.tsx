@@ -196,7 +196,8 @@ export const HistoryAppView: FC = () => {
   return (
     <MotionConfig reducedMotion="user">
       <div className="
-        flex h-dvh flex-col overflow-hidden bg-recess text-foreground
+        glass-canvas flex h-dvh flex-col overflow-hidden bg-recess
+        text-foreground
       "
       >
         {/* The titlebar runs the full width, above the rail: the chrome

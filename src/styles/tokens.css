@@ -160,6 +160,27 @@
 .dark[data-accent="sky"],
 .dark [data-accent="sky"] { --primary: #4fb3de; }
 
+/* The glass look. The accent washes the canvas and the chrome lets it through. */
+[data-look="glass"] {
+  --glass-blur: 40px;
+  --glass-saturation: 200%;
+  --glass-pane: 54%;
+  --glass-float: 72%;
+  --glass-card: rgb(255 255 255 / 62%);
+  --glass-edge: rgb(255 255 255 / 70%);
+  --glass-wash: 30%;
+  --glass-canvas: var(--background);
+  --glass-tint: #fff;
+}
+
+.dark[data-look="glass"] {
+  --glass-card: rgb(255 255 255 / 5.5%);
+  --glass-edge: rgb(255 255 255 / 10%);
+  --glass-wash: 46%;
+  --glass-canvas: var(--recess);
+  --glass-tint: var(--sidebar);
+}
+
 /* Percentages, not pixels: a root in px would override the browser font size a reader chose. */
 [data-font-size="compact"] { font-size: 87.5%; }
 [data-font-size="large"] { font-size: 112.5%; }

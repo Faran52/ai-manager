@@ -217,7 +217,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
     <FoldingColumn
       open={open}
       width={width}
-      className="bg-background"
+      className="glass-pane bg-background"
       exit={exit}
       strip={(
         <CollapsedStrip

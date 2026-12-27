@@ -172,7 +172,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
     <FoldingColumn
       open={open}
       width={width}
-      className="bg-sidebar"
+      className="glass-pane bg-sidebar"
       strip={(
         <CollapsedStrip
           expandLabel={t('showProjects')}
