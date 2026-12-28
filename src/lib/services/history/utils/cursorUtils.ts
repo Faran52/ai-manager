@@ -11,7 +11,8 @@ import {
   parseJsonContainer,
 } from '@utils/jsonUtils';
 
-import { parseToolInput, splitUserText } from '../../session/utils/parserUtils';
+import { parseToolInput } from '../../session/utils/toolInputUtils';
+import { splitUserText } from '../../session/utils/userTextUtils';
 
 import {
   type DecodedSqliteSession,

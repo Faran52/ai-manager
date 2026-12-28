@@ -14,6 +14,9 @@ interface WaitingRelease {
 // named ones its types advertise.
 const { autoUpdater } = electronUpdater;
 
+// macOS downloads and swaps its own bundle, so the updater would only fetch it a second time.
+autoUpdater.autoDownload = process.platform !== 'darwin';
+
 /* What the last check found, which is what installing it downloads. */
 let waiting: WaitingRelease | undefined;
 
@@ -34,12 +37,12 @@ export const checkForUpdate = async (): Promise<DesktopUpdate> => {
       return unpublished;
     }
 
-    const { files, version } = result.updateInfo;
-
-    if (version === app.getVersion()) {
+    if (!result.isUpdateAvailable) {
       const desktopUpdate: DesktopUpdate = { available: false };
       return desktopUpdate;
     }
+
+    const { files, version } = result.updateInfo;
 
     waiting = {
       version,

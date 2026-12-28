@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+import { watch as watchFile } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -23,6 +25,8 @@ interface Session {
   readonly home: string;
   readonly filePath: string;
 }
+
+vi.mock('node:fs', { spy: true });
 
 // Long enough for a change to have been reported, had one been going to be.
 const QUIET_MS = CHANGE_DEBOUNCE_MS * 3;
@@ -118,6 +122,29 @@ test('watches a session held in a database, and shrugs at the absent sidecar', a
 
   await vi.waitFor(() => {
     expect(onChange).toHaveBeenCalled();
+  }, 5000);
+
+  watch.abort();
+});
+
+test('takes a watcher that fails for a change, rather than ending the process', async () => {
+  const { home, filePath } = await newSession();
+  const watch = new AbortController();
+  const onChange = vi.fn();
+
+  vi.mocked(watchFile).mockClear();
+  await watchSession(filePath, onChange, watch.signal, { home });
+
+  const watchers = vi.mocked(watchFile)
+    .mock.results
+    .map(({ value }) => {
+      return value instanceof EventEmitter ? value : undefined;
+    });
+  const cause = new Error('EPERM');
+  watchers[0]?.emit('error', cause);
+
+  await vi.waitFor(() => {
+    expect(onChange).toHaveBeenCalledTimes(1);
   }, 5000);
 
   watch.abort();

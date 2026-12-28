@@ -21,7 +21,7 @@ import {
 } from '@utils/jsonUtils';
 import { humanPreview } from '@utils/titleUtils';
 
-import { splitUserText } from '../../session/utils/parserUtils';
+import { splitUserText } from '../../session/utils/userTextUtils';
 
 import {
   listAntigravityDesktopProjects,

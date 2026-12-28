@@ -19,7 +19,8 @@ import {
 } from '@utils/jsonUtils';
 import { humanPreview } from '@utils/titleUtils';
 
-import { parseToolInput, splitUserText } from '../../session/utils/parserUtils';
+import { parseToolInput } from '../../session/utils/toolInputUtils';
+import { splitUserText } from '../../session/utils/userTextUtils';
 
 import { conversationMessageCount, firstUserMessageText } from './outcomeUtils';
 import { listTree } from './treeUtils';

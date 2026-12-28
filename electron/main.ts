@@ -246,6 +246,10 @@ const openMain = async (): Promise<void> => {
 // The one already running is raised instead of a second copy opening.
 if (app.requestSingleInstanceLock()) {
   app.on('second-instance', () => {
+    if (mainWindow?.isMinimized() === true) {
+      mainWindow.restore();
+    }
+
     mainWindow?.focus();
   });
 

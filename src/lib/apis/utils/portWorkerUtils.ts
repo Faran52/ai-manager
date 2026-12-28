@@ -88,21 +88,21 @@ export const createPortWorker = (port: WorkerPort, deps?: EndpointDeps): PortWor
         return;
       }
 
-      if (message.type === 'watch') {
-        const watch = new AbortController();
-        watches.set(id, watch);
-
-        await watchSession(message.filePath, () => {
-          port.postMessage({
-            type: 'changed',
-            id,
-          });
-        }, watch.signal, deps);
-
-        return;
-      }
-
       try {
+        if (message.type === 'watch') {
+          const watch = new AbortController();
+          watches.set(id, watch);
+
+          await watchSession(message.filePath, () => {
+            port.postMessage({
+              type: 'changed',
+              id,
+            });
+          }, watch.signal, deps);
+
+          return;
+        }
+
         const payload = await HANDLERS[message.name](message.body, deps);
 
         port.postMessage({

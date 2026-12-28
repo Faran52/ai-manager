@@ -61,7 +61,9 @@ export const watchSession = async (
 
   for (const target of targets) {
     try {
-      watch(target, { signal }, announce);
+      // An unheard watcher error ends the process, and a file that went away is a change too.
+      watch(target, { signal }, announce)
+        .on('error', announce);
     }
     catch {
       // A sidecar that is not there, which is the usual case.
