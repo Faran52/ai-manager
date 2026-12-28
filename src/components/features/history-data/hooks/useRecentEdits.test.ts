@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { useRecentEdits } from './useRecentEdits';
 
 import type { ProjectSummary } from '@services/history/historyService';
@@ -41,7 +43,7 @@ describe('useRecentEdits', () => {
   test('resolves empty without fetching while the view is not asking', async () => {
     const fetchMock = vi.fn();
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
       return useRecentEdits(null, false);
@@ -57,10 +59,11 @@ describe('useRecentEdits', () => {
 
   test('asks about the whole machine when no project is chosen', async () => {
     const fetchMock = vi.fn(() => {
-      return Response.json({ files: [] });
+      const answer = { files: [] };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
       return useRecentEdits(null);
@@ -75,10 +78,11 @@ describe('useRecentEdits', () => {
 
   test('loads a project and reloads on request', async () => {
     const fetchMock = vi.fn(() => {
-      return Response.json({ files: [file] });
+      const answer = { files: [file] };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
       return useRecentEdits(PROJECT);
@@ -98,8 +102,9 @@ describe('useRecentEdits', () => {
   });
 
   test('goes back to loading when the project changes', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json({ files: [file] });
+    stubRequests(vi.fn(() => {
+      const answer = { files: [file] };
+      return answer;
     }));
 
     const { result, rerender } = renderHook(
@@ -124,8 +129,8 @@ describe('useRecentEdits', () => {
   });
 
   test('reports a failure to scan', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"unreadable"}', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('unreadable');
     }));
 
     const { result } = renderHook(() => {
@@ -144,10 +149,10 @@ describe('useRecentEdits', () => {
       return undefined;
     };
 
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Promise<Response>((resolve) => {
+    stubRequests(vi.fn(() => {
+      return new Promise<object>((resolve) => {
         resolveFetch = () => {
-          resolve(Response.json({ files: [file] }));
+          resolve({ files: [file] });
         };
       });
     }));

@@ -68,15 +68,12 @@ The app is ~290 MB unpacked and ~129 MB as a dmg. Almost all of that is
 Electron's own Chromium and Node; the app itself is `dist`, about 8 MB.
 
 `electron-updater` is the only entry in `dependencies`, and that is deliberate.
-`astro.config.mjs` sets `vite.ssr.noExternal`, which inlines every remaining
-dependency into `dist/server`, so the packaged app carries no `node_modules`
-tree worth the name. `image.service` is the passthrough service for the same
-reason: nothing here uses `astro:assets`, and the default service drags Sharp's
-per-platform libvips builds in behind it.
+`electron.vite.config.ts` bundles everything else into `dist`, so the packaged
+app carries no `node_modules` tree worth the name.
 
-If a future dependency does something `noExternal` cannot bundle (a native
-`.node` addon), it has to move back into `dependencies`, and the build breaks
-loudly at runtime with a resolution error rather than shipping silently broken.
+A dependency that cannot be bundled (a native `.node` addon) has to move into
+`dependencies`. The `package` workflow launches the packaged app on every
+platform, so one that was missed fails there rather than on a reader's machine.
 
 ## Icons
 

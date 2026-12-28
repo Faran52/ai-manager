@@ -11,11 +11,12 @@ import {
   vi,
 } from 'vitest';
 
-import { parseJsonContainer } from '@utils/jsonUtils';
+import { stubRequests } from '@mocks/desktopBindings';
 
 import { FileDiffPanel } from './FileDiffPanel';
 
 import type { FileHistoryResponse } from '@lib/apis/contracts';
+import type { RequestName } from '@lib/apis/messages';
 import type { FileVersion } from '@services/file-history/fileHistoryService';
 
 const version = (number: number): FileVersion => {
@@ -39,11 +40,10 @@ const hunk = {
   ],
 };
 
-const respond = (body: FileHistoryResponse): typeof fetch => {
-  return vi.fn(() => {
-    const secondBody = Response.json(body);
-    return Promise.resolve(secondBody);
-  });
+const respond = (body: FileHistoryResponse): (() => Promise<object>) => {
+  return () => {
+    return Promise.resolve(body);
+  };
 };
 
 afterEach(() => {
@@ -55,7 +55,7 @@ const panel = (): ReturnType<typeof render> => {
 };
 
 test('shows the change a version made against the one before it', async () => {
-  vi.stubGlobal('fetch', respond({
+  stubRequests(respond({
     history: {
       path: '/repo/a.ts',
       versions: [version(1), version(2)],
@@ -80,7 +80,7 @@ test('shows the change a version made against the one before it', async () => {
 });
 
 test('warns that the oldest version has nothing to compare against', async () => {
-  vi.stubGlobal('fetch', respond({
+  stubRequests(respond({
     history: {
       path: '/repo/a.ts',
       versions: [version(1)],
@@ -99,12 +99,12 @@ test('warns that the oldest version has nothing to compare against', async () =>
 });
 
 test('asks for the version the reader picked', async () => {
-  const asked: string[] = [];
+  const asked: object[] = [];
 
-  vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-    asked.push(typeof init?.body === 'string' ? init.body : '{}');
+  stubRequests(vi.fn((_name: RequestName, body: object) => {
+    asked.push(body);
 
-    const body = Response.json({
+    const answer = {
       history: {
         path: '/repo/a.ts',
         versions: [version(1), version(2)],
@@ -114,8 +114,8 @@ test('asks for the version the reader picked', async () => {
         hunks: [hunk],
         firstRecorded: false,
       },
-    });
-    return Promise.resolve(body);
+    };
+    return Promise.resolve(answer);
   }));
 
   panel();
@@ -127,12 +127,11 @@ test('asks for the version the reader picked', async () => {
     expect(asked).toHaveLength(2);
   });
 
-  const jsonContainer = parseJsonContainer(asked[1] ?? '{}');
-  expect(jsonContainer).toMatchObject({ version: 1 });
+  expect(asked[1]).toMatchObject({ version: 1 });
 });
 
 test('says when a session kept no snapshots of the file', async () => {
-  vi.stubGlobal('fetch', respond({
+  stubRequests(respond({
     history: {
       path: '/repo/a.ts',
       versions: [],
@@ -147,7 +146,7 @@ test('says when a session kept no snapshots of the file', async () => {
 });
 
 test('reports a failure to read the stored changes', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => {
+  stubRequests(vi.fn(() => {
     const error = new Error('offline');
     return Promise.reject(error);
   }));
@@ -159,7 +158,7 @@ test('reports a failure to read the stored changes', async () => {
 });
 
 test('says so when two snapshots either side of a change are identical', async () => {
-  vi.stubGlobal('fetch', respond({
+  stubRequests(respond({
     history: {
       path: '/repo/a.ts',
       versions: [version(1), version(2)],

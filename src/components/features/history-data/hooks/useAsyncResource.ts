@@ -12,7 +12,7 @@ import {
 
 /*
  * `load` must be stable: a new identity refetches, which is how a changed
- * project reaches the server. `enabled` false never asks.
+ * project reaches the worker. `enabled` false never asks.
  */
 export const useAsyncResource = <T>(
   load: () => Promise<T>,

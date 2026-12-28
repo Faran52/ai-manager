@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { stubRequests } from '@mocks/desktopBindings';
+
 import { useStorage } from './useStorage';
 
 afterEach(() => {
@@ -26,10 +28,10 @@ const report = {
 describe('useStorage', () => {
   test('loads the report and reloads on request', async () => {
     const fetchMock = vi.fn(() => {
-      return Response.json(report);
+      return report;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
       return useStorage(true);

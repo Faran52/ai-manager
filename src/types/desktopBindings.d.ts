@@ -1,16 +1,16 @@
 /* The standard entries the OS draws and handles itself. A subset, because the
    app only asks for the ones it puts in a menu, and a name the shell's toolkit
    does not know is a menu that silently loses an item. */
-type AppMenuRole
-  = | 'close'
-    | 'copy'
-    | 'cut'
-    | 'minimize'
-    | 'paste'
-    | 'quit'
-    | 'redo'
-    | 'selectAll'
-    | 'undo';
+type AppMenuRole =
+  | 'close'
+  | 'copy'
+  | 'cut'
+  | 'minimize'
+  | 'paste'
+  | 'quit'
+  | 'redo'
+  | 'selectAll'
+  | 'undo';
 
 interface AppMenuEntry {
   readonly label: string;
@@ -39,11 +39,11 @@ interface AppMenuItemSubmenu {
   readonly submenu: AppMenuSubmenu;
 }
 
-type AppMenuItem
-  = | 'separator'
-    | AppMenuItemEntry
-    | AppMenuItemRole
-    | AppMenuItemSubmenu;
+type AppMenuItem =
+  | 'separator'
+  | AppMenuItemEntry
+  | AppMenuItemRole
+  | AppMenuItemSubmenu;
 
 interface TitleBarColors {
   readonly color: string;
@@ -58,12 +58,11 @@ interface DesktopUpdate {
   readonly unpublished?: boolean | undefined;
 }
 
-/*
- * What the desktop shell exposes to the page. Absent in a browser, so every
- * caller checks before reaching for it, and the app keeps its own in-window
- * controls.
- */
+// What the preload exposes to every window.
 interface DesktopBindings {
+  readonly request: (name: import('@lib/apis/messages').RequestName, body: object) => Promise<object>;
+  // Calls back each time the open conversation grows, until the returned function is called.
+  readonly watchSession: (filePath: string, onChange: () => void) => () => void;
   readonly desktopPlatform: () => Promise<string>;
   readonly setApplicationMenu: (items: readonly AppMenuItem[]) => Promise<void>;
   // Opens the OS file manager on a path, selecting it.
@@ -73,9 +72,7 @@ interface DesktopBindings {
     | undefined;
   readonly openAbout: () => Promise<void>;
   readonly openSettings: () => Promise<void>;
-  // Present only where there is an installed build an updater can replace.
-  readonly checkForUpdate?: (() => Promise<DesktopUpdate>)
-    | undefined;
+  readonly checkForUpdate: () => Promise<DesktopUpdate>;
   /*
    * Downloads what the last check found and quits into the swap, so it settles
    * by the app going and coming back rather than by resolving.
@@ -85,7 +82,7 @@ interface DesktopBindings {
 }
 
 interface Window {
-  readonly bindings?: DesktopBindings | undefined;
+  readonly bindings: DesktopBindings;
 }
 
 /* Dispatched on `window` by the desktop shell when a menu item is clicked.

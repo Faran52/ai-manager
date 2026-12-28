@@ -11,9 +11,7 @@ AI コーディングセッション履歴を、ローカル優先で高速に�
 トランスクリプトはディスクから直接読み取ります。常駐プロセスも、アカウントも、
 テレメトリーもありません。
 
-[Astro](https://astro.build) のアイランドアプリで、
-[Electron](https://www.electronjs.org/) で
-デスクトップアプリとして配布します。
+[Electron](https://www.electronjs.org/) と React で作られたデスクトップアプリです。
 
 ![展開可能なツールカードを備えたセッション表示](../screenshots/ja/sessions.jpg)
 
@@ -67,30 +65,27 @@ AI コーディングセッション履歴を、ローカル優先で高速に�
 ```bash
 pnpm install
 
-pnpm dev            # Web 開発サーバー
+pnpm dev            # アプリをホットリロード付きで起動
 pnpm check          # lint、stylelint、型チェック、テスト(100%)、ビルド
-pnpm desktop        # 一度ビルドしてからデスクトップアプリをコンパイルして起動
-pnpm desktop:dev    # 開発サーバーを包むデスクトップシェル、ホットリロード
+pnpm desktop        # 一度ビルドしてからアプリを起動
 ```
-
-Node アダプターのサーバーは単体でも動きます: `node dist/server/entry.mjs`。
 
 構成は LintelJS レイアウトで、[`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md) が
 その規約です:
 
 ```
+electron/             メインプロセス、preload、ディスクを読むワーカー
 src/
-  pages/index.astro    単一のクライアントアイランド
-  pages/api/*.ts        POST エンドポイント。ケバブケースのファイル名 = URL セグメント
+  windows/              ウィンドウごとに 1 つの HTML とエントリー
   components/ui/        プリミティブ
   components/features/  app-shell、sidebar、session-viewer、analytics ほか
   lib/services/         ディスク上のリーダー。フォルダーごとに 1 つの <domain>Service.ts
-  lib/apis/             ワイヤー契約、エンドポイントハンドラー、型付き fetch クライアント
+  lib/apis/             メッセージ契約、リクエストハンドラー、型付きクライアント
   i18n/                 ランタイム、設定、ロケール名前空間
 ```
 
-データは `アイランド → apiClient → /api ルート → サービス → ディスク上の履歴`
-と流れます。サービスは HTTP に触れず、ドメインへは `@services/<domain>` の
+データは `ウィンドウ → preload → ワーカー → サービス → ディスク上の履歴`
+と流れます。ポートは一切開かず、ドメインへは `@services/<domain>` の
 ファサード経由でのみアクセスします。これは lint で強制されます。
 
 ## 機能

@@ -436,7 +436,7 @@ describe('optional-field arms on row tools', () => {
         tool: 'glob',
         pattern: '*.md',
         searchPath:
-  undefined,
+          undefined,
       },
     };
 

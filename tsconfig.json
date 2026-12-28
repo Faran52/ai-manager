@@ -1,5 +1,4 @@
 {
-  "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "rootDir": ".",
     "target": "esnext",
@@ -15,6 +14,7 @@
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
+    "jsx": "react-jsx",
     "importHelpers": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
@@ -35,7 +35,8 @@
     "types": [
       "node",
       "vitest/globals",
-      "astro/client"
+      "vite/client",
+      "electron-vite/node"
     ],
     "paths": {
       "@components/*": [
@@ -73,9 +74,7 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "**/*.mts",
-    ".astro/types.d.ts",
-    "**/*.astro"
+    "**/*.mts"
   ],
   "exclude": [
     "node_modules",

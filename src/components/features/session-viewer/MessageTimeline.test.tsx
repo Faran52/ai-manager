@@ -157,7 +157,7 @@ describe('MessageTimeline extra kinds', () => {
         level: undefined,
         subtype: undefined,
         text:
-  'notice',
+          'notice',
       },
       {
         kind: 'user',

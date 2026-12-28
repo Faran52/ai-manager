@@ -7,6 +7,8 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { usePluginToggle } from './usePluginToggle';
 
 import type { InstalledPlugin } from '@services/agents/agentsService';
@@ -20,24 +22,16 @@ const PLUGIN: InstalledPlugin = {
   knownMarketplace: true,
 };
 
-const bodyOf = (init: RequestInit | undefined): string => {
-  return typeof init?.body === 'string' ? init.body : '{}';
-};
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('usePluginToggle', () => {
   test('asks to disable a plugin that is on', async () => {
-    const fetchSpy = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      const json = JSON.stringify({
-        ok: true,
-        seen: init != null,
-      });
-      return new Response(json);
+    const fetchSpy = vi.fn<DesktopBindings['request']>(() => {
+      return Promise.resolve({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
     const reload = vi.fn();
 
     const { result } = renderHook(() => {
@@ -45,7 +39,7 @@ describe('usePluginToggle', () => {
     });
     await result.current(PLUGIN);
 
-    const sent: unknown = JSON.parse(bodyOf(fetchSpy.mock.calls[0]?.[1]));
+    const sent = fetchSpy.mock.calls[0]?.[1];
 
     expect(sent).toEqual({
       projectPath: '/repo',
@@ -56,14 +50,10 @@ describe('usePluginToggle', () => {
   });
 
   test('asks to enable a plugin that is off', async () => {
-    const fetchSpy = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      const json = JSON.stringify({
-        ok: true,
-        seen: init != null,
-      });
-      return new Response(json);
+    const fetchSpy = vi.fn<DesktopBindings['request']>(() => {
+      return Promise.resolve({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
 
     const { result } = renderHook(() => {
       const mock = vi.fn();
@@ -75,7 +65,7 @@ describe('usePluginToggle', () => {
       enabled: false,
     });
 
-    const sent: unknown = JSON.parse(bodyOf(fetchSpy.mock.calls[0]?.[1]));
+    const sent = fetchSpy.mock.calls[0]?.[1];
 
     expect(sent).toEqual({
       projectPath: '/repo',
@@ -86,9 +76,9 @@ describe('usePluginToggle', () => {
   });
 
   test('reloads after a successful write', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      const json = JSON.stringify({ ok: true });
-      return new Response(json);
+    stubRequests(vi.fn(() => {
+      const json = { ok: true };
+      return json;
     }));
 
     const reload = vi.fn();
@@ -102,8 +92,8 @@ describe('usePluginToggle', () => {
   });
 
   test('reloads even when the write fails, and lets the failure through', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('nope', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('nope');
     }));
 
     const reload = vi.fn();
@@ -120,14 +110,10 @@ describe('usePluginToggle', () => {
 
 describe('usePluginToggle for a Claude profile', () => {
   test('names the profile so the action lands in that config dir', async () => {
-    const fetchSpy = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      const json = JSON.stringify({
-        ok: true,
-        seen: init != null,
-      });
-      return new Response(json);
+    const fetchSpy = vi.fn<DesktopBindings['request']>(() => {
+      return Promise.resolve({ ok: true });
     });
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
 
     const { result } = renderHook(() => {
       const mock = vi.fn();
@@ -135,7 +121,7 @@ describe('usePluginToggle for a Claude profile', () => {
     });
     await result.current(PLUGIN, 'Personal');
 
-    const sent: unknown = JSON.parse(bodyOf(fetchSpy.mock.calls[0]?.[1]));
+    const sent = fetchSpy.mock.calls[0]?.[1];
 
     expect(sent).toMatchObject({ profile: 'Personal' });
   });

@@ -13,13 +13,8 @@ import {
   validateAgentSetup,
 } from '@services/agents/agentsService';
 
-import {
-  jsonError,
-  jsonOk,
-  readJsonObject,
-  withJsonErrors,
-} from '../apiHandler';
-import { BAD_GATEWAY, BAD_REQUEST } from '../constants';
+import { RequestError } from '../apiHandler';
+import { DONE } from '../constants';
 
 import {
   claudeDirFor,
@@ -29,7 +24,11 @@ import {
   resolveEndpointRoots,
 } from './endpointDepsUtils';
 
-import type { AgentSetupBody } from '../contracts';
+import type {
+  AgentSetupBody,
+  AgentSetupResponse,
+  MutationResponse,
+} from '../contracts';
 
 // The request plus the profile it names, resolved to a config dir by the handler.
 type PluginActionInput = PluginActionRequest & ProfileScoped;
@@ -78,81 +77,75 @@ const parsePluginActionBody = (body: object): PluginActionInput | undefined => {
   return input;
 };
 
-export const handleAgentSetup = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
+export const handleAgentSetup = async (body: object, deps?: EndpointDeps): Promise<AgentSetupResponse> => {
+  if (!isAgentSetupBody(body)) {
+    throw new RequestError('A non-empty projectPath is required.');
+  }
 
-    if (body == null || !isAgentSetupBody(body)) {
-      return jsonError(BAD_REQUEST, 'A non-empty projectPath is required.');
-    }
+  /*
+   * One Claude card per config dir: each keeps its own rules, MCP servers and
+   * settings. Plugins, usage and trust stay facts about the default root.
+   */
+  const roots = resolveEndpointRoots(deps);
 
-    /*
-     * One Claude card per config dir: each keeps its own rules, MCP servers and
-     * settings. Plugins, usage and trust stay facts about the default root.
-     */
-    const roots = resolveEndpointRoots(deps);
+  const defaultDir = [undefined];
 
-    const defaultDir = [undefined];
+  const perDir = (agent: AgentId): readonly (string | undefined)[] => {
+    return agent === 'claude' ? pathsFor(roots, agent) : defaultDir;
+  };
 
-    const perDir = (agent: AgentId): readonly (string | undefined)[] => {
-      return agent === 'claude' ? pathsFor(roots, agent) : defaultDir;
-    };
-
-    const scoped = body.projectPath.length > 0;
-    const setupReads = managedAgents.flatMap((agent) => {
-      return perDir(agent)
-        .map((claudeDir) => {
-          return readAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
-        });
-    });
-    const findingReads = managedAgents.flatMap((agent) => {
-      return perDir(agent)
-        .map((claudeDir) => {
-          return validateAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
-        });
-    });
-    const [
-      setups,
-      findings,
-      plugins,
-      trust,
-    ] = await Promise.all([
-      Promise.all(setupReads),
-      Promise.all(findingReads),
-      readClaudePlugins(body.projectPath, deps?.home),
-      scoped ? readProjectTrust(body.projectPath, deps?.home) : UNSCOPED_TRUST,
-    ]);
-
-    return jsonOk({
-      setups,
-      findings: findings.flat(),
-      plugins,
-      trust,
-    });
+  const scoped = body.projectPath.length > 0;
+  const setupReads = managedAgents.flatMap((agent) => {
+    return perDir(agent)
+      .map((claudeDir) => {
+        return readAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
+      });
   });
+  const findingReads = managedAgents.flatMap((agent) => {
+    return perDir(agent)
+      .map((claudeDir) => {
+        return validateAgentSetup(agent, body.projectPath, deps?.home, claudeDir);
+      });
+  });
+  const [
+    setups,
+    findings,
+    plugins,
+    trust,
+  ] = await Promise.all([
+    Promise.all(setupReads),
+    Promise.all(findingReads),
+    readClaudePlugins(body.projectPath, deps?.home),
+    scoped ? readProjectTrust(body.projectPath, deps?.home) : UNSCOPED_TRUST,
+  ]);
+
+  const response = {
+    setups,
+    findings: findings.flat(),
+    plugins,
+    trust,
+  };
+  return response;
 };
 
-export const handlePluginAction = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
-    const target = body == null ? undefined : parsePluginActionBody(body);
+export const handlePluginAction = async (body: object, deps?: EndpointDeps): Promise<MutationResponse> => {
+  const target = parsePluginActionBody(body);
 
-    if (target == null) {
-      return jsonError(BAD_REQUEST, 'A valid plugin action is required.');
-    }
+  if (target == null) {
+    throw new RequestError('A valid plugin action is required.');
+  }
 
-    const result = await runPluginAction({
-      ...target,
-      home: deps?.home,
-      claudeDir: claudeDirFor(target, deps),
-    }, deps?.pluginAction);
+  const result = await runPluginAction({
+    ...target,
+    home: deps?.home,
+    claudeDir: claudeDirFor(target, deps),
+  }, deps?.pluginAction);
 
-    if (!result.ok) {
-      const reason = result.output.length > 0 ? result.output : 'The Claude CLI rejected the plugin action.';
+  if (!result.ok) {
+    const reason = result.output.length > 0 ? result.output : 'The Claude CLI rejected the plugin action.';
 
-      return jsonError(BAD_GATEWAY, reason);
-    }
+    throw new RequestError(reason);
+  }
 
-    return jsonOk({ ok: true });
-  });
+  return DONE;
 };

@@ -1,4 +1,4 @@
-// localStorage keys shared between the inline boot script in `index.astro` and the
+// localStorage keys shared between the inline boot script in `public/boot.js` and the
 // React islands. The boot script runs before any bundle, so both sides must agree.
 export const themeStorageKey = 'acm-theme';
 // Absent means the reader has not chosen, so the system's own language decides.

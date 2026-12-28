@@ -99,19 +99,19 @@ export interface GenericInput {
   rows: readonly ToolInputRow[];
 }
 
-export type ToolCallInput
-  = | BashInput
-    | FileEditInput
-    | FileReadInput
-    | FileWriteInput
-    | GenericInput
-    | MultiEditInput
-    | SearchFilesInput
-    | SkillInput
-    | TaskInput
-    | TodoWriteInput
-    | WebFetchInput
-    | WebSearchInput;
+export type ToolCallInput =
+  | BashInput
+  | FileEditInput
+  | FileReadInput
+  | FileWriteInput
+  | GenericInput
+  | MultiEditInput
+  | SearchFilesInput
+  | SkillInput
+  | TaskInput
+  | TodoWriteInput
+  | WebFetchInput
+  | WebSearchInput;
 
 export interface ToolCall {
   readonly id: string;
@@ -233,11 +233,11 @@ export interface SummaryTurnEntry {
   readonly text: string;
 }
 
-export type HistoryEntry
-  = | UserTurnEntry
-    | AssistantTurnEntry
-    | SystemTurnEntry
-    | SummaryTurnEntry;
+export type HistoryEntry =
+  | UserTurnEntry
+  | AssistantTurnEntry
+  | SystemTurnEntry
+  | SummaryTurnEntry;
 
 export interface ProjectSummary {
   readonly agent: AgentId;

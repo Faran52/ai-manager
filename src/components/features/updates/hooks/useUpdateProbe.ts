@@ -4,14 +4,14 @@ import {
   useState,
 } from 'react';
 
-export type ProbeStage
-  = | 'idle'
-    | 'checking'
-    | 'upToDate'
-    | 'available'
-    | 'unpublished'
-    | 'downloading'
-    | 'failed';
+export type ProbeStage =
+  | 'idle'
+  | 'checking'
+  | 'upToDate'
+  | 'available'
+  | 'unpublished'
+  | 'downloading'
+  | 'failed';
 
 export interface UpdateProbe {
   readonly stage: ProbeStage;
@@ -50,20 +50,11 @@ export const useUpdateProbe = (): UpdateProbe => {
   }, []);
 
   const check = useCallback((): void => {
-    const ask = window.bindings?.checkForUpdate;
-
-    // A browser has no installed build to replace, so nothing can answer.
-    if (ask == null) {
-      setStage('failed');
-
-      return;
-    }
-
     setStage('checking');
 
     void (async () => {
       try {
-        const update = await ask();
+        const update = await window.bindings.checkForUpdate();
 
         setVersion(update.version);
 
@@ -83,7 +74,7 @@ export const useUpdateProbe = (): UpdateProbe => {
 
   // The app quits into the swap, so only a failure ever comes back.
   const install = useCallback((): void => {
-    const apply = window.bindings?.installUpdate;
+    const apply = window.bindings.installUpdate;
 
     /* v8 ignore next 3 -- the caller offers no button where there is no binding */
     if (apply == null) {
@@ -107,7 +98,7 @@ export const useUpdateProbe = (): UpdateProbe => {
     version,
     progress,
     check,
-    install: window.bindings?.installUpdate == null ? undefined : install,
+    install: window.bindings.installUpdate == null ? undefined : install,
   };
   return updateProbe;
 };

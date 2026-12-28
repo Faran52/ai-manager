@@ -7,6 +7,8 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { useFileHistory } from './useFileHistory';
 
 const payload = {
@@ -32,8 +34,8 @@ afterEach(() => {
 
 describe('useFileHistory', () => {
   test('loads the versions kept for a file', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json(payload);
+    stubRequests(vi.fn(() => {
+      return payload;
     }));
 
     const { result } = renderHook(() => {
@@ -48,8 +50,8 @@ describe('useFileHistory', () => {
   });
 
   test('reports a failure to read them', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"denied"}', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('denied');
     }));
 
     const { result } = renderHook(() => {
@@ -68,10 +70,10 @@ describe('useFileHistory', () => {
       return undefined;
     };
 
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Promise<Response>((resolve) => {
+    stubRequests(vi.fn(() => {
+      return new Promise<object>((resolve) => {
         resolveFetch = () => {
-          resolve(Response.json(payload));
+          resolve(payload);
         };
       });
     }));

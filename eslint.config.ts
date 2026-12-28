@@ -2,22 +2,20 @@ import { linteljs } from '@linteljs/eslint-config';
 
 const config = await linteljs({
   root: import.meta.dirname,
-  framework: 'astro',
-  islands: ['react'],
+  framework: 'react',
   testing: 'vitest',
   styling: 'tailwind',
+  html: true,
   tailwind: { entryPoint: './src/styles/global.css' },
   ignores: [
     'dist/**',
     'coverage/**',
     '.claude/**',
-    '.astro/**',
     'docs/mocks/**',
   ],
   naming: {
-    'src/**/*.astro': '!([a-z]*[A-Z]*)',
     'src/!(*.d|*.test|*.spec).ts': 'CAMEL_CASE',
-    'src/!(pages)/**/!(*.d|*.test|*.spec).ts': 'CAMEL_CASE',
+    'src/**/!(*.d|*.test|*.spec).ts': 'CAMEL_CASE',
     'src/**/*.d.ts': '@(+([a-z0-9])*(-+([a-z0-9]))|+([a-z])*([a-zA-Z0-9]))',
     'src/**/*.tsx': '!([a-z]*[A-Z]*)',
   },

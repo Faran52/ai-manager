@@ -11,7 +11,11 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { useSearch } from './useSearch';
+
+import type { RequestName } from '@lib/apis/messages';
 
 interface BodyWithQuery {
   query: string;
@@ -27,16 +31,13 @@ afterEach(() => {
 
 describe('useSearch', () => {
   test('transitions through loading to ready with the outcome', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        const json = JSON.stringify({
-          hits: [],
-          truncated: false,
-        });
-        return new Response(json);
-      }),
-    );
+    stubRequests(vi.fn(() => {
+      const json = {
+        hits: [],
+        truncated: false,
+      };
+      return json;
+    }));
 
     const { result } = renderHook(() => {
       return useSearch();
@@ -56,13 +57,10 @@ describe('useSearch', () => {
   });
 
   test('records failures on the error path', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((): Promise<Response> => {
-        const response = new Response('{"error":"too broad"}', { status: 400 });
-        return Promise.resolve(response);
-      }),
-    );
+    stubRequests(vi.fn((): Promise<object> => {
+      const response = failWith('too broad');
+      return Promise.resolve(response);
+    }));
 
     const { result } = renderHook(() => {
       return useSearch();
@@ -80,28 +78,24 @@ describe('useSearch', () => {
 
 describe('useSearch races', () => {
   test('drops a slow response that resolves after a newer query', async () => {
-    let releaseSlow: ((response: Response) => void)
+    let releaseSlow: ((response: object) => void)
       | undefined;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-        const raw: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
-        const query = isBodyWithQuery(raw) ? raw.query : '';
+    stubRequests(vi.fn((_name: RequestName, body: object) => {
+      const query = isBodyWithQuery(body) ? body.query : '';
 
-        if (query === 'slow') {
-          return new Promise<Response>((resolve) => {
-            releaseSlow = resolve;
-          });
-        }
-
-        const json = JSON.stringify({
-          hits: [],
-          truncated: false,
+      if (query === 'slow') {
+        return new Promise<object>((resolve) => {
+          releaseSlow = resolve;
         });
-        return new Response(json);
-      }),
-    );
+      }
+
+      const json = {
+        hits: [],
+        truncated: false,
+      };
+      return json;
+    }));
 
     const { result } = renderHook(() => {
       return useSearch();
@@ -120,11 +114,11 @@ describe('useSearch races', () => {
     });
 
     await act(async () => {
-      const staleJson = JSON.stringify({
+      const staleJson = {
         hits: [{ stale: true }],
         truncated: false,
-      });
-      const staleResponse = new Response(staleJson);
+      };
+      const staleResponse = staleJson;
 
       releaseSlow?.(staleResponse);
 
@@ -140,13 +134,10 @@ describe('useSearch races', () => {
   });
 
   test('clears a previous error when a new run starts', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        const typeError = new TypeError('network down');
-        return Promise.reject(typeError);
-      }),
-    );
+    stubRequests(vi.fn(() => {
+      const typeError = new TypeError('network down');
+      return Promise.reject(typeError);
+    }));
 
     const { result } = renderHook(() => {
       return useSearch();
@@ -177,25 +168,21 @@ describe('useSearch stale errors', () => {
     let rejectSlow: ((cause: unknown) => void)
       | undefined;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-        const raw: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
-        const query = isBodyWithQuery(raw) ? raw.query : '';
+    stubRequests(vi.fn((_name: RequestName, body: object) => {
+      const query = isBodyWithQuery(body) ? body.query : '';
 
-        if (query === 'slow') {
-          return new Promise<Response>((_, reject) => {
-            rejectSlow = reject;
-          });
-        }
-
-        const json = JSON.stringify({
-          hits: [],
-          truncated: false,
+      if (query === 'slow') {
+        return new Promise<object>((_, reject) => {
+          rejectSlow = reject;
         });
-        return new Response(json);
-      }),
-    );
+      }
+
+      const json = {
+        hits: [],
+        truncated: false,
+      };
+      return json;
+    }));
 
     const { result } = renderHook(() => {
       return useSearch();

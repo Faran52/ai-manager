@@ -44,9 +44,13 @@ export const claudeDirFor = (
   return claudePathsFor(roots, body.profile)[0];
 };
 
-// Parsed JSON never yields undefined, so a present profile must be a string.
 export const profileOf = (body: object): string | undefined => {
   return 'profile' in body && typeof body.profile === 'string' ? body.profile : undefined;
+};
+
+// A structured clone keeps a key whose value is undefined, so both spellings of absent are.
+export const isAbsent = (body: object, key: string): boolean => {
+  return Reflect.get(body, key) === undefined;
 };
 
 export const isRuleList = (value: unknown): value is readonly string[] => {

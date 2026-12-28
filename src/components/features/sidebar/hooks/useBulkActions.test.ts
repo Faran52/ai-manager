@@ -11,6 +11,7 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { toastWrapper } from '@mocks/toastHostFixtures';
 
 import { useBulkActions } from './useBulkActions';
@@ -37,8 +38,8 @@ afterEach(() => {
 
 describe('useBulkActions', () => {
   test('reports an export that could not read every transcript', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"gone"}', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('gone');
     }));
 
     const { result } = renderHook(() => {
@@ -54,8 +55,8 @@ describe('useBulkActions', () => {
   });
 
   test('reports a file the browser would not save', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json({
+    stubRequests(vi.fn(() => {
+      const answer = {
         entries: [{
           kind: 'summary',
           text: 'So far',
@@ -63,7 +64,8 @@ describe('useBulkActions', () => {
         total: 1,
         messageCount: 0,
         hasMore: false,
-      });
+      };
+      return answer;
     }));
 
     vi.spyOn(URL, 'createObjectURL')

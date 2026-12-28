@@ -6,8 +6,11 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { exportSessions } from './bulkExportUtils';
 
+import type { RequestName } from '@lib/apis/messages';
 import type { SessionSummary } from '@services/history/historyService';
 
 const NOW = Date.parse('2026-08-29T12:00:00Z');
@@ -54,9 +57,9 @@ const page = (text: string, hasMore: boolean, nextOffset: number): object => {
 
 describe('exportSessions', () => {
   test('writes one document per session, separated', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
+    stubRequests(vi.fn(() => {
       const theQuestionPage = page('the question', false, 1);
-      return Response.json(theQuestionPage);
+      return theQuestionPage;
     }));
 
     const result = await exportSessions([session('a', 'First'), session('b', 'Second')], 'webapp', NOW);
@@ -70,11 +73,11 @@ describe('exportSessions', () => {
   test('walks every page of a long transcript', async () => {
     let calls = 0;
 
-    vi.stubGlobal('fetch', vi.fn(() => {
+    stubRequests(vi.fn(() => {
       calls += 1;
 
       const secondPage = page(`chunk ${String(calls)}`, calls < 3, calls);
-      return Response.json(secondPage);
+      return secondPage;
     }));
 
     const result = await exportSessions([session('a')], 'webapp', NOW);
@@ -87,11 +90,11 @@ describe('exportSessions', () => {
   test('stops walking a session that never reports an end', async () => {
     let calls = 0;
 
-    vi.stubGlobal('fetch', vi.fn(() => {
+    stubRequests(vi.fn(() => {
       calls += 1;
 
       const endlessPage = page('endless', true, calls);
-      return Response.json(endlessPage);
+      return endlessPage;
     }));
 
     await exportSessions([session('a')], 'webapp', NOW);
@@ -100,10 +103,10 @@ describe('exportSessions', () => {
   });
 
   test('counts a session it could not read rather than losing the rest', async () => {
-    vi.stubGlobal('fetch', vi.fn((url: string) => {
-      const value = url.endsWith('/messages')
-        ? new Response('{"error":"gone"}', { status: 500 })
-        : Response.json(page('q', false, 1));
+    stubRequests(vi.fn((name: RequestName) => {
+      const value = name === 'messages'
+        ? failWith('gone')
+        : page('q', false, 1);
       return value;
     }));
 
@@ -114,9 +117,9 @@ describe('exportSessions', () => {
   });
 
   test('falls back through the titles a session might carry', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
+    stubRequests(vi.fn(() => {
       const qPage = page('q', false, 1);
-      return Response.json(qPage);
+      return qPage;
     }));
 
     const bare = {

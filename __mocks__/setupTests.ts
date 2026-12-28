@@ -1,10 +1,11 @@
 // Global test setup, wired from `vitest.config.ts`. Every global mock belongs here.
 
 import { MotionGlobalConfig } from 'motion/react';
+import { beforeEach } from 'vitest';
 
 import { initI18n } from '@i18n/index';
 
-import { installEventSource } from './eventSource';
+import { installBindings } from './desktopBindings';
 import { installIntersectionObserver } from './intersectionObserver';
 
 interface AnimationCancel {
@@ -24,7 +25,10 @@ MotionGlobalConfig.skipAnimations = true;
 initI18n();
 
 installIntersectionObserver();
-installEventSource();
+
+beforeEach(() => {
+  installBindings();
+});
 
 /**
  * happy-dom builds `Animation.finished` eagerly and rejects it from `cancel()`.

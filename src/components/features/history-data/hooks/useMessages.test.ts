@@ -11,10 +11,15 @@ import {
   vi,
 } from 'vitest';
 
-import { emitChange } from '@mocks/eventSource';
+import {
+  emitChange,
+  failWith,
+  stubRequests,
+} from '@mocks/desktopBindings';
 
 import { useMessages } from './useMessages';
 
+import type { RequestName } from '@lib/apis/messages';
 import type { HistoryEntry } from '@services/history/historyService';
 import type { SessionPage } from '@services/session/sessionService';
 
@@ -27,18 +32,8 @@ interface WatchProps {
   readonly modifiedMs: number;
 }
 
-const offsetFrom = (body: BodyInit | null | undefined): number => {
-  if (typeof body !== 'string') {
-    throw new Error('request offset missing');
-  }
-
-  const parsed: unknown = JSON.parse(body);
-
-  if (typeof parsed !== 'object' || parsed == null || !('offset' in parsed) || typeof parsed.offset !== 'number') {
-    throw new Error('request offset missing');
-  }
-
-  return parsed.offset;
+const offsetFrom = (body: object): number => {
+  return 'offset' in body && typeof body.offset === 'number' ? body.offset : 0;
 };
 
 let page: (offset: number) => SessionPage;
@@ -71,16 +66,13 @@ const stubFetch = (): void => {
     return calls;
   };
 
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      calls += 1;
-      const payload = page(offsetFrom(init?.body));
+  stubRequests(vi.fn((_name: RequestName, body: object) => {
+    calls += 1;
+    const payload = page(offsetFrom(body));
 
-      const json = JSON.stringify(payload);
-      return new Response(json);
-    }),
-  );
+    const json = payload;
+    return json;
+  }));
 };
 
 describe('useMessages', () => {
@@ -190,8 +182,8 @@ describe('useMessages', () => {
   });
 
   test('reports load failures', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"gone"}', { status: 404 });
+    stubRequests(vi.fn(() => {
+      return failWith('gone');
     }));
 
     const { result } = renderHook(() => {
@@ -208,40 +200,42 @@ describe('useMessages', () => {
 
 describe('useMessages guards', () => {
   test('ignores resolutions after unmount', () => {
-    let resolveFetch!: (value: Response) => void;
+    let resolveFetch!: (value: object) => void;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        return new Promise<Response>((resolve) => {
-          resolveFetch = resolve;
-        });
-      }),
-    );
+    stubRequests(vi.fn(() => {
+      return new Promise<object>((resolve) => {
+        resolveFetch = resolve;
+      });
+    }));
 
     const { result, unmount } = renderHook(() => {
       return useMessages('/f.jsonl', 'claude', false);
     });
 
     unmount();
-    const parsed: unknown = JSON.parse('{"entries":[],"total":0,"hasMore":false,"nextOffset":0}');
-    resolveFetch(Response.json(parsed));
+
+    resolveFetch({
+      entries: [],
+      total: 0,
+      hasMore: false,
+      nextOffset: 0,
+    });
 
     expect(result.current.entries).toEqual([]);
   });
 
   test('loadMore is a no-op when nothing remains', async () => {
     const fetchMock = vi.fn(() => {
-      return Response.json({
+      const answer = {
         entries: [entry('only')],
         total: 1,
         hasMore: false,
         nextOffset: 1,
-      });
-    },
-    );
+      };
+      return answer;
+    });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     const { result } = renderHook(() => {
       return useMessages('/f.jsonl', 'claude', false);
     });
@@ -351,8 +345,8 @@ describe('useMessages live refresh', () => {
       expect(result.current.entries).toHaveLength(1);
     });
 
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"gone"}', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('gone');
     }));
 
     rerender({
@@ -370,16 +364,17 @@ describe('useMessages live refresh', () => {
 
   test('ignores a source change with no file to reload', async () => {
     const fetchMock = vi.fn(() => {
-      return Response.json({
+      const answer = {
         entries: [],
         total: 0,
         messageCount: 0,
         hasMore: false,
         nextOffset: 0,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     const { result, rerender } = renderHook(
       (props: WatchProps) => {
         return useMessages(props.filePath, 'claude', false, props.modifiedMs);
@@ -512,11 +507,11 @@ describe('useMessages live refresh', () => {
 
     let calls = 0;
 
-    vi.stubGlobal('fetch', vi.fn(() => {
+    stubRequests(vi.fn(() => {
       calls += 1;
 
       // Never settles, so the feed stays on its first load.
-      return new Promise<Response>(() => {
+      return new Promise<object>(() => {
         return undefined;
       });
     }));

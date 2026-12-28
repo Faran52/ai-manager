@@ -201,7 +201,7 @@ test('collapses a multi-line command and caps a long one', () => {
 test('shows a query for a search and a host for a fetch', () => {
   const webSearchCall = call('WebSearch', {
     kind: 'web-search',
-    query: 'astro islands',
+    query: 'css grid',
   });
   expect(toolSummary(webSearchCall).tone).toBe('web');
 

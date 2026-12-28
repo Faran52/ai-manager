@@ -27,7 +27,6 @@ import {
 } from '../../updates';
 import { useAppCommands } from '../hooks/useAppCommands';
 import { useAppShortcuts } from '../hooks/useAppShortcuts';
-import { useDesktop } from '../hooks/useDesktop';
 import { useHistoryAppData } from '../hooks/useHistoryAppData';
 import { useNativeMenu } from '../hooks/useNativeMenu';
 import { useTitleBarColors } from '../hooks/useTitleBarColors';
@@ -76,8 +75,6 @@ export const HistoryAppView: FC = () => {
   useNativeMenu(runCommand);
   // The preload marks the platform before the page mounts.
   const systemMenu = document.documentElement.dataset.desktop === 'darwin';
-  // Only an installed build can replace itself, so only it offers the check.
-  const desktop = useDesktop();
 
   const workspace = useWorkspaceSelection(projects.data, showSession);
   const {
@@ -181,9 +178,7 @@ export const HistoryAppView: FC = () => {
         />
       )
     : null;
-  const versionMark = desktop
-    ? <UpdateMark stage={updateProbe.stage} progress={updateProbe.progress} />
-    : null;
+  const versionMark = <UpdateMark stage={updateProbe.stage} progress={updateProbe.progress} />;
 
   const initial = {
     opacity: 0,

@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { stubRequests } from '@mocks/desktopBindings';
+
 import { useSettings } from './useSettings';
 
 afterEach(() => {
@@ -36,7 +38,7 @@ describe('useSettings', () => {
   test('waits until a path is offered', () => {
     const fetchMock = vi.fn();
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     renderHook(() => {
       return useSettings(null);
@@ -47,10 +49,11 @@ describe('useSettings', () => {
 
   test('loads scopes for a project and reloads on request', async () => {
     const fetchMock = vi.fn(() => {
-      return Response.json({ scopes: [scope] });
+      const answer = { scopes: [scope] };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
       return useSettings('/repo');

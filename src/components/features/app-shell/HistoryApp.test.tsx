@@ -21,21 +21,24 @@ import { messageNavigatorOpenStorageKey, sidebarWidthStorageKey } from '@config/
 
 import { findAgentProject, type ProjectSummary } from '@services/history/historyService';
 
-import { projectIdOf } from '@mocks/requestBodyFixtures';
+import {
+  failWith,
+  installBindings,
+  projectIdOf,
+  stubRequests,
+} from '@mocks/desktopBindings';
 
 import { HistoryApp } from './HistoryApp';
+
+import type { RequestName } from '@lib/apis/messages';
 
 interface ProjectPayload {
   readonly projects: readonly ProjectSummary[];
 }
 
-const toPath = (url: RequestInfo | URL): string => {
-  if (typeof url === 'string') {
-    return url;
-  }
+const NO_STATS = { stats: null };
 
-  return url instanceof URL ? url.href : url.url;
-};
+const NO_SESSIONS = { sessions: [] };
 
 const projectPayload: ProjectPayload = {
   projects: [
@@ -140,10 +143,10 @@ describe('HistoryApp menu commands', () => {
   };
 
   const renderShell = async (): Promise<void> => {
-    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
-      return toPath(url).endsWith('/projects')
-        ? Response.json(projectPayload)
-        : Response.json({ stats: null });
+    stubRequests(vi.fn((name: RequestName) => {
+      return name === 'projects'
+        ? projectPayload
+        : NO_STATS;
     }));
 
     render(<HistoryApp />);
@@ -151,32 +154,20 @@ describe('HistoryApp menu commands', () => {
   };
 
   test('raises the windows About and Settings live in', async () => {
-    Object.defineProperty(window, 'bindings', {
-      configurable: true,
-      value: {
-        desktopPlatform: () => {
-          return Promise.resolve('darwin');
-        },
-        setApplicationMenu: () => {
-          return Promise.resolve(undefined);
-        },
-        openAbout: vi.fn(() => {
-          return Promise.resolve(undefined);
-        }),
-        openSettings: vi.fn(() => {
-          return Promise.resolve(undefined);
-        }),
-      },
+    const openAbout = vi.fn<DesktopBindings['openAbout']>();
+    const openSettings = vi.fn<DesktopBindings['openSettings']>();
+
+    installBindings({
+      openAbout,
+      openSettings,
     });
 
     await renderShell();
     command('about');
     command('settings');
 
-    expect(window.bindings?.openAbout).toHaveBeenCalledTimes(1);
-    expect(window.bindings?.openSettings).toHaveBeenCalledTimes(1);
-
-    Reflect.deleteProperty(window, 'bindings');
+    expect(openAbout).toHaveBeenCalledTimes(1);
+    expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
   test('leaves the menu to the system bar on macOS', async () => {
@@ -206,13 +197,14 @@ describe('HistoryApp menu commands', () => {
 
   test('reloads the projects, and ignores a command it does not know', async () => {
     await renderShell();
-    const before = vi.mocked(fetch).mock.calls.length;
+    const request = vi.mocked(window.bindings.request);
+    const before = request.mock.calls.length;
 
     command('reload');
     command('nonsense');
 
     await waitFor(() => {
-      expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(before);
+      expect(request.mock.calls.length).toBeGreaterThan(before);
     });
   });
 
@@ -241,8 +233,8 @@ describe('HistoryApp', () => {
   test('restores and resizes the sidebar', async () => {
     localStorage.setItem(sidebarWidthStorageKey, '999');
 
-    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
-      return toPath(url).endsWith('/projects') ? Response.json(projectPayload) : Response.json({ stats: null });
+    stubRequests(vi.fn((name: RequestName) => {
+      return name === 'projects' ? projectPayload : NO_STATS;
     }));
 
     render(<HistoryApp />);
@@ -267,33 +259,33 @@ describe('HistoryApp', () => {
   });
 
   test('browses project → session → viewer end to end', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/sessions')) {
+      if (name === 'sessions') {
         const aSessionsPayload = sessionsPayload('a');
-        return Response.json(aSessionsPayload);
+        return aSessionsPayload;
       }
 
-      if (path.endsWith('/messages')) {
-        return Response.json(messagesPayload);
+      if (name === 'messages') {
+        return messagesPayload;
       }
 
-      if (path.endsWith('/search')) {
-        return Response.json({
+      if (name === 'search') {
+        const answer = {
           hits: [],
           truncated: false,
-        });
+        };
+        return answer;
       }
 
-      return Response.json({ stats: null });
+      const answer = { stats: null };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
 
     await waitFor(() => {
@@ -317,32 +309,32 @@ describe('HistoryApp', () => {
     expect(theAnswerText).toBeDefined();
 
     const any = fetchMock.mock.calls
-      .some(([url]) => {
-        return toPath(url).endsWith('/messages');
+      .some(([name]) => {
+        return name === 'messages';
       });
     expect(any).toBe(true);
   });
 
   test('opens search with the slash key and switches to analytics', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/stats')) {
-        return Response.json({ stats: null });
+      if (name === 'stats') {
+        const answer = { stats: null };
+        return answer;
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         hits: [],
         truncated: false,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
 
     await screen.findByText('alpha');
@@ -374,17 +366,15 @@ describe('HistoryApp', () => {
 
   test('reads health for every project when none is selected', async () => {
     const bodies: string[] = [];
-    const fetchMock = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName, body: object) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/agent-setup')) {
-        bodies.push(typeof init?.body === 'string' ? init.body : '');
+      if (name === 'agent-setup') {
+        bodies.push(JSON.stringify(body));
 
-        return Response.json({
+        const answer = {
           setups: [{
             agent: 'claude',
             mcpServers: [],
@@ -395,17 +385,19 @@ describe('HistoryApp', () => {
               authMethod: 'oauth',
             },
           }],
-        });
+        };
+        return answer;
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         hits: [],
         truncated: false,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
 
@@ -422,15 +414,13 @@ describe('HistoryApp', () => {
   });
 
   test('shows agent health for the selected project', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/agent-setup')) {
-        return Response.json({
+      if (name === 'agent-setup') {
+        const answer = {
           setups: [
             {
               agent: 'claude',
@@ -448,17 +438,19 @@ describe('HistoryApp', () => {
               },
             },
           ],
-        });
+        };
+        return answer;
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         hits: [],
         truncated: false,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
     await openProject('alpha');
@@ -467,8 +459,8 @@ describe('HistoryApp', () => {
 
     await waitFor(() => {
       const any = fetchMock.mock.calls
-        .some(([url]) => {
-          return toPath(url).endsWith('/agent-setup');
+        .some(([name]) => {
+          return name === 'agent-setup';
         });
       expect(any).toBe(true);
     });
@@ -485,15 +477,13 @@ describe('HistoryApp', () => {
 
   test('sends a plugin toggle for the open project and re-reads health after it', async () => {
     let actionBody = '';
-    const fetchMock = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName, body: object) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/agent-setup')) {
-        return Response.json({
+      if (name === 'agent-setup') {
+        const answer = {
           setups: [{
             agent: 'claude',
             mcpServers: [],
@@ -512,23 +502,26 @@ describe('HistoryApp', () => {
               knownMarketplace: true,
             }],
           }],
-        });
+        };
+        return answer;
       }
 
-      if (path.endsWith('/plugin-action')) {
-        actionBody = typeof init?.body === 'string' ? init.body : '';
+      if (name === 'plugin-action') {
+        actionBody = JSON.stringify(body);
 
-        return Response.json({ ok: true });
+        const answer = { ok: true };
+        return answer;
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         hits: [],
         truncated: false,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
     await openProject('alpha');
@@ -548,11 +541,8 @@ describe('HistoryApp', () => {
 
     await waitFor(() => {
       const kept = fetchMock.mock.calls
-        .filter(([url], index) => {
-          const body = fetchMock.mock.calls[index]?.[1]?.body;
-
-          return toPath(url).endsWith('/agent-setup')
-            && typeof body === 'string' && body.includes('/repo/alpha');
+        .filter(([name, body]) => {
+          return name === 'agent-setup' && JSON.stringify(body).includes('/repo/alpha');
         });
       expect(kept).toHaveLength(2);
     });
@@ -568,15 +558,13 @@ describe('HistoryApp', () => {
   });
 
   test('surfaces a refused plugin toggle beside the plugin table', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/agent-setup')) {
-        return Response.json({
+      if (name === 'agent-setup') {
+        const answer = {
           setups: [{
             agent: 'claude',
             mcpServers: [],
@@ -595,21 +583,23 @@ describe('HistoryApp', () => {
               knownMarketplace: true,
             }],
           }],
-        });
+        };
+        return answer;
       }
 
-      if (path.endsWith('/plugin-action')) {
-        return Response.json({ error: 'the cli refused' }, { status: 502 });
+      if (name === 'plugin-action') {
+        return failWith('the cli refused');
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         hits: [],
         truncated: false,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
     await openProject('alpha');
@@ -634,15 +624,13 @@ describe('HistoryApp', () => {
 
 describe('HistoryApp cross-view flows', () => {
   test('jumps from analytics top sessions into the viewer', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/stats')) {
-        return Response.json({
+      if (name === 'stats') {
+        const answer = {
           stats: {
             projectId: 'proj-b',
             totals: {
@@ -670,25 +658,27 @@ describe('HistoryApp cross-view flows', () => {
               agent: 'claude',
             }],
           },
-        });
+        };
+        return answer;
       }
 
-      if (path.endsWith('/sessions')) {
+      if (name === 'sessions') {
         const bSessionsPayload = sessionsPayload('b');
-        return Response.json(bSessionsPayload);
+        return bSessionsPayload;
       }
 
-      if (path.endsWith('/messages')) {
-        return Response.json(messagesPayload);
+      if (name === 'messages') {
+        return messagesPayload;
       }
 
-      return Response.json({
+      const answer = {
         hits: [],
         truncated: false,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
 
     const betaHit = await screen.findByText('Beta hit');
@@ -700,13 +690,11 @@ describe('HistoryApp cross-view flows', () => {
   });
 
   test('reports on the latest project until another is picked', async () => {
-    const asked: RequestInit['body'][] = [];
+    const asked: string[] = [];
 
-    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json({
+    stubRequests(vi.fn((name: RequestName, body: object) => {
+      if (name === 'projects') {
+        const answer = {
           projects: [
             {
               ...projectPayload.projects[0],
@@ -724,17 +712,19 @@ describe('HistoryApp cross-view flows', () => {
               lastActivityMs: 0,
             },
           ],
-        });
+        };
+        return answer;
       }
 
-      if (path.endsWith('/stats')) {
-        asked.push(init?.body);
+      if (name === 'stats') {
+        asked.push(JSON.stringify(body));
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         stats: null,
-      });
+      };
+      return answer;
     }));
 
     render(<HistoryApp />);
@@ -753,28 +743,27 @@ describe('HistoryApp cross-view flows', () => {
   });
 
   test("shows a report agent's sessions across every project on the Sessions tab", async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName, body: object) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/sessions')) {
-        const projectId = projectIdOf(init);
+      if (name === 'sessions') {
+        const projectId = projectIdOf(body);
 
         const projASessionsPayload = sessionsPayload(projectId === 'proj-a' ? 'a' : 'b');
-        return Response.json(projASessionsPayload);
+        return projASessionsPayload;
       }
 
-      return Response.json({
+      const answer = {
         stats: null,
         hits: [],
         truncated: false,
-      });
+      };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
 
     await screen.findByText('alpha');
@@ -807,13 +796,9 @@ describe('HistoryApp cross-view flows', () => {
   });
 
   test('does not hijack slash while typing in a filter field', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        return toPath(url).endsWith('/projects') ? Response.json(projectPayload) : Response.json({ sessions: [] });
-      },
-      ),
-    );
+    stubRequests(vi.fn((name: RequestName) => {
+      return name === 'projects' ? projectPayload : NO_SESSIONS;
+    }));
 
     render(<HistoryApp />);
     await screen.findByText('alpha');
@@ -827,15 +812,13 @@ describe('HistoryApp cross-view flows', () => {
 
 describe('HistoryApp search jump flow', () => {
   test('jumps from a search hit straight into the session', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/search')) {
-        return Response.json({
+      if (name === 'search') {
+        const answer = {
           hits: [
             {
               filePath: '/r/a/s1.jsonl',
@@ -849,22 +832,24 @@ describe('HistoryApp search jump flow', () => {
             },
           ],
           truncated: false,
-        });
+        };
+        return answer;
       }
 
-      if (path.endsWith('/sessions')) {
+      if (name === 'sessions') {
         const aSessionsPayload = sessionsPayload('a');
-        return Response.json(aSessionsPayload);
+        return aSessionsPayload;
       }
 
-      if (path.endsWith('/messages')) {
-        return Response.json(messagesPayload);
+      if (name === 'messages') {
+        return messagesPayload;
       }
 
-      return Response.json({ stats: null });
+      const answer = { stats: null };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
 
     await screen.findByText('alpha');
@@ -882,12 +867,11 @@ describe('HistoryApp search jump flow', () => {
 
 describe('HistoryApp header actions', () => {
   test('rescans projects from the header button', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      return toPath(url).endsWith('/projects') ? Response.json(projectPayload) : Response.json({ sessions: [] });
-    },
-    );
+    const fetchMock = vi.fn((name: RequestName) => {
+      return name === 'projects' ? projectPayload : NO_SESSIONS;
+    });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
 
@@ -895,20 +879,16 @@ describe('HistoryApp header actions', () => {
 
     await waitFor(() => {
       expect(fetchMock.mock.calls
-        .filter(([url]) => {
-          return toPath(url).endsWith('/projects');
+        .filter(([name]) => {
+          return name === 'projects';
         }).length).toBeGreaterThanOrEqual(2);
     });
   });
 
   test('closes search via the backdrop close control', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        return toPath(url).endsWith('/projects') ? Response.json(projectPayload) : Response.json({ sessions: [] });
-      },
-      ),
-    );
+    stubRequests(vi.fn((name: RequestName) => {
+      return name === 'projects' ? projectPayload : NO_SESSIONS;
+    }));
 
     render(<HistoryApp />);
     await screen.findByText('alpha');
@@ -934,26 +914,26 @@ describe('HistoryApp project and session mutations', () => {
   });
 
   test('clears the selected folder after deleting its history', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/sessions')) {
+      if (name === 'sessions') {
         const aSessionsPayload = sessionsPayload('a');
-        return Response.json(aSessionsPayload);
+        return aSessionsPayload;
       }
 
-      if (path.endsWith('/project-delete')) {
-        return Response.json({ ok: true });
+      if (name === 'project-delete') {
+        const answer = { ok: true };
+        return answer;
       }
 
-      return Response.json({ stats: null });
+      const answer = { stats: null };
+      return answer;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
     await userEvent.keyboard('1');
@@ -975,26 +955,25 @@ describe('HistoryApp project and session mutations', () => {
   });
 
   test('deletes project history and handles session rename and deletion', async () => {
-    const fetchMock = vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      if (path.endsWith('/sessions')) {
+      if (name === 'sessions') {
         const aSessionsPayload = sessionsPayload('a');
-        return Response.json(aSessionsPayload);
+        return aSessionsPayload;
       }
 
-      if (path.endsWith('/project-delete') || path.endsWith('/session-rename') || path.endsWith('/session-delete')) {
-        return Response.json({ ok: true });
+      if (name === 'project-delete' || name === 'session-rename' || name === 'session-delete') {
+        const answer = { ok: true };
+        return answer;
       }
 
-      return Response.json(messagesPayload);
+      return messagesPayload;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
     fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: beta' }));
@@ -1003,8 +982,8 @@ describe('HistoryApp project and session mutations', () => {
 
     await waitFor(() => {
       const any = fetchMock.mock.calls
-        .some(([url]) => {
-          return toPath(url).endsWith('/project-delete');
+        .some(([name]) => {
+          return name === 'project-delete';
         });
       expect(any).toBe(true);
     });
@@ -1033,8 +1012,8 @@ describe('HistoryApp project and session mutations', () => {
 
     await waitFor(() => {
       const any = fetchMock.mock.calls
-        .some(([url]) => {
-          return toPath(url).endsWith('/session-rename');
+        .some(([name]) => {
+          return name === 'session-rename';
         });
       expect(any).toBe(true);
     });
@@ -1045,8 +1024,8 @@ describe('HistoryApp project and session mutations', () => {
 
     await waitFor(() => {
       const any = fetchMock.mock.calls
-        .some(([url]) => {
-          return toPath(url).endsWith('/session-delete');
+        .some(([name]) => {
+          return name === 'session-delete';
         });
       expect(any).toBe(true);
     });
@@ -1058,8 +1037,8 @@ describe('HistoryApp project and session mutations', () => {
 
     await waitFor(() => {
       const kept = fetchMock.mock.calls
-        .filter(([url]) => {
-          return toPath(url).endsWith('/session-delete');
+        .filter(([name]) => {
+          return name === 'session-delete';
         });
       expect(kept).toHaveLength(2);
     });
@@ -1068,8 +1047,8 @@ describe('HistoryApp project and session mutations', () => {
 
 describe('HistoryApp degraded data', () => {
   test('still renders the analytics pane when projects fail to load', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"offline"}', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('offline');
     }));
 
     render(<HistoryApp />);
@@ -1088,78 +1067,71 @@ describe('HistoryApp degraded data', () => {
 
 describe('HistoryApp keyboard shortcuts', () => {
   const stubShell = (): void => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        const path = toPath(url);
+    stubRequests(vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
+      }
 
-        if (path.endsWith('/projects')) {
-          return Response.json(projectPayload);
-        }
+      if (name === 'stats') {
+        const answer = { stats: null };
+        return answer;
+      }
 
-        if (path.endsWith('/stats')) {
-          return Response.json({ stats: null });
-        }
+      if (name === 'storage') {
+        const answer = {
+          agents: [],
+          totalBytes: 0,
+          partial: false,
+        };
+        return answer;
+      }
 
-        if (path.endsWith('/prompts')) {
-          return Response.json({
-            prompts: [],
-            projects: [],
-            total: 0,
-          });
-        }
+      if (name === 'recent-edits') {
+        const answer = { files: [] };
+        return answer;
+      }
 
-        if (path.endsWith('/storage')) {
-          return Response.json({
-            agents: [],
-            totalBytes: 0,
-            partial: false,
-          });
-        }
-
-        if (path.endsWith('/recent-edits')) {
-          return Response.json({ files: [] });
-        }
-
-        if (path.endsWith('/settings')) {
-          return Response.json({
-            scopes: [{
-              scope: 'user',
-              path: '/home/.claude/settings.json',
-              exists: false,
-              readable: true,
-              permissions: {
-                allow: [],
-                deny: [],
-                ask: [],
-                additionalDirectories: [],
-              },
-              env: [],
-              preservedKeys: [],
-            }],
-          });
-        }
-
-        if (path.endsWith('/agent-setup')) {
-          return Response.json({
-            setups: [],
-            findings: [],
-            plugins: [],
-            trust: {
-              known: false,
-              trusted: false,
-              onboarded: false,
+      if (name === 'settings') {
+        const answer = {
+          scopes: [{
+            scope: 'user',
+            path: '/home/.claude/settings.json',
+            exists: false,
+            readable: true,
+            permissions: {
+              allow: [],
+              deny: [],
+              ask: [],
+              additionalDirectories: [],
             },
-          });
-        }
+            env: [],
+            preservedKeys: [],
+          }],
+        };
+        return answer;
+      }
 
-        return Response.json({
-          sessions: [],
-          hits: [],
-          truncated: false,
-        });
-      }),
-    );
+      if (name === 'agent-setup') {
+        const answer = {
+          setups: [],
+          findings: [],
+          plugins: [],
+          trust: {
+            known: false,
+            trusted: false,
+            onboarded: false,
+          },
+        };
+        return answer;
+      }
+
+      const answer = {
+        sessions: [],
+        hits: [],
+        truncated: false,
+      };
+      return answer;
+    }));
   };
 
   test('switches views by number and reloads projects', async () => {
@@ -1219,47 +1191,44 @@ describe('HistoryApp keyboard shortcuts', () => {
 
 describe('HistoryApp file edits', () => {
   test('opens the edits a session made beside its transcript, and jumps to the turn', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: RequestInfo | URL) => {
-        const path = toPath(url);
+    stubRequests(vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
+      }
 
-        if (path.endsWith('/projects')) {
-          return Response.json(projectPayload);
-        }
+      if (name === 'sessions') {
+        const alphaSessionsPayload = sessionsPayload('alpha');
+        return alphaSessionsPayload;
+      }
 
-        if (path.endsWith('/sessions')) {
-          const alphaSessionsPayload = sessionsPayload('alpha');
-          return Response.json(alphaSessionsPayload);
-        }
-
-        if (path.endsWith('/recent-edits')) {
-          return Response.json({
-            files: [{
-              path: '/repo/alpha/src/a.ts',
-              edits: 1,
-              writes: 0,
-              sessionCount: 1,
-              lastEditedMs: 1,
-              recent: [{
-                kind: 'edit',
-                sessionId: 's1',
-                sessionTitle: 'Login fix',
-                sessionFilePath: '/r/alpha/s1.jsonl',
-                timestampMs: Date.parse('2026-05-05T10:00:00Z'),
-                changes: 1,
-              }],
+      if (name === 'recent-edits') {
+        const answer = {
+          files: [{
+            path: '/repo/alpha/src/a.ts',
+            edits: 1,
+            writes: 0,
+            sessionCount: 1,
+            lastEditedMs: 1,
+            recent: [{
+              kind: 'edit',
+              sessionId: 's1',
+              sessionTitle: 'Login fix',
+              sessionFilePath: '/r/alpha/s1.jsonl',
+              timestampMs: Date.parse('2026-05-05T10:00:00Z'),
+              changes: 1,
             }],
-          });
-        }
+          }],
+        };
+        return answer;
+      }
 
-        if (path.endsWith('/messages')) {
-          return Response.json(messagesPayload);
-        }
+      if (name === 'messages') {
+        return messagesPayload;
+      }
 
-        return Response.json({ stats: null });
-      }),
-    );
+      const answer = { stats: null };
+      return answer;
+    }));
 
     render(<HistoryApp />);
     await screen.findByText('alpha');
@@ -1282,17 +1251,16 @@ describe('HistoryApp file edits', () => {
 
 describe('HistoryApp settings', () => {
   test('reads every project at once when the pinned card is chosen', async () => {
-    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    stubRequests(vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         stats: null,
-      });
+      };
+      return answer;
     }));
 
     render(<HistoryApp />);
@@ -1308,17 +1276,16 @@ describe('HistoryApp settings', () => {
   });
 
   test('deselects the previous project once All projects is chosen', async () => {
-    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    stubRequests(vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         stats: null,
-      });
+      };
+      return answer;
     }));
 
     render(<HistoryApp />);
@@ -1338,17 +1305,16 @@ describe('HistoryApp settings', () => {
   });
 
   test('deselects the previous project once a report agent chip is chosen', async () => {
-    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
-      const path = toPath(url);
-
-      if (path.endsWith('/projects')) {
-        return Response.json(projectPayload);
+    stubRequests(vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
       }
 
-      return Response.json({
+      const answer = {
         sessions: [],
         stats: null,
-      });
+      };
+      return answer;
     }));
 
     render(<HistoryApp />);
@@ -1369,12 +1335,13 @@ describe('HistoryApp settings', () => {
   });
 
   test('reaches about from the title bar menu, where there is no menu bar to hold it', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const openAbout = vi.fn<DesktopBindings['openAbout']>();
+    installBindings({ openAbout });
 
-    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => {
-      return toPath(url).endsWith('/projects')
-        ? Response.json(projectPayload)
-        : Response.json({ stats: null });
+    stubRequests(vi.fn((name: RequestName) => {
+      return name === 'projects'
+        ? projectPayload
+        : NO_STATS;
     }));
 
     render(<HistoryApp />);
@@ -1384,6 +1351,6 @@ describe('HistoryApp settings', () => {
     const aboutMenuitem = await screen.findByRole('menuitem', { name: 'About' });
     await userEvent.click(aboutMenuitem);
 
-    expect(open).toHaveBeenCalledWith('/about', 'ai-manager-about', expect.any(String));
+    expect(openAbout).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,10 +7,11 @@ import {
   vi,
 } from 'vitest';
 
-import { parseJsonContainer } from '@utils/jsonUtils';
+import { stubRequests } from '@mocks/desktopBindings';
 
 import { StoragePanel } from './StoragePanel';
 
+import type { RequestName } from '@lib/apis/messages';
 import type { StorageReport } from '@services/storage/storageService';
 import type { ComponentProps } from 'react';
 import type { AsyncResource } from '../../history-data';
@@ -113,20 +114,20 @@ afterEach(() => {
 });
 
 test('offers to free only what the agents can rebuild, once confirmed', async () => {
-  let asked: string | undefined;
+  let asked: object | undefined;
   const reloads: number[] = [];
 
-  vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-    asked = typeof init?.body === 'string' ? init.body : undefined;
+  stubRequests(vi.fn((_name: RequestName, body: object) => {
+    asked = body;
 
-    const body = Response.json({
+    const answer = {
       result: {
         removed: ['/home/.codex/cache'],
         freedBytes: 3_500_000,
         refused: [],
       },
-    });
-    return Promise.resolve(body);
+    };
+    return Promise.resolve(answer);
   }));
 
   const storage: ComponentProps<typeof StoragePanel>['storage'] = {
@@ -150,8 +151,7 @@ test('offers to free only what the agents can rebuild, once confirmed', async ()
 
   await userEvent.click(screen.getByRole('button', { name: 'Delete them' }));
 
-  const jsonContainer = parseJsonContainer(asked ?? '{}');
-  expect(jsonContainer).toEqual({ paths: ['/home/.codex/cache'] });
+  expect(asked).toEqual({ paths: ['/home/.codex/cache'] });
   const removedItemFreeingText = await screen.findByText('Removed 1 item, freeing 3MB.');
   expect(removedItemFreeingText).toBeDefined();
   expect(reloads).toHaveLength(1);
@@ -160,7 +160,7 @@ test('offers to free only what the agents can rebuild, once confirmed', async ()
 test('deletes nothing when the offer is dismissed', async () => {
   const fetchMock = vi.fn();
 
-  vi.stubGlobal('fetch', fetchMock);
+  stubRequests(fetchMock);
   render(<StoragePanel storage={resource('ready', report)} />);
 
   await userEvent.click(screen.getByRole('button', { name: 'Free up 3MB' }));
@@ -172,7 +172,7 @@ test('deletes nothing when the offer is dismissed', async () => {
 });
 
 test('says nothing was deleted when the removal failed', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => {
+  stubRequests(vi.fn(() => {
     const error = new Error('denied');
     return Promise.reject(error);
   }));

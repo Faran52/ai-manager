@@ -16,7 +16,6 @@ export const JSONL_SUFFIX = '.jsonl';
  * files, so pruning them is the difference between a one-second scan and not.
  */
 export const SKIPPED_SCAN_DIRS: ReadonlySet<string> = new Set([
-  '.astro',
   '.cache',
   '.git',
   '.gradle',

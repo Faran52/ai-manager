@@ -10,8 +10,7 @@
 一个快速、本地优先的 AI 编程会话历史查看器。直接从磁盘读取记录：没有后台进程，
 没有账号，没有遥测。
 
-基于 [Astro](https://astro.build) 岛屿架构，并通过
-[Electron](https://www.electronjs.org/)发布为桌面应用。
+使用 [Electron](https://www.electronjs.org/) 和 React 构建的桌面应用。
 
 ![带可展开工具卡片的会话记录](../screenshots/zh-CN/sessions.jpg)
 
@@ -62,29 +61,26 @@
 ```bash
 pnpm install
 
-pnpm dev            # Web 开发服务器
+pnpm dev            # 启动应用，支持热重载
 pnpm check          # lint、stylelint、类型检查、测试(100%)、构建
-pnpm desktop        # 先构建一次，然后编译并启动桌面应用
-pnpm desktop:dev    # 包裹开发服务器的桌面外壳，热重载
+pnpm desktop        # 先构建一次，然后启动应用
 ```
-
-Node 适配器服务器也可单独运行：`node dist/server/entry.mjs`。
 
 结构采用 LintelJS 布局，[`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md) 是其约定：
 
 ```
+electron/             主进程、preload，以及读取磁盘的工作进程
 src/
-  pages/index.astro    唯一的客户端岛屿
-  pages/api/*.ts        POST 端点，短横线命名的文件名 = URL 片段
+  windows/              每个窗口一个 HTML 页面和入口
   components/ui/        基础组件
   components/features/  app-shell、sidebar、session-viewer、analytics 等
   lib/services/         磁盘读取器，每个文件夹一个 <domain>Service.ts
-  lib/apis/             传输契约、端点处理器、带类型的 fetch 客户端
+  lib/apis/             消息契约、请求处理器、带类型的客户端
   i18n/                 运行时、配置、语言命名空间
 ```
 
-数据流向为 `岛屿 → apiClient → /api 路由 → 服务 → 磁盘上的历史`。服务不触碰
-HTTP，访问某个领域只能通过它的 `@services/<domain>` 门面，这一点由 lint 强制。
+数据流向为 `窗口 → preload → 工作进程 → 服务 → 磁盘上的历史`。应用不开放
+任何端口，访问某个领域只能通过它的 `@services/<domain>` 门面，这一点由 lint 强制。
 
 ## 功能
 

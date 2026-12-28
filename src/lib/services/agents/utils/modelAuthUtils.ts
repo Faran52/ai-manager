@@ -36,12 +36,12 @@ export interface CursorModelAuth {
   readonly format: 'cursor';
 }
 
-export type ModelAuthState
-  = | AntigravityModelAuth
-    | ClaudeModelAuth
-    | CodexModelAuth
-    | CopilotModelAuth
-    | CursorModelAuth;
+export type ModelAuthState =
+  | AntigravityModelAuth
+  | ClaudeModelAuth
+  | CodexModelAuth
+  | CopilotModelAuth
+  | CursorModelAuth;
 
 const readClaudeModelAuth = async (claudeDir: string): Promise<ModelAuthState> => {
   const parsed = await readJsonFile(join(claudeDir, 'settings.json'));

@@ -1083,7 +1083,7 @@ describe('parser fallback arms', () => {
       type: 'assistant',
       uuid: 'a4',
       timestamp:
-  't',
+        't',
       message: {
         role: 'assistant',
         content: [{
@@ -1283,7 +1283,7 @@ describe('absent-field fallbacks across the parser', () => {
       agentType: undefined,
       description: undefined,
       prompt:
-  undefined,
+        undefined,
     });
   });
 
@@ -1367,13 +1367,13 @@ describe('absent-field fallbacks across the parser', () => {
   test('slash commands without args keep just the name', () => {
     const entry = parseFields({
       type:
-  'user',
+        'user',
       uuid: 'u',
       timestamp: 't',
       message: {
         role: 'user',
         content:
-  '<command-name>/clear</command-name>\n<command-message>clear</command-message>',
+          '<command-name>/clear</command-name>\n<command-message>clear</command-message>',
       },
     });
 
@@ -1546,7 +1546,7 @@ describe('mcp and server tool blocks', () => {
             type: 'server_tool_use',
             id: 's1',
             name: 'web_search',
-            input: { query: 'astro islands' },
+            input: { query: 'css grid' },
           },
           {
             type: 'server_tool_use',
@@ -1637,13 +1637,13 @@ describe('mcp and web tool results', () => {
     const outcome = outcomeOf(
       [{
         type: 'web_search_result',
-        title: 'Astro',
-        url: 'https://astro.build',
+        title: 'Example',
+        url: 'https://example.com',
         page_age: '2 days',
       }],
       'web_search_tool_result',
     );
-    expect(outcome).toBe('Astro\nhttps://astro.build\n2 days');
+    expect(outcome).toBe('Example\nhttps://example.com\n2 days');
   });
 
   test('reads a single result object, its string content and its nested parts', () => {

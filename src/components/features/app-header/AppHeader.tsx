@@ -18,8 +18,7 @@ export interface AppHeaderProps {
   readonly overflow?: ReactNode;
 }
 
-// The window carries no wordmark: on the desktop the OS draws the frame, and in
-// the browser there is none to draw.
+// The window carries no wordmark: the OS names it.
 export const AppHeader: FC<AppHeaderProps> = ({
   menu,
   projectName,

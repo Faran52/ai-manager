@@ -1,7 +1,5 @@
 import { useCallback } from 'react';
 
-import { openAbout, openSettings } from '../utils/appWindowUtils';
-
 import type { AppCommand } from '@config/appCommands';
 import type { AppView } from '../../app-header';
 
@@ -18,8 +16,12 @@ export const useAppCommands = ({
 }: AppCommandOptions): (command: AppCommand) => void => {
   return useCallback((command: AppCommand): void => {
     const actions: Record<AppCommand, () => void> = {
-      about: openAbout,
-      settings: openSettings,
+      about: () => {
+        void window.bindings.openAbout();
+      },
+      settings: () => {
+        void window.bindings.openSettings();
+      },
       viewSessions: () => {
         setView('sessions');
       },

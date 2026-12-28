@@ -14,9 +14,7 @@ import type { ProbeStage } from '../../updates';
 export interface AboutPanelProps {
   readonly stage: ProbeStage;
   readonly version: string | undefined;
-  // Absent in a browser, where there is no installed build to replace.
-  readonly onCheck?: (() => void)
-    | undefined;
+  readonly onCheck: () => void;
 }
 
 export const AboutPanel: FC<AboutPanelProps> = ({
@@ -56,32 +54,30 @@ export const AboutPanel: FC<AboutPanelProps> = ({
         </p>
       </div>
 
-      {onCheck != null && (
-        <div className="grid w-full gap-1.5">
-          <Button
-            variant="subtle"
-            size="sm"
-            disabled={stage === 'checking'}
-            onClick={onCheck}
-            data-about-check
-          >
-            {t('checkUpdates')}
-          </Button>
+      <div className="grid w-full gap-1.5">
+        <Button
+          variant="subtle"
+          size="sm"
+          disabled={stage === 'checking'}
+          onClick={onCheck}
+          data-about-check
+        >
+          {t('checkUpdates')}
+        </Button>
 
-          {/* Held open rather than conditional, so an answer does not shift the
-              button out from under the cursor that just pressed it. Being
-              current is silence; only the failure takes a colour. */}
-          <p
-            data-about-report
-            className={cn(
-              'min-h-4 text-center text-body',
-              stage === 'failed' ? 'text-destructive' : 'text-muted-foreground',
-            )}
-          >
-            {report[stage]}
-          </p>
-        </div>
-      )}
+        {/* Held open rather than conditional, so an answer does not shift the
+            button out from under the cursor that just pressed it. Being
+            current is silence; only the failure takes a colour. */}
+        <p
+          data-about-report
+          className={cn(
+            'min-h-4 text-center text-body',
+            stage === 'failed' ? 'text-destructive' : 'text-muted-foreground',
+          )}
+        >
+          {report[stage]}
+        </p>
+      </div>
     </div>
   );
 };

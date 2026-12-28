@@ -11,8 +11,6 @@ import { appConfig } from '@config/appConfig';
 import { fetchMessages } from '@lib/apis/apiClient';
 import { toErrorMessage } from '@utils/errorUtils';
 
-import { subscribeToSessionChanges } from '../utils/changeStreamUtils';
-
 import type { AgentId } from '@config/agents';
 import type { HistoryEntry } from '@services/history/historyService';
 import type { SessionPage } from '@services/session/sessionService';
@@ -216,7 +214,7 @@ export const useMessages = (
       return undefined;
     }
 
-    return subscribeToSessionChanges(filePath, () => {
+    return window.bindings.watchSession(filePath, () => {
       setFeed((current) => {
         const next: Feed = current.phase === 'loading'
           ? current

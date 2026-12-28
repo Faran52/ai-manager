@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { useProjectStats } from './useProjectStats';
 
 import type { ProjectSummary } from '@services/history/historyService';
@@ -51,7 +53,7 @@ afterEach(() => {
 describe('useProjectStats', () => {
   test('skips fetching without a project', async () => {
     const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
 
     const { result } = renderHook(() => {
       return useProjectStats(null);
@@ -66,9 +68,9 @@ describe('useProjectStats', () => {
   });
 
   test('loads and reloads stats for a project', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      const json = JSON.stringify({ stats });
-      return new Response(json);
+    stubRequests(vi.fn(() => {
+      const json = { stats };
+      return json;
     }));
 
     const { result } = renderHook(() => {
@@ -83,12 +85,12 @@ describe('useProjectStats', () => {
 
 describe('useProjectStats reload and errors', () => {
   test('reports failures and supports reload', async () => {
-    const fetchMock = vi.fn((): Promise<Response> => {
-      const response = new Response('{"error":"stats down"}', { status: 500 });
+    const fetchMock = vi.fn((): Promise<object> => {
+      const response = failWith('stats down');
       return Promise.resolve(response);
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
     const { result } = renderHook(() => {
       return useProjectStats(PROJECT);
     });
@@ -98,8 +100,8 @@ describe('useProjectStats reload and errors', () => {
     });
 
     fetchMock
-      .mockImplementation((): Promise<Response> => {
-        const response = new Response(JSON.stringify({ stats }));
+      .mockImplementation((): Promise<object> => {
+        const response = { stats };
         return Promise.resolve(response);
       });
 
@@ -115,16 +117,13 @@ describe('useProjectStats reload and errors', () => {
 
 describe('useProjectStats unmount safety', () => {
   test('ignores resolutions after unmount', () => {
-    let resolveFetch!: (value: Response) => void;
+    let resolveFetch!: (value: object) => void;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        return new Promise<Response>((resolve) => {
-          resolveFetch = resolve;
-        });
-      }),
-    );
+    stubRequests(vi.fn(() => {
+      return new Promise<object>((resolve) => {
+        resolveFetch = resolve;
+      });
+    }));
 
     const { result, unmount } = renderHook(() => {
       return useProjectStats(PROJECT);
@@ -133,8 +132,7 @@ describe('useProjectStats unmount safety', () => {
     expect(result.current.data).toBeUndefined();
 
     unmount();
-    const parsed: unknown = JSON.parse('{"stats":null}');
-    resolveFetch(Response.json(parsed));
+    resolveFetch({ stats: null });
 
     expect(result.current.data).toBeUndefined();
   });

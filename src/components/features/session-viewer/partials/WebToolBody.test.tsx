@@ -7,15 +7,15 @@ import type { ComponentProps } from 'react';
 test('shows the query for a search', () => {
   const input: ComponentProps<typeof WebToolBody>['input'] = {
     kind: 'web-search',
-    query: 'astro islands',
+    query: 'css grid',
   };
 
   render(
     <WebToolBody input={input} />,
   );
 
-  const astroIslandsText = screen.getByText('astro islands');
-  expect(astroIslandsText).toBeDefined();
+  const cssGridText = screen.getByText('css grid');
+  expect(cssGridText).toBeDefined();
   const queryText = screen.getByText('query');
   expect(queryText).toBeDefined();
 });

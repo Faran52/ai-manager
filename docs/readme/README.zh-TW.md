@@ -10,8 +10,7 @@
 一個快速、以本機為主的 AI 程式設計工作階段紀錄檢視器。直接從磁碟讀取紀錄：
 沒有背景服務、沒有帳號、沒有遙測。
 
-以 [Astro](https://astro.build) 島嶼架構建構，並透過
-[Electron](https://www.electronjs.org/)發佈為桌面應用程式。
+使用 [Electron](https://www.electronjs.org/) 與 React 建構的桌面應用程式。
 
 ![具有可展開工具卡片的工作階段紀錄](../screenshots/zh-TW/sessions.jpg)
 
@@ -62,29 +61,26 @@
 ```bash
 pnpm install
 
-pnpm dev            # Web 開發伺服器
+pnpm dev            # 啟動應用程式，支援熱重載
 pnpm check          # lint、stylelint、型別檢查、測試(100%)、建置
-pnpm desktop        # 先建置一次，接著編譯並啟動桌面應用程式
-pnpm desktop:dev    # 包住開發伺服器的桌面外殼，熱重載
+pnpm desktop        # 先建置一次，接著啟動應用程式
 ```
-
-Node 轉接器伺服器也可單獨執行：`node dist/server/entry.mjs`。
 
 結構採用 LintelJS 佈局，`plugins/linteljs/skills/linteljs/SKILL.md` 是其規約：
 
 ```
+electron/             主行程、preload，以及讀取磁碟的工作行程
 src/
-  pages/index.astro    唯一的用戶端島嶼
-  pages/api/*.ts        POST 端點，短橫線命名的檔名 = URL 區段
+  windows/              每個視窗一個 HTML 頁面與進入點
   components/ui/        基礎元件
   components/features/  app-shell、sidebar、session-viewer、analytics 等
   lib/services/         磁碟讀取器，每個資料夾一個 <domain>Service.ts
-  lib/apis/             傳輸契約、端點處理器、具型別的 fetch 用戶端
+  lib/apis/             訊息契約、請求處理器、具型別的用戶端
   i18n/                 執行環境、設定、語系命名空間
 ```
 
-資料流向為 `島嶼 → apiClient → /api 路由 → 服務 → 磁碟上的紀錄`。服務不觸碰
-HTTP，存取某個領域只能透過它的 `@services/<domain>` 門面，這一點由 lint 強制。
+資料流向為 `視窗 → preload → 工作行程 → 服務 → 磁碟上的紀錄`。應用程式不開放
+任何連接埠，存取某個領域只能透過它的 `@services/<domain>` 門面，這一點由 lint 強制。
 
 ## 功能
 

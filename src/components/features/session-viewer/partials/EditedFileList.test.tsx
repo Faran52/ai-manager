@@ -6,10 +6,11 @@ import {
   vi,
 } from 'vitest';
 
-import { parseJsonContainer } from '@utils/jsonUtils';
+import { stubRequests } from '@mocks/desktopBindings';
 
 import { EditedFileList } from './EditedFileList';
 
+import type { RequestName } from '@lib/apis/messages';
 import type { EditedFile } from '@services/edits/editsService';
 
 const NOW = Date.parse('2026-08-28T12:00:00Z');
@@ -135,11 +136,11 @@ test('opens the session an edit came from', async () => {
 });
 
 test('opens the stored changes for the session that made them', async () => {
-  let asked: string | undefined;
-  const fetchMock = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-    asked = typeof init?.body === 'string' ? init.body : undefined;
+  let asked: object | undefined;
+  const fetchMock = vi.fn((_name: RequestName, body: object) => {
+    asked = body;
 
-    const body = Response.json({
+    const answer = {
       history: {
         path: '/repo/src/a.ts',
         versions: [{
@@ -159,11 +160,11 @@ test('opens the stored changes for the session that made them', async () => {
         }],
         firstRecorded: true,
       },
-    });
-    return Promise.resolve(body);
+    };
+    return Promise.resolve(answer);
   });
 
-  vi.stubGlobal('fetch', fetchMock);
+  stubRequests(fetchMock);
 
   const files = [file];
 
@@ -183,8 +184,7 @@ test('opens the stored changes for the session that made them', async () => {
 
   const writtenText = await screen.findByText('+written');
   expect(writtenText).toBeDefined();
-  const jsonContainer = parseJsonContainer(asked ?? '{}');
-  expect(jsonContainer).toMatchObject({ sessionId: 's1' });
+  expect(asked).toMatchObject({ sessionId: 's1' });
 
   await userEvent.click(screen.getAllByLabelText('Show changes')[0] ?? document.body);
 

@@ -22,6 +22,8 @@ import {
 
 import { ToastProvider } from '@ui/index';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { SidebarPane, type SidebarPaneProps } from './SidebarPane';
 
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
@@ -350,7 +352,12 @@ describe('SidebarPane id fallback', () => {
 describe('SidebarPane context actions', () => {
   test('copies project and session details from right-click menus', async () => {
     const writeText = vi.fn();
-    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    vi.stubGlobal('navigator', {
+      platform: 'MacIntel',
+      clipboard: { writeText },
+    });
+
     const projectWithPath = {
       ...project('p1', 'webapp'),
       actualPath: "/repo/team's-app",
@@ -782,14 +789,15 @@ describe('SidebarPane bulk actions', () => {
   test('exports the selected sessions to a file', async () => {
     const clicked = vi.fn();
 
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json({
+    stubRequests(vi.fn(() => {
+      const answer = {
         entries: [],
         total: 0,
         messageCount: 0,
         hasMore: false,
         nextOffset: 0,
-      });
+      };
+      return answer;
     }));
 
     vi.stubGlobal('URL', {
@@ -831,14 +839,15 @@ describe('SidebarPane bulk actions', () => {
   test('names the export file generically when no project is selected', async () => {
     const names: string[] = [];
 
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json({
+    stubRequests(vi.fn(() => {
+      const answer = {
         entries: [],
         total: 0,
         messageCount: 0,
         hasMore: false,
         nextOffset: 0,
-      });
+      };
+      return answer;
     }));
 
     vi.stubGlobal('URL', {
@@ -881,14 +890,15 @@ describe('SidebarPane bulk actions', () => {
   test('names the export file for the report agent when no project is selected', async () => {
     const names: string[] = [];
 
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json({
+    stubRequests(vi.fn(() => {
+      const answer = {
         entries: [],
         total: 0,
         messageCount: 0,
         hasMore: false,
         nextOffset: 0,
-      });
+      };
+      return answer;
     }));
 
     vi.stubGlobal('URL', {
@@ -931,8 +941,8 @@ describe('SidebarPane bulk actions', () => {
   });
 
   test('says so when a selected session could not be exported', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"gone"}', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('gone');
     }));
 
     const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];

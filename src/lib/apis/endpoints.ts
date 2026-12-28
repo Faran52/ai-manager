@@ -1,7 +1,4 @@
-/*
- * The route adapters in src/pages/api all import from here, so this stays the
- * one name they know. The handlers themselves live by resource under ./utils.
- */
+// The one name the worker imports. The handlers themselves live by resource under ./utils.
 export * from './utils/agentEndpointUtils';
 export * from './utils/changesEndpointUtils';
 export * from './utils/endpointDepsUtils';

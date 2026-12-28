@@ -200,23 +200,23 @@ const entriesOf = (
     ...(task == null
       ? []
       : [{
-        kind: 'user',
-        uuid: `${id}-task`,
-        timestamp,
-        sidechain: false,
-        meta: false,
-        text: task.text,
-        outcomes: [],
-      } satisfies HistoryEntry]),
+          kind: 'user',
+          uuid: `${id}-task`,
+          timestamp,
+          sidechain: false,
+          meta: false,
+          text: task.text,
+          outcomes: [],
+        } satisfies HistoryEntry]),
     ...(blocks.length === 0
       ? []
       : [{
-        kind: 'assistant',
-        uuid: `${id}-work`,
-        timestamp,
-        sidechain: false,
-        blocks,
-      } satisfies HistoryEntry]),
+          kind: 'assistant',
+          uuid: `${id}-work`,
+          timestamp,
+          sidechain: false,
+          blocks,
+        } satisfies HistoryEntry]),
   ];
   return historyEntries;
 };

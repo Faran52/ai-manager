@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { stubRequests } from '@mocks/desktopBindings';
+
 import { AgentSetupPanel } from './AgentSetupPanel';
 
 import type { AgentSetup } from '@services/agents/agentsService';
@@ -385,8 +387,8 @@ test('leads with each problem and the way to its settings', async () => {
 });
 
 test('opens the plugin table in a dialog and closes it again', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => {
-    const response = new Response(JSON.stringify({ costs: [] }), { status: 200 });
+  stubRequests(vi.fn(() => {
+    const response = { costs: [] };
     return Promise.resolve(response);
   }));
 
@@ -434,8 +436,8 @@ test('opens the plugin table in a dialog and closes it again', async () => {
 });
 
 test('opens an agent\'s configuration in a dialog and closes it again', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => {
-    const response = new Response(JSON.stringify({ scopes: [] }), { status: 200 });
+  stubRequests(vi.fn(() => {
+    const response = { scopes: [] };
     return Promise.resolve(response);
   }));
 
@@ -559,8 +561,8 @@ test('shows one card per Claude profile, each with its own findings', () => {
 });
 
 test('opens a profile card\'s own plugins, not the default root\'s', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => {
-    const response = new Response(JSON.stringify({ costs: [] }), { status: 200 });
+  stubRequests(vi.fn(() => {
+    const response = { costs: [] };
     return Promise.resolve(response);
   }));
 

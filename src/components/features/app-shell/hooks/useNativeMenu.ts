@@ -13,14 +13,11 @@ import { applicationMenu } from '../utils/appMenuUtils';
 // else the title bar carries the menu.
 const MENU_PLATFORM = 'darwin';
 
-const install = async (
-  bindings: DesktopBindings,
-  items: readonly AppMenuItem[],
-): Promise<void> => {
-  const desktopPlatform = await bindings.desktopPlatform();
+const install = async (items: readonly AppMenuItem[]): Promise<void> => {
+  const desktopPlatform = await window.bindings.desktopPlatform();
 
   if (desktopPlatform === MENU_PLATFORM) {
-    await bindings.setApplicationMenu(items);
+    await window.bindings.setApplicationMenu(items);
   }
 };
 
@@ -43,9 +40,7 @@ export const useNativeMenu = (run: (command: AppCommand) => void): void => {
   }, [run]);
 
   useEffect(() => {
-    if (window.bindings != null) {
-      const items = applicationMenu(t);
-      void install(window.bindings, items);
-    }
+    const items = applicationMenu(t);
+    void install(items);
   }, [t]);
 };

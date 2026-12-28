@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { SettingsView } from './SettingsView';
 
 import type { ScopeSettings, SettingsScope } from '@services/settings/settingsService';
@@ -235,8 +237,9 @@ test('says so when the chosen scope is not among the loaded ones', () => {
 test('saves an edited rule list and reloads', async () => {
   const reload = vi.fn();
 
-  vi.stubGlobal('fetch', vi.fn(() => {
-    return Response.json({ scope: scope('user') });
+  stubRequests(vi.fn(() => {
+    const answer = { scope: scope('user') };
+    return answer;
   }));
 
   render(
@@ -260,8 +263,8 @@ test('saves an edited rule list and reloads', async () => {
 });
 
 test('reports a failed save', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => {
-    return new Response('{"error":"read-only file system"}', { status: 500 });
+  stubRequests(vi.fn(() => {
+    return failWith('read-only file system');
   }));
 
   render(
@@ -279,8 +282,9 @@ test('reports a failed save', async () => {
 });
 
 test('edits directories and environment variables before saving', async () => {
-  vi.stubGlobal('fetch', vi.fn(() => {
-    return Response.json({ scope: scope('user') });
+  stubRequests(vi.fn(() => {
+    const answer = { scope: scope('user') };
+    return answer;
   }));
 
   render(

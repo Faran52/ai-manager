@@ -4,8 +4,6 @@ import { appShortcuts, type ShortcutSpec } from '@config/shortcuts';
 
 import { isTypingTarget, matchesShortcut } from '@utils/shortcutUtils';
 
-import { openSettings } from '../utils/appWindowUtils';
-
 import type { AppView } from '../../app-header';
 
 export interface AppShortcuts {
@@ -14,6 +12,10 @@ export interface AppShortcuts {
   readonly shortcutsOpen: boolean;
   readonly setShortcutsOpen: (open: boolean) => void;
 }
+
+const openSettings = (): void => {
+  void window.bindings.openSettings();
+};
 
 /*
  * The global keys and the dialogs they open. One listener for every binding,

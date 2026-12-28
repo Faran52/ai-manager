@@ -40,8 +40,8 @@ export const Switch: FC<SwitchProps> = ({
       )}
     >
       {/*
-        * A CSS transform, not a Motion spring: the travel is signed, and reading
-        * the document direction during render breaks server rendering.
+        * A CSS transform, not a Motion spring: the travel is signed, so it follows
+        * the document direction.
         */}
       <SwitchThumb
         className={cn(

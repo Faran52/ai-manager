@@ -1,148 +1,126 @@
-// Launches a packaged build and asks its window whether it came up: CI runs this, a desktop need not.
-import { spawn } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
-import { setTimeout as sleep } from 'node:timers/promises';
+// Launches a packaged build and uses it: CI runs this, a desktop need not.
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 
-interface PageTarget {
-  readonly url: string;
-  readonly webSocketDebuggerUrl: string;
-}
+import {
+  _electron as electron,
+  type ElectronApplication,
+  type Page,
+} from 'playwright-core';
 
-const DEBUG_PORT = 9222;
-const ATTEMPTS = 60;
-const SECOND_MS = 1000;
+const FORMER_ORIGIN = 'http://127.0.0.1:41780';
+const CARRIED_KEY = 'smoke-carried-over';
 
 const [
   ,
   ,
-  executable,
+  executablePath,
   screenshot,
 ] = process.argv;
 
-if (executable == null || screenshot == null) {
+if (executablePath == null || screenshot == null) {
   throw new Error('usage: node scripts/smokeShell.ts <executable> <screenshot.png>');
 }
 
-const textAt = (value: object, key: string): string => {
-  const text: unknown = Reflect.get(value, key);
-
-  return typeof text === 'string' ? text : '';
-};
-
-const toPage = (value: unknown): PageTarget | undefined => {
-  if (typeof value !== 'object' || value === null || textAt(value, 'type') !== 'page') {
-    return undefined;
-  }
-
-  const page: PageTarget = {
-    url: textAt(value, 'url'),
-    webSocketDebuggerUrl: textAt(value, 'webSocketDebuggerUrl'),
-  };
-
-  return page.url.startsWith('http://127.0.0.1:') ? page : undefined;
-};
-
-const findPage = async (): Promise<PageTarget | undefined> => {
-  try {
-    const response = await fetch(`http://127.0.0.1:${String(DEBUG_PORT)}/json`);
-    const targets: unknown = await response.json();
-
-    return Array.isArray(targets)
-      ? targets
-          .map(toPage)
-          .find(Boolean)
-      : undefined;
-  }
-  catch {
-    return undefined;
-  }
-};
-
-const waitForPage = async (): Promise<PageTarget> => {
-  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    const page = await findPage();
-
-    if (page != null) {
-      return page;
-    }
-
-    await sleep(SECOND_MS);
-  }
-
-  throw new Error('no window opened');
-};
-
-const ask = async (page: PageTarget, method: string, params: object): Promise<string> => {
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
-
-  const reply = await new Promise<string>((resolve, reject) => {
-    socket
-      .addEventListener('error', () => {
-        reject(new Error('the window closed its debugger'));
-      });
-
-    socket
-      .addEventListener('message', (event) => {
-        resolve(String(event.data));
-      });
-
-    socket
-      .addEventListener('open', () => {
-        const request = JSON.stringify({
-          id: 1,
-          method,
-          params,
-        });
-        socket.send(request);
-      });
+const launch = (): Promise<ElectronApplication> => {
+  return electron.launch({
+    executablePath,
+    args: ['--no-sandbox'],
   });
-
-  socket.close();
-
-  return reply;
 };
 
-// The interface drawn, the preload's bindings present, and the server answering a real request.
-const PROBE = `(async () => {
-  const until = Date.now() + 30000;
-  while (document.querySelector('.titlebar') == null && Date.now() < until) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  const projects = await fetch('/api/projects', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: '{}',
-  });
-  const platform = await window.bindings?.desktopPlatform();
-  const drawn = document.querySelector('.titlebar') != null;
-  return drawn && platform != null && projects.ok
-    ? 'shell-ready'
-    : 'shell-broken ' + JSON.stringify({ drawn, platform, status: projects.status });
-})()`;
+const isMainWindow = (page: Page): boolean => {
+  return page
+    .url()
+    .startsWith('app://ai-manager/index.html');
+};
 
-const shell = spawn(executable, [`--remote-debugging-port=${String(DEBUG_PORT)}`, '--no-sandbox'], {
-  stdio: 'inherit',
-});
+const openWindow = async (shell: ElectronApplication): Promise<Page> => {
+  const page = shell
+    .windows()
+    .find(isMainWindow) ?? await shell.waitForEvent('window', isMainWindow);
+
+  await page
+    .locator('.titlebar')
+    .waitFor();
+
+  return page;
+};
+
+const first = await launch();
+const userData = await first
+  .evaluate(({ app }) => {
+    return app.getPath('userData');
+  });
 
 try {
-  const page = await waitForPage();
-  const answer = await ask(page, 'Runtime.evaluate', {
-    expression: PROBE,
-    awaitPromise: true,
-    returnByValue: true,
-  });
+  const page = await openWindow(first);
+  const answer = await page
+    .evaluate(() => {
+      return window.bindings.request('projects', {});
+    });
 
-  const captured = await ask(page, 'Page.captureScreenshot', { format: 'png' });
-  const image = /"data":"([^"]+)"/u.exec(captured)?.[1] ?? '';
-  const bytes = Buffer.from(image, 'base64');
-  await writeFile(screenshot, bytes);
-
-  if (!answer.includes('"value":"shell-ready"')) {
-    throw new Error(answer);
+  if (!('projects' in answer)) {
+    throw new Error('the worker did not list the projects');
   }
 
-  process.stdout.write('the packaged app opened its window and answered\n');
+  await page.screenshot({ path: screenshot });
+
+  const settingsOpened = first.waitForEvent('window');
+
+  await page
+    .evaluate(() => {
+      return window.bindings.openSettings();
+    });
+
+  const settings = await settingsOpened;
+
+  await settings
+    .getByRole('radio')
+    .first()
+    .waitFor();
+
+  // What a release before this one left behind: a preference at the address of its server.
+  await first
+    .evaluate(async ({ BrowserWindow, protocol }, { origin, key }) => {
+      protocol
+        .handle('http', () => {
+          return new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+        });
+
+      const former = new BrowserWindow({ show: false });
+      await former.loadURL(origin);
+      await former.webContents.executeJavaScript(`localStorage.setItem('${key}', 'kept')`);
+      former.webContents.session.flushStorageData();
+      former.destroy();
+      protocol.unhandle('http');
+    }, {
+      origin: FORMER_ORIGIN,
+      key: CARRIED_KEY,
+    });
 }
 finally {
-  shell.kill();
+  await first.close();
 }
+
+const marker = join(userData, 'preferences-carried-over');
+await rm(marker);
+
+const second = await launch();
+
+try {
+  const page = await openWindow(second);
+  const carried = await page
+    .evaluate((key) => {
+      return localStorage.getItem(key);
+    }, CARRIED_KEY);
+
+  if (carried !== 'kept') {
+    throw new Error('the preferences of an earlier release were lost');
+  }
+}
+finally {
+  await second.close();
+}
+
+process.stdout.write('the packaged app opened, answered and kept its preferences\n');

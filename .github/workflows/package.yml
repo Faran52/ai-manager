@@ -7,7 +7,11 @@ on:
     branches-ignore:
       - main
     paths:
+      - 'electron/**'
+      - 'public/**'
       - 'scripts/**'
+      - 'src/**'
+      - 'electron.vite.config.ts'
       - 'build/**'
       - 'electron-builder.yml'
       - 'package.json'
@@ -23,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-latest
             executable: release/mac-arm64/AI Manager.app/Contents/MacOS/AI Manager
           - os: ubuntu-latest
             executable: release/linux-unpacked/ai-manager

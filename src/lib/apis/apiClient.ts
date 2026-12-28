@@ -48,62 +48,11 @@ import type {
   WriteSettingsResponse,
 } from './contracts';
 
-const isObject = (value: unknown): value is object => {
-  return typeof value === 'object' && value !== null;
-};
-
-const errorMessageFrom = async (response: Response, label: string): Promise<string> => {
-  try {
-    const text = await response.text();
-    const body: unknown = JSON.parse(text);
-
-    if (isObject(body) && 'error' in body && typeof body.error === 'string' && body.error.length > 0) {
-      return body.error;
-    }
-  }
-  catch {
-  }
-
-  return `${label} failed (${String(response.status)})`;
-};
-
 const requestEndpoint = async <T extends object>(endpoint: EndpointDefinition<T>, body: object): Promise<T> => {
-  let response: Response;
+  const payload = await window.bindings.request(endpoint.name, body);
 
-  try {
-    response = await fetch(endpoint.path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-  }
-  catch {
-    throw new Error(`${endpoint.label} unreachable`);
-  }
-
-  if (!response.ok) {
-    const messageFrom = await errorMessageFrom(response, endpoint.label);
-    throw new Error(messageFrom);
-  }
-
-  let text = '';
-
-  try {
-    text = await response.text();
-  }
-  catch {
-    throw new Error(`${endpoint.label} returned an unreadable body`);
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(text);
-
-    if (isObject(parsed) && endpoint.accepts(parsed)) {
-      return parsed;
-    }
-  }
-  catch {
-    throw new Error(`${endpoint.label} returned malformed JSON`);
+  if (endpoint.accepts(payload)) {
+    return payload;
   }
 
   throw new Error(`${endpoint.label} returned an unexpected shape`);

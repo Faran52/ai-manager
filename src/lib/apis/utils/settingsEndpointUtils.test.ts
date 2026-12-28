@@ -9,8 +9,7 @@ import {
 } from 'vitest';
 
 import {
-  jsonOf,
-  post,
+  refusalsOf,
   stubAgentEnv,
 } from '@mocks/endpointRequestFixtures';
 
@@ -37,8 +36,8 @@ describe('settings endpoints', () => {
     const secondTempDir = tmpdir();
     const project = await mkdtemp(join(secondTempDir, 'settings-api-project-'));
 
-    const readSettings = await handleReadSettings(post({ projectPath: project }), { home });
-    const json = await jsonOf(readSettings);
+    const readSettings = await handleReadSettings({ projectPath: project }, { home });
+    const json = readSettings;
 
     expect(json)
       .toMatchObject({ scopes: [
@@ -47,20 +46,23 @@ describe('settings endpoints', () => {
         { scope: 'local' },
       ] });
 
-    const codexReadSettings = await handleReadSettings(post({
+    const codexReadSettings = await handleReadSettings({
       projectPath: project,
       agent: 'codex',
-    }), { home });
-    const codexJson = await jsonOf(codexReadSettings);
+    }, { home });
+    const codexJson = codexReadSettings;
     expect(codexJson).toMatchObject({ scopes: [{ editable: false }] });
 
-    const nonsenseReadSettings = (await handleReadSettings(post({
-      projectPath: project,
-      agent: 'nonsense',
-    }), { home }));
-    expect(nonsenseReadSettings.status).toBe(400);
+    const refusals = await refusalsOf([
+      handleReadSettings({
+        projectPath: project,
+        agent: 'nonsense',
+      }, { home }),
+    ]);
 
-    const written = await handleWriteSettings(post({
+    expect(refusals).toHaveLength(1);
+
+    const written = await handleWriteSettings({
       projectPath: project,
       scope: 'project',
       patch: {
@@ -74,11 +76,9 @@ describe('settings endpoints', () => {
           value: 'b',
         }],
       },
-    }), { home });
+    }, { home });
 
-    expect(written.status).toBe(200);
-
-    const secondJson = await jsonOf(written);
+    const secondJson = written;
 
     expect(secondJson).toMatchObject({
       scope: {
@@ -93,78 +93,67 @@ describe('settings endpoints', () => {
     const tempDir = tmpdir();
     const home = await mkdtemp(join(tempDir, 'settings-api-bad-'));
 
-    const readSettings = (await handleReadSettings(post({}), { home }));
-    expect(readSettings.status).toBe(400);
-    const nonsenseReadSettings = (await handleReadSettings(post('nonsense'), { home }));
-    expect(nonsenseReadSettings.status).toBe(400);
-    const writeSettings = (await handleWriteSettings(post('nonsense'), { home }));
-    expect(writeSettings.status).toBe(400);
-
-    const repoWriteSettings = (await handleWriteSettings(post({
-      projectPath: '/repo',
-      scope: 'global',
-      patch: emptyPatch,
-    }), { home }));
-    expect(repoWriteSettings.status).toBe(400);
-
-    const withoutEnv = await handleWriteSettings(post({
-      projectPath: '/repo',
-      scope: 'user',
-      patch: { permissions: emptyPatch.permissions },
-    }), { home });
-
-    expect(withoutEnv.status).toBe(400);
-
-    const secondWriteSettings = (await handleWriteSettings(post({
-      projectPath: '/repo',
-      scope: 'user',
-      patch: { env: [] },
-    }), { home }));
-    expect(secondWriteSettings.status).toBe(400);
-
-    const thirdWriteSettings = (await handleWriteSettings(post({
-      projectPath: '/repo',
-      scope: 'user',
-      patch: {
-        permissions: {
-          allow: [7],
-          deny: [],
-          ask: [],
-          additionalDirectories: [],
+    const refusals = await refusalsOf([
+      handleReadSettings({}, { home }),
+      handleWriteSettings({
+        projectPath: '/repo',
+        scope: 'global',
+        patch: emptyPatch,
+      }, { home }),
+      handleWriteSettings({
+        projectPath: '/repo',
+        scope: 'user',
+        patch: { permissions: emptyPatch.permissions },
+      }, { home }),
+      handleWriteSettings({
+        projectPath: '/repo',
+        scope: 'user',
+        patch: { env: [] },
+      }, { home }),
+      handleWriteSettings({
+        projectPath: '/repo',
+        scope: 'user',
+        patch: {
+          permissions: {
+            allow: [7],
+            deny: [],
+            ask: [],
+            additionalDirectories: [],
+          },
+          env: [],
         },
-        env: [],
-      },
-    }), { home }));
-    expect(thirdWriteSettings.status).toBe(400);
+      }, { home }),
+      handleWriteSettings({
+        projectPath: '/repo',
+        scope: 'user',
+        patch: {
+          ...emptyPatch,
+          env: [{ name: 'A' }],
+        },
+      }, { home }),
+      handleWriteSettings({
+        projectPath: '/repo',
+        scope: 'user',
+        patch: 'nope',
+      }, { home }),
+    ]);
 
-    const fourthWriteSettings = (await handleWriteSettings(post({
-      projectPath: '/repo',
-      scope: 'user',
-      patch: {
-        ...emptyPatch,
-        env: [{ name: 'A' }],
-      },
-    }), { home }));
-    expect(fourthWriteSettings.status).toBe(400);
-
-    const fifthWriteSettings = (await handleWriteSettings(post({
-      projectPath: '/repo',
-      scope: 'user',
-      patch: 'nope',
-    }), { home }));
-    expect(fifthWriteSettings.status).toBe(400);
+    expect(refusals).toHaveLength(7);
   });
 
   test('refuses a project write that names no project', async () => {
     const tempDir = tmpdir();
     const home = await mkdtemp(join(tempDir, 'settings-api-noproject-'));
 
-    const writeSettings = (await handleWriteSettings(post({
-      projectPath: '',
-      scope: 'project',
-      patch: emptyPatch,
-    }), { home }));
-    expect(writeSettings.status).toBe(400);
+    const refusals = await refusalsOf([
+      handleWriteSettings({
+        projectPath: '',
+        scope: 'project',
+        patch: emptyPatch,
+      }, { home }),
+    ]);
+
+    expect(refusals).toHaveLength(1);
   });
 });
 
@@ -179,22 +168,25 @@ describe('Claude profiles on the settings endpoint', () => {
     await mkdir(join(home, '.claude'), { recursive: true });
     await mkdir(personal, { recursive: true });
 
-    const readSettings = await handleReadSettings(post({
+    const readSettings = await handleReadSettings({
       projectPath: project,
       profile: 'Personal',
-    }), { home });
-    const body = await jsonOf(readSettings);
+    }, { home });
+    const body = readSettings;
 
-    if (body == null || !hasScopes(body)) {
+    if (!hasScopes(body)) {
       throw new Error('the settings read answered without scopes');
     }
 
     expect(body.scopes[0]?.path).toBe(join(personal, 'settings.json'));
 
-    const secondReadSettings = (await handleReadSettings(post({
-      projectPath: project,
-      profile: 7,
-    }), { home }));
-    expect(secondReadSettings.status).toBe(400);
+    const refusals = await refusalsOf([
+      handleReadSettings({
+        projectPath: project,
+        profile: 7,
+      }, { home }),
+    ]);
+
+    expect(refusals).toHaveLength(1);
   });
 });

@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { stubRequests } from '@mocks/desktopBindings';
+
 import { useAgentSetup } from './useAgentSetup';
 
 import type { AgentSetup } from '@services/agents/agentsService';
@@ -56,10 +58,10 @@ describe('useAgentSetup', () => {
 
   test('reads every project when given no project path', async () => {
     const fetchSpy = vi.fn(() => {
-      const response = new Response(JSON.stringify(EXPECTED_DATA));
+      const response = EXPECTED_DATA;
       return Promise.resolve(response);
     });
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
 
     const { result } = renderHook(() => {
       return useAgentSetup('');
@@ -75,12 +77,12 @@ describe('useAgentSetup', () => {
   });
 
   test('loads setup for a project', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      const json = JSON.stringify({
+    stubRequests(vi.fn(() => {
+      const json = {
         setups: SETUPS,
         findings: [],
-      });
-      return new Response(json);
+      };
+      return json;
     }));
 
     const { result } = renderHook(() => {
@@ -94,14 +96,14 @@ describe('useAgentSetup', () => {
 
   test('refetches when reloaded', async () => {
     const fetchSpy = vi.fn(() => {
-      const json = JSON.stringify({
+      const json = {
         setups: SETUPS,
         findings: [],
-      });
-      return new Response(json);
+      };
+      return json;
     });
 
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
 
     const { result } = renderHook(() => {
       return useAgentSetup('/repo');
@@ -127,14 +129,14 @@ describe('useAgentSetup', () => {
       release = resolve;
     });
 
-    vi.stubGlobal('fetch', vi.fn(async () => {
+    stubRequests(vi.fn(async () => {
       await pending;
 
-      const json = JSON.stringify({
+      const json = {
         setups: SETUPS,
         findings: [],
-      });
-      return new Response(json);
+      };
+      return json;
     }));
 
     const { result, unmount } = renderHook(() => {

@@ -6,6 +6,12 @@ version is missing here rather than shipping empty notes.
 
 ## 0.3.0
 
+### A desktop app only
+
+- The app no longer runs a local web server: no port is opened, and nothing else
+  on the machine can ask it for your sessions. The browser version is gone
+- Theme, language, accent and the other preferences carry over by themselves
+
 ### Fewer agents, each read properly
 
 - Eight agents are supported: Claude Code, Codex CLI, GitHub Copilot, Cursor,
@@ -40,7 +46,6 @@ version is missing here rather than shipping empty notes.
 
 - Both open in a window of their own on every platform, Windows included. The
   in-app dialog and sheet that repeated them are gone
-- In a browser the same pages open as popups
 
 ### A title bar on Windows and Linux
 

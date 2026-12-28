@@ -17,6 +17,7 @@ import {
 
 import { messageNavigatorOpenStorageKey, messageNavigatorWidthStorageKey } from '@config/storageKeys';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { intersect } from '@mocks/intersectionObserver';
 
 import { SessionViewer } from './SessionViewer';
@@ -33,31 +34,25 @@ afterEach(() => {
 });
 
 const stubPage = (): void => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => {
-      const json = JSON.stringify({
-        entries: [
-          {
-            kind: 'user',
-            uuid: 'u1',
-            timestamp: '2026-05-05T10:00:00Z',
-            sidechain: false,
-            meta: false,
-            text: 'the question',
-            outcomes: [],
-          },
-        ],
-        total: 4,
-        hasMore: true,
-        nextOffset: 1,
-      });
-      return new Response(
-        json,
-      );
-    },
-    ),
-  );
+  stubRequests(vi.fn(() => {
+    const json = {
+      entries: [
+        {
+          kind: 'user',
+          uuid: 'u1',
+          timestamp: '2026-05-05T10:00:00Z',
+          sidechain: false,
+          meta: false,
+          text: 'the question',
+          outcomes: [],
+        },
+      ],
+      total: 4,
+      hasMore: true,
+      nextOffset: 1,
+    };
+    return json;
+  }));
 };
 
 describe('SessionViewer', () => {
@@ -133,33 +128,28 @@ describe('SessionViewer', () => {
   test('appends the next page when load more is pressed', async () => {
     let callCount = 0;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        callCount += 1;
-        const first = callCount === 1;
+    stubRequests(vi.fn(() => {
+      callCount += 1;
+      const first = callCount === 1;
 
-        const json = JSON.stringify({
-          entries: [
-            {
-              kind: 'user',
-              uuid: first ? 'u1' : 'u2',
-              timestamp: 't',
-              sidechain: false,
-              meta: false,
-              text: first ? 'first chunk' : 'second chunk',
-              outcomes: [],
-            },
-          ],
-          total: 2,
-          hasMore: first,
-          nextOffset: first ? 1 : 2,
-        });
-        return new Response(
-          json,
-        );
-      }),
-    );
+      const json = {
+        entries: [
+          {
+            kind: 'user',
+            uuid: first ? 'u1' : 'u2',
+            timestamp: 't',
+            sidechain: false,
+            meta: false,
+            text: first ? 'first chunk' : 'second chunk',
+            outcomes: [],
+          },
+        ],
+        total: 2,
+        hasMore: first,
+        nextOffset: first ? 1 : 2,
+      };
+      return json;
+    }));
 
     render(
       <SessionViewer
@@ -188,33 +178,28 @@ describe('SessionViewer', () => {
   test('appends the next page when the end of the loaded rows comes into view', async () => {
     let callCount = 0;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        callCount += 1;
-        const first = callCount === 1;
+    stubRequests(vi.fn(() => {
+      callCount += 1;
+      const first = callCount === 1;
 
-        const json = JSON.stringify({
-          entries: [
-            {
-              kind: 'user',
-              uuid: first ? 'u1' : 'u2',
-              timestamp: 't',
-              sidechain: false,
-              meta: false,
-              text: first ? 'first chunk' : 'second chunk',
-              outcomes: [],
-            },
-          ],
-          total: 2,
-          hasMore: first,
-          nextOffset: first ? 1 : 2,
-        });
-        return new Response(
-          json,
-        );
-      }),
-    );
+      const json = {
+        entries: [
+          {
+            kind: 'user',
+            uuid: first ? 'u1' : 'u2',
+            timestamp: 't',
+            sidechain: false,
+            meta: false,
+            text: first ? 'first chunk' : 'second chunk',
+            outcomes: [],
+          },
+        ],
+        total: 2,
+        hasMore: first,
+        nextOffset: first ? 1 : 2,
+      };
+      return json;
+    }));
 
     render(
       <SessionViewer
@@ -251,8 +236,8 @@ describe('SessionViewer', () => {
 
 describe('SessionViewer states', () => {
   test('shows the error body when loading fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"vanished"}', { status: 404 });
+    stubRequests(vi.fn(() => {
+      return failWith('vanished');
     }));
 
     render(
@@ -269,7 +254,7 @@ describe('SessionViewer states', () => {
 
   test('toggles sidechain visibility and refetches', async () => {
     const fetchMock = vi.fn(() => {
-      return Response.json({
+      const answer = {
         entries: [
           {
             kind: 'user',
@@ -285,11 +270,11 @@ describe('SessionViewer states', () => {
         messageCount: 1,
         hasMore: false,
         nextOffset: 1,
-      });
-    },
-    );
+      };
+      return answer;
+    });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     render(
       <SessionViewer
@@ -396,8 +381,8 @@ describe('SessionViewer states', () => {
 
 describe('SessionViewer remaining states', () => {
   test('keeps showing the spinner while the first page is pending', () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Promise<Response>(() => {
+    stubRequests(vi.fn(() => {
+      return new Promise<object>(() => {
         return undefined;
       });
     }));
@@ -440,8 +425,8 @@ describe('SessionViewer feedback', () => {
 
 describe('SessionViewer conversation filters', () => {
   test('filters human and AI content types and resets the timeline', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return Response.json({
+    stubRequests(vi.fn(() => {
+      const answer = {
         entries: [
           {
             kind: 'user',
@@ -495,7 +480,8 @@ describe('SessionViewer conversation filters', () => {
         messageCount: 3,
         hasMore: false,
         nextOffset: 3,
-      });
+      };
+      return answer;
     }));
 
     render(
@@ -737,38 +723,35 @@ describe('SessionViewer live watching', () => {
 
     let calls = 0;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => {
-        calls += 1;
-        const payload = JSON.stringify({
-          entries: [{
-            kind: 'user',
-            uuid: 'u1',
-            timestamp: '2026-05-05T10:00:00Z',
-            sidechain: false,
-            meta: false,
-            text: 'the question',
-            outcomes: [],
-          }],
-          total: 1,
-          messageCount: 1,
-          hasMore: false,
-          nextOffset: 1,
-        });
+    stubRequests(vi.fn(() => {
+      calls += 1;
+      const payload = {
+        entries: [{
+          kind: 'user',
+          uuid: 'u1',
+          timestamp: '2026-05-05T10:00:00Z',
+          sidechain: false,
+          meta: false,
+          text: 'the question',
+          outcomes: [],
+        }],
+        total: 1,
+        messageCount: 1,
+        hasMore: false,
+        nextOffset: 1,
+      };
 
-        if (calls === 1) {
-          const response = new Response(payload);
-          return Promise.resolve(response);
-        }
+      if (calls === 1) {
+        const response = payload;
+        return Promise.resolve(response);
+      }
 
-        return new Promise<Response>((resolve) => {
-          releaseRefresh = () => {
-            resolve(new Response(payload));
-          };
-        });
-      }),
-    );
+      return new Promise<object>((resolve) => {
+        releaseRefresh = () => {
+          resolve(payload);
+        };
+      });
+    }));
 
     const { rerender } = render(
       <SessionViewer

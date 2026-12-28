@@ -5,15 +5,15 @@ export interface ShortcutSpec {
   readonly shift?: boolean;
 }
 
-export type ShortcutId
-  = | 'openSearch'
-    | 'viewSessions'
-    | 'viewAnalytics'
-    | 'viewHealth'
-    | 'viewSettings'
-    | 'reload'
-    | 'toggleNavigator'
-    | 'showShortcuts';
+export type ShortcutId =
+  | 'openSearch'
+  | 'viewSessions'
+  | 'viewAnalytics'
+  | 'viewHealth'
+  | 'viewSettings'
+  | 'reload'
+  | 'toggleNavigator'
+  | 'showShortcuts';
 
 export const appShortcuts: Record<ShortcutId, ShortcutSpec> = {
   openSearch: { key: '/' },

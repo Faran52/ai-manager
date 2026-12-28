@@ -10,8 +10,7 @@
 A fast, local-first viewer for AI coding-session history. Reads transcripts
 straight off disk: no daemon, no account, no telemetry.
 
-An [Astro](https://astro.build) island app, shipped to the desktop with
-[Electron](https://www.electronjs.org/).
+A desktop app built with [Electron](https://www.electronjs.org/) and React.
 
 ![Session transcript with expandable tool cards](docs/screenshots/en/sessions.jpg)
 
@@ -72,30 +71,27 @@ flag to clear. Each release is still checked against the sha512 its own
 ```bash
 pnpm install
 
-pnpm dev            # web dev server
+pnpm dev            # the app with hot reload
 pnpm check          # lint, stylelint, types, tests (100%), build
-pnpm desktop        # build once, then compile and launch the desktop app
-pnpm desktop:dev    # desktop shell around the dev server, hot reload
+pnpm desktop        # build once, then launch it
 ```
-
-The Node-adapter server also runs standalone: `node dist/server/entry.mjs`.
 
 Structure is the LintelJS layout, with
 [`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md) as the contract:
 
 ```
+electron/             main process, preload, and the worker that reads the disk
 src/
-  pages/index.astro    the single client island
-  pages/api/*.ts        POST endpoints, kebab-case file name = URL segment
+  windows/              one HTML page and entry per window
   components/ui/        primitives
   components/features/  app-shell, sidebar, session-viewer, analytics, ...
   lib/services/         on-disk readers, one <domain>Service.ts per folder
-  lib/apis/             wire contracts, endpoint handlers, typed fetch client
+  lib/apis/             message contracts, request handlers, typed client
   i18n/                 runtime, config, locale namespaces
 ```
 
-Data flows `island → apiClient → /api route → service → on-disk histories`.
-Services never touch HTTP; a domain is reached only through its
+Data flows `window → preload → worker → service → on-disk histories`.
+No port is opened; a domain is reached only through its
 `@services/<domain>` facade, which lint enforces.
 
 ## Features

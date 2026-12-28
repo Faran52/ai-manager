@@ -1,14 +1,8 @@
 # How the desktop app is packaged. `pnpm desktop:pack` builds one for this
 # machine; release.yml builds all three.
 #
-# Only `dist` and the shell's own files ship. Every npm dependency is already
-# inlined into `dist/server` by astro.config's `ssr.noExternal`, which is why
-# electron-updater is the one runtime dependency left in package.json and the
-# only node_modules tree this carries.
-#
-# Named one by one, because `scripts/*.ts` would sweep the specs in too. A
-# module left off this list fails at launch, not at build: name anything
-# desktopEntry.ts imports.
+# Only `dist` ships. Everything is bundled into it, which is why electron-updater
+# is the one runtime dependency and the only node_modules tree this carries.
 appId: com.faran52.ai-manager
 productName: AI Manager
 copyright: Copyright © 2026 Faran Ali
@@ -24,10 +18,7 @@ directories:
   output: release
 
 files:
-  - dist/**
-  - scripts/desktopEntry.ts
-  - scripts/desktopUpdate.ts
-  - scripts/desktopServer.ts
+  - dist/{main,preload,renderer}/**
 
 # Where electron-updater looks, and where release.yml uploads. The metadata
 # files electron-builder writes beside the artifacts are what it reads.
@@ -46,7 +37,7 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   # Off until there is a Developer ID to notarize with. Asking for it without
   # one does not fail the build, it is skipped, which reads like it happened.
-  # The app installs its own updates instead, see scripts/desktopUpdate.ts.
+  # The app installs its own updates instead, see electron/update.ts.
   notarize: false
   target:
     # The zip is not a second download: electron-updater cannot apply a dmg.

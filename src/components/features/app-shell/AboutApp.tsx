@@ -2,7 +2,6 @@ import { initI18n } from '@i18n/index';
 
 import { useUpdateProbe } from '../updates';
 
-import { useDesktop } from './hooks/useDesktop';
 import { AboutPanel } from './partials/AboutPanel';
 
 import type { FC } from 'react';
@@ -15,7 +14,6 @@ initI18n();
  */
 export const AboutApp: FC = () => {
   const probe = useUpdateProbe();
-  const desktop = useDesktop();
 
   return (
     <main
@@ -28,7 +26,7 @@ export const AboutApp: FC = () => {
       <AboutPanel
         stage={probe.stage}
         version={probe.version}
-        onCheck={desktop ? probe.check : undefined}
+        onCheck={probe.check}
       />
     </main>
   );

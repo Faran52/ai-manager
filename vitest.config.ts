@@ -1,8 +1,13 @@
-import { getViteConfig } from 'astro/config';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
 
-import 'vitest/config';
+import { alias } from './viteAlias';
 
-export default getViteConfig({
+export default defineConfig({
+  resolve: { alias },
+  // No compiler here: its memo cache leaves an uncovered branch in every component.
+  plugins: [react()],
+  define: { __BUILD_COMMIT__: JSON.stringify('') },
   test: {
     globals: true,
     environment: 'happy-dom',
@@ -36,12 +41,11 @@ export default getViteConfig({
         '**/*.d.ts',
         'src/**/index.ts',
         'src/typings/**',
-        'src/{main,index}.{ts,tsx}',
-        'src/pages/**',
-        'src/middleware.ts',
+        'src/windows/**',
         'src/lib/services/history/utils/claudeRawUtils.ts',
         'src/lib/services/history/types.ts',
         'src/lib/apis/contracts.ts',
+        'src/lib/apis/messages.ts',
         '.claude/**',
       ],
       thresholds: {

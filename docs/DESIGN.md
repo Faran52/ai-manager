@@ -78,18 +78,17 @@ rules below.
 that answers a click is `no-drag`. A window with no bar and no drag region cannot be moved at all,
 which is what the first attempt at this shipped.
 
-**macOS gets the system's menu bar, everywhere else a menu icon leads the title bar.** Windows,
-Linux and a browser open the same commands from the icon at the leading edge of the header, so the
-rail carries no gear. The menu is described once, in the reader's language, and only the surface
+**macOS gets the system's menu bar, everywhere else a menu icon leads the title bar.** Windows
+and Linux open the same commands from the icon at the leading edge of the header, so the rail carries
+no gear. The menu is described once, in the reader's language, and only the surface
 differs.
 
 **Windows and Linux draw their own window buttons over the header.** `titleBarOverlay` keeps them
 native, the header reserves what `env(titlebar-area-x)` and `env(titlebar-area-width)` report, and
 the page sends `--chrome` and `--foreground` whenever the theme turns so the buttons match.
 
-**About and Settings are windows of their own, on every platform.** The desktop shell raises its own
-windows and a browser opens the same `/about` and `/settings` pages as popups. Neither has a second,
-in-app version.
+**About and Settings are windows of their own, on every platform.** Neither has a
+second, in-app version.
 
 ## Colour
 

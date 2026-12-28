@@ -10,9 +10,7 @@
 AI 코딩 세션 기록을 로컬 우선으로 빠르게 보는 뷰어입니다. 기록은 디스크에서
 바로 읽습니다. 데몬도, 계정도, 텔레메트리도 없습니다.
 
-[Astro](https://astro.build) 아일랜드 앱이며
-[Electron](https://www.electronjs.org/)으로
-데스크톱에 배포합니다.
+[Electron](https://www.electronjs.org/)과 React로 만든 데스크톱 앱입니다.
 
 ![펼칠 수 있는 도구 카드가 있는 세션 기록](../screenshots/ko/sessions.jpg)
 
@@ -65,30 +63,27 @@ AI 코딩 세션 기록을 로컬 우선으로 빠르게 보는 뷰어입니다.
 ```bash
 pnpm install
 
-pnpm dev            # 웹 개발 서버
+pnpm dev            # 핫 리로드로 앱 실행
 pnpm check          # lint, stylelint, 타입 검사, 테스트(100%), 빌드
-pnpm desktop        # 한 번 빌드한 뒤 데스크톱 앱을 컴파일하고 실행
-pnpm desktop:dev    # 개발 서버를 감싸는 데스크톱 셸, 핫 리로드
+pnpm desktop        # 한 번 빌드한 뒤 앱 실행
 ```
-
-Node 어댑터 서버는 단독으로도 실행됩니다: `node dist/server/entry.mjs`.
 
 구조는 LintelJS 레이아웃이며 [`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md)가
 그 규약입니다:
 
 ```
+electron/             메인 프로세스, preload, 디스크를 읽는 워커
 src/
-  pages/index.astro    단일 클라이언트 아일랜드
-  pages/api/*.ts        POST 엔드포인트. 케밥케이스 파일명 = URL 세그먼트
+  windows/              창마다 하나의 HTML과 엔트리
   components/ui/        프리미티브
   components/features/  app-shell, sidebar, session-viewer, analytics 등
   lib/services/         디스크 리더. 폴더마다 하나의 <domain>Service.ts
-  lib/apis/             와이어 계약, 엔드포인트 핸들러, 타입이 있는 fetch 클라이언트
+  lib/apis/             메시지 계약, 요청 핸들러, 타입이 있는 클라이언트
   i18n/                 런타임, 설정, 로케일 네임스페이스
 ```
 
-데이터는 `아일랜드 → apiClient → /api 라우트 → 서비스 → 디스크의 기록` 순으로
-흐릅니다. 서비스는 HTTP를 건드리지 않으며, 도메인에는 `@services/<domain>`
+데이터는 `창 → preload → 워커 → 서비스 → 디스크의 기록` 순으로
+흐릅니다. 포트를 전혀 열지 않으며, 도메인에는 `@services/<domain>`
 파사드로만 접근합니다. 이는 lint가 강제합니다.
 
 ## 기능

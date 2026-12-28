@@ -10,8 +10,7 @@
 عارض سريع يعمل محليًا لسجل جلسات البرمجة بالذكاء الاصطناعي. يقرأ النصوص مباشرة
 من القرص: بلا خدمة خلفية، بلا حساب، بلا تتبّع.
 
-تطبيق جزيرة [Astro](https://astro.build)، يُشحن إلى سطح المكتب عبر
-[Electron](https://www.electronjs.org/).
+تطبيق سطح مكتب مبني بـ[Electron](https://www.electronjs.org/) وReact.
 
 ![سجل الجلسة مع بطاقات أدوات قابلة للتوسيع](../screenshots/ar/sessions.jpg)
 
@@ -64,29 +63,26 @@
 ```bash
 pnpm install
 
-pnpm dev            # خادم تطوير الويب
+pnpm dev            # التطبيق مع إعادة تحميل حية
 pnpm check          # فحص وتنسيق وأنواع واختبارات (100٪) وبناء
-pnpm desktop        # ابنِ مرة واحدة ثم صرّف وشغّل تطبيق سطح المكتب
-pnpm desktop:dev    # غلاف سطح مكتب حول خادم التطوير، إعادة تحميل حية
+pnpm desktop        # ابنِ مرة واحدة ثم شغّل التطبيق
 ```
-
-خادم محوّل Node يعمل مستقلًا أيضًا: `node dist/server/entry.mjs`.
 
 البنية هي تخطيط LintelJS، وعقده في [`SKILL.md`](https://github.com/Faran52/linteljs/blob/main/packages/create/templates/project/plugins/linteljs/skills/linteljs/SKILL.md):
 
 ```
+electron/             العملية الرئيسية وpreload والعامل الذي يقرأ القرص
 src/
-  pages/index.astro    جزيرة العميل الوحيدة
-  pages/api/*.ts        نقاط POST، اسم الملف بصيغة kebab = مقطع المسار
+  windows/              صفحة HTML ومدخل لكل نافذة
   components/ui/        عناصر أساسية
   components/features/  app-shell، sidebar، session-viewer، analytics وغيرها
   lib/services/         قارئات القرص، ملف <domain>Service.ts واحد لكل مجلد
-  lib/apis/             عقود الشبكة، معالجات النقاط، عميل fetch بأنواع
+  lib/apis/             عقود الرسائل، معالجات الطلبات، عميل بأنواع
   i18n/                 وقت التشغيل، الإعداد، مجالات اللغات
 ```
 
-تتدفق البيانات: `الجزيرة ← apiClient ← مسار /api ← الخدمة ← سجلات القرص`.
-الخدمات لا تلمس HTTP، والوصول إلى مجال يكون فقط عبر واجهته `@services/<domain>`،
+تتدفق البيانات: `النافذة ← preload ← العامل ← الخدمة ← سجلات القرص`.
+لا يُفتح أي منفذ، والوصول إلى مجال يكون فقط عبر واجهته `@services/<domain>`،
 وهذا يفرضه الفحص.
 
 ## الميزات

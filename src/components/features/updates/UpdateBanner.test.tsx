@@ -67,17 +67,6 @@ describe('UpdateBanner', () => {
     });
   });
 
-  test('asks nothing in a browser, which has no build of its own to replace', async () => {
-    Reflect.deleteProperty(window, 'bindings');
-
-    render(<UpdateBanner />);
-
-    await waitFor(() => {
-      const updateBanner = document.querySelector('[data-update-banner]');
-      expect(updateBanner).toBeNull();
-    });
-  });
-
   test('offers the install where the shell can swap its own bundle, and says so while it runs', async () => {
     let settle = (): void => {
       return undefined;

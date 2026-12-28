@@ -61,10 +61,6 @@ export const Tooltip: FC<TooltipProps> = ({
         height: 0,
       };
 
-  /*
-   * Per tooltip rather than at a root: Astro islands are separate React trees, so
-   * there is none to hang one from. The cost is no shared skip-delay window.
-   */
   const animate = {
     opacity: 1,
     scale: 1,

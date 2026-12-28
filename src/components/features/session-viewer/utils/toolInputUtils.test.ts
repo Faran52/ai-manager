@@ -49,9 +49,9 @@ describe('inputRows', () => {
   test('reduces web calls to query and url', () => {
     const rows = rowsOf({
       kind: 'web-search',
-      query: 'astro',
+      query: 'css',
     });
-    expect(rows).toEqual(['query: astro']);
+    expect(rows).toEqual(['query: css']);
 
     const webFetchRows = rowsOf({
       kind: 'web-fetch',

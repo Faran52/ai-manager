@@ -12,7 +12,8 @@ import {
   vi,
 } from 'vitest';
 
-import type { MessagesResponse } from '@lib/apis/contracts';
+import { RequestError } from '@lib/apis/apiHandler';
+
 import type { RawHistoryLine } from '@services/history/historyService';
 
 /*
@@ -33,26 +34,18 @@ export const stubAgentEnv = (): void => {
   });
 };
 
-export const post = (body: object | string): Request => {
-  return new Request('https://localhost/api/x', {
-    method: 'POST',
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  });
-};
+// The reason each attempt was refused, failing on one that was not refused at all.
+export const refusalsOf = async (attempts: readonly Promise<object>[]): Promise<readonly string[]> => {
+  const outcomes = await Promise.allSettled(attempts);
 
-export const jsonOf = async (response: Response): Promise<object | undefined> => {
-  const text = await response.text();
-  const parsed: unknown = JSON.parse(text);
+  return outcomes
+    .map((outcome) => {
+      if (outcome.status === 'fulfilled' || !(outcome.reason instanceof RequestError)) {
+        throw new Error('an attempt was not refused');
+      }
 
-  return typeof parsed === 'object' && parsed !== null ? parsed : undefined;
-};
-
-export const isObjectLike = (value: unknown): value is object => {
-  return typeof value === 'object' && value !== null;
-};
-
-export const isMessagesPageShape = (value: object): value is MessagesResponse => {
-  return 'entries' in value && 'total' in value && Array.isArray(value.entries);
+      return outcome.reason.message;
+    });
 };
 
 // A Claude root holding one project with one two-turn transcript, which is the

@@ -78,7 +78,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-latest
             certificate: MACOS_CERTIFICATE
             certificatePassword: MACOS_CERTIFICATE_PASSWORD
           - os: ubuntu-latest

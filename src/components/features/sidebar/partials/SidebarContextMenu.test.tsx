@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
 
+import { installBindings } from '@mocks/desktopBindings';
+
 import { SidebarContextMenu } from './SidebarContextMenu';
 
 import type { SessionSummary } from '@services/history/historyService';
@@ -221,7 +223,7 @@ test('offers neither rename nor resume where the agent has no such command', () 
   expect(copyResumeCommandText).toBeNull();
 });
 
-test('offers reveal only in the desktop shell, named for the platform', async () => {
+test('names reveal for the platform', async () => {
   const revealInFolder = vi.fn();
   const onClose = vi.fn();
   const held = navigator.platform;
@@ -259,11 +261,8 @@ test('offers reveal only in the desktop shell, named for the platform', async ()
 
   const { rerender } = render(<SidebarContextMenu target={target} {...props} />);
 
-  const revealShowInText = screen.queryByText(/Reveal|Show in/u);
-  expect(revealShowInText).toBeNull();
-
   pretend('MacIntel');
-  vi.stubGlobal('bindings', { revealInFolder });
+  installBindings({ revealInFolder });
   rerender(<SidebarContextMenu target={target} {...props} />);
 
   await userEvent.click(screen.getByRole('menuitem', { name: 'Reveal in Finder' }));

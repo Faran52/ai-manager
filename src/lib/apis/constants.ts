@@ -15,13 +15,14 @@ import type {
   StorageResponse,
   WriteSettingsResponse,
 } from './contracts';
+import type { RequestName } from './messages';
 
 /*
- * One definition per route. The guard is why the client hands back a typed
+ * One definition per request. The guard is why the client hands back a typed
  * value without a cast: an answer that fails it is rejected, not trusted.
  */
 export interface EndpointDefinition<T extends object> {
-  readonly path: string;
+  readonly name: RequestName;
   readonly accepts: (value: object) => value is T;
   readonly label: string;
 }
@@ -85,95 +86,89 @@ const isWrittenScope = (value: object): value is WriteSettingsResponse => {
 };
 
 export const PROJECTS: EndpointDefinition<ProjectsResponse> = {
-  path: '/api/projects',
+  name: 'projects',
   accepts: hasProjects,
   label: 'project list',
 };
 export const SESSIONS: EndpointDefinition<SessionsResponse> = {
-  path: '/api/sessions',
+  name: 'sessions',
   accepts: hasSessions,
   label: 'session list',
 };
 export const MESSAGES: EndpointDefinition<MessagesResponse> = {
-  path: '/api/messages',
+  name: 'messages',
   accepts: isMessagesPage,
   label: 'session messages',
 };
 export const SEARCH: EndpointDefinition<SearchResponse> = {
-  path: '/api/search',
+  name: 'search',
   accepts: isSearchOutcome,
   label: 'search results',
 };
 export const STATS: EndpointDefinition<StatsResponse> = {
-  path: '/api/stats',
+  name: 'stats',
   accepts: isStatsResponse,
   label: 'statistics',
 };
 export const DELETE_SESSION: EndpointDefinition<MutationResponse> = {
-  path: '/api/session-delete',
+  name: 'session-delete',
   accepts: isMutationResponse,
   label: 'session deletion',
 };
 export const DELETE_PROJECT: EndpointDefinition<MutationResponse> = {
-  path: '/api/project-delete',
+  name: 'project-delete',
   accepts: isMutationResponse,
   label: 'project deletion',
 };
 export const AGENT_SETUP: EndpointDefinition<AgentSetupResponse> = {
-  path: '/api/agent-setup',
+  name: 'agent-setup',
   accepts: isAgentSetupResponse,
   label: 'agent setup',
 };
 export const PLUGIN_ACTION: EndpointDefinition<MutationResponse> = {
-  path: '/api/plugin-action',
+  name: 'plugin-action',
   accepts: isMutationResponse,
   label: 'plugin action',
 };
 export const STORAGE: EndpointDefinition<StorageResponse> = {
-  path: '/api/storage',
+  name: 'storage',
   accepts: hasStorage,
   label: 'storage report',
 };
 export const RECENT_EDITS: EndpointDefinition<RecentEditsResponse> = {
-  path: '/api/recent-edits',
+  name: 'recent-edits',
   accepts: hasFiles,
   label: 'recent edits',
 };
 export const RECLAIM: EndpointDefinition<ReclaimResponse> = {
-  path: '/api/storage-reclaim',
+  name: 'storage-reclaim',
   accepts: hasReclaimResult,
   label: 'storage reclaim',
 };
 export const FILE_HISTORY: EndpointDefinition<FileHistoryResponse> = {
-  path: '/api/file-history',
+  name: 'file-history',
   accepts: hasHistory,
   label: 'file history',
 };
 export const SETTINGS: EndpointDefinition<SettingsResponse> = {
-  path: '/api/settings',
+  name: 'settings',
   accepts: hasScopes,
   label: 'settings',
 };
 export const SETTINGS_WRITE: EndpointDefinition<WriteSettingsResponse> = {
-  path: '/api/settings-write',
+  name: 'settings-write',
   accepts: isWrittenScope,
   label: 'settings save',
 };
 export const RENAME_SESSION: EndpointDefinition<MutationResponse> = {
-  path: '/api/session-rename',
+  name: 'session-rename',
   accepts: isMutationResponse,
   label: 'session rename',
 };
 
-// The two statuses every handler answers with when it refuses a request.
-export const BAD_REQUEST = 400;
-export const SERVER_ERROR = 500;
-export const BAD_GATEWAY = 502;
-export const NOT_FOUND = 404;
+// What every change that worked is answered with.
+export const DONE: MutationResponse = { ok: true };
 
 // A write to a session file fires a burst of watch events; the page reloads the
 // same list for all of them.
 export const CHANGE_DEBOUNCE_MS = 300;
-
-// An idle event stream looks dead to anything sitting between page and server.
-export const HEARTBEAT_MS = 30_000;

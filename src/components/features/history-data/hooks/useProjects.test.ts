@@ -11,6 +11,8 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { useProjects } from './useProjects';
 
 import type { ProjectSummary } from '@services/history/historyService';
@@ -33,9 +35,9 @@ afterEach(() => {
 
 describe('useProjects', () => {
   test('loads projects after mount', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      const json = JSON.stringify({ projects: [project('p')] });
-      return new Response(json);
+    stubRequests(vi.fn(() => {
+      const json = { projects: [project('p')] };
+      return json;
     }));
 
     const { result } = renderHook(() => {
@@ -50,8 +52,8 @@ describe('useProjects', () => {
   });
 
   test('surfaces errors with reload support', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"nope"}', { status: 500 });
+    stubRequests(vi.fn(() => {
+      return failWith('nope');
     }));
 
     const { result } = renderHook(() => {
@@ -64,13 +66,10 @@ describe('useProjects', () => {
 
     expect(result.current.error).toBe('nope');
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((): Promise<Response> => {
-        const response = new Response(JSON.stringify({ projects: [project('q')] }));
-        return Promise.resolve(response);
-      }),
-    );
+    stubRequests(vi.fn((): Promise<object> => {
+      const response = { projects: [project('q')] };
+      return Promise.resolve(response);
+    }));
 
     act(() => {
       result.current.reload();
@@ -84,25 +83,22 @@ describe('useProjects', () => {
 
 describe('useProjects lifecycle', () => {
   test('ignores resolutions after unmount', () => {
-    let resolveFetch!: (value: Response) => void;
+    let resolveFetch!: (value: object) => void;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        () => {
-          return new Promise<Response>((resolve) => {
-            resolveFetch = resolve;
-          });
-        },
-      ),
-    );
+    stubRequests(vi.fn(
+      () => {
+        return new Promise<object>((resolve) => {
+          resolveFetch = resolve;
+        });
+      },
+    ));
 
     const { result, unmount } = renderHook(() => {
       return useProjects();
     });
 
     unmount();
-    resolveFetch(Response.json({ projects: [] }));
+    resolveFetch({ projects: [] });
 
     expect(result.current.status).toBe('loading');
   });

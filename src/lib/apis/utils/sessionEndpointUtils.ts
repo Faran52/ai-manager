@@ -1,4 +1,8 @@
-import { hasText } from '@lib/utils/jsonUtils';
+import {
+  hasNumber,
+  hasString,
+  hasText,
+} from '@lib/utils/jsonUtils';
 import {
   listAgentProjects,
   listAgentSessions,
@@ -17,16 +21,14 @@ import {
 import {
   clampLimit,
   clampOffset,
-  jsonError,
-  jsonOk,
-  readJsonObject,
-  withJsonErrors,
+  RequestError,
 } from '../apiHandler';
-import { BAD_REQUEST, NOT_FOUND } from '../constants';
+import { DONE } from '../constants';
 
 import {
   type EndpointDeps,
   hasAgent,
+  isAbsent,
   isAgent,
   isSessionsBody,
   resolveEndpointRoots,
@@ -34,11 +36,18 @@ import {
 
 import type {
   FileHistoryBody,
+  FileHistoryResponse,
   LoadSessionBody,
+  MessagesResponse,
+  MutationResponse,
   ProjectMutationBody,
+  ProjectsResponse,
   RecentEditsBody,
+  RecentEditsResponse,
   SearchBody,
+  SearchResponse,
   SessionMutationBody,
+  SessionsResponse,
 } from '../contracts';
 
 const parseMutationBody = (body: object): SessionMutationBody | undefined => {
@@ -69,27 +78,17 @@ const parseProjectMutationBody = (body: object): ProjectMutationBody | undefined
 };
 
 const isRecentEditsBody = (body: object): body is RecentEditsBody => {
-  if ('projectId' in body && typeof body.projectId !== 'string') {
-    return false;
-  }
-
-  return !('agent' in body) || isAgent(body.agent);
+  return (isAbsent(body, 'projectId') || hasString(body, 'projectId')) && (isAbsent(body, 'agent') || hasAgent(body));
 };
 
 const isFileHistoryBody = (body: object): body is FileHistoryBody => {
-  if ('version' in body && typeof body.version !== 'number') {
-    return false;
-  }
-
-  return hasText(body, 'sessionId') && hasText(body, 'path');
+  return (isAbsent(body, 'version') || hasNumber(body, 'version'))
+    && hasText(body, 'sessionId')
+    && hasText(body, 'path');
 };
 
 const isSearchBody = (body: object): body is SearchBody => {
-  if (!('query' in body) || typeof body.query !== 'string') {
-    return false;
-  }
-
-  return !('projectId' in body) || typeof body.projectId === 'string';
+  return hasString(body, 'query') && (isAbsent(body, 'projectId') || hasString(body, 'projectId'));
 };
 
 export const parseLoadSessionBody = (body: object): LoadSessionBody | undefined => {
@@ -114,145 +113,116 @@ export const parseLoadSessionBody = (body: object): LoadSessionBody | undefined 
   return loadSessionBody;
 };
 
-export const handleListProjects = (deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const agentProjects = await listAgentProjects(resolveEndpointRoots(deps));
-    return jsonOk({ projects: agentProjects });
-  });
+export const handleListProjects = async (_body: object, deps?: EndpointDeps): Promise<ProjectsResponse> => {
+  const agentProjects = await listAgentProjects(resolveEndpointRoots(deps));
+  const response = { projects: agentProjects };
+  return response;
 };
 
-export const handleListSessions = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
+export const handleListSessions = async (body: object, deps?: EndpointDeps): Promise<SessionsResponse> => {
+  if (!isSessionsBody(body)) {
+    throw new RequestError('A non-empty projectId is required.');
+  }
 
-    if (body == null || !isSessionsBody(body)) {
-      return jsonError(BAD_REQUEST, 'A non-empty projectId is required.');
-    }
-
-    const agentSessions = await listAgentSessions(resolveEndpointRoots(deps), body.agent, body.projectId);
-    return jsonOk({ sessions: agentSessions });
-  });
+  const agentSessions = await listAgentSessions(resolveEndpointRoots(deps), body.agent, body.projectId);
+  const response = { sessions: agentSessions };
+  return response;
 };
 
-export const handleLoadSession = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
-    const parsed = body != null ? parseLoadSessionBody(body) : undefined;
+export const handleLoadSession = async (body: object, deps?: EndpointDeps): Promise<MessagesResponse> => {
+  const parsed = parseLoadSessionBody(body);
 
-    if (parsed == null) {
-      return jsonError(BAD_REQUEST, 'A non-empty filePath is required.');
-    }
+  if (parsed == null) {
+    throw new RequestError('A non-empty filePath is required.');
+  }
 
-    const endpointRoots = resolveEndpointRoots(deps);
-    const page = await loadSessionPage(parsed.filePath, {
-      offset: clampOffset(parsed.offset),
-      limit: clampLimit(parsed.limit),
-      includeSidechain: parsed.includeSidechain === true,
-    }, parsed.agent, pathsFor(endpointRoots, parsed.agent));
+  const endpointRoots = resolveEndpointRoots(deps);
+  const page = await loadSessionPage(parsed.filePath, {
+    offset: clampOffset(parsed.offset),
+    limit: clampLimit(parsed.limit),
+    includeSidechain: parsed.includeSidechain === true,
+  }, parsed.agent, pathsFor(endpointRoots, parsed.agent));
 
-    if (page == null) {
-      return jsonError(NOT_FOUND, 'Session file not found.');
-    }
+  if (page == null) {
+    throw new RequestError('Session file not found.');
+  }
 
-    return jsonOk(page);
-  });
+  return page;
 };
 
-export const handleSearch = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
+export const handleSearch = async (body: object, deps?: EndpointDeps): Promise<SearchResponse> => {
+  if (!isSearchBody(body)) {
+    throw new RequestError('A query string is required.');
+  }
 
-    if (body == null || !isSearchBody(body)) {
-      return jsonError(BAD_REQUEST, 'A query string is required.');
-    }
-
-    const agentHistory = await searchAgentHistory(resolveEndpointRoots(deps), body.query, body.projectId);
-    return jsonOk(agentHistory);
-  });
+  const agentHistory = await searchAgentHistory(resolveEndpointRoots(deps), body.query, body.projectId);
+  return agentHistory;
 };
 
-export const handleRecentEdits = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
+export const handleRecentEdits = async (body: object, deps?: EndpointDeps): Promise<RecentEditsResponse> => {
+  if (!isRecentEditsBody(body)) {
+    throw new RequestError('A projectId must be a string and an agent must be known.');
+  }
 
-    if (body == null || !isRecentEditsBody(body)) {
-      return jsonError(BAD_REQUEST, 'A projectId must be a string and an agent must be known.');
-    }
-
-    const recentEdits = await listRecentEdits(resolveEndpointRoots(deps), body.agent, body.projectId);
-    return jsonOk({
-      files: recentEdits,
-    });
-  });
+  const recentEdits = await listRecentEdits(resolveEndpointRoots(deps), body.agent, body.projectId);
+  const response = {
+    files: recentEdits,
+  };
+  return response;
 };
 
-export const handleFileHistory = async (
-  request: Request,
-  deps?: EndpointDeps,
-): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
+export const handleFileHistory = async (body: object, deps?: EndpointDeps): Promise<FileHistoryResponse> => {
+  if (!isFileHistoryBody(body)) {
+    throw new RequestError('A non-empty sessionId and path are required.');
+  }
 
-    if (body == null || !isFileHistoryBody(body)) {
-      return jsonError(BAD_REQUEST, 'A non-empty sessionId and path are required.');
-    }
+  const history = await readFileHistory(body.sessionId, body.path, deps?.home);
+  const wanted = body.version ?? history.versions.at(-1)?.version;
 
-    const history = await readFileHistory(body.sessionId, body.path, deps?.home);
-    const wanted = body.version ?? history.versions.at(-1)?.version;
+  const diff = wanted == null
+    ? null
+    : await readVersionDiff(body.sessionId, body.path, wanted, deps?.home);
 
-    const diff = wanted == null
-      ? null
-      : await readVersionDiff(body.sessionId, body.path, wanted, deps?.home);
-
-    return jsonOk({
-      history,
-      diff: diff ?? null,
-    });
-  });
+  const response = {
+    history,
+    diff: diff ?? null,
+  };
+  return response;
 };
 
-export const handleDeleteSession = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
-    const target = body == null ? undefined : parseMutationBody(body);
+export const handleDeleteSession = async (body: object, deps?: EndpointDeps): Promise<MutationResponse> => {
+  const target = parseMutationBody(body);
 
-    if (target == null) {
-      return jsonError(BAD_REQUEST, 'A valid session target is required.');
-    }
+  if (target == null) {
+    throw new RequestError('A valid session target is required.');
+  }
 
-    await deleteSession(resolveEndpointRoots(deps), target, deps?.home);
+  await deleteSession(resolveEndpointRoots(deps), target, deps?.home);
 
-    return jsonOk({ ok: true });
-  });
+  return DONE;
 };
 
-export const handleDeleteProject = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
-    const target = body == null ? undefined : parseProjectMutationBody(body);
+export const handleDeleteProject = async (body: object, deps?: EndpointDeps): Promise<MutationResponse> => {
+  const target = parseProjectMutationBody(body);
 
-    if (target == null) {
-      return jsonError(BAD_REQUEST, 'A valid project target is required.');
-    }
+  if (target == null) {
+    throw new RequestError('A valid project target is required.');
+  }
 
-    await deleteProject(resolveEndpointRoots(deps), target);
+  await deleteProject(resolveEndpointRoots(deps), target);
 
-    return jsonOk({ ok: true });
-  });
+  return DONE;
 };
 
-export const handleRenameSession = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
-    const target = body == null ? undefined : parseMutationBody(body);
-    const title = body != null && 'title' in body && typeof body.title === 'string' ? body.title : undefined;
+export const handleRenameSession = async (body: object, deps?: EndpointDeps): Promise<MutationResponse> => {
+  const target = parseMutationBody(body);
+  const title = 'title' in body && typeof body.title === 'string' ? body.title : undefined;
 
-    if (target == null || title == null) {
-      return jsonError(BAD_REQUEST, 'A valid session target and title are required.');
-    }
+  if (target == null || title == null) {
+    throw new RequestError('A valid session target and title are required.');
+  }
 
-    await renameSession(resolveEndpointRoots(deps), target, title);
+  await renameSession(resolveEndpointRoots(deps), target, title);
 
-    return jsonOk({ ok: true });
-  });
+  return DONE;
 };

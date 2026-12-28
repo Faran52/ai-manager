@@ -76,7 +76,6 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
 }) => {
   const { t } = useTranslation('sidebar');
   const projectPath = target.kind === 'project' ? target.project.actualPath : undefined;
-  const reveal = window.bindings?.revealInFolder;
   const sessionAgent = target.kind === 'session' ? agentOption(target.session.agent) : undefined;
   const resumeCommand = sessionAgent?.resumeCommand;
 
@@ -113,14 +112,14 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
               copy(target.project.id, t('projectIdCopied'));
             },
           },
-          ...(projectPath == null || reveal == null
+          ...(projectPath == null
             ? []
             : [{
                 label: t(REVEAL_LABELS[browserPlatform()]),
                 icon: <FolderOpen className="size-3.5" />,
                 onSelect: () => {
                   onClose();
-                  void reveal(projectPath);
+                  void window.bindings.revealInFolder(projectPath);
                 },
               }]),
           {

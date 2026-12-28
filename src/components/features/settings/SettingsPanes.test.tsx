@@ -7,6 +7,8 @@ import {
   vi,
 } from 'vitest';
 
+import { stubRequests } from '@mocks/desktopBindings';
+
 import { SettingsPanes } from './SettingsPanes';
 
 const user = userEvent.setup({ pointerEventsCheck: 0 });
@@ -23,7 +25,7 @@ const mount = (): ReturnType<typeof render> => {
 describe('SettingsPanes', () => {
   test('opens on Appearance and turns to disk space, read only once asked for', async () => {
     const fetched = vi.fn(() => {
-      const body = Response.json({
+      const body = {
         agents: [{
           agent: 'claude',
           label: 'Claude Code',
@@ -34,11 +36,11 @@ describe('SettingsPanes', () => {
         totalBytes: 2_048,
         reclaimableBytes: 0,
         partial: false,
-      });
+      };
       return Promise.resolve(body);
     });
 
-    vi.stubGlobal('fetch', fetched);
+    stubRequests(fetched);
     mount();
 
     const appearance = screen.getByRole('button', { name: 'Appearance' });

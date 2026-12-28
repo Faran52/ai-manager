@@ -17,15 +17,16 @@
   "projects": [
     {
       "name": "ai-manager",
-      "target": "astro",
-      "hostedFramework": "react",
+      "target": "vite-react",
       "testing": "vitest",
       "e2e": "none",
       "libraries": [
         "es-toolkit"
       ],
       "styling": "tailwind",
-      "form": "astro-actions",
+      "form": "react-actions",
+      "router": "single-page",
+      "store": "react-state",
       "data": "fetch",
       "mocking": "local",
       "languages": [

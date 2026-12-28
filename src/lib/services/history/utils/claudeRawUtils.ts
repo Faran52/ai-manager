@@ -100,13 +100,13 @@ export interface RawToolResultBlock {
   readonly is_error?: boolean;
 }
 
-export type RawContentBlock
-  = | RawTextBlock
-    | RawThinkingBlock
-    | RawRedactedThinkingBlock
-    | RawToolUseBlock
-    | RawToolResultBlock
-    | RawImageBlock;
+export type RawContentBlock =
+  | RawTextBlock
+  | RawThinkingBlock
+  | RawRedactedThinkingBlock
+  | RawToolUseBlock
+  | RawToolResultBlock
+  | RawImageBlock;
 
 export interface RawMessagePayload {
   readonly role?: string | undefined;

@@ -124,16 +124,6 @@ test('says it is checking while the answer is still coming', () => {
   expect(result.current.stage).toBe('checking');
 });
 
-test('has nothing to ask in a browser', () => {
-  const { result } = renderHook(useUpdateProbe);
-
-  act(() => {
-    result.current.check();
-  });
-
-  expect(result.current.stage).toBe('failed');
-});
-
 test('offers no install where the shell cannot replace its own build', () => {
   stubUpdater(current);
 

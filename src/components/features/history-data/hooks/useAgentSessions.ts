@@ -18,7 +18,7 @@ export interface ReportScope {
 const EMPTY: readonly SessionSummary[] = [];
 
 /*
- * No server route exists for one agent across every project, so this fans out the
+ * No request covers one agent across every project, so this fans out the
  * per-project fetch. That takes no profile, so the merged result is filtered after.
  */
 export const useAgentSessions = (

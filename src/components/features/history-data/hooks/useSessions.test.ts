@@ -7,6 +7,8 @@ import {
   vi,
 } from 'vitest';
 
+import { failWith, stubRequests } from '@mocks/desktopBindings';
+
 import { useSessions } from './useSessions';
 
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
@@ -43,7 +45,7 @@ afterEach(() => {
 describe('useSessions', () => {
   test('resolves an empty list without fetching when no project is selected', async () => {
     const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
 
     const { result } = renderHook(() => {
       return useSessions(null);
@@ -58,9 +60,9 @@ describe('useSessions', () => {
   });
 
   test('fetches sessions for the selected project', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      const json = JSON.stringify({ sessions: [session()] });
-      return new Response(json);
+    stubRequests(vi.fn(() => {
+      const json = { sessions: [session()] };
+      return json;
     }));
 
     const { result } = renderHook(() => {
@@ -73,15 +75,15 @@ describe('useSessions', () => {
   });
 
   test('keeps only the sessions from the project\'s own profile', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      const json = JSON.stringify({
+    stubRequests(vi.fn(() => {
+      const json = {
         sessions: [session(), {
           ...session(),
           filePath: '/personal.jsonl',
           profile: 'Personal',
         }],
-      });
-      return new Response(json);
+      };
+      return json;
     }));
 
     const { result } = renderHook(() => {
@@ -100,8 +102,8 @@ describe('useSessions', () => {
   });
 
   test('reports failures through the error field', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"bad project"}', { status: 400 });
+    stubRequests(vi.fn(() => {
+      return failWith('bad project');
     }));
 
     const { result } = renderHook(() => {

@@ -2,14 +2,14 @@
  * What the native menu can ask the app to do. The desktop entry builds the menu
  * from this list and sends the clicked id back as `appMenuEvent`.
  */
-export type AppCommand
-  = | 'about'
-    | 'settings'
-    | 'viewSessions'
-    | 'viewAnalytics'
-    | 'viewHealth'
-    | 'reload'
-    | 'showShortcuts';
+export type AppCommand =
+  | 'about'
+  | 'settings'
+  | 'viewSessions'
+  | 'viewAnalytics'
+  | 'viewHealth'
+  | 'reload'
+  | 'showShortcuts';
 
 // Dispatched on `window` by the desktop entry, carrying an AppCommand as detail.
 export const appMenuEvent = 'app-menu-command';

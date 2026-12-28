@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { globSync } from 'node:fs';
 import { execPath } from 'node:process';
 
-const files = globSync('src/**/*.{ts,tsx,astro}');
+const files = globSync('{src,electron}/**/*.{ts,tsx}');
 
 if (files.length === 0) {
   process.stderr.write('no source files found to check\n');

@@ -7,10 +7,15 @@ import {
   vi,
 } from 'vitest';
 
-import { projectIdOf } from '@mocks/requestBodyFixtures';
+import {
+  failWith,
+  projectIdOf,
+  stubRequests,
+} from '@mocks/desktopBindings';
 
 import { useAgentSessions } from './useAgentSessions';
 
+import type { RequestName } from '@lib/apis/messages';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 
 const project = (id: string): ProjectSummary => {
@@ -57,7 +62,7 @@ afterEach(() => {
 describe('useAgentSessions', () => {
   test('resolves an empty list without fetching when no agent is picked', async () => {
     const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    stubRequests(fetchSpy);
 
     const { result } = renderHook(() => {
       return useAgentSessions(null, PROJECTS);
@@ -72,14 +77,14 @@ describe('useAgentSessions', () => {
   });
 
   test('fans out over every project the agent owns and merges the sessions', async () => {
-    const fetchMock = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      const projectId = projectIdOf(init);
+    const fetchMock = vi.fn((_name: RequestName, body: object) => {
+      const projectId = projectIdOf(body);
 
-      const json = JSON.stringify({ sessions: [session(projectId, `/${projectId}.jsonl`)] });
-      return new Response(json);
+      const json = { sessions: [session(projectId, `/${projectId}.jsonl`)] };
+      return json;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
       return useAgentSessions({ agent: 'claude' }, PROJECTS);
@@ -107,8 +112,8 @@ describe('useAgentSessions', () => {
         profile: 'Personal',
       },
     ];
-    const fetchMock = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
-      const projectId = projectIdOf(init);
+    const fetchMock = vi.fn((_name: RequestName, body: object) => {
+      const projectId = projectIdOf(body);
       const sessions = projectId === 'd'
         ? [
             {
@@ -122,11 +127,11 @@ describe('useAgentSessions', () => {
           ]
         : [session(projectId, `/${projectId}.jsonl`)];
 
-      const json = JSON.stringify({ sessions });
-      return new Response(json);
+      const json = { sessions };
+      return json;
     });
 
-    vi.stubGlobal('fetch', fetchMock);
+    stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
       return useAgentSessions({
@@ -144,8 +149,8 @@ describe('useAgentSessions', () => {
   });
 
   test('reports failures through the error field', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => {
-      return new Response('{"error":"bad agent"}', { status: 400 });
+    stubRequests(vi.fn(() => {
+      return failWith('bad agent');
     }));
 
     const { result } = renderHook(() => {

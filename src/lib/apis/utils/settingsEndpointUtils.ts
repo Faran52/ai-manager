@@ -10,22 +10,22 @@ import {
   writeScopeSettings,
 } from '@services/settings/settingsService';
 
-import {
-  jsonError,
-  jsonOk,
-  readJsonObject,
-  withJsonErrors,
-} from '../apiHandler';
-import { BAD_REQUEST } from '../constants';
+import { RequestError } from '../apiHandler';
 
 import {
   claudeDirFor,
   type EndpointDeps,
-  isAgent,
+  hasAgent,
+  isAbsent,
   isRuleList,
 } from './endpointDepsUtils';
 
-import type { SettingsBody, WriteSettingsBody } from '../contracts';
+import type {
+  SettingsBody,
+  SettingsResponse,
+  WriteSettingsBody,
+  WriteSettingsResponse,
+} from '../contracts';
 
 const isSettingsBody = (body: object): body is SettingsBody => {
   if (!('projectPath' in body) || typeof body.projectPath !== 'string') {
@@ -33,9 +33,7 @@ const isSettingsBody = (body: object): body is SettingsBody => {
   }
 
   // Absent means Claude, which is what every caller meant before the picker.
-  // Parsed JSON never yields undefined, so a present key must name an agent.
-  return (!('agent' in body) || isAgent(body.agent))
-    && (!('profile' in body) || typeof body.profile === 'string');
+  return (isAbsent(body, 'agent') || hasAgent(body)) && (isAbsent(body, 'profile') || hasString(body, 'profile'));
 };
 
 const isEnvEntry = (value: unknown): value is EnvEntry => {
@@ -77,50 +75,44 @@ const isWriteSettingsBody = (body: object): body is WriteSettingsBody => {
     }) && env.every(isEnvEntry);
 };
 
-export const handleReadSettings = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
+export const handleReadSettings = async (body: object, deps?: EndpointDeps): Promise<SettingsResponse> => {
+  if (!isSettingsBody(body)) {
+    throw new RequestError('A project path is required.');
+  }
 
-    if (body == null || !isSettingsBody(body)) {
-      return jsonError(BAD_REQUEST, 'A project path is required.');
-    }
-
-    const agentSettings = await readAgentSettings(
-      body.agent ?? 'claude',
-      body.projectPath,
-      deps?.home,
-      claudeDirFor(body, deps),
-    );
-    return jsonOk({
-      scopes: agentSettings,
-    });
-  });
+  const agentSettings = await readAgentSettings(
+    body.agent ?? 'claude',
+    body.projectPath,
+    deps?.home,
+    claudeDirFor(body, deps),
+  );
+  const response = {
+    scopes: agentSettings,
+  };
+  return response;
 };
 
-export const handleWriteSettings = async (request: Request, deps?: EndpointDeps): Promise<Response> => {
-  return withJsonErrors(async () => {
-    const body = await readJsonObject(request);
+export const handleWriteSettings = async (body: object, deps?: EndpointDeps): Promise<WriteSettingsResponse> => {
+  if (!isWriteSettingsBody(body)) {
+    throw new RequestError('A scope and a complete settings patch are required.');
+  }
 
-    if (body == null || !isWriteSettingsBody(body)) {
-      return jsonError(BAD_REQUEST, 'A scope and a complete settings patch are required.');
-    }
+  // Every scope but the user one is written inside a project, so a request
+  // without one is asking for a file with no place to live.
+  if (body.scope !== 'user' && body.projectPath.length === 0) {
+    throw new RequestError('Select a project before editing its settings.');
+  }
 
-    // Every scope but the user one is written inside a project, so a request
-    // without one is asking for a file with no place to live.
-    if (body.scope !== 'user' && body.projectPath.length === 0) {
-      return jsonError(BAD_REQUEST, 'Select a project before editing its settings.');
-    }
-
-    const scopeSettings = await writeScopeSettings(
-      body.scope,
-      body.projectPath,
-      body.patch,
-      deps?.home,
-      body.agent ?? 'claude',
-      claudeDirFor(body, deps),
-    );
-    return jsonOk({
-      scope: scopeSettings,
-    });
-  });
+  const scopeSettings = await writeScopeSettings(
+    body.scope,
+    body.projectPath,
+    body.patch,
+    deps?.home,
+    body.agent ?? 'claude',
+    claudeDirFor(body, deps),
+  );
+  const response = {
+    scope: scopeSettings,
+  };
+  return response;
 };
