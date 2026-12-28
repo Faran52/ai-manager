@@ -204,8 +204,8 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
         <p className="text-body text-muted-foreground" data-not-set-up>
           {t('notSetUpNames', {
             names: new Intl.ListFormat(i18n.language, {
-              type: 'unit',
-              style: 'short',
+              type: 'conjunction',
+              style: 'narrow',
             }).format(unusedNames),
           })}
         </p>

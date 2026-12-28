@@ -76,8 +76,8 @@ export const AgentRow: FC<AgentRowProps> = ({
   const hasSettings = settingsAgents.includes(setup.agent);
   // Only what the agent records is named, never a zero.
   const summary = new Intl.ListFormat(i18n.language, {
-    type: 'unit',
-    style: 'short',
+    type: 'conjunction',
+    style: 'narrow',
   }).format([
     ...mcpServers.length > 0 ? [t('summaryServers', { count: mcpServers.length })] : [],
     ...rules.length > 0 ? [t('summaryRules', { count: rules.length })] : [],

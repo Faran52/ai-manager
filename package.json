@@ -11,6 +11,11 @@
     "node": ">=26.8.1",
     "pnpm": ">=12.4.0"
   },
+  "sideEffects": [
+    "**/*.css",
+    "./src/windows/*.tsx",
+    "./electron/*.ts"
+  ],
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",

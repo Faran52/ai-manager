@@ -44,8 +44,8 @@ export const ToolRun: FC<ToolRunProps> = ({ calls, outcomeFor }) => {
       return `${String(count)} ${label}`;
     });
   const breakdown = new Intl.ListFormat(i18n.language, {
-    type: 'unit',
-    style: 'short',
+    type: 'conjunction',
+    style: 'narrow',
   }).format(mapped);
 
   return (
