@@ -16,6 +16,7 @@ export * from './MessageNavigator';
 export * from './OutcomeBody';
 export * from './OutcomeImages';
 export * from './RowsList';
+export * from './SessionHeader';
 export * from './StatusBadge';
 export * from './SummaryDivider';
 export * from './SystemNotice';

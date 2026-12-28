@@ -72,33 +72,30 @@ export const useUpdateProbe = (): UpdateProbe => {
     })();
   }, []);
 
+  const apply = window.bindings.installUpdate;
+
   // The app quits into the swap, so only a failure ever comes back.
-  const install = useCallback((): void => {
-    const apply = window.bindings.installUpdate;
+  const install = apply == null
+    ? undefined
+    : (): void => {
+        setStage('downloading');
 
-    /* v8 ignore next 3 -- the caller offers no button where there is no binding */
-    if (apply == null) {
-      return;
-    }
-
-    setStage('downloading');
-
-    void (async () => {
-      try {
-        await apply();
-      }
-      catch {
-        setStage('failed');
-      }
-    })();
-  }, []);
+        void (async () => {
+          try {
+            await apply();
+          }
+          catch {
+            setStage('failed');
+          }
+        })();
+      };
 
   const updateProbe: UpdateProbe = {
     stage,
     version,
     progress,
     check,
-    install: window.bindings.installUpdate == null ? undefined : install,
+    install,
   };
   return updateProbe;
 };

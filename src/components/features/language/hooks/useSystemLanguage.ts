@@ -10,42 +10,12 @@ export interface SystemLanguageChoice {
   readonly choose: (language: string) => void;
 }
 
-const stored = (): string | null => {
-  try {
-    return globalThis.localStorage.getItem(languageStorageKey);
-  }
-  /* v8 ignore next 3 -- storage can be barred outright by browser settings */
-  catch {
-    return null;
-  }
-};
-
-const forget = (): void => {
-  try {
-    globalThis.localStorage.removeItem(languageStorageKey);
-  }
-  /* v8 ignore next 2 -- storage can be barred outright by browser settings */
-  catch {
-    // Nothing was stored, so there is nothing to put right.
-  }
-};
-
-const remember = (language: string): void => {
-  try {
-    globalThis.localStorage.setItem(languageStorageKey, language);
-  }
-  /* v8 ignore next 2 -- storage can be barred outright by browser settings */
-  catch {
-    // The choice still applies to this visit; it just will not outlive it.
-  }
-};
-
 // Following the system is recorded by storing nothing. A stored language is a
 // decision; its absence means the system should keep deciding, including later.
 export const useSystemLanguage = (): SystemLanguageChoice => {
   const { i18n } = useTranslation();
   const [following, setFollowing] = useState(() => {
-    return stored() == null;
+    return localStorage.getItem(languageStorageKey) == null;
   });
 
   /*
@@ -72,13 +42,13 @@ export const useSystemLanguage = (): SystemLanguageChoice => {
   const systemLanguageChoice: SystemLanguageChoice = {
     following,
     follow: () => {
-      forget();
+      localStorage.removeItem(languageStorageKey);
       setFollowing(true);
       // Detection runs again, and with nothing stored it reaches the system.
       void i18n.changeLanguage();
     },
     choose: (language: string) => {
-      remember(language);
+      localStorage.setItem(languageStorageKey, language);
       setFollowing(false);
       void i18n.changeLanguage(language);
     },

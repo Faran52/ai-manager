@@ -6,8 +6,7 @@ export interface StoredSetting<T extends string> {
 
 /*
  * A preference that outlives the page, shared by every window showing it: the
- * browser tells the other documents of an origin when storage moves. That holds
- * only while the app keeps one origin, which is why the desktop shell pins its port.
+ * browser tells the other documents of an origin when storage moves.
  */
 export const storedSetting = <T extends string>(
   key: string,
