@@ -5,7 +5,7 @@ import type {
   SettingsFormat,
   SettingsPermissions,
   SettingsScope,
-} from './settingsService';
+} from './types';
 
 export interface SurfaceSpec {
   readonly scope: SettingsScope;

@@ -11,7 +11,7 @@ import {
   textAt,
 } from '@utils/jsonUtils';
 
-import { type SetupScope } from './setupUtils';
+import { type SetupScope } from './setupSpecUtils';
 
 export interface InstalledPlugin {
   readonly id: string;

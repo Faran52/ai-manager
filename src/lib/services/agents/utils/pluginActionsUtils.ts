@@ -6,7 +6,7 @@ import {
   runClaudeCli,
 } from './claudeCliUtils';
 
-import type { SetupScope } from './setupUtils';
+import type { SetupScope } from './setupSpecUtils';
 
 export type PluginActionName = 'install' | 'enable' | 'disable';
 

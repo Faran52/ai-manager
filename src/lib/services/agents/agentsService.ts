@@ -77,10 +77,8 @@ export type {
   RootResolutionOptions,
 } from './utils/rootsUtils';
 export { resolveAgentPaths } from './utils/rootsUtils';
-export type {
-  AgentSetup,
-  SetupScope,
-} from './utils/setupUtils';
+export type { SetupScope } from './utils/setupSpecUtils';
+export type { AgentSetup } from './utils/setupUtils';
 export { readAgentSetup } from './utils/setupUtils';
 export type {
   ModelCost,

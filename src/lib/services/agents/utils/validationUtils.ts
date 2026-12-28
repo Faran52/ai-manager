@@ -18,7 +18,7 @@ import {
 
 import { BUILTIN_MARKETPLACE } from './pluginsUtils';
 import { CLAUDE_HOME_NAME, rootProfileLabel } from './rootsUtils';
-import { defaultClaudeDir } from './setupUtils';
+import { defaultClaudeDir } from './setupSpecUtils';
 
 import type { AgentId } from '@config/agents';
 
