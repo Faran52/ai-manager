@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AnimatePresence } from 'motion/react';
 
-import { agentBadgeLabel, type AgentId } from '@config/agents';
+import { agentBadgeLabel } from '@config/agents';
 
 import { type PopupPosition, useMutationRunner } from '@ui/index';
 
@@ -23,6 +23,7 @@ import {
   ConfirmDeleteDialog,
   ConfirmDeleteProjectDialog,
   ProjectsColumn,
+  type ProjectScope,
   RenameSessionDialog,
   SessionsColumn,
   SidebarContextMenu,
@@ -30,7 +31,13 @@ import {
 } from './partials';
 
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
-import type { AsyncStatus, ReportScope } from '../history-data';
+import type { AsyncStatus } from '../history-data';
+
+export interface SidebarMutations {
+  readonly onDeleteProject: (project: ProjectSummary) => Promise<void>;
+  readonly onRenameSession: (session: SessionSummary, title: string) => Promise<void>;
+  readonly onDeleteSession: (session: SessionSummary) => Promise<void>;
+}
 
 export interface SidebarPaneProps {
   readonly projects: readonly ProjectSummary[];
@@ -38,23 +45,13 @@ export interface SidebarPaneProps {
   // Looked up for a session row's project badge, shown only once sessions can
   // span more than one project (a report agent's own, across every project).
   readonly projectNames: ReadonlyMap<string, string>;
-  readonly selectedProject: ProjectSummary | null;
+  readonly scope: ProjectScope;
   readonly sessions: readonly SessionSummary[];
   readonly sessionsStatus: AsyncStatus;
   readonly selectedFilePath: string | null;
   readonly nowMs: number;
-  readonly onSelectProject: (project: ProjectSummary) => void;
-  // True while the report is reading every project rather than one.
-  readonly wholeMachine: boolean;
-  readonly onSelectAllProjects: () => void;
-  // The agent (and profile) the All Projects card's report is scoped to,
-  // distinct from the Funnel's own multi-select Projects-tree filter below.
-  readonly reportScope: ReportScope | null;
-  readonly onSelectReportAgent: (agent: AgentId, profile?: string) => void;
   readonly onSelectSession: (session: SessionSummary) => void;
-  readonly onDeleteProject: (project: ProjectSummary) => Promise<void>;
-  readonly onRenameSession: (session: SessionSummary, title: string) => Promise<void>;
-  readonly onDeleteSession: (session: SessionSummary) => Promise<void>;
+  readonly mutations: SidebarMutations;
   // The session list belongs to the transcript beside it, so it rides along with
   // the Sessions view only. Health reads the projects column alone.
   readonly showSessions?: boolean;
@@ -71,25 +68,19 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   projects,
   projectsStatus,
   projectNames,
-  selectedProject,
+  scope,
   sessions,
   sessionsStatus,
   selectedFilePath,
   nowMs,
-  onSelectProject,
-  wholeMachine,
-  onSelectAllProjects,
-  reportScope,
-  onSelectReportAgent,
   onSelectSession,
-  onDeleteProject,
-  onRenameSession,
-  onDeleteSession,
+  mutations,
   showSessions = true,
   showAllProjects = true,
   showActivity = true,
 }) => {
   const { t } = useTranslation('sidebar');
+  const { selectedProject, reportScope } = scope;
   const layout = usePaneLayout();
   const filters = useSessionFilters(sessions, nowMs);
   const mutation = useMutationRunner();
@@ -128,19 +119,25 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   // Changing scope drops any half-made selection: the rows it named are gone.
   const selectProject = (project: ProjectSummary): void => {
     selection.exit();
-    onSelectProject(project);
+    scope.onSelectProject(project);
   };
 
   const selectAllProjects = (): void => {
     selection.exit();
-    onSelectAllProjects();
+    scope.onSelectAllProjects();
+  };
+
+  const columnScope: ProjectScope = {
+    ...scope,
+    onSelectProject: selectProject,
+    onSelectAllProjects: selectAllProjects,
   };
 
   // Each dialog closes itself only once its action settled cleanly.
   const runRename = async (session: SessionSummary, title: string): Promise<void> => {
     const outcome = await mutation
       .run(() => {
-        return onRenameSession(session, title);
+        return mutations.onRenameSession(session, title);
       });
 
     if (outcome) {
@@ -151,7 +148,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   const runDeleteProject = async (project: ProjectSummary): Promise<void> => {
     const outcome = await mutation
       .run(() => {
-        return onDeleteProject(project);
+        return mutations.onDeleteProject(project);
       });
 
     if (outcome) {
@@ -163,7 +160,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
     const done = await mutation
       .run(async () => {
         for (const session of targets) {
-          await onDeleteSession(session);
+          await mutations.onDeleteSession(session);
         }
       });
 
@@ -176,25 +173,13 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   return (
     <aside className="flex min-h-0 shrink-0 overflow-hidden" data-sidebar>
       <ProjectsColumn
-        open={layout.projectsOpen}
-        width={layout.projectsWidth}
-        onOpen={() => {
-          layout.setProjectsOpen(true);
-        }}
-        onClose={() => {
-          layout.setProjectsOpen(false);
-        }}
+        column={layout.projects}
         projects={projects}
         projectsStatus={projectsStatus}
-        selectedProject={selectedProject}
+        scope={columnScope}
         nowMs={nowMs}
-        wholeMachine={wholeMachine}
-        reportScope={reportScope}
         showAllProjects={showAllProjects}
         showActivity={showActivity}
-        onSelectProject={selectProject}
-        onSelectAllProjects={selectAllProjects}
-        onSelectReportAgent={onSelectReportAgent}
         onOpenMenu={(event, project) => {
           openMenu(event, {
             kind: 'project',
@@ -203,11 +188,11 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
         }}
       />
       <ColumnGap
-        resizable={layout.projectsOpen}
+        resizable={layout.projects.open}
         label={t('resize')}
-        value={layout.projectsWidth}
+        value={layout.projects.width}
         range={PROJECTS_WIDTH}
-        onResize={layout.resizeProjects}
+        onResize={layout.projects.onResize}
       />
       {/* The session list rides with the Sessions view alone: Health
           reads the projects column, and a list of sessions under a report it
@@ -216,14 +201,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
         {showSessions && (
           <SessionsColumn
             key="sessions-column"
-            open={layout.sessionsOpen}
-            width={layout.sessionsWidth}
-            onOpen={() => {
-              layout.setSessionsOpen(true);
-            }}
-            onClose={() => {
-              layout.setSessionsOpen(false);
-            }}
+            column={layout.sessions}
             sessions={sessions}
             sessionsStatus={sessionsStatus}
             scoped={sessionsScoped}
@@ -246,11 +224,11 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
       </AnimatePresence>
       {showSessions && (
         <ColumnGap
-          resizable={layout.sessionsOpen}
+          resizable={layout.sessions.open}
           label={t('resizeSidebar')}
-          value={layout.sessionsWidth}
+          value={layout.sessions.width}
           range={SESSIONS_WIDTH}
-          onResize={layout.resizeSessions}
+          onResize={layout.sessions.onResize}
         />
       )}
       {menuTarget != null && !selection.active && (

@@ -7,18 +7,12 @@ import { useTranslation } from 'react-i18next';
 
 import { motion, MotionConfig } from 'motion/react';
 
-import {
-  deleteProject,
-  deleteSession,
-  renameSession,
-} from '@lib/apis/apiClient';
-
 import { fadeTransition } from '@ui/index';
 
 import { AppHeader, type AppView } from '../../app-header';
 import { useProjects } from '../../history-data';
 import { CopyTranscriptButton, ExportMenu } from '../../session-viewer';
-import { SidebarPane } from '../../sidebar';
+import { type ProjectScope, SidebarPane } from '../../sidebar';
 import { useTheme } from '../../theme';
 import {
   UpdateBanner,
@@ -30,6 +24,7 @@ import { useAppShortcuts } from '../hooks/useAppShortcuts';
 import { useHistoryAppData } from '../hooks/useHistoryAppData';
 import { useNativeMenu } from '../hooks/useNativeMenu';
 import { useTitleBarColors } from '../hooks/useTitleBarColors';
+import { useWorkspaceMutations } from '../hooks/useWorkspaceMutations';
 import { useWorkspaceSelection } from '../hooks/useWorkspaceSelection';
 import { openSessionFacts } from '../utils/openSessionUtils';
 
@@ -38,11 +33,7 @@ import { HistoryAppDialogs } from './HistoryAppDialogs';
 import { HistoryAppPane } from './HistoryAppPane';
 import { NavRail } from './NavRail';
 
-import type {
-  HistoryEntry,
-  ProjectSummary,
-  SessionSummary,
-} from '@services/history/historyService';
+import type { HistoryEntry } from '@services/history/historyService';
 
 // The whole window: titlebar, rail, the sidebar pane and the view beside it,
 // plus the dialogs that float over all of them.
@@ -80,8 +71,6 @@ export const HistoryAppView: FC = () => {
   const {
     selectedProject,
     selectedFilePath,
-    reportScope,
-    highlightTimestamp,
   } = workspace;
   // The transcript the viewer has loaded, lifted here so the titlebar's
   // export menu can sit there rather than inside the viewer's header.
@@ -101,56 +90,15 @@ export const HistoryAppView: FC = () => {
     findingCount,
   } = useHistoryAppData(view, projects, workspace);
 
-  const deleteSelectedProject = useCallback(async (project: ProjectSummary) => {
-    const wasSelected = selectedProject?.id === project.id && selectedProject.agent === project.agent;
-
-    await deleteProject({
-      agent: project.agent,
-      projectId: project.id,
-    });
-
-    if (wasSelected) {
-      workspace.setSelectedProject(null);
-      workspace.setSelectedFilePath(null);
-    }
-
-    projects.reload();
-  }, [
-    projects,
-    selectedProject,
-    workspace,
-  ]);
-
-  const renameSelectedSession = useCallback(async (session: SessionSummary, title: string) => {
-    await renameSession({
-      agent: session.agent,
-      filePath: session.filePath,
-      actualSessionId: session.actualSessionId,
-      title,
-    });
-
-    sessions.reload();
-  }, [sessions]);
-
-  const deleteSelectedSession = useCallback(async (session: SessionSummary) => {
-    await deleteSession({
-      agent: session.agent,
-      filePath: session.filePath,
-      actualSessionId: session.actualSessionId,
-    });
-
-    if (selectedFilePath === session.filePath) {
-      workspace.setSelectedFilePath(null);
-    }
-
-    sessions.reload();
-    projects.reload();
-  }, [
-    projects,
-    selectedFilePath,
-    sessions,
-    workspace,
-  ]);
+  const mutations = useWorkspaceMutations(workspace, projects.reload, sessions.reload);
+  const scope: ProjectScope = {
+    selectedProject: shownProject,
+    wholeMachine: selectedProject == null,
+    reportScope: workspace.reportScope,
+    onSelectProject: workspace.selectProject,
+    onSelectAllProjects: workspace.selectAllProjects,
+    onSelectReportAgent: workspace.selectReportAgent,
+  };
 
   const open = openSessionFacts({
     selectedSession,
@@ -228,26 +176,19 @@ export const HistoryAppView: FC = () => {
             */}
           <div className="flex min-h-0 min-w-0 flex-1 p-2">
             <SidebarPane
-              wholeMachine={selectedProject == null}
-              onSelectAllProjects={workspace.selectAllProjects}
-              reportScope={reportScope}
-              onSelectReportAgent={workspace.selectReportAgent}
+              scope={scope}
               showSessions={view === 'sessions'}
               showAllProjects={view === 'sessions'}
               showActivity={view !== 'health'}
               projects={visibleProjects}
               projectsStatus={projects.status}
               projectNames={projectNames}
-              selectedProject={shownProject}
               sessions={sessionList}
               sessionsStatus={sessions.status}
               selectedFilePath={selectedFilePath}
               nowMs={nowMs}
-              onSelectProject={workspace.selectProject}
               onSelectSession={workspace.selectSession}
-              onDeleteProject={deleteSelectedProject}
-              onRenameSession={renameSelectedSession}
-              onDeleteSession={deleteSelectedSession}
+              mutations={mutations}
             />
             <motion.div
               key={view}
@@ -264,17 +205,12 @@ export const HistoryAppView: FC = () => {
                 nowMs={nowMs}
                 selectedProject={shownProject}
                 selectedSession={selectedSession}
-                selectedFilePath={selectedFilePath}
-                highlightTimestamp={highlightTimestamp}
-                openAgent={open.agent}
-                openProfile={open.profile}
-                openTitle={open.title}
+                workspace={workspace}
+                open={open}
                 agentSetup={agentSetup}
                 stats={stats}
                 edits={edits}
                 onEntriesLoaded={setOpenEntries}
-                onOpenEdit={workspace.openEditedSession}
-                onOpenStatsSession={workspace.openStatsSession}
                 onPluginToggle={togglePlugin}
               />
             </motion.div>

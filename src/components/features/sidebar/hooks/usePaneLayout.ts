@@ -11,15 +11,17 @@ import {
 
 import { storedWidth, type WidthRange } from '@ui/index';
 
+export interface ColumnLayout {
+  readonly open: boolean;
+  readonly width: number;
+  readonly onOpen: () => void;
+  readonly onClose: () => void;
+  readonly onResize: (delta: number) => void;
+}
+
 export interface PaneLayout {
-  readonly projectsWidth: number;
-  readonly sessionsWidth: number;
-  readonly projectsOpen: boolean;
-  readonly sessionsOpen: boolean;
-  readonly setProjectsOpen: (open: boolean) => void;
-  readonly setSessionsOpen: (open: boolean) => void;
-  readonly resizeProjects: (delta: number) => void;
-  readonly resizeSessions: (delta: number) => void;
+  readonly projects: ColumnLayout;
+  readonly sessions: ColumnLayout;
 }
 
 export const PROJECTS_WIDTH: WidthRange = {
@@ -68,21 +70,35 @@ export const usePaneLayout = (): PaneLayout => {
   ]);
 
   const paneLayout: PaneLayout = {
-    projectsWidth,
-    sessionsWidth,
-    projectsOpen,
-    sessionsOpen,
-    setProjectsOpen,
-    setSessionsOpen,
-    resizeProjects: (delta) => {
-      setProjectsWidth((width) => {
-        return clamp(width + delta, PROJECTS_WIDTH.min, PROJECTS_WIDTH.max);
-      });
+    projects: {
+      open: projectsOpen,
+      width: projectsWidth,
+      onOpen: () => {
+        setProjectsOpen(true);
+      },
+      onClose: () => {
+        setProjectsOpen(false);
+      },
+      onResize: (delta) => {
+        setProjectsWidth((width) => {
+          return clamp(width + delta, PROJECTS_WIDTH.min, PROJECTS_WIDTH.max);
+        });
+      },
     },
-    resizeSessions: (delta) => {
-      setSessionsWidth((width) => {
-        return clamp(width + delta, SESSIONS_WIDTH.min, SESSIONS_WIDTH.max);
-      });
+    sessions: {
+      open: sessionsOpen,
+      width: sessionsWidth,
+      onOpen: () => {
+        setSessionsOpen(true);
+      },
+      onClose: () => {
+        setSessionsOpen(false);
+      },
+      onResize: (delta) => {
+        setSessionsWidth((width) => {
+          return clamp(width + delta, SESSIONS_WIDTH.min, SESSIONS_WIDTH.max);
+        });
+      },
     },
   };
   return paneLayout;

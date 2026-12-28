@@ -50,6 +50,30 @@ const commit = buildCommit();
 
 const define = { __BUILD_COMMIT__: JSON.stringify(commit) };
 
+const MARKDOWN_LIBRARIES = [
+  'hast-',
+  'mdast-',
+  'micromark',
+  'prism-react-renderer',
+  'property-information',
+  'react-markdown',
+  'remark-',
+  'unified',
+  'unist-',
+  'vfile',
+];
+
+const isMarkdownLibrary = (id: string): boolean => {
+  const library = id
+    .split(/node_modules[\\/]/u)
+    .at(-1) ?? '';
+
+  return id.includes('node_modules') && MARKDOWN_LIBRARIES
+    .some((name) => {
+      return library.startsWith(name);
+    });
+};
+
 export default defineConfig({
   main: {
     resolve: { alias },
@@ -86,6 +110,32 @@ export default defineConfig({
           index: path('src/windows/index.html'),
           about: path('src/windows/about.html'),
           settings: path('src/windows/settings.html'),
+        },
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+                priority: 2,
+              },
+              {
+                name: 'motion',
+                test: /node_modules[\\/](?:motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+                priority: 2,
+              },
+              {
+                name: 'markdown',
+                test: isMarkdownLibrary,
+                priority: 2,
+              },
+              {
+                name: 'locales',
+                test: /src[\\/]i18n[\\/]locales[\\/]/,
+                priority: 1,
+              },
+            ],
+          },
         },
       },
     },

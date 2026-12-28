@@ -1,7 +1,6 @@
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
@@ -27,6 +26,7 @@ import {
   projectIdOf,
   stubRequests,
 } from '@mocks/desktopBindings';
+import { render } from '@mocks/render';
 
 import { HistoryApp } from './HistoryApp';
 

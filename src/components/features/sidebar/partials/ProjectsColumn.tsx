@@ -31,46 +31,51 @@ import { ProjectTree } from './ProjectTree';
 import type { AgentId } from '@config/agents';
 import type { ProjectSummary } from '@services/history/historyService';
 import type { AsyncStatus, ReportScope } from '../../history-data';
+import type { ColumnLayout } from '../hooks/usePaneLayout';
 import type { DateFilter } from '../utils/dateFilterUtils';
 
-export interface ProjectsColumnProps {
-  readonly open: boolean;
-  readonly width: number;
-  readonly onOpen: () => void;
-  readonly onClose: () => void;
-  readonly projects: readonly ProjectSummary[];
-  readonly projectsStatus: AsyncStatus;
+// What the lists beside the transcript are narrowed to, and the ways to change it.
+export interface ProjectScope {
   readonly selectedProject: ProjectSummary | null;
-  readonly nowMs: number;
+  // True while nothing is picked, so every project counts.
   readonly wholeMachine: boolean;
+  // The agent (and profile) the All Projects card is scoped to, distinct from the funnel's own filter.
   readonly reportScope: ReportScope | null;
-  readonly showAllProjects: boolean;
-  readonly showActivity: boolean;
   readonly onSelectProject: (project: ProjectSummary) => void;
   readonly onSelectAllProjects: () => void;
   readonly onSelectReportAgent: (agent: AgentId, profile?: string) => void;
+}
+
+export interface ProjectsColumnProps {
+  readonly column: ColumnLayout;
+  readonly projects: readonly ProjectSummary[];
+  readonly projectsStatus: AsyncStatus;
+  readonly scope: ProjectScope;
+  readonly nowMs: number;
+  readonly showAllProjects: boolean;
+  readonly showActivity: boolean;
   readonly onOpenMenu: (event: MouseEvent, project: ProjectSummary) => void;
 }
 
 // The left column: the project tree, its filters, and the scope card pinned above it.
 export const ProjectsColumn: FC<ProjectsColumnProps> = ({
-  open,
-  width,
-  onOpen,
-  onClose,
+  column,
   projects,
   projectsStatus,
-  selectedProject,
+  scope,
   nowMs,
-  wholeMachine,
-  reportScope,
   showAllProjects,
   showActivity,
-  onSelectProject,
-  onSelectAllProjects,
-  onSelectReportAgent,
   onOpenMenu,
 }) => {
+  const {
+    selectedProject,
+    wholeMachine,
+    reportScope,
+    onSelectProject,
+    onSelectAllProjects,
+    onSelectReportAgent,
+  } = scope;
   const { t } = useTranslation('sidebar');
   const [textFilter, setTextFilter] = useState('');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
@@ -161,15 +166,15 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
   };
   return (
     <FoldingColumn
-      open={open}
-      width={width}
+      open={column.open}
+      width={column.width}
       className="glass-pane bg-sidebar"
       strip={(
         <CollapsedStrip
           expandLabel={t('showProjects')}
           listLabel={t('projects')}
           items={stripItems()}
-          onExpand={onOpen}
+          onExpand={column.onOpen}
         />
       )}
     >
@@ -182,7 +187,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
           <IconButton
             label={t('hideProjects')}
             icon={<PanelLeft className="size-3.5" />}
-            onClick={onClose}
+            onClick={column.onClose}
           />
         )}
       />

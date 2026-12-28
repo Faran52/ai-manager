@@ -1,7 +1,6 @@
 import {
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
 } from '@testing-library/react';
@@ -19,6 +18,7 @@ import { messageNavigatorOpenStorageKey, messageNavigatorWidthStorageKey } from 
 
 import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { intersect } from '@mocks/intersectionObserver';
+import { render } from '@mocks/render';
 
 import { SessionViewer } from './SessionViewer';
 

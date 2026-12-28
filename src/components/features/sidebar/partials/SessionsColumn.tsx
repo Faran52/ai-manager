@@ -37,14 +37,12 @@ import { SessionList } from './SessionList';
 import { SessionSelectionBar } from './SessionSelectionBar';
 
 import type { AsyncStatus } from '../../history-data';
+import type { ColumnLayout } from '../hooks/usePaneLayout';
 import type { SessionFilters } from '../hooks/useSessionFilters';
 import type { SessionSelection } from '../hooks/useSessionSelection';
 
 export interface SessionsColumnProps {
-  readonly open: boolean;
-  readonly width: number;
-  readonly onOpen: () => void;
-  readonly onClose: () => void;
+  readonly column: ColumnLayout;
   readonly sessions: readonly SessionSummary[];
   readonly sessionsStatus: AsyncStatus;
   // A project or a report agent is picked; without one there is nothing to list.
@@ -67,10 +65,7 @@ const INSTANT = { duration: 0 };
 
 // The right column: the session list, its filters, and the selection bar over it.
 export const SessionsColumn: FC<SessionsColumnProps> = ({
-  open,
-  width,
-  onOpen,
-  onClose,
+  column,
   sessions,
   sessionsStatus,
   scoped,
@@ -215,8 +210,8 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
   };
   return (
     <FoldingColumn
-      open={open}
-      width={width}
+      open={column.open}
+      width={column.width}
       className="glass-pane bg-background"
       exit={exit}
       strip={(
@@ -224,7 +219,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
           expandLabel={t('showSessions')}
           listLabel={t('sessions')}
           items={stripItems()}
-          onExpand={onOpen}
+          onExpand={column.onOpen}
         />
       )}
     >
@@ -239,7 +234,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
             <IconButton
               label={t('hideSessions')}
               icon={<PanelLeft className="size-3.5" />}
-              onClick={onClose}
+              onClick={column.onClose}
             />
           </span>
         )}

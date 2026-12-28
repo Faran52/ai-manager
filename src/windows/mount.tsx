@@ -1,6 +1,8 @@
 import { type FC, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { TooltipProvider } from '@ui/index';
+
 import '../styles/global.css';
 
 export const mount = (App: FC): void => {
@@ -12,7 +14,9 @@ export const mount = (App: FC): void => {
 
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>
     </StrictMode>,
   );
 };

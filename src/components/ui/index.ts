@@ -41,5 +41,6 @@ export * from './text-input/TextInput';
 export * from './toast/Toast';
 export * from './toast/ToastProvider';
 export * from './tooltip/Tooltip';
+export * from './tooltip/TooltipProvider';
 export * from './utils/patchUtils';
 export * from './utils/storedWidthUtils';

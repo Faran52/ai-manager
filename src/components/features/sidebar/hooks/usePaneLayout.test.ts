@@ -27,9 +27,9 @@ describe('usePaneLayout', () => {
       return usePaneLayout();
     });
 
-    expect(result.current.projectsWidth).toBe(PROJECTS_WIDTH.max);
-    expect(result.current.projectsOpen).toBe(false);
-    expect(result.current.sessionsOpen).toBe(true);
+    expect(result.current.projects.width).toBe(PROJECTS_WIDTH.max);
+    expect(result.current.projects.open).toBe(false);
+    expect(result.current.sessions.open).toBe(true);
   });
 
   test('falls back when nothing usable is stored', () => {
@@ -39,7 +39,7 @@ describe('usePaneLayout', () => {
       return usePaneLayout();
     });
 
-    expect(result.current.projectsWidth).toBe(PROJECTS_WIDTH.fallback);
+    expect(result.current.projects.width).toBe(PROJECTS_WIDTH.fallback);
   });
 
   test('resizes within range and remembers the result', () => {
@@ -48,13 +48,13 @@ describe('usePaneLayout', () => {
     });
 
     act(() => {
-      result.current.resizeProjects(-1000);
-      result.current.resizeSessions(20);
-      result.current.setSessionsOpen(false);
+      result.current.projects.onResize(-1000);
+      result.current.sessions.onResize(20);
+      result.current.sessions.onClose();
     });
 
-    expect(result.current.projectsWidth).toBe(PROJECTS_WIDTH.min);
-    expect(result.current.sessionsWidth).toBe(340);
+    expect(result.current.projects.width).toBe(PROJECTS_WIDTH.min);
+    expect(result.current.sessions.width).toBe(340);
     const stored = localStorage.getItem(projectsPaneStorageKey);
     expect(stored).toBe(String(PROJECTS_WIDTH.min));
     const secondStored = localStorage.getItem(sessionsListStorageKey);

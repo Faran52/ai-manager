@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -6,6 +6,8 @@ import {
   test,
   vi,
 } from 'vitest';
+
+import { render } from '@mocks/render';
 
 import { ProjectsColumn, type ProjectsColumnProps } from './ProjectsColumn';
 
@@ -29,29 +31,38 @@ const noop = (): void => {
 };
 
 const base: ProjectsColumnProps = {
-  open: true,
-  width: 260,
-  onOpen: noop,
-  onClose: noop,
+  column: {
+    open: true,
+    width: 260,
+    onOpen: noop,
+    onClose: noop,
+    onResize: noop,
+  },
   projects: [project('a', 'webapp'), project('b', 'cli', 'codex')],
   projectsStatus: 'ready',
-  selectedProject: null,
+  scope: {
+    selectedProject: null,
+    wholeMachine: false,
+    reportScope: null,
+    onSelectProject: noop,
+    onSelectAllProjects: noop,
+    onSelectReportAgent: noop,
+  },
   nowMs: Date.UTC(2026, 0, 3),
-  wholeMachine: false,
-  reportScope: null,
   showAllProjects: true,
   showActivity: true,
-  onSelectProject: noop,
-  onSelectAllProjects: noop,
-  onSelectReportAgent: noop,
   onOpenMenu: noop,
 };
 
 describe('ProjectsColumn', () => {
   test('counts the projects, filters them by name and folds away', async () => {
     const onClose = vi.fn();
+    const column = {
+      ...base.column,
+      onClose,
+    };
 
-    render(<ProjectsColumn {...base} onClose={onClose} />);
+    render(<ProjectsColumn {...base} column={column} />);
 
     await userEvent.type(screen.getByLabelText('Filter projects'), 'cli');
     const webappText = screen.queryByText('webapp');
@@ -85,14 +96,22 @@ describe('ProjectsColumn', () => {
     const onSelectAllProjects = vi.fn();
     const onSelectProject = vi.fn();
     const onOpen = vi.fn();
+    const column = {
+      ...base.column,
+      open: false,
+      onOpen,
+    };
+    const scope = {
+      ...base.scope,
+      onSelectAllProjects,
+      onSelectProject,
+    };
 
     render(
       <ProjectsColumn
         {...base}
-        open={false}
-        onOpen={onOpen}
-        onSelectAllProjects={onSelectAllProjects}
-        onSelectProject={onSelectProject}
+        column={column}
+        scope={scope}
       />,
     );
 

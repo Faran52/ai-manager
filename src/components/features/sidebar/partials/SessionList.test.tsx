@@ -1,8 +1,4 @@
-import {
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -11,6 +7,7 @@ import {
   vi,
 } from 'vitest';
 
+import { render } from '@mocks/render';
 import { fixtureContext, fixtureRow } from '@mocks/sessionRowFixtures';
 
 import { SessionList, type SessionListProps } from './SessionList';

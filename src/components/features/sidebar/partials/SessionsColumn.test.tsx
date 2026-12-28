@@ -1,4 +1,4 @@
-import { render as rtlRender, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -9,6 +9,7 @@ import {
 
 import { ToastProvider } from '@ui/index';
 
+import { render as rtlRender } from '@mocks/render';
 import { fixtureSession } from '@mocks/sessionRowFixtures';
 
 import { useSessionFilters } from '../hooks/useSessionFilters';
@@ -35,6 +36,14 @@ const NOW = new Date(2026, 0, 3, 12).getTime();
 
 const NO_SESSIONS: readonly SessionSummary[] = [];
 
+const COLUMN: SessionsColumnProps['column'] = {
+  open: true,
+  width: 320,
+  onOpen: noop,
+  onClose: noop,
+  onResize: noop,
+};
+
 const Harness: FC<HarnessProps> = ({
   sessions = NO_SESSIONS,
   ...overrides
@@ -44,10 +53,7 @@ const Harness: FC<HarnessProps> = ({
 
   return (
     <SessionsColumn
-      open
-      width={320}
-      onOpen={noop}
-      onClose={noop}
+      column={COLUMN}
       sessions={sessions}
       sessionsStatus="ready"
       scoped
@@ -141,8 +147,11 @@ describe('SessionsColumn', () => {
 
     render({
       sessions: [fixtureSession('a', { title: 'Deploy' })],
-      open: false,
-      onOpen,
+      column: {
+        ...COLUMN,
+        open: false,
+        onOpen,
+      },
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Show sessions' }));

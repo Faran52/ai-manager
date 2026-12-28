@@ -9,12 +9,11 @@ import {
   Tooltip as TooltipRoot,
   TooltipContent,
   TooltipPortal,
-  TooltipProvider,
   TooltipTrigger,
 } from '@radix-ui/react-tooltip';
 import { AnimatePresence, motion } from 'motion/react';
 
-import { MOTION_DURATION_BASE, popoverTransition } from '../constants';
+import { popoverTransition } from '../constants';
 import { type PopupPosition } from '../menu/Menu';
 
 export interface TooltipProps {
@@ -23,15 +22,12 @@ export interface TooltipProps {
   readonly children?: ReactNode;
   readonly side?: 'top' | 'right' | 'bottom' | 'left';
   // A point rather than children, so one Tooltip serves many hover targets
-  // instead of a Provider, Root and Portal each. The caller drives open.
+  // instead of a Root and Portal each. The caller drives open.
   readonly position?: PopupPosition;
   // Forces the open state. A position-anchored caller drives this itself,
   // since hover on the real cell never reaches the invisible trigger.
   readonly open?: boolean;
 }
-
-const SECOND_MS = 1000;
-const DELAY_MS = MOTION_DURATION_BASE * SECOND_MS;
 
 export const Tooltip: FC<TooltipProps> = ({
   content,
@@ -74,41 +70,39 @@ export const Tooltip: FC<TooltipProps> = ({
     scale: 0.96,
   };
   return (
-    <TooltipProvider delayDuration={DELAY_MS}>
-      <TooltipRoot open={open} onOpenChange={setUncontrolled}>
-        <TooltipTrigger asChild={position == null} style={anchor}>
-          {position == null ? children : <span aria-hidden />}
-        </TooltipTrigger>
-        <AnimatePresence>
-          {open && (
-            <TooltipPortal forceMount>
-              <TooltipContent
-                asChild
-                forceMount
-                side={side}
-                sideOffset={6}
-              >
-                {/*
+    <TooltipRoot open={open} onOpenChange={setUncontrolled}>
+      <TooltipTrigger asChild={position == null} style={anchor}>
+        {position == null ? children : <span aria-hidden />}
+      </TooltipTrigger>
+      <AnimatePresence>
+        {open && (
+          <TooltipPortal forceMount>
+            <TooltipContent
+              asChild
+              forceMount
+              side={side}
+              sideOffset={6}
+            >
+              {/*
                   * Opacity and scale only. Radix positions this with its own
                   * transform, and a y offset here would fight it.
                   */}
-                <motion.div
-                  animate={animate}
-                  exit={exit}
-                  initial={initial}
-                  transition={popoverTransition}
-                  className="
-                    glass-float z-50 rounded-md border border-border bg-popover
-                    px-2 py-1 text-xs text-foreground shadow-md
-                  "
-                >
-                  {content}
-                </motion.div>
-              </TooltipContent>
-            </TooltipPortal>
-          )}
-        </AnimatePresence>
-      </TooltipRoot>
-    </TooltipProvider>
+              <motion.div
+                animate={animate}
+                exit={exit}
+                initial={initial}
+                transition={popoverTransition}
+                className="
+                  glass-float z-50 rounded-md border border-border bg-popover
+                  px-2 py-1 text-xs text-foreground shadow-md
+                "
+              >
+                {content}
+              </motion.div>
+            </TooltipContent>
+          </TooltipPortal>
+        )}
+      </AnimatePresence>
+    </TooltipRoot>
   );
 };

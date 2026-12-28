@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import {
   describe,
   expect,
   test,
   vi,
 } from 'vitest';
+
+import { render } from '@mocks/render';
 
 import { AnalyticsReport } from './AnalyticsReport';
 

@@ -2,7 +2,6 @@ import { AgentSetupPanel } from '../../agent-setup';
 import { AnalyticsView } from '../../analytics';
 import { editsInSession, SessionViewer } from '../../session-viewer';
 
-import type { AgentId } from '@config/agents';
 import type {
   HistoryEntry,
   ProjectSummary,
@@ -15,23 +14,20 @@ import type {
   useProjectStats,
   useRecentEdits,
 } from '../../history-data';
+import type { WorkspaceSelection } from '../hooks/useWorkspaceSelection';
+import type { OpenSessionFacts } from '../utils/openSessionUtils';
 
 export interface HistoryAppPaneProps {
   readonly view: AppView;
   readonly nowMs: number;
   readonly selectedProject: ProjectSummary | null;
   readonly selectedSession: SessionSummary | null;
-  readonly selectedFilePath: string | null;
-  readonly highlightTimestamp: ComponentProps<typeof SessionViewer>['highlightTimestamp'];
-  readonly openAgent: AgentId;
-  readonly openProfile: string | undefined;
-  readonly openTitle: string | undefined;
+  readonly workspace: WorkspaceSelection;
+  readonly open: OpenSessionFacts;
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly stats: ReturnType<typeof useProjectStats>;
   readonly edits: ReturnType<typeof useRecentEdits>;
   readonly onEntriesLoaded: (entries: readonly HistoryEntry[]) => void;
-  readonly onOpenEdit: NonNullable<ComponentProps<typeof SessionViewer>['onOpenEdit']>;
-  readonly onOpenStatsSession: ComponentProps<typeof AnalyticsView>['onOpenSession'];
   readonly onPluginToggle: ComponentProps<typeof AgentSetupPanel>['onPluginToggle'];
 }
 
@@ -46,36 +42,31 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   nowMs,
   selectedProject,
   selectedSession,
-  selectedFilePath,
-  highlightTimestamp,
-  openAgent,
-  openProfile,
-  openTitle,
+  workspace,
+  open,
   agentSetup,
   stats,
   edits,
   onEntriesLoaded,
-  onOpenEdit,
-  onOpenStatsSession,
   onPluginToggle,
 }) => {
   if (view === 'sessions') {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <SessionViewer
-          filePath={selectedFilePath}
-          agent={openAgent}
-          profile={openProfile}
-          sessionTitle={openTitle}
+          filePath={workspace.selectedFilePath}
+          agent={open.agent}
+          profile={open.profile}
+          sessionTitle={open.title}
           gitBranch={selectedSession?.gitBranch}
-          highlightTimestamp={highlightTimestamp}
+          highlightTimestamp={workspace.highlightTimestamp}
           sourceModifiedMs={selectedSession?.modifiedMs ?? 0}
-          editedFiles={editsInSession(edits.data ?? [], selectedFilePath ?? undefined)}
+          editedFiles={editsInSession(edits.data ?? [], workspace.selectedFilePath ?? undefined)}
           editsStatus={edits.status}
           editsError={edits.error}
           projectPath={selectedProject?.actualPath}
           nowMs={nowMs}
-          onOpenEdit={onOpenEdit}
+          onOpenEdit={workspace.openEditedSession}
           onEntriesLoaded={onEntriesLoaded}
         />
       </div>
@@ -88,7 +79,7 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
         stats={stats.data}
         status={stats.status}
         projectName={selectedProject?.name}
-        onOpenSession={onOpenStatsSession}
+        onOpenSession={workspace.openStatsSession}
       />
     );
   }

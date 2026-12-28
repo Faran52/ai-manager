@@ -1,6 +1,5 @@
 import {
   fireEvent,
-  render as rtlRender,
   screen,
   waitFor,
   within,
@@ -23,11 +22,23 @@ import {
 import { ToastProvider } from '@ui/index';
 
 import { failWith, stubRequests } from '@mocks/desktopBindings';
+import { render as rtlRender } from '@mocks/render';
 
-import { SidebarPane, type SidebarPaneProps } from './SidebarPane';
+import {
+  type SidebarMutations,
+  SidebarPane,
+  type SidebarPaneProps,
+} from './SidebarPane';
 
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
-import type { ComponentProps, ReactElement } from 'react';
+import type {
+  ComponentProps,
+  FC,
+  ReactElement,
+} from 'react';
+import type { ProjectScope } from './partials';
+
+type PaneProps = Omit<SidebarPaneProps, 'scope' | 'mutations'> & ProjectScope & SidebarMutations;
 
 const render = (ui: ReactElement): ReturnType<typeof rtlRender> => {
   return rtlRender(<ToastProvider>{ui}</ToastProvider>);
@@ -37,6 +48,41 @@ afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
 });
+
+const Pane: FC<PaneProps> = ({
+  selectedProject,
+  wholeMachine,
+  reportScope,
+  onSelectProject,
+  onSelectAllProjects,
+  onSelectReportAgent,
+  onDeleteProject,
+  onRenameSession,
+  onDeleteSession,
+  ...rest
+}) => {
+  const scope: ProjectScope = {
+    selectedProject,
+    wholeMachine,
+    reportScope,
+    onSelectProject,
+    onSelectAllProjects,
+    onSelectReportAgent,
+  };
+  const mutations: SidebarMutations = {
+    onDeleteProject,
+    onRenameSession,
+    onDeleteSession,
+  };
+
+  return (
+    <SidebarPane
+      {...rest}
+      scope={scope}
+      mutations={mutations}
+    />
+  );
+};
 
 const project = (id: string, name: string): ProjectSummary => {
   const projectSummary: ProjectSummary = {
@@ -97,7 +143,7 @@ const base = {
   onDeleteSession: () => {
     return Promise.resolve();
   },
-} satisfies Omit<SidebarPaneProps, 'projects' | 'sessions'>;
+} satisfies Omit<PaneProps, 'projects' | 'sessions'>;
 
 const openProject = async (name: string, agent = 'Claude Code'): Promise<void> => {
   const label = screen.getByText(name);
@@ -115,10 +161,10 @@ describe('SidebarPane', () => {
   test('asks for every project at once from the pinned card', async () => {
     const onSelectAllProjects = vi.fn();
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'selected')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'selected')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -135,7 +181,7 @@ describe('SidebarPane', () => {
     localStorage.setItem(projectsPaneStorageKey, '999');
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={[]}
         sessions={[]}
@@ -161,14 +207,14 @@ describe('SidebarPane', () => {
   test('lists projects and sessions with selection callbacks', async () => {
     const onSelectSession = vi.fn();
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [{
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [{
       ...session('a', 'Login fix'),
       messageCount: 1,
     }];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -185,14 +231,14 @@ describe('SidebarPane', () => {
   test('filters projects and sessions independently', async () => {
     const selected = project('p1', 'webapp');
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [selected, project('p2', 'cli-tool')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [selected, project('p2', 'cli-tool')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       session('a', 'Login fix', 'p1'),
       session('b', 'Deploy pipeline', 'p2'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -223,7 +269,7 @@ describe('SidebarPane', () => {
 
   test('shows a spinner while projects load', () => {
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={[]}
         projectsStatus="loading"
@@ -240,9 +286,9 @@ describe('SidebarPane', () => {
       ...project('p', 'webapp'),
       sessionCount: 1,
     };
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [selected];
+    const projects: ComponentProps<typeof Pane>['projects'] = [selected];
     const { rerender } = render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -254,11 +300,11 @@ describe('SidebarPane', () => {
     const noSessionsYetText = screen.getByText('No sessions yet');
     expect(noSessionsYetText).toBeDefined();
 
-    const secondProjects: ComponentProps<typeof SidebarPane>['projects'] = [selected];
+    const secondProjects: ComponentProps<typeof Pane>['projects'] = [selected];
 
     rerender(
       <ToastProvider>
-        <SidebarPane
+        <Pane
           {...base}
           projects={secondProjects}
           sessions={[]}
@@ -270,11 +316,11 @@ describe('SidebarPane', () => {
 
 describe('SidebarPane selection highlighting', () => {
   test('marks the active session', async () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -305,11 +351,11 @@ describe('SidebarPane haystack sources', () => {
       preview: 'grid layouts',
     };
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [selected];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [summaryOnly, previewOnly];
+    const projects: ComponentProps<typeof Pane>['projects'] = [selected];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [summaryOnly, previewOnly];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -327,8 +373,8 @@ describe('SidebarPane haystack sources', () => {
 
 describe('SidebarPane id fallback', () => {
   test('shows the raw id when a session carries no text fields', async () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [{
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [{
       ...session('bare', ''),
       title: undefined,
       summary: undefined,
@@ -336,7 +382,7 @@ describe('SidebarPane id fallback', () => {
     }];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -367,11 +413,11 @@ describe('SidebarPane context actions', () => {
       cwd: "/repo/team's-app",
     };
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [projectWithPath, project('p2', 'pathless')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [sessionWithPath, session('b', 'No cwd', 'p2')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [projectWithPath, project('p2', 'pathless')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [sessionWithPath, session('b', 'No cwd', 'p2')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -417,10 +463,10 @@ describe('SidebarPane context actions', () => {
       },
     });
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p1', 'webapp')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p1', 'webapp')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -450,15 +496,15 @@ describe('SidebarPane context actions', () => {
       title: undefined,
     };
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       summaryOnly,
       previewOnly,
       idOnly,
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -491,10 +537,10 @@ describe('SidebarPane agent and mutation actions', () => {
       agent: 'codex',
     };
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('claude', 'claude-app'), codexProject];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('claude', 'claude-app'), codexProject];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -534,14 +580,14 @@ describe('SidebarPane agent and mutation actions', () => {
       agent: 'cursor',
     };
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [
       project('claude', 'claude-app'),
       codexProject,
       cursorProject,
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -582,11 +628,11 @@ describe('SidebarPane agent and mutation actions', () => {
       lastTimestampMs: base.nowMs - 40 * 86_400_000,
     };
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'selected')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [fresh, stale];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'selected')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [fresh, stale];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -616,11 +662,11 @@ describe('SidebarPane agent and mutation actions', () => {
       return Promise.resolve();
     });
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'app')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Old title')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'app')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Old title')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -658,14 +704,14 @@ describe('SidebarPane agent and mutation actions', () => {
       return Promise.resolve();
     });
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'app')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'app')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       session('a', 'First session'),
       session('b', 'Second session'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -728,11 +774,11 @@ describe('SidebarPane agent and mutation actions', () => {
       return Promise.reject(error);
     });
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'app')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Old title')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'app')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Old title')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -811,14 +857,14 @@ describe('SidebarPane bulk actions', () => {
 
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(clicked);
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       session('a', 'Login fix'),
       session('b', 'Parser work'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -864,11 +910,11 @@ describe('SidebarPane bulk actions', () => {
         names.push(this.download);
       });
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         selectedProject={null}
         projects={projects}
@@ -915,12 +961,12 @@ describe('SidebarPane bulk actions', () => {
         names.push(this.download);
       });
 
-    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+    const reportScope: ComponentProps<typeof Pane>['reportScope'] = { agent: 'claude' };
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         selectedProject={null}
         reportScope={reportScope}
@@ -945,14 +991,14 @@ describe('SidebarPane bulk actions', () => {
       return failWith('gone');
     }));
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       session('a', 'Login fix'),
       session('b', 'Parser work'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -970,14 +1016,14 @@ describe('SidebarPane bulk actions', () => {
 
 describe('SidebarPane session groups', () => {
   test('collapses a recency group and opens it again', async () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       session('a', 'Login fix'),
       session('b', 'Logout bug'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1023,14 +1069,14 @@ describe('SidebarPane session threads', () => {
   };
 
   test('shows a rewound conversation as one row that opens to its parts', async () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       part('a', START, START + 10 * MINUTE, 'root-1'),
       part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-1'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1061,14 +1107,14 @@ describe('SidebarPane session threads', () => {
       return value;
     });
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       part('a', START, START + 10 * MINUTE, 'root-1'),
       part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-1'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1081,14 +1127,14 @@ describe('SidebarPane session threads', () => {
   });
 
   test('leaves transcripts with different roots as their own rows', () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       part('a', START, START + 10 * MINUTE, 'root-1'),
       part('b', START + 11 * MINUTE, START + 20 * MINUTE, 'root-2'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1114,14 +1160,14 @@ describe('SidebarPane branches', () => {
   };
 
   test('finds sessions by the branch they were on', async () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
       onBranch('a', 'Alpha', 'feat/login'),
       onBranch('b', 'Beta', 'main'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1139,10 +1185,10 @@ describe('SidebarPane branches', () => {
 
 describe('SidebarPane collapsed columns', () => {
   test('folds the projects drawer to its marks and unfolds it again', async () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -1177,13 +1223,13 @@ describe('SidebarPane collapsed columns', () => {
     const onSelectProject = vi.fn();
     const onSelectAllProjects = vi.fn();
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [
+    const projects: ComponentProps<typeof Pane>['projects'] = [
       project('p1', 'webapp'),
       project('p2', 'cli-tool'),
     ];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -1219,11 +1265,11 @@ describe('SidebarPane collapsed columns', () => {
   test('folds the session list to the agent mark each row carries', async () => {
     const onSelectSession = vi.fn();
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1262,10 +1308,10 @@ describe('SidebarPane collapsed columns', () => {
     localStorage.setItem(projectsDrawerStorageKey, 'false');
     localStorage.setItem(sessionsListStorageKey, 'false');
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -1285,11 +1331,11 @@ describe('SidebarPane collapsed columns', () => {
 
 describe('SidebarPane view scope', () => {
   test('keeps the session column out of a view that cannot open sessions', () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1312,10 +1358,10 @@ describe('SidebarPane view scope', () => {
   });
 
   test('drops the scope card where a report is always scoped to a project', () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -1330,12 +1376,12 @@ describe('SidebarPane view scope', () => {
   });
 
   test('scopes the session list to a report agent, and badges each row with its project', () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix', 'p')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const reportScope: ComponentProps<typeof Pane>['reportScope'] = { agent: 'claude' };
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix', 'p')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         selectedProject={null}
@@ -1359,12 +1405,12 @@ describe('SidebarPane view scope', () => {
   });
 
   test('falls back to the raw project id when the name lookup misses', () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix', 'p')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const reportScope: ComponentProps<typeof Pane>['reportScope'] = { agent: 'claude' };
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix', 'p')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         selectedProject={null}
@@ -1385,11 +1431,11 @@ describe('SidebarPane view scope', () => {
   });
 
   test('leaves session rows without a project badge when no report agent is active', () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [session('a', 'Login fix', 'p')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Login fix', 'p')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1407,11 +1453,11 @@ describe('SidebarPane view scope', () => {
   });
 
   test('shows the no-sessions state, not the pick-a-project one, for an empty report-agent scope', () => {
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const reportScope: ComponentProps<typeof SidebarPane>['reportScope'] = { agent: 'claude' };
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const reportScope: ComponentProps<typeof Pane>['reportScope'] = { agent: 'claude' };
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         selectedProject={null}
@@ -1430,10 +1476,10 @@ describe('SidebarPane view scope', () => {
   test('leaves the scope card out of the folded strip where the view hides it', () => {
     localStorage.setItem(projectsDrawerStorageKey, 'false');
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={[]}
@@ -1458,11 +1504,11 @@ describe('SidebarPane view scope', () => {
       lastTimestampMs: Date.UTC(2026, 0, 2),
     };
 
-    const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
-    const sessions: ComponentProps<typeof SidebarPane>['sessions'] = [early, late];
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [early, late];
 
     render(
-      <SidebarPane
+      <Pane
         {...base}
         projects={projects}
         sessions={sessions}
@@ -1498,10 +1544,10 @@ describe('SidebarPane view scope', () => {
 });
 
 test('leaves agents and session counts off the project cards when asked, as Health does', () => {
-  const projects: ComponentProps<typeof SidebarPane>['projects'] = [project('p', 'webapp')];
+  const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
 
   render(
-    <SidebarPane
+    <Pane
       {...base}
       projects={projects}
       sessions={[]}
