@@ -137,7 +137,10 @@ describe('parsePiSession', () => {
       usage: {},
       content: [
         toolCall('bash', { command: 'ls' }),
-        toolCall('read', { path: '/a' }),
+        toolCall('read', {
+          path: '/a',
+          limit: 5,
+        }),
         toolCall('glob', { path: 'src/**' }),
         toolCall('find', { pattern: '*.ts' }),
         toolCall('glob', {}),
@@ -182,7 +185,7 @@ describe('parsePiSession', () => {
       'wait',
     ]);
 
-    expect(calls[1]?.input).toMatchObject({ path: '/a' });
+    expect(calls[1]?.input).toMatchObject({ limit: 5 });
     expect(calls[2]?.input).toMatchObject({ pattern: 'src/**' });
     expect(calls[3]?.input).toMatchObject({ pattern: '*.ts' });
   });
@@ -318,7 +321,10 @@ describe('Pi session discovery', () => {
     });
     const files = {
       'app/old.jsonl': jsonl(HEADER, oldUser),
-      'app/new.jsonl': jsonl(newUser),
+      'app/new.jsonl': jsonl(newUser, {
+        type: 'compaction',
+        summary: 'So far',
+      }),
       'app/new/child.jsonl': jsonl(childUser),
       'app/empty.jsonl': jsonl(HEADER),
       'app/notes.md': 'notes',
@@ -362,7 +368,7 @@ describe('Pi session discovery', () => {
     expect(map).toEqual(new Map([['app', 2], ['lib', 1]]));
 
     const piEntries = await loadPiEntries(join(root, 'app', 'new.jsonl'));
-    expect(piEntries).toHaveLength(1);
+    expect(piEntries).toHaveLength(2);
     const goneJsonlPiEntries = loadPiEntries(join(root, 'gone.jsonl'));
     await expect(goneJsonlPiEntries).resolves.toBeUndefined();
   });

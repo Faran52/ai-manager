@@ -31,7 +31,6 @@
   "messageCount_one": "{{count}} 条消息",
   "messageCount_other": "{{count}} 条消息",
   "newestFirst": "最新优先",
-  "noProject": "无项目",
   "noProjectSelected": "未选择项目",
   "noSessionsMatch": "没有匹配的会话",
   "noSessionsYet": "暂无会话",

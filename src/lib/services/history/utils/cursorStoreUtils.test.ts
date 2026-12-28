@@ -127,6 +127,14 @@ describe('Cursor store', () => {
     }]);
 
     expect(entries).toMatchObject(EXPECTED_ENTRIES_5);
+
+    const projects = await listCursorProjects([filePath]);
+
+    expect(projects).toMatchObject([{
+      id: '/repo/cursor',
+      name: 'cursor',
+      sessionCount: 1,
+    }]);
   });
 
   test('files a composer under the workspace folder that claims it', async () => {

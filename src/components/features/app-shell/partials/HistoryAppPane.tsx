@@ -1,5 +1,3 @@
-import { useTranslation } from 'react-i18next';
-
 import { AgentSetupPanel } from '../../agent-setup';
 import { AnalyticsView } from '../../analytics';
 import { editsInSession, SessionViewer } from '../../session-viewer';
@@ -61,8 +59,6 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   onOpenStatsSession,
   onPluginToggle,
 }) => {
-  const { t } = useTranslation('sidebar');
-
   if (view === 'sessions') {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -91,7 +87,7 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
       <AnalyticsView
         stats={stats.data}
         status={stats.status}
-        projectName={selectedProject?.name ?? t('noProject')}
+        projectName={selectedProject?.name}
         onOpenSession={onOpenStatsSession}
       />
     );

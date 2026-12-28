@@ -1060,8 +1060,8 @@ describe('HistoryApp degraded data', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Analytics/ }));
 
-    const noAnalyticsForText = await screen.findByText(/No analytics for/);
-    expect(noAnalyticsForText).toBeDefined();
+    const hintText = await screen.findByText('Select a project with recorded sessions.');
+    expect(hintText).toBeDefined();
   });
 });
 

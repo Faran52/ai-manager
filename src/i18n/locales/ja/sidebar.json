@@ -31,7 +31,6 @@
   "messageCount_one": "{{count}} 件のメッセージ",
   "messageCount_other": "{{count}} 件のメッセージ",
   "newestFirst": "新しい順",
-  "noProject": "プロジェクトなし",
   "noProjectSelected": "プロジェクトが未選択です",
   "noSessionsMatch": "一致するセッションがありません",
   "noSessionsYet": "セッションはまだありません",

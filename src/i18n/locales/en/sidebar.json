@@ -31,7 +31,6 @@
   "messageCount_one": "{{count}} message",
   "messageCount_other": "{{count}} messages",
   "newestFirst": "Newest first",
-  "noProject": "No project",
   "noProjectSelected": "No project selected",
   "noSessionsMatch": "No sessions match",
   "noSessionsYet": "No sessions yet",

@@ -10,7 +10,10 @@ import {
   describe,
   expect,
   test,
+  vi,
 } from 'vitest';
+
+import { listCursorSessions } from '../history/utils/cursorStoreUtils';
 
 import {
   type AgentRoots,
@@ -20,6 +23,8 @@ import {
   loadAgentEntries,
   resolveAgentPaths,
 } from './agentsService';
+
+vi.mock('../history/utils/cursorStoreUtils', { spy: true });
 
 const rootsWith = (
   home: string,
@@ -264,6 +269,17 @@ test('loadAgentEntries reads antigravity transcripts and refuses ones outside th
 
   const secondAgentEntries = loadAgentEntries(file, 'antigravity', [outside]);
   await expect(secondAgentEntries).resolves.toBeUndefined();
+});
+
+test('asks the Cursor store for the sessions of one project', async () => {
+  const tempDir = tmpdir();
+  const home = await mkdtemp(join(tempDir, 'agents-cursor-'));
+  const store = join(home, 'state.vscdb');
+  const roots = rootsWith(home, { cursor: [store] });
+
+  await listAgentSessions(roots, 'cursor', '/repo/app');
+
+  expect(listCursorSessions).toHaveBeenCalledWith([store], '/repo/app');
 });
 
 describe('listNewestSessions', () => {

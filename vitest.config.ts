@@ -1,7 +1,14 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 import { alias } from './viteAlias';
+
+const tempDir = tmpdir();
+const emptyHome = mkdtempSync(join(tempDir, 'ai-manager-home-'));
 
 export default defineConfig({
   resolve: { alias },
@@ -10,6 +17,8 @@ export default defineConfig({
   define: { __BUILD_COMMIT__: JSON.stringify('') },
   test: {
     globals: true,
+    // An empty home, so no result depends on which agents this machine has.
+    env: { HOME: emptyHome },
     environment: 'happy-dom',
     setupFiles: ['./__mocks__/setupTests.ts'],
     /*

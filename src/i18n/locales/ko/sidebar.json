@@ -31,7 +31,6 @@
   "messageCount_one": "메시지 {{count}}개",
   "messageCount_other": "메시지 {{count}}개",
   "newestFirst": "최신순",
-  "noProject": "프로젝트 없음",
   "noProjectSelected": "선택된 프로젝트 없음",
   "noSessionsMatch": "일치하는 세션이 없습니다",
   "noSessionsYet": "아직 세션이 없습니다",
