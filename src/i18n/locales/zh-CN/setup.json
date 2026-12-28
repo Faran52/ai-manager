@@ -29,5 +29,10 @@
   "summaryServers_other": "{{count}} 个 MCP 服务器",
   "summaryRules_one": "{{count}} 个规则文件",
   "summaryRules_other": "{{count}} 个规则文件",
-  "summaryPlugins": "{{total}} 个插件中 {{enabled}} 个已启用"
+  "summaryPlugins": "{{total}} 个插件中 {{enabled}} 个已启用",
+  "problemHookMissing": "钩子脚本缺失或无法执行",
+  "problemMarketplaceUnknown": "已启用的插件来自本机未知的市场",
+  "problemMarketplaceMissing": "市场文件夹已不存在",
+  "problemServerUnapproved": "项目 MCP 服务器从未获得批准，因此保持未启用",
+  "problemServerMissing": "MCP 服务器命令缺失或无法执行"
 }

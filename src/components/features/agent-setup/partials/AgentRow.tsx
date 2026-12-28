@@ -19,7 +19,7 @@ import {
 
 import { Button, collapseTransition } from '@ui/index';
 
-import { modelSummaryOf } from '../utils/agentSetupUtils';
+import { modelSummaryOf, PROBLEM_KEYS } from '../utils/agentSetupUtils';
 
 import { SetupGroup } from './SetupGroup';
 
@@ -166,7 +166,7 @@ export const AgentRow: FC<AgentRowProps> = ({
                             key={`${finding.kind}-${finding.detail}`}
                             className="text-warn"
                           >
-                            {finding.summary}
+                            {t(PROBLEM_KEYS[finding.problem])}
                           </p>
                         );
                       })}

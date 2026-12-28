@@ -285,6 +285,10 @@ truncation hint on text as much as to an icon button.
 **Logical properties only.** `ps`/`pe`, `ms`/`me`, `inset-s`/`inset-e`, `text-start`/`text-end`.
 Arabic is one of six shipped locales, so a physical `pl` is a bug in five of them.
 
+Text the app did not write (titles, messages, paths) carries `dir="auto"`, so it reads its own way on
+an Arabic page. A single line adds `foreign-line` to stay on the page's own starting edge. Code is
+always `dir="ltr"`.
+
 **Motion comes from `constants.ts`.** Pick the named transition that matches the gesture. Never
 write a duration or an easing array inside a component.
 

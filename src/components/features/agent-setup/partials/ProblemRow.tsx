@@ -24,7 +24,12 @@ export const ProblemRow: FC<ProblemRowProps> = ({
       <TriangleAlert className="size-4 shrink-0 text-warn" />
       <div className="min-w-0 flex-1">
         <p className="text-ui font-semibold">{title}</p>
-        <p className="text-body wrap-anywhere text-muted-foreground">{detail}</p>
+        <p
+          dir="auto"
+          className="foreign-line text-body wrap-anywhere text-muted-foreground"
+        >
+          {detail}
+        </p>
       </div>
       {action}
     </li>

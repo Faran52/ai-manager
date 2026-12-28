@@ -100,9 +100,10 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
             {/* Always the flex child that takes the slack, empty or not, so the
                 badge stays pinned right whether or not the call has a detail. */}
             <span
+              dir="auto"
               className="
-                min-w-0 flex-1 truncate font-mono text-body font-normal
-                text-muted-foreground
+                min-w-0 flex-1 truncate foreign-line font-mono text-body
+                font-normal text-muted-foreground
               "
               title={summary.detail}
               data-tool-detail

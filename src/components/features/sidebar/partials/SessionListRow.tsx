@@ -104,9 +104,12 @@ export const SessionListRow: FC<SessionListRowProps> = ({
           className="flex min-w-0 flex-col gap-0.5 text-start"
         >
           <span className="flex w-full items-baseline gap-2">
-            <span className="
-              min-w-0 flex-1 truncate text-sm font-medium text-foreground
-            "
+            <span
+              dir="auto"
+              className="
+                min-w-0 flex-1 truncate foreign-line text-sm font-medium
+                text-foreground
+              "
             >
               {sessionLabel(session)}
             </span>
@@ -127,7 +130,10 @@ export const SessionListRow: FC<SessionListRowProps> = ({
           <span className="sr-only">{agentName}</span>
           <span className="shrink-0">{t('messageCount', { count: row.messageCount })}</span>
           {context.projectNames != null && (
-            <span className="min-w-0 truncate">
+            <span
+              dir="auto"
+              className="min-w-0 truncate foreign-line"
+            >
               {context.projectNames.get(projectKey) ?? session.projectId}
             </span>
           )}

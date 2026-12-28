@@ -22,6 +22,7 @@ const MARKERS: Record<'add' | 'remove' | 'context', string> = {
 export const PatchView: FC<PatchViewProps> = ({ hunks }) => {
   return (
     <div
+      dir="ltr"
       className="
         overflow-x-auto rounded-lg border border-border font-mono text-xs
       "

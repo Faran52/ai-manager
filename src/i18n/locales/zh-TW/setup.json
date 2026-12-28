@@ -29,5 +29,10 @@
   "summaryServers_other": "{{count}} 個 MCP 伺服器",
   "summaryRules_one": "{{count}} 個規則檔案",
   "summaryRules_other": "{{count}} 個規則檔案",
-  "summaryPlugins": "{{total}} 個外掛中 {{enabled}} 個已啟用"
+  "summaryPlugins": "{{total}} 個外掛中 {{enabled}} 個已啟用",
+  "problemHookMissing": "掛鉤指令碼遺失或無法執行",
+  "problemMarketplaceUnknown": "已啟用的外掛來自本機未知的市集",
+  "problemMarketplaceMissing": "市集資料夾已不存在",
+  "problemServerUnapproved": "專案 MCP 伺服器從未獲得核准，因此維持未啟用",
+  "problemServerMissing": "MCP 伺服器指令遺失或無法執行"
 }

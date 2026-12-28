@@ -1,10 +1,23 @@
-import type { AgentSetup, SetupFinding } from '@services/agents/agentsService';
+import type {
+  AgentSetup,
+  SetupFinding,
+  SetupProblem,
+} from '@services/agents/agentsService';
 
 export interface ModelSummary {
   readonly model: string | undefined;
   readonly authMethod: string | undefined;
   readonly provider: string | undefined;
 }
+
+// The words for each problem, in the setup namespace.
+export const PROBLEM_KEYS: Readonly<Record<SetupProblem, string>> = {
+  hookMissing: 'problemHookMissing',
+  marketplaceMissing: 'problemMarketplaceMissing',
+  marketplaceUnknown: 'problemMarketplaceUnknown',
+  serverMissing: 'problemServerMissing',
+  serverUnapproved: 'problemServerUnapproved',
+};
 
 // Set up means MCP servers, rules files, or, for Claude, plugins.
 // One Claude profile per card, so the key is the agent plus the profile.

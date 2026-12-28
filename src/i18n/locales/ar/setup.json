@@ -45,5 +45,10 @@
   "summaryRules_few": "{{count}} ملفات قواعد",
   "summaryRules_many": "{{count}} ملف قواعد",
   "summaryRules_other": "{{count}} ملف قواعد",
-  "summaryPlugins": "{{enabled}} من {{total}} إضافات مفعّلة"
+  "summaryPlugins": "{{enabled}} من {{total}} إضافات مفعّلة",
+  "problemHookMissing": "ملف الخطاف مفقود أو غير قابل للتنفيذ",
+  "problemMarketplaceUnknown": "الإضافة مفعّلة من متجر لا يعرفه هذا الجهاز",
+  "problemMarketplaceMissing": "لم يعد مجلد المتجر موجودًا",
+  "problemServerUnapproved": "لم تتم الموافقة على خادم MCP الخاص بالمشروع، لذا يبقى غير نشط",
+  "problemServerMissing": "أمر خادم MCP مفقود أو غير قابل للتنفيذ"
 }

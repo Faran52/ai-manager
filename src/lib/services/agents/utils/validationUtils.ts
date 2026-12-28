@@ -22,12 +22,20 @@ import { defaultClaudeDir } from './setupSpecUtils';
 
 import type { AgentId } from '@config/agents';
 
+// What is wrong, by name: the page puts it into words in the reader's language.
+export type SetupProblem =
+  | 'hookMissing'
+  | 'marketplaceMissing'
+  | 'marketplaceUnknown'
+  | 'serverMissing'
+  | 'serverUnapproved';
+
 export interface SetupFinding {
   readonly agent: AgentId;
   // The Claude profile the finding belongs to; see AgentSetup.profile.
   readonly profile?: string | undefined;
   readonly kind: 'hook' | 'marketplace' | 'plugin' | 'mcp';
-  readonly summary: string;
+  readonly problem: SetupProblem;
   readonly detail: string;
 }
 
@@ -116,7 +124,7 @@ const brokenHooks = async (settings: JsonValue): Promise<readonly SetupFinding[]
         const pair = [{
           agent: 'claude' as const,
           kind: 'hook' as const,
-          summary: 'Hook script is missing or not executable',
+          problem: 'hookMissing',
           detail: path,
         }] as const;
         return pair;
@@ -143,7 +151,7 @@ const unknownMarketplaces = (settings: JsonValue, known: JsonValue): readonly Se
       const finding: SetupFinding = {
         agent: 'claude',
         kind: 'plugin',
-        summary: 'Plugin is enabled from a marketplace this machine does not know',
+        problem: 'marketplaceUnknown',
         detail: entry,
       };
 
@@ -178,7 +186,7 @@ const missingMarketplaceDirs = async (
         const pair = [{
           agent: 'claude' as const,
           kind: 'marketplace' as const,
-          summary: 'Marketplace folder no longer resolves',
+          problem: 'marketplaceMissing',
           detail: `${name} → ${absolute}`,
         }] as const;
         return pair;
@@ -206,7 +214,7 @@ const unapprovedMcp = (projectMcp: JsonValue, userConfig: JsonValue, projectPath
         : [{
             agent: 'claude' as const,
             kind: 'mcp' as const,
-            summary: 'Project MCP server has never been approved, so it stays inactive',
+            problem: 'serverUnapproved' as const,
             detail: name,
           }];
       return pair;
@@ -324,7 +332,7 @@ const brokenCodexMcp = async (file: string): Promise<readonly SetupFinding[]> =>
         const pair = [{
           agent: 'codex' as const,
           kind: 'mcp' as const,
-          summary: 'MCP server command is missing or not executable',
+          problem: 'serverMissing',
           detail: `${server.name} \u2192 ${server.command}`,
         }] as const;
         return pair;

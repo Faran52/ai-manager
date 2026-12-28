@@ -21,7 +21,7 @@ const noop = (): void => {
 const FINDING: SetupFinding = {
   agent: 'claude',
   kind: 'hook',
-  summary: 'Hook script is missing or not executable',
+  problem: 'hookMissing',
   detail: '/gone.sh',
 };
 

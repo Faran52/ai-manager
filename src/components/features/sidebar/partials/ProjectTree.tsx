@@ -142,7 +142,13 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
                 )}
               </button>
               {group.actualPath != null && (
-                <p className="project-card-path" title={group.actualPath}>{tildePath(group.actualPath)}</p>
+                <p
+                  dir="auto"
+                  className="project-card-path foreign-line"
+                  title={group.actualPath}
+                >
+                  {tildePath(group.actualPath)}
+                </p>
               )}
               {showActivity && active && (
                 <div className="project-providers">

@@ -27,6 +27,7 @@ import {
 import {
   agentIsConfigured,
   findingsFor,
+  PROBLEM_KEYS,
   setupByKey,
   setupKey,
 } from './utils/agentSetupUtils';
@@ -146,7 +147,7 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
               return (
                 <ProblemRow
                   key={`${setupKey(finding)}-${finding.kind}-${finding.detail}`}
-                  title={`${agentBadgeLabel(finding.agent, finding.profile)}: ${finding.summary}`}
+                  title={`${agentBadgeLabel(finding.agent, finding.profile)}: ${t(PROBLEM_KEYS[finding.problem])}`}
                   detail={finding.detail}
                   action={settingsAgents.includes(finding.agent) && (
                     <Button

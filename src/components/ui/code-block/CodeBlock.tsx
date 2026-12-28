@@ -36,6 +36,7 @@ export const CodeBlock: FC<CodeBlockProps> = ({ code, language }) => {
         };
         return (
           <pre
+            dir="ltr"
             className="overflow-x-auto rounded-lg p-3 text-figure/relaxed"
             style={codeStyle}
           >

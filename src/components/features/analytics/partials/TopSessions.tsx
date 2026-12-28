@@ -35,7 +35,12 @@ export const TopSessions: FC<TopSessionsProps> = ({
                   hover:bg-accent
                 "
               >
-                <span className="min-w-0 flex-1 truncate text-foreground">
+                <span
+                  dir="auto"
+                  className="
+                    min-w-0 flex-1 truncate foreign-line text-foreground
+                  "
+                >
                   {session.title ?? session.sessionId}
                 </span>
                 <span className="shrink-0 text-muted-foreground">

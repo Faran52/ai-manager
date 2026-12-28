@@ -284,7 +284,7 @@ test('orders flagged agents first, then healthy, then unused', () => {
   const findings: ComponentProps<typeof AgentSetupPanel>['findings'] = [{
     agent: 'codex',
     kind: 'hook',
-    summary: 'Hook script is missing or not executable',
+    problem: 'hookMissing',
     detail: '/gone.sh',
   }];
 
@@ -325,7 +325,7 @@ test('flags an agent that a setup finding names', () => {
   const findings: ComponentProps<typeof AgentSetupPanel>['findings'] = [{
     agent: 'claude',
     kind: 'mcp',
-    summary: 'Server was never approved',
+    problem: 'serverUnapproved',
     detail: 'pending',
   }];
 
@@ -355,7 +355,7 @@ test('leads with each problem and the way to its settings', async () => {
   const findings: ComponentProps<typeof AgentSetupPanel>['findings'] = [{
     agent: 'claude',
     kind: 'hook',
-    summary: 'Hook script is missing or not executable',
+    problem: 'hookMissing',
     detail: '/gone.sh',
   }];
   const setups: ComponentProps<typeof AgentSetupPanel>['setups'] = [
@@ -526,7 +526,7 @@ test('shows one card per Claude profile, each with its own findings', () => {
     agent: 'claude',
     profile: 'Personal',
     kind: 'hook',
-    summary: 'Hook script missing',
+    problem: 'hookMissing',
     detail: '/gone.sh',
   }];
   const setups: ComponentProps<typeof AgentSetupPanel>['setups'] = [
@@ -554,7 +554,9 @@ test('shows one card per Claude profile, each with its own findings', () => {
   expect(claudeCodeText).toBeDefined();
   const claudeCodePersonalText = screen.getByText('Claude Code Personal');
   expect(claudeCodePersonalText).toBeDefined();
-  const secondClaudeCodePersonalText = screen.getByText('Claude Code Personal: Hook script missing');
+  const secondClaudeCodePersonalText = screen.getByText(
+    'Claude Code Personal: Hook script is missing or not executable',
+  );
   expect(secondClaudeCodePersonalText).toBeDefined();
   const checkSetupTexts = screen.getAllByText('Check setup');
   expect(checkSetupTexts).toHaveLength(1);

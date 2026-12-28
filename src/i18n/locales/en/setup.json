@@ -29,5 +29,10 @@
   "summaryServers_other": "{{count}} MCP servers",
   "summaryRules_one": "{{count}} rules file",
   "summaryRules_other": "{{count}} rules files",
-  "summaryPlugins": "{{enabled}} of {{total}} plugins on"
+  "summaryPlugins": "{{enabled}} of {{total}} plugins on",
+  "problemHookMissing": "Hook script is missing or not executable",
+  "problemMarketplaceUnknown": "Plugin is enabled from a marketplace this machine does not know",
+  "problemMarketplaceMissing": "Marketplace folder no longer resolves",
+  "problemServerUnapproved": "Project MCP server has never been approved, so it stays inactive",
+  "problemServerMissing": "MCP server command is missing or not executable"
 }

@@ -59,16 +59,21 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                   <>
                     <FileText className="size-3.5 shrink-0 text-faint" />
                     <span className="grid min-w-0 flex-1" title={file.path}>
-                      <span className="
-                        truncate font-mono text-body text-foreground
-                      "
+                      <span
+                        dir="auto"
+                        className="
+                          truncate foreign-line font-mono text-body
+                          text-foreground
+                        "
                       >
                         {name}
                       </span>
                       {directory !== '' && (
-                        <span className="
-                          truncate font-mono text-figure text-dim
-                        "
+                        <span
+                          dir="auto"
+                          className="
+                            truncate foreign-line font-mono text-figure text-dim
+                          "
                         >
                           {directory}
                         </span>
@@ -113,9 +118,12 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                             >
                               {t(edit.kind === 'write' ? 'written' : 'edited')}
                             </span>
-                            <span className="
-                              min-w-0 flex-1 truncate text-xs text-foreground
-                            "
+                            <span
+                              dir="auto"
+                              className="
+                                min-w-0 flex-1 truncate foreign-line text-xs
+                                text-foreground
+                              "
                             >
                               {edit.sessionTitle}
                             </span>

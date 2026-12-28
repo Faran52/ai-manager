@@ -199,9 +199,10 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
       onOpenChange={onClose}
     >
       <div
+        dir="auto"
         className="
-          truncate border-b border-border px-2 py-1.5 text-body font-medium
-          text-muted-foreground
+          truncate border-b border-border px-2 py-1.5 foreign-line text-body
+          font-medium text-muted-foreground
         "
         title={menu.title}
       >

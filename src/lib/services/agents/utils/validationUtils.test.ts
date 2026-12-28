@@ -329,7 +329,7 @@ describe('codex', () => {
     expect(agentSetup).toEqual([{
       agent: 'codex',
       kind: 'mcp',
-      summary: 'MCP server command is missing or not executable',
+      problem: 'serverMissing',
       detail: 'ghost → /nowhere/ghost-server',
     }]);
   });

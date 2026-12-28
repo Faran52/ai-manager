@@ -97,13 +97,13 @@ test('finds a setup by its key and the findings that name it', () => {
     agent: 'claude' as const,
     profile: 'work',
     kind: 'hook' as const,
-    summary: 'hook missing',
+    problem: 'hookMissing' as const,
     detail: '',
   };
   const serverMissing = {
     agent: 'codex' as const,
     kind: 'mcp' as const,
-    summary: 'server missing',
+    problem: 'serverMissing' as const,
     detail: '',
   };
 

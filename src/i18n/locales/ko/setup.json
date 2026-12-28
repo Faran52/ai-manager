@@ -29,5 +29,10 @@
   "summaryServers_other": "MCP 서버 {{count}}개",
   "summaryRules_one": "규칙 파일 {{count}}개",
   "summaryRules_other": "규칙 파일 {{count}}개",
-  "summaryPlugins": "플러그인 {{total}}개 중 {{enabled}}개 켜짐"
+  "summaryPlugins": "플러그인 {{total}}개 중 {{enabled}}개 켜짐",
+  "problemHookMissing": "훅 스크립트가 없거나 실행할 수 없습니다",
+  "problemMarketplaceUnknown": "이 컴퓨터가 모르는 마켓플레이스의 플러그인이 켜져 있습니다",
+  "problemMarketplaceMissing": "마켓플레이스 폴더를 더 이상 찾을 수 없습니다",
+  "problemServerUnapproved": "프로젝트 MCP 서버가 승인된 적이 없어 비활성 상태입니다",
+  "problemServerMissing": "MCP 서버 명령이 없거나 실행할 수 없습니다"
 }

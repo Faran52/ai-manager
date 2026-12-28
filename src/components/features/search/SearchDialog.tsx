@@ -177,9 +177,12 @@ export const SearchDialog: FC<SearchDialogProps> = ({
                         >
                           {hit.role}
                         </span>
-                        <span className="
-                          block truncate text-xs text-muted-foreground
-                        "
+                        <span
+                          dir="auto"
+                          className="
+                            block truncate foreign-line text-xs
+                            text-muted-foreground
+                          "
                         >
                           {hit.before}
                           <mark className="bg-primary/25 text-inherit">{hit.match}</mark>

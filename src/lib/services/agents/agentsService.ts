@@ -88,7 +88,7 @@ export {
   readModelCosts,
   readProjectTrust,
 } from './utils/usageUtils';
-export type { SetupFinding } from './utils/validationUtils';
+export type { SetupFinding, SetupProblem } from './utils/validationUtils';
 export { validateAgentSetup } from './utils/validationUtils';
 
 export const pathsFor = (roots: AgentRoots, agent: AgentId): readonly string[] => {

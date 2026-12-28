@@ -70,8 +70,10 @@ export const SessionHeader: FC<SessionHeaderProps> = ({
     <header className="shrink-0 border-b border-border">
       <div className="flex items-center gap-3 px-4.5 pt-2.75">
         <h2
+          dir="auto"
           className="
-            min-w-0 flex-1 truncate text-sm font-semibold text-foreground
+            min-w-0 flex-1 truncate foreign-line text-sm font-semibold
+            text-foreground
           "
           data-session-title
         >

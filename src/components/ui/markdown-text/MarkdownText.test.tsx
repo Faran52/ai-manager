@@ -129,3 +129,12 @@ describe('textOf node shapes', () => {
     expect(document.querySelector('pre')?.textContent).toContain('const b');
   });
 });
+
+test('prose reads its own way on any page, code always left to right', () => {
+  render(<MarkdownText text={'Hello.\n\n```ts\nconst a = 1;\n```\n'} />);
+
+  const prose = document.querySelector('[data-markdown]')?.getAttribute('dir');
+  expect(prose).toBe('auto');
+  const code = document.querySelector('pre')?.getAttribute('dir');
+  expect(code).toBe('ltr');
+});

@@ -108,3 +108,8 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* One line of someone else's text: reads its own way (dir="auto"), sits where the page's lines start. */
+@utility foreign-line {
+  text-align: -webkit-match-parent;
+}

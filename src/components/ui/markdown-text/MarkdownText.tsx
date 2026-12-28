@@ -82,6 +82,7 @@ export const MarkdownText: FC<MarkdownTextProps> = ({ text }) => {
   const fileRefs = unwrapFileRefs(text);
   return (
     <div
+      dir="auto"
       className="
         space-y-2 wrap-break-word
         [&_blockquote]:border-s-2 [&_blockquote]:border-border

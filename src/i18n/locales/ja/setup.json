@@ -29,5 +29,10 @@
   "summaryServers_other": "MCP サーバー {{count}} 個",
   "summaryRules_one": "ルールファイル {{count}} 個",
   "summaryRules_other": "ルールファイル {{count}} 個",
-  "summaryPlugins": "プラグイン {{total}} 個中 {{enabled}} 個が有効"
+  "summaryPlugins": "プラグイン {{total}} 個中 {{enabled}} 個が有効",
+  "problemHookMissing": "フックのスクリプトが見つからないか、実行できません",
+  "problemMarketplaceUnknown": "このマシンが認識していないマーケットプレイスのプラグインが有効です",
+  "problemMarketplaceMissing": "マーケットプレイスのフォルダーが見つかりません",
+  "problemServerUnapproved": "プロジェクトの MCP サーバーが未承認のため、無効のままです",
+  "problemServerMissing": "MCP サーバーのコマンドが見つからないか、実行できません"
 }
