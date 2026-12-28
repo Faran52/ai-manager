@@ -10,6 +10,7 @@ import {
   describe,
   expect,
   test,
+  vi,
 } from 'vitest';
 
 import {
@@ -91,8 +92,14 @@ describe('storage endpoint', () => {
   });
 
   test('measures the real home when the caller names none', { timeout: 30_000 }, async () => {
+    const tempDir = tmpdir();
+    const home = await mkdtemp(join(tempDir, 'storage-home-'));
+    await mkdir(join(home, '.claude'), { recursive: true });
+    await writeFile(join(home, '.claude', 'big.jsonl'), 'x'.repeat(500), 'utf8');
+    vi.stubEnv('HOME', home);
+
     const report = await handleStorageReport({});
 
-    expect(report.agents.length).toBeGreaterThan(0);
+    expect(report).toMatchObject({ agents: [{ agent: 'claude' }] });
   });
 });

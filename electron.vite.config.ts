@@ -48,9 +48,12 @@ const path = (relative: string): string => {
 
 const commit = buildCommit();
 
+const define = { __BUILD_COMMIT__: JSON.stringify(commit) };
+
 export default defineConfig({
   main: {
     resolve: { alias },
+    define,
     build: {
       outDir: 'dist/main',
       rolldownOptions: { input: { main: path('electron/main.ts') } },
@@ -58,6 +61,7 @@ export default defineConfig({
   },
   preload: {
     resolve: { alias },
+    define,
     build: {
       outDir: 'dist/preload',
       externalizeDeps: false,
@@ -73,7 +77,7 @@ export default defineConfig({
     publicDir: path('public'),
     resolve: { alias },
     plugins: [react({ compiler: true }), tailwindcss()],
-    define: { __BUILD_COMMIT__: JSON.stringify(commit) },
+    define,
     build: {
       outDir: path('dist/renderer'),
       minify: true,
