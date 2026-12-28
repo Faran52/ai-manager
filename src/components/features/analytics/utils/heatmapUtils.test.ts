@@ -9,6 +9,7 @@ import { WASH_SCALE, WEEKS_SHOWN } from '../constants';
 import {
   levelClass,
   levelFor,
+  monthsOf,
   weeksTo,
 } from './heatmapUtils';
 
@@ -110,5 +111,23 @@ describe('weeksTo', () => {
         return day.tokens > 0;
       });
     expect(kept).toHaveLength(1);
+  });
+});
+
+describe('monthsOf', () => {
+  test('leaves a run of weeks unnamed until one names its month', () => {
+    const months = monthsOf([
+      {
+        key: 'first',
+        days: [],
+      },
+      {
+        key: 'second',
+        days: [],
+        month: 'Feb',
+      },
+    ]);
+
+    expect(months).toMatchObject([{ label: '' }, { label: 'Feb' }]);
   });
 });

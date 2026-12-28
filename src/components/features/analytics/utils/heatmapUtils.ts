@@ -129,7 +129,6 @@ export const monthsOf = (weeks: readonly HeatmapWeek[]): readonly HeatmapMonth[]
     if (current == null || week.month != null) {
       months.push({
         key: week.key,
-        /* v8 ignore next -- a group only ever starts on a week that names its month */
         label: week.month ?? '',
         weeks: [week],
       });

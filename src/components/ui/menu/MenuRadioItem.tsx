@@ -25,20 +25,8 @@ export const MenuRadioGroup = <T extends string>({
   value,
   onChange,
 }: MenuRadioGroupProps<T>): ReactNode => {
-  const pick = (next: string): void => {
-    const chosen = options
-      .find((option) => {
-        return option.value === next;
-      });
-
-    // v8 ignore next -- the menu only ever emits one of its own options
-    if (chosen != null) {
-      onChange(chosen.value);
-    }
-  };
-
   return (
-    <DropdownMenuRadioGroup value={value} onValueChange={pick}>
+    <DropdownMenuRadioGroup value={value}>
       {options
         .map((option): ReactNode => {
           return (
@@ -46,6 +34,9 @@ export const MenuRadioGroup = <T extends string>({
               className="menu-item"
               key={option.value}
               value={option.value}
+              onSelect={() => {
+                onChange(option.value);
+              }}
             >
               <span className="grow">{option.label}</span>
               <DropdownMenuItemIndicator>

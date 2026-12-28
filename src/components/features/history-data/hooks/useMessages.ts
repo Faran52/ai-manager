@@ -68,6 +68,7 @@ const mergePage = (current: Feed, page: SessionPage): Feed => {
   const feed: Feed = {
     ...current,
     phase: seeking ? 'loading' : 'ready',
+    error: undefined,
     seeking,
     entries,
     total: page.total,
@@ -92,12 +93,14 @@ const failFeed = (current: Feed, message: string): Feed => {
   return feed;
 };
 
-const refreshFeed = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>): Promise<void> => {
+const refreshFeed = async (
+  filePath: string,
+  feed: Feed,
+  setState: Dispatch<SetStateAction<Feed>>,
+): Promise<void> => {
   try {
     const page = await fetchMessages({
-      filePath:
-        // v8 ignore next -- unreachable by construction
-        feed.filePath ?? '',
+      filePath,
       agent: feed.agent,
       offset: 0,
       limit: Math.max(
@@ -111,6 +114,7 @@ const refreshFeed = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>)
       const value = {
         ...current,
         phase: 'ready',
+        error: undefined,
         entries: page.entries,
         total: page.total,
         messageCount: page.messageCount,
@@ -131,12 +135,14 @@ const refreshFeed = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>)
   }
 };
 
-const runLoad = async (feed: Feed, setState: Dispatch<SetStateAction<Feed>>): Promise<void> => {
+const runLoad = async (
+  filePath: string,
+  feed: Feed,
+  setState: Dispatch<SetStateAction<Feed>>,
+): Promise<void> => {
   try {
     const page = await fetchMessages({
-      filePath:
-        // v8 ignore next -- unreachable by construction
-        feed.filePath ?? '',
+      filePath,
       agent: feed.agent,
       offset: feed.offset,
       limit: appConfig.pageSize,
@@ -188,7 +194,7 @@ export const useMessages = (
   }
 
   useEffect(() => {
-    if (feed.phase !== 'loading' && feed.phase !== 'refreshing') {
+    if (feed.filePath == null || (feed.phase !== 'loading' && feed.phase !== 'refreshing')) {
       return undefined;
     }
 
@@ -196,7 +202,7 @@ export const useMessages = (
 
     const load = feed.phase === 'refreshing' ? refreshFeed : runLoad;
 
-    void load(feed, (next) => {
+    void load(feed.filePath, feed, (next) => {
       if (active) {
         setFeed(next);
       }

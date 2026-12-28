@@ -160,14 +160,11 @@ export const SessionViewer: FC<SessionViewerProps> = ({
       </div>
     );
   }
-  else if (feed.phase === 'error') {
-    // v8 ignore next -- unreachable by construction
-    const failedTitle = feed.error ?? t('failedToLoad', { ns: 'common' });
-
+  else if (feed.error != null) {
     body = (
       <EmptyState
         icon={<CircleAlert />}
-        title={failedTitle}
+        title={feed.error}
         tone="error"
       />
     );

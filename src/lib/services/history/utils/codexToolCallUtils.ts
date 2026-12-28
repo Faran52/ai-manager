@@ -106,10 +106,10 @@ const lastArrayString = (source: string, open: number): string | undefined => {
   const close = source.indexOf(']', open);
   const slice = close < 0 ? source.slice(open) : source.slice(open, close);
 
-  const quoted = [...slice.matchAll(/"((?:[^"\\]|\\.)*)"/gu)]
+  const quoted = [...slice.matchAll(/"(?:[^"\\]|\\.)*"/gu)]
     .map((match) => {
-      /* v8 ignore next -- the pattern always captures group 1 when it matches */
-      return unescape(match[1] ?? '');
+      const inside = match[0].slice(1, -1);
+      return unescape(inside);
     });
   const present = quoted
     .filter((part) => {

@@ -51,7 +51,6 @@ const estimateBlock = (block: AssistantBlock): number => {
  * the kinds that carry prose estimate from how much of it they carry.
  */
 export const estimateRow = (row: TimelineRow | undefined): number => {
-  /* v8 ignore next 3 -- the virtualizer only asks about indexes within its own count */
   if (row == null) {
     return USER_ROW_PX;
   }

@@ -148,8 +148,8 @@ const pluginName = (line: string): string => {
 const pluginNames = (block: string): readonly string[] => {
   const texts: readonly string[] = [...block.matchAll(PLUGIN_LINE)]
     .map((match) => {
-      /* v8 ignore next -- PLUGIN_LINE always captures group 1 when it matches */
-      return pluginName(match[1] ?? '');
+      const line = match[0].replace(/^ *- +/u, '');
+      return pluginName(line);
     });
   return texts;
 };

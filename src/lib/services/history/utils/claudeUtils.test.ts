@@ -178,6 +178,17 @@ describe('listSessions', () => {
     });
   });
 
+  test('keeps scanning after a malformed summary line', async () => {
+    const dir = await newDir();
+    const content = ['{"type":"summary","summary":', jsonl([turn('hello')])].join('\n');
+
+    await writeSession(dir, 'p', 's.jsonl', content);
+
+    const sessions = await listSessions(dir, 'p');
+
+    expect(sessions[0]).toMatchObject({ preview: 'hello' });
+  });
+
   test('keeps scanning after a malformed title line', async () => {
     const dir = await newDir();
 

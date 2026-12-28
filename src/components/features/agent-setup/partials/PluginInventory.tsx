@@ -45,8 +45,8 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
       <ul className="divide-y divide-hair" data-plugin-list>
         {listed
           .map((plugin) => {
-          /* v8 ignore next -- splitting on a literal separator always yields index 0 */
-            const name = plugin.id.split('@')[0] ?? plugin.id;
+            const end = `${plugin.id}@`.indexOf('@');
+            const name = plugin.id.slice(0, end);
 
             return (
               <li

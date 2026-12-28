@@ -118,3 +118,9 @@ test('estimates an assistant turn by its blocks, text by length and a run of cal
   }));
   expect(row).toBe(ASSISTANT_BASE_PX + 2 * PROSE_LINE_PX + ASSISTANT_BLOCK_PX + TOOL_USE_BLOCK_PX);
 });
+
+test('gives a row that is no longer there a plausible height', () => {
+  const missing = estimateRow(undefined);
+
+  expect(missing).toBeGreaterThan(0);
+});

@@ -367,6 +367,18 @@ describe('Codex history discovery', () => {
     }));
   });
 
+  test('skips a rollout it cannot read', async () => {
+    const tempDir = tmpdir();
+    const root = await mkdtemp(join(tempDir, 'codex-locked-'));
+    const active = join(root, 'sessions');
+
+    await mkdir(active);
+    await writeFile(join(active, 'rollout-locked.jsonl'), history('a', '/repo/alpha'), { mode: 0o000 });
+
+    const projects = await listCodexProjects(root);
+    expect(projects).toEqual([]);
+  });
+
   test('handles absent history folders', async () => {
     const tempDir = tmpdir();
     const root = await mkdtemp(join(tempDir, 'codex-empty-'));

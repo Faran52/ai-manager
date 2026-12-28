@@ -34,11 +34,8 @@ const commonSuffix = (
   return index;
 };
 
-// Indexes are derived from the loop bounds that sized the table, so a miss is
-// impossible; the fallback exists only because the type cannot say so.
 const cellAt = (table: Int32Array, index: number): number => {
-  // v8 ignore next -- every index is inside the table by construction
-  return table[index] ?? 0;
+  return Number(table[index]);
 };
 
 // Lengths of the longest common subsequence for every pair of suffixes, held

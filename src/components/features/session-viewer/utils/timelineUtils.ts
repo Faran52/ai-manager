@@ -1,3 +1,5 @@
+import { zip } from 'es-toolkit';
+
 import { ISO_DATE_LENGTH } from '@lib/utils/formatUtils';
 import {
   type AssistantTurnEntry,
@@ -41,6 +43,17 @@ export interface TimelineModel {
 interface EntryDay {
   readonly key: string;
   readonly timestampMs: number;
+}
+
+interface DrawnItem {
+  readonly index: number;
+}
+
+export interface PlacedRow<Item> {
+  readonly item: Item;
+  readonly row: TimelineRow;
+  readonly previous: TimelineRow | undefined;
+  readonly next: TimelineRow | undefined;
 }
 
 const entryIdentity = (entry: HistoryEntry): string => {
@@ -140,7 +153,7 @@ export const buildTimelineModel = (
   let drawnDay = '';
   let previous: HistoryEntry | undefined;
 
-  for (const [index, entry] of entries.entries()) {
+  for (const [entry, key] of zip(entries, keys)) {
     if (!entryIsVisible(entry, filters, pairs)) {
       continue;
     }
@@ -178,8 +191,7 @@ export const buildTimelineModel = (
     rows.push({
       kind: 'entry',
       entry,
-      /* v8 ignore next -- keys is built from the same array, so the index always hits */
-      key: keys[index] ?? entryIdentity(entry),
+      key,
       dimmed: entry.kind !== 'summary' && entry.sidechain,
       continues,
       timestamps,
@@ -222,4 +234,32 @@ export const dayAtRow = (rows: readonly TimelineRow[], index: number): number =>
   }
 
   return 0;
+};
+
+// Pairs what the virtualizer drew with its rows. A filter can shorten the list under an older window.
+export const placeRows = <Item extends DrawnItem>(
+  rows: readonly TimelineRow[],
+  items: readonly Item[],
+): readonly PlacedRow<Item>[] => {
+  return items
+    .flatMap((item) => {
+      const row = rows[item.index];
+
+      if (row == null) {
+        return [];
+      }
+
+      const placed: PlacedRow<Item> = {
+        item,
+        row,
+        previous: rows[item.index - 1],
+        next: rows[item.index + 1],
+      };
+      const kept = [placed];
+      return kept;
+    });
+};
+
+export const rowKeyAt = (rows: readonly TimelineRow[], index: number): number | string => {
+  return rows[index]?.key ?? index;
 };

@@ -1,3 +1,5 @@
+import { sumBy } from 'es-toolkit';
+
 import { type DateFilter, withinDateFilter } from './dateFilterUtils';
 
 import type { AgentId } from '@config/agents';
@@ -20,7 +22,7 @@ export interface TreeProjectGroup {
   readonly agentCount: number;
   readonly sessionCount: number;
   readonly lastActivityMs: number;
-  readonly agents: readonly TreeAgentBranch[];
+  readonly agents: readonly [TreeAgentBranch, ...TreeAgentBranch[]];
   readonly matchesFilter: boolean;
 }
 
@@ -34,6 +36,8 @@ export interface BuildProjectTreeOptions {
   readonly nowMs?: number | undefined;
 }
 
+type Members = [ProjectSummary, ...ProjectSummary[]];
+
 /*
  * The on-disk path is what makes one folder in three agents one project: a name
  * alone merges unrelated ones. A worktree keys on its repo, so a branch joins.
@@ -46,6 +50,24 @@ export const countProjects = (projects: readonly ProjectSummary[]): number => {
   return Map.groupBy(projects, groupKeyOf).size;
 };
 
+const membersByKey = (projects: readonly ProjectSummary[]): ReadonlyMap<string, Members> => {
+  const grouped = new Map<string, Members>();
+
+  for (const project of projects) {
+    const key = groupKeyOf(project);
+    const members = grouped.get(key);
+
+    if (members == null) {
+      grouped.set(key, [project]);
+    }
+    else {
+      members.push(project);
+    }
+  }
+
+  return grouped;
+};
+
 const baseNameOf = (path: string): string => {
   const segments = path
     .split('/')
@@ -54,6 +76,20 @@ const baseNameOf = (path: string): string => {
     });
 
   return segments.at(-1) ?? path;
+};
+
+const branchOf = (project: ProjectSummary): TreeAgentBranch => {
+  const branch: TreeAgentBranch = {
+    agent: project.agent,
+    projectId: project.id,
+    sessionCount: project.sessionCount,
+    lastActivityMs: project.lastActivityMs,
+    source: project,
+    worktree: project.repoPath == null || project.actualPath == null
+      ? undefined
+      : baseNameOf(project.actualPath),
+  };
+  return branch;
 };
 
 export const buildProjectTree = (
@@ -66,46 +102,30 @@ export const buildProjectTree = (
   const dateFilter = options.dateFilter ?? 'all';
   const nowMs = options.nowMs ?? Date.now();
 
-  const grouped = Map.groupBy(projects
+  const grouped = membersByKey(projects
     .filter((project) => {
       return (options.agentFilter.length === 0 || options.agentFilter.includes(project.agent))
         && withinDateFilter(project.lastActivityMs, dateFilter, nowMs);
-    }), groupKeyOf);
+    }));
 
   const groups: TreeProjectGroup[] = [];
 
   for (const [key, members] of grouped) {
-    const branches: TreeAgentBranch[] = [];
-    let groupSessions = 0;
-    let groupLastActivityMs = 0;
-
-    for (const project of members) {
-      groupSessions += project.sessionCount;
-      groupLastActivityMs = Math.max(groupLastActivityMs, project.lastActivityMs);
-
-      branches.push({
-        agent: project.agent,
-        projectId: project.id,
-        sessionCount: project.sessionCount,
-        lastActivityMs: project.lastActivityMs,
-        source: project,
-        worktree: project.repoPath == null || project.actualPath == null
-          ? undefined
-          : baseNameOf(project.actualPath),
+    const [first, ...rest] = members;
+    const branches: [TreeAgentBranch, ...TreeAgentBranch[]] = [branchOf(first), ...rest.map(branchOf)];
+    const groupSessions = sumBy(members, (project) => {
+      return project.sessionCount;
+    });
+    const activity = members
+      .map((project) => {
+        return project.lastActivityMs;
       });
-    }
+    const groupLastActivityMs = Math.max(0, ...activity);
 
     branches
       .sort((left, right) => {
         return right.lastActivityMs - left.lastActivityMs;
       });
-
-    const first = members[0];
-
-    // v8 ignore next -- Map.groupBy never produces an empty member array.
-    if (first == null) {
-      continue;
-    }
 
     const repoPath = members
       .find((project) => {

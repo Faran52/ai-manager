@@ -1,3 +1,7 @@
+import {
+  type FC,
+  type ReactNode,
+} from 'react';
 import ReactMarkdown from 'react-markdown';
 
 import remarkGfm from 'remark-gfm';
@@ -10,8 +14,6 @@ import {
 
 import { CodeBlock } from '../code-block/CodeBlock';
 import { CodeLine } from '../code-line/CodeLine';
-
-import type { FC, ReactNode } from 'react';
 
 interface CodeProps {
   readonly className?: string | undefined;
@@ -28,7 +30,6 @@ export interface MarkdownTextProps {
 }
 
 const textOf = (node: ReactNode): string => {
-  // v8 ignore next -- markdown never produces element children here
   return typeof node === 'string' ? node : '';
 };
 

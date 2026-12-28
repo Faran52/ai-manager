@@ -10,6 +10,7 @@ import { sumBy } from 'es-toolkit';
 import { appConfig } from '@config/appConfig';
 
 import { maxOf } from '@utils/arrayUtils';
+import { parseJsonContainer, textAt } from '@utils/jsonUtils';
 import { LruCache } from '@utils/lruCacheUtils';
 import { humanPreview, humanTitle } from '@utils/titleUtils';
 
@@ -55,10 +56,6 @@ interface CacheEntry {
   readonly meta: SessionMeta;
 }
 
-interface RawTitleLine {
-  readonly customTitle?: string | undefined;
-}
-
 interface MetaScan {
   messageCount: number;
   turnCount: number;
@@ -71,10 +68,6 @@ interface MetaScan {
   gitBranch?: string | undefined;
   rootUuid?: string | undefined;
 }
-
-const isRawLine = (value: unknown): value is RawTitleLine => {
-  return typeof value === 'object' && value !== null;
-};
 
 const MAX_CACHED = 512;
 const cache = new LruCache<CacheEntry>(MAX_CACHED);
@@ -148,15 +141,9 @@ const updateStamps = (scan: MetaScan, rawLine: string): void => {
 };
 
 const titleFromLine = (rawLine: string): string | undefined => {
-  try {
-    const value: unknown = JSON.parse(rawLine);
-
-    // v8 ignore next -- unreachable by construction
-    return isRawLine(value) ? humanTitle(value.customTitle) : undefined;
-  }
-  catch {
-    return undefined;
-  }
+  const line = parseJsonContainer(rawLine);
+  const title = textAt(line, 'customTitle');
+  return humanTitle(title);
 };
 
 const isTurnLine = (rawLine: string): boolean => {
@@ -179,7 +166,6 @@ const absorbLine = (scan: MetaScan, rawLine: string): void => {
   if (rawLine.includes(SUMMARY_MARKER)) {
     const entry = parseHistoryLine(rawLine);
 
-    // v8 ignore next -- unreachable by construction
     if (entry?.kind === 'summary') {
       scan.summary = humanTitle(entry.text);
     }

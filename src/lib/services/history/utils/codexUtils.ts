@@ -127,7 +127,6 @@ const fileSession = async (filePath: string): Promise<CodexFileSession | undefin
     return value;
   });
 
-  /* v8 ignore next 3 -- the file can disappear between the directory scan and the read */
   if (facts == null) {
     return undefined;
   }
@@ -179,7 +178,6 @@ export const listCodexProjects = async (codexDir: string): Promise<readonly Proj
   const byCwd = new Map<string, CodexFileSession[]>();
 
   for (const session of sessions) {
-    /* v8 ignore next -- only possible when a scanned file disappears before read */
     if (session == null) {
       continue;
     }

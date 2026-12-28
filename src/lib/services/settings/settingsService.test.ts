@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  assert,
   describe,
   expect,
   test,
@@ -44,10 +45,7 @@ const EMPTY_PATCH: SettingsPatch = {
 const claudeUser = async (project: string, home: string): Promise<ScopeSettings> => {
   const [scope] = await readAgentSettings('claude', project, home);
 
-  // v8 ignore next -- Claude always has a user scope.
-  if (scope == null) {
-    throw new Error('no user scope');
-  }
+  assert(scope != null, 'no user scope');
 
   return scope;
 };

@@ -30,6 +30,12 @@ describe('MarkdownText', () => {
     expect(pre?.textContent).toContain('const x');
   });
 
+  test('draws nothing inside an empty fenced block', () => {
+    render(<MarkdownText text={'```\n```\n'} />);
+
+    expect(document.querySelector('code')?.textContent).toBe('');
+  });
+
   test('styles inline code distinctly from blocks', () => {
     render(<MarkdownText text={'Use `pnpm check` locally.\n\n```js\nlet y;\n```\n'} />);
 

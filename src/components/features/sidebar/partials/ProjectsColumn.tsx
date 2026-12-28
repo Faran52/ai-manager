@@ -129,12 +129,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         nowMs,
       })
         .flatMap((group) => {
-          const branch = group.agents[0];
-
-          // v8 ignore next -- a group is built from at least one project branch.
-          if (branch == null) {
-            return [];
-          }
+          const [branch] = group.agents;
 
           const pair = group.matchesFilter
             ? [{

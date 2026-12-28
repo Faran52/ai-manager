@@ -104,12 +104,7 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
     >
       {groups
         .map((group, index) => {
-          const primaryBranch = group.agents[0];
-
-          // v8 ignore next -- groups are built from at least one project branch.
-          if (primaryBranch == null) {
-            return null;
-          }
+          const [primaryBranch] = group.agents;
 
           const active = group.agents
             .some((branch) => {

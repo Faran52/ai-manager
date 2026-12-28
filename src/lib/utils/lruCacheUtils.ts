@@ -40,17 +40,12 @@ export class LruCache<V> {
 
     const added = this.weigh(value);
 
-    while (this.store.size > 0 && this.carried + added > this.capacity) {
-      const oldest = this.store
-        .keys()
-        .next();
-
-      // v8 ignore next -- unreachable by construction
-      if (oldest.done === true) {
+    for (const oldest of this.store.keys()) {
+      if (this.carried + added <= this.capacity) {
         break;
       }
 
-      this.drop(oldest.value);
+      this.drop(oldest);
     }
 
     this.store.set(key, value);

@@ -8,7 +8,9 @@ import { defaultMessageFilters } from './messageFilterUtils';
 import {
   buildTimelineModel,
   dayAtRow,
+  placeRows,
   rowIndexForTimestamp,
+  rowKeyAt,
   type TimelineRow,
 } from './timelineUtils';
 
@@ -444,5 +446,31 @@ describe('runs of tool calls', () => {
       'user',
       'assistant',
     ]);
+  });
+});
+
+describe('placeRows', () => {
+  const filters = defaultMessageFilters();
+  const { rows } = buildTimelineModel([userTurn('a', '2026-01-01T00:00:00Z')], filters);
+  const first = { index: 0 };
+  const beyond = { index: rows.length };
+
+  test('pairs each drawn item with its row and neighbours', () => {
+    const placed = placeRows(rows, [first]);
+
+    expect(placed).toEqual([{
+      item: first,
+      row: rows[0],
+      previous: undefined,
+      next: rows[1],
+    }]);
+  });
+
+  test('drops an item past the end of a list a filter has shortened', () => {
+    const placed = placeRows(rows, [beyond]);
+    const beyondKey = rowKeyAt(rows, beyond.index);
+
+    expect(placed).toEqual([]);
+    expect(beyondKey).toBe(beyond.index);
   });
 });

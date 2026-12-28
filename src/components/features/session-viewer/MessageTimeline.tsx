@@ -21,7 +21,9 @@ import { estimateRow } from './utils/rowEstimateUtils';
 import {
   buildTimelineModel,
   dayAtRow,
+  placeRows,
   rowIndexForTimestamp,
+  rowKeyAt,
 } from './utils/timelineUtils';
 
 import type { AgentId } from '@config/agents';
@@ -97,8 +99,7 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
       return estimateRow(model.rows[index]);
     },
     getItemKey: (index) => {
-      /* v8 ignore next -- the virtualizer only asks about indexes within its own count */
-      return model.rows[index]?.key ?? index;
+      return rowKeyAt(model.rows, index);
     },
     overscan: OVERSCAN,
     scrollMargin,
@@ -167,22 +168,18 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
         className="relative w-full"
         style={style}
       >
-        {items
-          .map((item) => {
-            const row = model.rows[item.index];
-
-            /* v8 ignore next 3 -- the virtualizer never indexes past its own count */
-            if (row == null) {
-              return null;
-            }
-
+        {placeRows(model.rows, items)
+          .map(({
+            item,
+            row,
+            previous,
+            next,
+          }) => {
             /**
            * A hairline between adjacent turns, the way the mock separates them. A
            * date row in between already breaks the run, and a turn that continues
            * the same speaker stays in the same block, so neither takes a rule.
            */
-            const previous = model.rows[item.index - 1];
-            const next = model.rows[item.index + 1];
             const dividedFromPrevious = row.kind === 'entry'
               && !row.continues
               && previous?.kind === 'entry';
