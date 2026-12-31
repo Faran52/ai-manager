@@ -391,7 +391,7 @@ describe('long payloads', () => {
       await userEvent.click(button);
     }
 
-    const charsText = screen.getByText(/20500 chars/u);
+    const charsText = await screen.findByText(/20500 chars/u);
     expect(charsText).toBeDefined();
   });
 });

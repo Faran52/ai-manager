@@ -2,11 +2,14 @@ import { useCallback } from 'react';
 
 import {
   deleteProject,
-  deleteSession,
+  deleteSessions,
   renameSession,
 } from '@lib/apis/apiClient';
 import { toErrorMessage } from '@utils/errorUtils';
 
+import { deletionBatchesOf } from '../utils/deletionBatchUtils';
+
+import type { SessionMutationBody } from '@lib/apis/contracts';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 import type { SessionDeleteFailure, SidebarMutations } from '../../sidebar';
 import type { WorkspaceSelection } from './useWorkspaceSelection';
@@ -59,25 +62,38 @@ export const useWorkspaceMutations = (
   const onDeleteSessions = useCallback(async (sessions: readonly SessionSummary[]) => {
     const failures: SessionDeleteFailure[] = [];
 
-    for (const session of sessions) {
-      try {
-        await deleteSession({
-          agent: session.agent,
-          filePath: session.filePath,
-          actualSessionId: session.actualSessionId,
+    for (const batch of deletionBatchesOf(sessions)) {
+      const targets = batch
+        .map((session) => {
+          const target: SessionMutationBody = {
+            agent: session.agent,
+            filePath: session.filePath,
+            actualSessionId: session.actualSessionId,
+          };
+          return target;
         });
 
-        if (selectedFilePath === session.filePath) {
+      try {
+        await deleteSessions({ sessions: targets });
+
+        const isOpenDeleted = batch
+          .some((session) => {
+            return session.filePath === selectedFilePath;
+          });
+
+        if (isOpenDeleted) {
           setSelectedFilePath(null);
         }
       }
       catch (cause: unknown) {
-        const failure: SessionDeleteFailure = {
-          session,
-          reason: toErrorMessage(cause),
-        };
+        const reason = toErrorMessage(cause);
 
-        failures.push(failure);
+        for (const session of batch) {
+          failures.push({
+            session,
+            reason,
+          });
+        }
       }
     }
 

@@ -15,7 +15,6 @@ import {
 
 import {
   decodeReference,
-  deleteCursorDatabaseSession,
   encodeReference,
   listCursorProjects,
   listCursorSessions,
@@ -491,7 +490,7 @@ describe('Cursor store', () => {
     expect(cursorSessions).toEqual([]);
   });
 
-  test('refuses a reference it did not write', async () => {
+  test('refuses a reference it did not write', () => {
     const foreign = `sqlite:${Buffer.from('{}').toString('base64url')}`;
 
     const reference = decodeReference('sqlite:bad');
@@ -501,8 +500,6 @@ describe('Cursor store', () => {
     const scalar = `sqlite:${Buffer.from('7').toString('base64url')}`;
     const scalarReference = decodeReference(scalar);
     expect(scalarReference).toBeUndefined();
-    const cursorDatabaseSession = deleteCursorDatabaseSession(foreign, []);
-    await expect(cursorDatabaseSession).rejects.toThrow('not a usable session reference');
   });
 
   const EXPECTED_ENTRIES = {

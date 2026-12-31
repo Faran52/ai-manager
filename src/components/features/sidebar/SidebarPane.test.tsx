@@ -828,6 +828,11 @@ describe('SidebarPane agent and mutation actions', () => {
       expect(onDeleteSessions).toHaveBeenCalledWith(sessions);
     });
 
+    expect(onDeleteSessions).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'a' }),
+      expect.objectContaining({ id: 'b' }),
+    ]);
+
     await waitFor(() => {
       const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();

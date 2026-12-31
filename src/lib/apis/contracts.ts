@@ -67,6 +67,10 @@ export interface SessionMutationBody {
   readonly actualSessionId: string;
 }
 
+export interface DeleteSessionsBody {
+  readonly sessions: readonly SessionMutationBody[];
+}
+
 export interface ProjectMutationBody {
   readonly agent: AgentId;
   readonly projectId: string;

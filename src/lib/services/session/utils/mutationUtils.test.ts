@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   stat,
   symlink,
   writeFile,
@@ -17,18 +19,27 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   describe,
   expect,
+  onTestFinished,
   test,
   vi,
 } from 'vitest';
 
-import { type AgentRoots, resolveAgentPaths } from '../../agents/agentsService';
+import {
+  type AgentRoots,
+  resolveAgentPaths,
+} from '../../agents/agentsService';
 import { encodeReference } from '../../history/utils/cursorStoreUtils';
 
 import {
   deleteProject,
-  deleteSession,
+  deleteSessions,
   renameSession,
+  type SessionMutationTarget,
 } from './mutationUtils';
+
+import type { JsonObject } from '@lib/utils/jsonUtils';
+import type { BinaryRunResult } from '../../agents/utils/binaryUtils';
+import type { ListProcesses } from './cursorProcessUtils';
 
 interface MutationFixtures {
   readonly roots: AgentRoots;
@@ -47,17 +58,48 @@ interface StoreFixture {
   readonly databasePath: string;
 }
 
+type ChainFile = keyof Awaited<ReturnType<typeof codexChain>>['files'];
+
+const deleteSession = (
+  roots: AgentRoots,
+  target: SessionMutationTarget,
+  home?: string,
+  listProcesses?: ListProcesses,
+): Promise<void> => {
+  return deleteSessions(roots, [target], home, listProcesses);
+};
+
 /*
  * Every case builds a real temp tree and a real SQLite file, so on a busy machine
  * one can pass the 5s default on IO alone. Raised for this file only.
  */
 vi.setConfig({ testTimeout: 30_000 });
 
+const temporaryFolder = async (prefix: string): Promise<string> => {
+  const temporary = tmpdir();
+  const folder = await mkdtemp(join(temporary, prefix));
+
+  onTestFinished(() => {
+    return rm(folder, {
+      recursive: true,
+      force: true,
+    });
+  });
+
+  return folder;
+};
+
+const noCursor: ListProcesses = () => {
+  const result: BinaryRunResult = {
+    ok: true,
+    output: '/sbin/launchd',
+  };
+  return Promise.resolve(result);
+};
+
 const rootsWithFiles = async (): Promise<MutationFixtures> => {
-  const tempDir = tmpdir();
-  const claude = await mkdtemp(join(tempDir, 'mutations-claude-'));
-  const secondTempDir = tmpdir();
-  const codex = await mkdtemp(join(secondTempDir, 'mutations-codex-'));
+  const claude = await temporaryFolder('mutations-claude-');
+  const codex = await temporaryFolder('mutations-codex-');
   const claudeFile = join(claude, 'projects', 'p', 's.jsonl');
   const codexFile = join(codex, 'sessions', 'rollout-c.jsonl');
 
@@ -123,8 +165,7 @@ describe('session rename', () => {
 
   test('rejects invalid titles and unsafe paths', async () => {
     const { roots, claudeFile } = await rootsWithFiles();
-    const tempDir = tmpdir();
-    const outside = await mkdtemp(join(tempDir, 'outside-'));
+    const outside = await temporaryFolder('outside-');
     const outsideFile = join(outside, 's.jsonl');
     const link = join(roots.claude[0], 'projects', 'p', 'link.jsonl');
 
@@ -187,8 +228,7 @@ describe('session rename', () => {
 
 describe('session deletion by artifact shape', () => {
   test('deletes a Copilot chat but refuses its non-transcript neighbours', async () => {
-    const tempDir = tmpdir();
-    const root = await mkdtemp(join(tempDir, 'mutations-copilot-'));
+    const root = await temporaryFolder('mutations-copilot-');
     const chat = join(root, 'chat.jsonl');
     const resource = join(root, 'content.png');
 
@@ -273,8 +313,7 @@ describe('session deletion', () => {
 });
 
 test('takes the subagents of an oh-my-pi session with it and leaves its neighbours', async () => {
-  const tempDir = tmpdir();
-  const home = await mkdtemp(join(tempDir, 'mutations-ompi-'));
+  const home = await temporaryFolder('mutations-ompi-');
   const bucket = join(home, '.omp', 'agent', 'sessions', '-repo');
   const session = join(bucket, 'one.jsonl');
   const neighbour = join(bucket, 'one-more', 'child.jsonl');
@@ -324,8 +363,7 @@ describe('project deletion', () => {
 
   test('rejects unsafe project history folders', async () => {
     const { roots } = await rootsWithFiles();
-    const tempDir = tmpdir();
-    const outside = await mkdtemp(join(tempDir, 'project-outside-'));
+    const outside = await temporaryFolder('project-outside-');
     const link = join(roots.claude[0], 'projects', 'link');
     const file = join(roots.claude[0], 'projects', 'file');
 
@@ -371,8 +409,7 @@ test('refuses to rename for an agent with no title of its own', async () => {
 
 describe('deleting a session and its prompts', () => {
   test('takes the prompts of the session away with it', async () => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'delete-prompts-'));
+    const home = await temporaryFolder('delete-prompts-');
     const projectDir = join(home, '.claude', 'projects', 'p');
     const historyPath = join(home, '.claude', 'history.jsonl');
     const filePath = join(projectDir, 'gone.jsonl');
@@ -418,8 +455,7 @@ describe('deleting a session and its prompts', () => {
 
 describe('folder-backed session deletion', () => {
   const antigravityRoots = async (): Promise<AntigravityFixture> => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'mutations-antigravity-'));
+    const home = await temporaryFolder('mutations-antigravity-');
     const brain = join(home, 'brain');
     const conversationDir = join(brain, 'task-1');
     const logs = join(conversationDir, '.system_generated', 'logs');
@@ -526,8 +562,7 @@ describe('folder-backed session deletion', () => {
 
   test('refuses a folder outside the agent history root', async () => {
     const { roots } = await antigravityRoots();
-    const tempDir = tmpdir();
-    const outside = await mkdtemp(join(tempDir, 'mutations-antigravity-outside-'));
+    const outside = await temporaryFolder('mutations-antigravity-outside-');
     const conversationDir = join(outside, 'task-2');
 
     await mkdir(conversationDir, { recursive: true });
@@ -543,8 +578,7 @@ describe('folder-backed session deletion', () => {
 
 describe('Cursor store session deletion', () => {
   const storeRoots = async (): Promise<StoreFixture> => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'mutations-cursor-'));
+    const home = await temporaryFolder('mutations-cursor-');
 
     const storeFixture: StoreFixture = {
       databasePath: join(home, 'state.vscdb'),
@@ -600,7 +634,7 @@ describe('Cursor store session deletion', () => {
         sessionId: 'one',
       }),
       actualSessionId: 'one',
-    });
+    }, undefined, noCursor);
 
     const secondRows = rows(databasePath, "SELECT COUNT(*) AS n FROM cursorDiskKV WHERE key LIKE '%one%'");
     expect(secondRows).toBe(0);
@@ -628,7 +662,7 @@ describe('Cursor store session deletion', () => {
         sessionId: 'one',
       }),
       actualSessionId: 'one',
-    });
+    }, undefined, noCursor);
     await expect(session).rejects.toThrow('outside its agent history directory');
 
     const secondRows = rows(outside, 'SELECT COUNT(*) AS n FROM cursorDiskKV');
@@ -661,18 +695,97 @@ describe('Cursor store session deletion', () => {
         sessionId: 'one',
       }),
       actualSessionId: 'one',
-    });
+    }, undefined, noCursor);
     await expect(session).rejects.toThrow('locked');
 
     const secondRows = rows(databasePath, 'SELECT COUNT(*) AS n FROM cursorDiskKV');
     expect(secondRows).toBe(2);
   });
+
+  const withTranscript = async (home: string, id: string): Promise<string> => {
+    const folder = join(home, 'projects', 'app', 'agent-transcripts', id);
+    const file = join(folder, `${id}.jsonl`);
+    const line = JSON.stringify({
+      role: 'user',
+      message: {
+        content: [{
+          type: 'text',
+          text: 'Hello',
+        }],
+      },
+    });
+
+    await mkdir(folder, { recursive: true });
+    await writeFile(file, line);
+
+    return file;
+  };
+
+  const withHeaders = (databasePath: string): void => {
+    const database = new DatabaseSync(databasePath);
+
+    database.exec(`
+      CREATE TABLE composerHeaders (composerId TEXT PRIMARY KEY);
+      INSERT INTO composerHeaders VALUES ('one'), ('two'), ('three');
+    `);
+
+    database.close();
+  };
+
+  test('clears the database of a chat listed from its transcript, once or twice', async () => {
+    const { databasePath, roots } = await storeRoots();
+    const filePath = await withTranscript(dirname(databasePath), 'one');
+    const target: SessionMutationTarget = {
+      agent: 'cursor',
+      filePath,
+      actualSessionId: 'one',
+    };
+
+    withHeaders(databasePath);
+
+    await deleteSession(roots, target, undefined, noCursor);
+    await deleteSession(roots, target, undefined, noCursor);
+
+    const left = rows(databasePath, 'SELECT COUNT(*) AS n FROM composerHeaders');
+    const file = stat(filePath);
+    expect(left).toBe(2);
+    await expect(file).rejects.toThrow('ENOENT');
+  });
+
+  test('refuses a wrong path while the chat is still there', async () => {
+    const { databasePath, roots } = await storeRoots();
+    const filePath = await withTranscript(dirname(databasePath), 'one');
+
+    const refused = deleteSession(roots, {
+      agent: 'cursor',
+      filePath: `${filePath}.gone`,
+      actualSessionId: 'one',
+    }, undefined, noCursor);
+    await expect(refused).rejects.toThrow('ENOENT');
+  });
+
+  test('deletes a Cursor project in one go and checks for Cursor once', async () => {
+    const { databasePath, roots } = await storeRoots();
+    const listProcesses = vi.fn(noCursor);
+
+    await withTranscript(dirname(databasePath), 'one');
+    await withTranscript(dirname(databasePath), 'two');
+    withHeaders(databasePath);
+
+    await deleteProject(roots, {
+      agent: 'cursor',
+      projectId: 'app',
+    }, listProcesses);
+
+    const left = rows(databasePath, 'SELECT COUNT(*) AS n FROM composerHeaders');
+    expect(left).toBe(1);
+    expect(listProcesses).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('project deletion beyond a history folder', () => {
   test('takes every session filed under the project with it', async () => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'mutations-pi-'));
+    const home = await temporaryFolder('mutations-pi-');
     const root = join(home, '.pi', 'agent', 'sessions');
     const files = [
       join(root, 'one', 'a.jsonl'),
@@ -712,8 +825,7 @@ describe('project deletion beyond a history folder', () => {
   });
 
   test('deletes a CodeBuddy history folder the way it deletes Claude Code', async () => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'mutations-codebuddy-'));
+    const home = await temporaryFolder('mutations-codebuddy-');
     const projectDir = join(home, '.codebuddy', 'projects', 'p');
 
     await mkdir(projectDir, { recursive: true });
@@ -747,4 +859,242 @@ describe('project deletion beyond a history folder', () => {
     });
     await expect(project).rejects.toThrow('no history directory');
   });
+});
+
+test('deletes a Codex chat from the profile that owns it and no other', async () => {
+  const first = await rootsWithFiles();
+  const second = await rootsWithFiles();
+  const roots: AgentRoots = {
+    ...first.roots,
+    codex: [first.roots.codex[0], second.roots.codex[0]],
+  };
+
+  await deleteSession(roots, {
+    agent: 'codex',
+    filePath: second.codexFile,
+    actualSessionId: 'c',
+  });
+
+  const counts = roots.codex
+    .map((root) => {
+      const path = join(root, 'state_5.sqlite');
+      const database = new DatabaseSync(path);
+      const row = database
+        .prepare('SELECT count(*) AS total FROM threads')
+        .get();
+
+      database.close();
+
+      return row?.total;
+    });
+
+  expect(counts).toEqual([1, 0]);
+});
+
+const codexProject = async () => {
+  const fixtures = await rootsWithFiles();
+  const [root] = fixtures.roots.codex;
+
+  const fileOf = async (id: string, extra: JsonObject = {}): Promise<string> => {
+    const file = join(root, 'sessions', `rollout-2026-01-02T03-04-05-${id}.jsonl`);
+    const header = {
+      type: 'session_meta',
+      timestamp: '2026-01-01T00:00:00Z',
+      payload: {
+        id,
+        cwd: '/work/app',
+        ...extra,
+      },
+    };
+    const message = {
+      type: 'response_item',
+      timestamp: '2026-01-01T00:00:00Z',
+      payload: {
+        type: 'message',
+        role: 'user',
+        content: [{
+          type: 'input_text',
+          text: 'Hi',
+        }],
+      },
+    };
+    await writeFile(file, `${JSON.stringify(header)}\n${JSON.stringify(message)}\n`);
+
+    return file;
+  };
+
+  const project = {
+    roots: fixtures.roots,
+    fileOf,
+  };
+  return project;
+};
+
+test('deletes a Codex project whose chats build on each other in one go', async () => {
+  const { roots, fileOf } = await codexProject();
+  const parent = await fileOf('parent');
+  const fork = await fileOf('fork', { history_base: { thread_id: 'parent' } });
+
+  await deleteProject(roots, {
+    agent: 'codex',
+    projectId: '/work/app',
+  });
+
+  const parentStat = stat(parent);
+  await expect(parentStat).rejects.toThrow('ENOENT');
+  const forkStat = stat(fork);
+  await expect(forkStat).rejects.toThrow('ENOENT');
+});
+
+const codexChain = async () => {
+  const { roots, fileOf } = await codexProject();
+  const parent = await fileOf('parent');
+  const fork = await fileOf('fork', { history_base: { thread_id: 'parent' } });
+  const forkOfFork = await fileOf('fork-of-fork', { history_base: { thread_id: 'fork' } });
+  const child = await fileOf('child');
+  const childFork = await fileOf('child-fork', { history_base: { thread_id: 'child' } });
+  const files = {
+    parent,
+    fork,
+    forkOfFork,
+    child,
+    childFork,
+  };
+  const statePath = join(roots.codex[0], 'state_5.sqlite');
+  const database = new DatabaseSync(statePath);
+  database.exec('CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT)');
+  database.exec("INSERT INTO thread_spawn_edges VALUES ('parent', 'child')");
+  database.close();
+
+  const targetOf = (filePath: string): SessionMutationTarget => {
+    const target: SessionMutationTarget = {
+      agent: 'codex',
+      filePath,
+      actualSessionId: basename(filePath, '.jsonl').slice('rollout-2026-01-02T03-04-05-'.length),
+    };
+    return target;
+  };
+
+  const chain = {
+    roots,
+    files,
+    targetOf,
+  };
+  return chain;
+};
+
+const PARENT_FIRST: readonly ChainFile[] = [
+  'parent',
+  'child',
+  'fork',
+  'childFork',
+  'forkOfFork',
+];
+
+test.each([
+  ['the parent first', PARENT_FIRST],
+  ['the parent last', PARENT_FIRST.toReversed()],
+  ['the forks around their parent', [
+    'forkOfFork',
+    'parent',
+    'childFork',
+    'fork',
+  ]],
+] satisfies readonly (readonly [string, readonly ChainFile[]])[])(
+  'deletes a selected Codex chat with its forks and sub-chats, %s',
+  async (_, order) => {
+    const {
+      roots,
+      files,
+      targetOf,
+    } = await codexChain();
+    const targets = order
+      .map((name) => {
+        return targetOf(files[name]);
+      });
+
+    await deleteSessions(roots, targets);
+
+    const left = Object.values(files).filter(existsSync);
+    expect(left).toEqual([]);
+  },
+);
+
+test.each([
+  [
+    'a fork of a fork',
+    [
+      'parent',
+      'fork',
+      'childFork',
+    ],
+    'fork-of-fork',
+  ],
+  [
+    'a fork of a sub-chat',
+    [
+      'forkOfFork',
+      'fork',
+      'parent',
+    ],
+    'child-fork',
+  ],
+] satisfies readonly (readonly [string, readonly ChainFile[], string])[])(
+  'deletes nothing in a Codex selection that leaves out %s, in either order',
+  async (_, names, needed) => {
+    const {
+      roots,
+      files,
+      targetOf,
+    } = await codexChain();
+    const selected = names
+      .map((name) => {
+        return targetOf(files[name]);
+      });
+    const orders = [selected, selected.toReversed()];
+
+    for (const targets of orders) {
+      const deletion = deleteSessions(roots, targets);
+      await expect(deletion).rejects.toThrow(`the forked chat ${needed} still needs`);
+    }
+
+    const all = Object.values(files);
+    const left = all.filter(existsSync);
+    expect(left).toEqual(all);
+  },
+);
+
+test('deletes a Codex selection whose sub-chat already went', async () => {
+  const {
+    roots,
+    files,
+    targetOf,
+  } = await codexChain();
+  await rm(files.childFork);
+  await rm(files.child);
+
+  await deleteSessions(roots, [targetOf(files.child), targetOf(files.forkOfFork)]);
+
+  const left = Object.values(files).filter(existsSync);
+  expect(left).toEqual([files.parent, files.fork]);
+});
+
+test('accepts a Codex sub-chat that already went with its parent, and nothing else missing', async () => {
+  const { roots, fileOf } = await codexProject();
+  const other = await fileOf('other');
+
+  const folder = dirname(other);
+  const gone = deleteSession(roots, {
+    agent: 'codex',
+    filePath: join(folder, 'rollout-2026-01-02T03-04-05-child.jsonl'),
+    actualSessionId: 'child',
+  });
+  await expect(gone).resolves.toBeUndefined();
+
+  const moved = deleteSession(roots, {
+    agent: 'codex',
+    filePath: join(folder, 'elsewhere.jsonl'),
+    actualSessionId: 'other',
+  });
+  await expect(moved).rejects.toThrow('ENOENT');
 });

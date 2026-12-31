@@ -110,7 +110,7 @@ export const STATS: EndpointDefinition<StatsResponse> = {
   accepts: isStatsResponse,
   label: 'statistics',
 };
-export const DELETE_SESSION: EndpointDefinition<MutationResponse> = {
+export const DELETE_SESSIONS: EndpointDefinition<MutationResponse> = {
   name: 'session-delete',
   accepts: isMutationResponse,
   label: 'session deletion',
