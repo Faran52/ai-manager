@@ -2,8 +2,13 @@ import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Switch } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  fonts,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { useMutationRunner } from '@ui/index';
 
@@ -15,6 +20,55 @@ export interface PluginInventoryProps {
   readonly plugins: readonly InstalledPlugin[];
   readonly onToggle: (plugin: InstalledPlugin) => Promise<void>;
 }
+
+const styles = stylex.create({
+  none: {
+    paddingBlockStart: '0.75rem',
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: colors.mutedForeground,
+  },
+  plugin: {
+    display: 'flex',
+    gap: '0.75rem',
+    alignItems: 'center',
+    paddingBlock: '0.5rem',
+    borderBlockEndColor: colors.hair,
+    borderBlockEndStyle: 'solid',
+    borderBlockEndWidth: { 'default': '1px', ':last-child': 0 },
+    fontSize: textSizes.ui,
+  },
+  truncate: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  name: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  off: {
+    color: colors.mutedForeground,
+  },
+  unknown: {
+    fontSize: textSizes.figure,
+    color: colors.warn,
+  },
+  version: {
+    flexShrink: 0,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+    fontVariantNumeric: 'tabular-nums',
+    color: colors.mutedForeground,
+  },
+  failure: {
+    marginBlockStart: '0.25rem',
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: colors.warn,
+  },
+});
 
 export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle }) => {
   const { t } = useTranslation('setup');
@@ -39,12 +93,12 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
   };
 
   if (plugins.length === 0) {
-    return <p className="pt-3 text-xs text-muted-foreground">{t('none', { ns: 'common' })}</p>;
+    return <p {...stylex.props(styles.none)}>{t('none', { ns: 'common' })}</p>;
   }
 
   return (
     <section>
-      <ul className="divide-y divide-hair" data-plugin-list>
+      <ul data-plugin-list>
         {listed
           .map((plugin) => {
             const end = `${plugin.id}@`.indexOf('@');
@@ -53,12 +107,10 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
             return (
               <li
                 key={plugin.id}
-                className="flex items-center gap-3 py-2 text-ui"
+                {...stylex.props(styles.plugin)}
               >
                 <span
-                  className={cn('min-w-0 flex-1 truncate', !plugin.enabled && `
-                    text-muted-foreground
-                  `)}
+                  {...stylex.props(styles.truncate, styles.name, !plugin.enabled && styles.off)}
                   title={plugin.marketplace}
                 >
                   {name}
@@ -66,15 +118,12 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
                 {/* Nearly every plugin shares one marketplace, so only an
                   unrecognised one is named. */}
                 {!plugin.knownMarketplace && (
-                  <span className="truncate text-figure text-warn">
+                  <span {...stylex.props(styles.truncate, styles.unknown)}>
                     {`${plugin.marketplace} ?`}
                   </span>
                 )}
                 <span
-                  className="
-                    shrink-0 font-mono text-figure text-muted-foreground
-                    tabular-nums
-                  "
+                  {...stylex.props(styles.version)}
                   title={plugin.version}
                 >
                   {versionIn(plugin.version)}
@@ -93,7 +142,7 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
           })}
       </ul>
       {mutation.error.length > 0 && (
-        <p className="mt-1 text-xs text-warn">{mutation.error}</p>
+        <p {...stylex.props(styles.failure)}>{mutation.error}</p>
       )}
     </section>
   );

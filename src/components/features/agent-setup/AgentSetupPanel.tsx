@@ -6,6 +6,7 @@ import {
   EmptyState,
   Loader,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
 import {
@@ -48,6 +49,32 @@ export interface AgentSetupPanelProps {
   readonly onPluginToggle: (plugin: InstalledPlugin, profile?: string) => Promise<void>;
 }
 
+const styles = stylex.create({
+  loading: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '4rem',
+  },
+  page: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1rem',
+    marginInline: 'auto',
+    padding: '0.5rem',
+    width: '100%',
+    minWidth: 0,
+    maxWidth: '48rem',
+  },
+  agents: {
+    display: 'grid',
+    gap: '0.75rem',
+  },
+  plugins: {
+    overflowY: 'auto',
+    maxHeight: '65vh',
+  },
+});
+
 export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
   projectSelected,
   projectPath,
@@ -87,7 +114,7 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
 
   if (waiting) {
     return (
-      <div className="flex justify-center py-16" data-health-loading>
+      <div {...stylex.props(styles.loading)} data-health-loading>
         <Loader icon={<PulseIcon />} label={t('loadingHealth')} />
       </div>
     );
@@ -139,14 +166,14 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
   const animate = { opacity: 1 };
   return (
     <motion.div
-      className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 p-2"
+      {...stylex.props(styles.page)}
       initial={initial}
       animate={animate}
       transition={fadeTransition}
     >
       <HealthHeader flagged={flagged.length} />
       <ul
-        className="grid gap-3"
+        {...stylex.props(styles.agents)}
         data-agent-list
       >
         {listed
@@ -184,7 +211,7 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
         note={`${String(enabledPlugins)}/${String(openPlugins.length)}`}
         size="lg"
       >
-        <div className="max-h-[65vh] overflow-y-auto">
+        <div {...stylex.props(styles.plugins)}>
           <PluginInventory
             plugins={openPlugins}
             onToggle={(plugin) => {

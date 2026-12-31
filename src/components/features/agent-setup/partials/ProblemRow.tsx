@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
+
 import type { FC, ReactNode } from 'react';
 
 export interface ProblemRowProps {
@@ -6,6 +10,33 @@ export interface ProblemRowProps {
   readonly action?: ReactNode;
 }
 
+const styles = stylex.create({
+  row: {
+    display: 'flex',
+    gap: '0.75rem',
+    alignItems: 'center',
+    paddingBlock: '0.75rem',
+    paddingInline: '1rem',
+    borderBlockStartColor: colors.hair,
+    borderBlockStartStyle: 'solid',
+    borderBlockStartWidth: '1px',
+  },
+  reason: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  title: {
+    fontSize: textSizes.ui,
+  },
+  detail: {
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+    overflowWrap: 'anywhere',
+    textAlign: '-webkit-match-parent',
+  },
+});
+
 export const ProblemRow: FC<ProblemRowProps> = ({
   title,
   detail,
@@ -13,14 +44,14 @@ export const ProblemRow: FC<ProblemRowProps> = ({
 }) => {
   return (
     <li
-      className="flex items-center gap-3 border-t border-hair px-4 py-3"
+      {...stylex.props(styles.row)}
       data-problem
     >
-      <div className="min-w-0 flex-1">
-        <p className="text-ui">{title}</p>
+      <div {...stylex.props(styles.reason)}>
+        <p {...stylex.props(styles.title)}>{title}</p>
         <p
+          {...stylex.props(styles.detail)}
           dir="auto"
-          className="foreign-line text-body wrap-anywhere text-muted-foreground"
         >
           {detail}
         </p>
