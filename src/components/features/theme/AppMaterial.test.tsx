@@ -1,4 +1,8 @@
-import { act, screen } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+} from '@testing-library/react';
 import i18next from 'i18next';
 import {
   afterEach,
@@ -6,8 +10,6 @@ import {
   expect,
   test,
 } from 'vitest';
-
-import { render } from '@mocks/render';
 
 import { AppMaterial } from './AppMaterial';
 import { useLook } from './hooks/useLook';

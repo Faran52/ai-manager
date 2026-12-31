@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { Disclosure } from '@ui/index';
+import { Disclosure } from '@burni-ui/react';
 
-import { toolSummary } from '../utils/toolSummaryUtils';
+import { runSteps } from '../utils/runSummaryUtils';
 
 import { ToolExecutionCard } from './ToolExecutionCard';
 
@@ -31,42 +31,27 @@ export const ToolRun: FC<ToolRunProps> = ({ calls, outcomeFor }) => {
     return <>{cards}</>;
   }
 
-  const counts = new Map<string, number>();
-
-  for (const call of calls) {
-    const { label } = toolSummary(call);
-
-    counts.set(label, (counts.get(label) ?? 0) + 1);
-  }
-
-  const mapped = [...counts]
-    .map(([label, count]) => {
-      return `${String(count)} ${label}`;
+  const phrases = runSteps(calls)
+    .map(({ labelKey, count }) => {
+      return t(labelKey, { count });
     });
-  const breakdown = new Intl.ListFormat(i18n.language, {
-    type: 'conjunction',
-    style: 'narrow',
-  }).format(mapped);
+  const joined = new Intl.ListFormat(i18n.language, {
+    type: 'unit',
+    style: 'short',
+  }).format(phrases);
+  const summary = joined
+    .charAt(0)
+    .toLocaleUpperCase(i18n.language) + joined.slice(1);
 
   return (
-    <div className="rounded-md border border-border" data-tool-run>
+    <div data-tool-run>
       <Disclosure
-        triggerClassName="
-          gap-2.5 rounded-md px-2.5 py-1.5 text-body text-foreground
-          hover:bg-accent/40
-        "
-        summary={(
-          <>
-            <span className="shrink-0 font-medium">
-              {t('toolCalls', { count: calls.length })}
-            </span>
-            <span className="min-w-0 truncate text-muted-foreground" title={breakdown}>
-              {breakdown}
-            </span>
-          </>
-        )}
+        lazy
+        size="sm"
+        className="-ms-2"
+        summary={<span className="min-w-0 truncate" title={summary}>{summary}</span>}
       >
-        <div className="space-y-1.5 border-t border-border p-1.5">
+        <div className="ms-1.5 border-s border-border ps-3">
           {cards}
         </div>
       </Disclosure>

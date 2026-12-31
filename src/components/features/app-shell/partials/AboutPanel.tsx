@@ -38,23 +38,22 @@ export const AboutPanel: FC<AboutPanelProps> = ({
   const built = versionLine(t('version', { version: appConfig.version }), appConfig.buildCommit);
 
   return (
-    <div className="mx-auto grid w-full max-w-60 justify-items-center gap-4" data-about-panel>
+    <div className="grid w-full justify-items-center gap-4" data-about-panel>
       {/* Decorative: the name below says the same thing, in words. */}
       <img
         alt=""
         src="/icon-180.png"
-        className="size-16 rounded-[22%] shadow-lg shadow-black/30"
+        className="size-20 rounded-[22%] shadow-lg shadow-black/30"
       />
 
       <div className="grid gap-0.5 text-center">
         <h2 className="text-metric font-semibold tracking-tight text-foreground">AI Manager</h2>
-        {/* A literal out of the build, so mono, like every other figure. */}
-        <p className="font-mono text-figure text-muted-foreground" data-about-version>
+        <p className="text-ui text-muted-foreground tabular-nums" data-about-version>
           {built}
         </p>
       </div>
 
-      <div className="grid w-full gap-1.5">
+      <div className="grid w-full justify-items-center gap-2">
         <Button
           variant="subtle"
           size="sm"

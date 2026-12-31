@@ -6,9 +6,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@burni-ui/react';
-import { Download } from 'lucide-react';
 
 import { PERCENT } from '@lib/utils/formatUtils';
+
+import { DownloadIcon } from '@ui/index';
 
 import { useUpdateProbe } from './hooks/useUpdateProbe';
 
@@ -54,7 +55,7 @@ export const UpdateBanner: FC = () => {
       "
       data-update-banner
     >
-      <Download className="size-3.5 shrink-0 text-primary" />
+      <DownloadIcon className="size-3.5 shrink-0 text-primary" />
       <span className="min-w-0 flex-1 truncate">
         {line}
       </span>

@@ -49,6 +49,8 @@ export interface SearchBody {
 export interface ProjectStatsBody {
   readonly projectId: string;
   readonly agent: AgentId;
+  // The last so many days, today included. Left out, everything.
+  readonly days?: number;
 }
 
 export type MessagesResponse = SessionPage;

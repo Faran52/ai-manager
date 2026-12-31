@@ -154,7 +154,7 @@ test('nudges towards a project when only the user scope is available', () => {
   expect(pickAProjectText).toBeDefined();
 });
 
-test('names a file that does not exist yet and the keys it will keep', () => {
+test('names a file that does not exist yet and the keys it will keep', async () => {
   render(
     <SettingsView
       agent="claude"
@@ -171,7 +171,12 @@ test('names a file that does not exist yet and the keys it will keep', () => {
 
   const willBeCreatedText = screen.getByText(/will be created on save/);
   expect(willBeCreatedText).toBeDefined();
-  const hooksText = screen.getByText('hooks');
+  const folded = screen.queryByText('hooks');
+  expect(folded).toBeNull();
+
+  await userEvent.click(screen.getByRole('button', { name: /^2 /u }));
+
+  const hooksText = await screen.findByText('hooks');
   expect(hooksText).toBeDefined();
   const statusLineText = screen.getByText('statusLine');
   expect(statusLineText).toBeDefined();

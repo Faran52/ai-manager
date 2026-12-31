@@ -5,39 +5,69 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi } from 'vitest';
+import {
+  expect,
+  test,
+  vi,
+} from 'vitest';
 
 import { ConfirmDeleteProjectDialog } from './ConfirmDeleteProjectDialog';
 
 import type { ProjectSummary } from '@services/history/historyService';
+import type { ComponentProps } from 'react';
+import type { ProjectDeletion } from '../utils/projectDeletionUtils';
 
-const PROJECT: ProjectSummary = {
+const CLAUDE: ProjectSummary = {
   agent: 'claude',
   id: 'p',
   name: 'Important',
   sessionCount: 3,
   messageCount: 8,
   lastActivityMs: 0,
+  profile: 'Personal',
+};
+
+const CODEX: ProjectSummary = {
+  ...CLAUDE,
+  agent: 'codex',
+  sessionCount: 2,
+  profile: undefined,
+};
+
+const DELETION: ProjectDeletion = {
+  name: 'Important',
+  path: '/repo/important',
+  projects: [CLAUDE, CODEX],
+  everything: true,
+};
+
+const HOUR_MS = 3_600_000;
+
+const dialogFor = (overrides: Partial<ComponentProps<typeof ConfirmDeleteProjectDialog>> = {}) => {
+  return (
+    <ConfirmDeleteProjectDialog
+      deletion={DELETION}
+      nowMs={HOUR_MS}
+      busy={false}
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+      {...overrides}
+    />
+  );
 };
 
 test('mounts closed without a dialog', () => {
   const onConfirm = vi.fn();
 
-  render(
-    <ConfirmDeleteProjectDialog
-      project={null}
-      busy={false}
-      onClose={vi.fn()}
-      onConfirm={onConfirm}
-    />,
-  );
+  render(dialogFor({
+    deletion: null,
+    onConfirm,
+  }));
 
   const dialog = screen.queryByRole('alertdialog');
   expect(dialog).toBeNull();
 
-  const hiddenButtons = screen.getAllByRole('button', { hidden: true });
-
-  hiddenButtons
+  screen.getAllByRole('button', { hidden: true })
     .forEach((button) => {
       fireEvent.click(button);
     });
@@ -45,76 +75,73 @@ test('mounts closed without a dialog', () => {
   expect(onConfirm).not.toHaveBeenCalled();
 });
 
-test('names the profile the project came from', () => {
-  const project = {
-    ...PROJECT,
-    profile: 'Personal',
-  };
+test('says what goes, from which agents, and what stays', async () => {
+  const onConfirm = vi.fn();
+  render(dialogFor({ onConfirm }));
 
-  render(
-    <ConfirmDeleteProjectDialog
-      project={project}
-      busy={false}
-      onClose={vi.fn()}
-      onConfirm={vi.fn()}
-    />,
-  );
+  const lines = [
+    'Delete all chats of Important?',
+    "This can't be undone.",
+    '5 chats',
+    'Claude Code Personal 3',
+    'Codex CLI 2',
+    'Saved memories and cached tool results for this project',
+    'Your code in /repo/important stays as it is',
+  ];
 
-  const everythingClaudeCodeText = screen.getByText(/Everything Claude Code Personal has stored for/u);
-  expect(everythingClaudeCodeText).toBeDefined();
+  for (const text of lines) {
+    const line = screen.getByText(text);
+    expect(line).toBeDefined();
+  }
+
+  const warning = screen.queryByText(/used in the last few minutes/u);
+  expect(warning).toBeNull();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Delete 5 chats' }));
+  expect(onConfirm).toHaveBeenCalledWith(DELETION);
 });
 
-test('confirms permanent project history deletion and preserves source wording', async () => {
-  const onConfirm = vi.fn();
-  const onClose = vi.fn();
-  const { rerender } = render(
-    <ConfirmDeleteProjectDialog
-      project={PROJECT}
-      busy={false}
-      onClose={onClose}
-      onConfirm={onConfirm}
-    />,
-  );
+test('counts the chats when only some of them go, and names no memory it leaves', () => {
+  render(dialogFor({
+    deletion: {
+      ...DELETION,
+      path: undefined,
+      projects: [CODEX],
+      everything: false,
+    },
+  }));
 
-  const storedSessionsText = screen.getByText(/3 stored sessions/u);
-  expect(storedSessionsText).toBeDefined();
-  const cannotBeUndoneText = screen.getByText(/cannot be undone\. If an agent is still running/u);
-  expect(cannotBeUndoneText).toBeDefined();
-  const sourceProjectFolderText = screen.getByText(/source project folder on disk is untouched/u);
-  expect(sourceProjectFolderText).toBeDefined();
-  await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-  expect(onConfirm).toHaveBeenCalledWith(PROJECT);
+  const title = screen.getByText('Delete 2 chats of Important?');
+  expect(title).toBeDefined();
+  const stays = screen.getByText('Your code stays as it is');
+  expect(stays).toBeDefined();
+  const memories = screen.queryByText(/Saved memories/u);
+  expect(memories).toBeNull();
+});
+
+test('warns when an agent worked there a moment ago', () => {
+  render(dialogFor({ nowMs: 1_000 }));
+
+  const warning = screen.getByText(/“Important” was used in the last few minutes/u);
+  expect(warning).toBeDefined();
+});
+
+test('keeps its text while it closes', async () => {
+  const onClose = vi.fn();
+  const { rerender } = render(dialogFor({ onClose }));
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onClose).toHaveBeenCalled();
 
-  rerender(
-    <ConfirmDeleteProjectDialog
-      project={PROJECT}
-      busy
-      onClose={onClose}
-      onConfirm={onConfirm}
-    />,
-  );
+  rerender(dialogFor({ busy: true }));
+  const busy = screen.getByRole('button', { name: 'Deleting…' }).getAttribute('aria-busy');
+  expect(busy).toBe('true');
 
-  const attribute = screen.getByRole('button', { name: 'Deleting…' }).getAttribute('aria-busy');
-  expect(attribute).toBe('true');
-
-  rerender(
-    <ConfirmDeleteProjectDialog
-      project={null}
-      busy
-      onClose={onClose}
-      onConfirm={onConfirm}
-    />,
-  );
-
-  const dialog = screen.getByRole('alertdialog');
-  expect(dialog).toBeDefined();
-  const secondStoredSessionsText = screen.getByText(/3 stored sessions/u);
-  expect(secondStoredSessionsText).toBeDefined();
+  rerender(dialogFor({ deletion: null }));
+  const title = screen.getByText('Delete all chats of Important?');
+  expect(title).toBeDefined();
 
   await waitFor(() => {
-    const dialogDialog = screen.queryByRole('alertdialog');
-    expect(dialogDialog).toBeNull();
+    const dialog = screen.queryByRole('alertdialog');
+    expect(dialog).toBeNull();
   });
 });

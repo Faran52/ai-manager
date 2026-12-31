@@ -99,62 +99,19 @@ test('lists every configured agent with its servers and rules', async () => {
 
   await expand(/Claude Code/u);
 
-  const ofAgentsSetText = screen.getByText(/2 of 3 agents set up/u);
-  expect(ofAgentsSetText).toBeDefined();
   const configuredAgentsLookHeading = screen.getByRole('heading', { name: 'Configured agents look healthy' });
   expect(configuredAgentsLookHeading).toBeDefined();
   const claudeCodeText = screen.getByText('Claude Code');
   expect(claudeCodeText).toBeDefined();
   const codexCliText = screen.getByText('Codex CLI');
   expect(codexCliText).toBeDefined();
-  const notSetUpText = screen.getByText('Not set up: Cursor');
-  expect(notSetUpText).toBeDefined();
+  const cursorText = screen.queryByText(/Cursor/u);
+  expect(cursorText).toBeNull();
   const context7Text = screen.getByText('context7');
   expect(context7Text).toBeDefined();
   const claudeMdText = screen.getByText('CLAUDE.md');
   expect(claudeMdText).toBeDefined();
 });
-
-const SETUP_COUNTS = [
-  {
-    configured: true,
-    count: /1 of 1 agents set up/u,
-  },
-  {
-    configured: false,
-    count: /0 of 1 agents set up/u,
-  },
-];
-
-test.each(SETUP_COUNTS)(
-  'counts what is set up here (configured: $configured)',
-  ({ configured, count }) => {
-    const trust: ComponentProps<typeof AgentSetupPanel>['trust'] = {
-      known: true,
-      trusted: true,
-      onboarded: true,
-    };
-    const setups: ComponentProps<typeof AgentSetupPanel>['setups'] = [configured
-      ? setup('claude', { rules: [rule(`${PROJECT}/CLAUDE.md`, 3)] })
-      : setup('claude')];
-
-    render(
-      <AgentSetupPanel
-        projectSelected
-        status="ready"
-        trust={trust}
-        projectPath={PROJECT}
-        findings={[]}
-        nowMs={1000}
-        onPluginToggle={noToggle}
-        setups={setups}
-      />,
-    );
-
-    const text = screen.getByText(count);
-    expect(text).toBeDefined();
-  },
-);
 
 test('reports every project with none selected, and claims no trust for them', () => {
   const trust: ComponentProps<typeof AgentSetupPanel>['trust'] = {
@@ -241,7 +198,7 @@ test('waits on the read behind the panel', () => {
   expect(configuredAgentsLookText).toBeNull();
 });
 
-test('names every agent, set up or not', () => {
+test('says so where no agent is set up, and names none', () => {
   const trust: ComponentProps<typeof AgentSetupPanel>['trust'] = {
     known: true,
     trusted: true,
@@ -262,15 +219,15 @@ test('names every agent, set up or not', () => {
     />,
   );
 
-  const ofAgentsSetText = screen.getByText(/0 of 2 agents set up/u);
-  expect(ofAgentsSetText).toBeDefined();
-  const notSetUpText = screen.getByText('Not set up: Claude Code, Codex CLI');
-  expect(notSetUpText).toBeDefined();
+  const emptyText = screen.getByText('No agents set up yet');
+  expect(emptyText).toBeDefined();
+  const agentText = screen.queryByText(/Claude Code|Codex CLI/u);
+  expect(agentText).toBeNull();
   const agentList = document.querySelector('[data-agent-list]');
   expect(agentList).toBeNull();
 });
 
-test('orders flagged agents first, then healthy, then unused', () => {
+test('orders flagged agents first, then healthy, and leaves out the rest', () => {
   const trust: ComponentProps<typeof AgentSetupPanel>['trust'] = {
     known: true,
     trusted: true,
@@ -306,8 +263,8 @@ test('orders flagged agents first, then healthy, then unused', () => {
       return card.getAttribute('data-agent');
     });
 
-  const notSetUpText = screen.getByText('Not set up: Cursor');
-  expect(notSetUpText).toBeDefined();
+  const cursorText = screen.queryByText(/Cursor/u);
+  expect(cursorText).toBeNull();
   const agentNeedsAttentionText = screen.getByText('1 agent needs attention');
   expect(agentNeedsAttentionText).toBeDefined();
   expect(order).toEqual(['codex', 'claude']);
@@ -342,8 +299,8 @@ test('flags an agent that a setup finding names', () => {
     />,
   );
 
-  const checkSetupText = screen.getByText('Check setup');
-  expect(checkSetupText).toBeDefined();
+  const problemText = screen.getByText('1 problem');
+  expect(problemText).toBeDefined();
 });
 
 test('leads with each problem and the way to its settings', async () => {
@@ -375,7 +332,7 @@ test('leads with each problem and the way to its settings', async () => {
     />,
   );
 
-  const claudeCodeHookText = screen.getByText('Claude Code: Hook script is missing or not executable');
+  const claudeCodeHookText = screen.getByText('Hook script is missing or not executable');
   expect(claudeCodeHookText).toBeDefined();
   const goneShText = screen.getByText('/gone.sh');
   expect(goneShText).toBeDefined();
@@ -554,12 +511,11 @@ test('shows one card per Claude profile, each with its own findings', () => {
   expect(claudeCodeText).toBeDefined();
   const claudeCodePersonalText = screen.getByText('Claude Code Personal');
   expect(claudeCodePersonalText).toBeDefined();
-  const secondClaudeCodePersonalText = screen.getByText(
-    'Claude Code Personal: Hook script is missing or not executable',
-  );
-  expect(secondClaudeCodePersonalText).toBeDefined();
-  const checkSetupTexts = screen.getAllByText('Check setup');
-  expect(checkSetupTexts).toHaveLength(1);
+  const hookText = screen.getByText('Hook script is missing or not executable');
+  const card = hookText.closest('[data-agent]');
+  expect(card?.textContent).toContain('Claude Code Personal');
+  const problemTexts = screen.getAllByText('1 problem');
+  expect(problemTexts).toHaveLength(1);
 });
 
 test('opens a profile card\'s own plugins, not the default root\'s', async () => {
@@ -649,7 +605,9 @@ test.each(TRUST)(
       trusted,
       onboarded: true,
     };
-    const setups: ComponentProps<typeof AgentSetupPanel>['setups'] = [setup('claude')];
+    const setups: ComponentProps<typeof AgentSetupPanel>['setups'] = [
+      setup('claude', { rules: [rule(`${PROJECT}/CLAUDE.md`, 3)] }),
+    ];
 
     render(
       <AgentSetupPanel

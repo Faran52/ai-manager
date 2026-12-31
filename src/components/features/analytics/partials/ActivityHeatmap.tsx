@@ -1,20 +1,15 @@
-import {
-  type ComponentProps,
-  type FC,
-  type PointerEvent,
-  useState,
-} from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useTooltip } from '@burni-ui/react';
 import { motion } from 'motion/react';
 
+import { formatDay } from '@lib/utils/dayUtils';
 import { maxOf } from '@utils/arrayUtils';
 import { formatTokens } from '@utils/formatUtils';
 
 import {
   MOTION_STAGGER,
   riseTransition,
-  Tooltip,
 } from '@ui/index';
 
 import { WASH_SCALE } from '../constants';
@@ -26,16 +21,11 @@ import {
 } from '../utils/heatmapUtils';
 
 import type { DayActivity } from '@services/stats/statsService';
-
-interface HoveredDay {
-  readonly date: string;
-  readonly tokens: number;
-  readonly x: number;
-  readonly y: number;
-}
+import type { ComponentProps, FC } from 'react';
 
 export interface ActivityHeatmapProps {
   readonly activity: readonly DayActivity[];
+  readonly today: string;
 }
 
 // Seven rows, keyed by weekday so the grid never keys on an array index. Monday,
@@ -55,41 +45,35 @@ const ROW_LABEL: Partial<Record<(typeof ROW_KEYS)[number], string>> = {
   fri: 'weekdayFri',
 };
 
-export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
-  const { t } = useTranslation('analytics');
-  const [todayMs] = useState(() => {
-    return Date.now();
-  });
-  const [hovered, setHovered] = useState<HoveredDay | null>(null);
+export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) => {
+  const { t, i18n } = useTranslation('analytics');
   const peak = maxOf(activity, (day) => {
     return day.tokens;
   });
-  const months = monthsOf(weeksTo(activity, todayMs));
+  const months = monthsOf(weeksTo(activity, today, i18n.language));
 
-  // One shared tooltip rather than a Provider, Root and Portal per cell:
-  // 365 of those carry Radix state as well as the render cost.
-  const hoverDay = (day: DayActivity) => {
-    return (event: PointerEvent<HTMLSpanElement>): void => {
-      const rect = event.currentTarget.getBoundingClientRect();
+  const tokensOn = new Map<string, number>();
 
-      setHovered({
-        date: day.date,
-        tokens: day.tokens,
-        x: rect.left + (rect.width / 2),
-        y: rect.top,
+  activity
+    .forEach((day) => {
+      tokensOn.set(day.date, day.tokens);
+    });
+
+  // One for the whole grid: a year of days would otherwise be a year of tooltips.
+  const tip = useTooltip({
+    content: (date) => {
+      return t('heatmapDay', {
+        date: formatDay(date, i18n.language),
+        tokens: formatTokens(tokensOn.get(date) ?? 0),
       });
-    };
-  };
-
-  const tooltipPosition = {
-    x: hovered?.x ?? 0,
-    y: hovered?.y ?? 0,
-  };
+    },
+    openDelay: 0,
+  });
 
   return (
     <div>
-      <div className="flex h-52 gap-2" data-activity-heatmap>
-        <div className="grid shrink-0 grid-rows-7 gap-1 pt-4">
+      <div className="flex gap-2 overflow-x-auto" data-activity-heatmap>
+        <div className="grid shrink-0 auto-rows-3.25 gap-1 pt-4">
           {ROW_KEYS
             .map((weekday) => {
               const label = ROW_LABEL[weekday];
@@ -109,16 +93,12 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
         </div>
 
         <div
-          className="flex min-w-0 flex-1 gap-3"
+          className="flex gap-2.5"
           role="img"
           aria-label={t('dailyHeatmap')}
-          onPointerLeave={() => {
-            setHovered(null);
-          }}
         >
           {months
             .map((month, index) => {
-              const style: ComponentProps<typeof motion.div>['style'] = { flex: `${String(month.weeks.length)} 1 0%` };
               const initial: ComponentProps<typeof motion.div>['initial'] = {
                 opacity: 0,
                 y: 4,
@@ -134,9 +114,7 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
               return (
                 <motion.div
                   key={month.key}
-                  className="flex min-w-0 flex-col gap-1"
-                  // In proportion to the weeks it holds, so a cell is one size throughout.
-                  style={style}
+                  className="flex flex-col gap-1"
                   data-heatmap-month={month.label}
                   /*
                  * A month at a time, not a day: staggering 365 cells would
@@ -152,25 +130,22 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
                   >
                     {month.label}
                   </span>
-                  <div className="
-                    grid min-h-0 flex-1 auto-cols-fr grid-flow-col gap-1
-                  "
-                  >
+                  <div className="flex gap-1">
                     {month.weeks
                       .map((week) => {
                         return (
-                          <div key={week.key} className="grid grid-rows-7 gap-1">
+                          <div key={week.key} className="grid gap-1">
                             {week.days
                               .map((day) => {
                                 const level = levelFor(day.tokens, peak);
                                 return (
                                   <span
                                     key={day.date}
-                                    onPointerEnter={hoverDay(day)}
+                                    {...tip.controlFor(day.date)}
                                     data-date={day.date}
                                     data-level={String(level)}
                                     className={`
-                                      size-full rounded-sm
+                                      size-3.25 rounded-sm
                                       ${levelClass(day.tokens, peak)}
                                     `}
                                   />
@@ -184,16 +159,7 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity }) => {
               );
             })}
         </div>
-        {hovered != null && (
-          <Tooltip
-            content={t('heatmapDay', {
-              date: hovered.date,
-              tokens: formatTokens(hovered.tokens),
-            })}
-            position={tooltipPosition}
-            open
-          />
-        )}
+        {tip.surface}
       </div>
 
       <div className="

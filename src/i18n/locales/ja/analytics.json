@@ -1,10 +1,10 @@
 {
   "activity": "アクティビティ",
   "dailyHeatmap": "日別アクティビティのヒートマップ",
-  "topSessions": "最大のセッション",
+  "topSessions": "最大のチャット",
   "models": "モデル",
   "tokens": "トークン",
-  "selectProjectWithSessions": "記録されたセッションのあるプロジェクトを選んでください。",
+  "selectProjectWithSessions": "記録されたチャットのあるプロジェクトを選んでください。",
   "turn": "ターン",
   "turns": "ターン",
   "tryRefreshing": "ヘッダーから更新してみてください。",
@@ -28,5 +28,12 @@
   "unitTokensCost": "トークン、コスト",
   "unitCalls": "呼び出し",
   "showAll": "{{total}} 件すべて表示",
-  "showFewer": "表示を減らす"
+  "showFewer": "表示を減らす",
+  "rangeLabel": "期間",
+  "range7": "7 日間",
+  "range30": "30 日間",
+  "rangeAll": "全期間",
+  "tokensPerDay": "1 日あたりのトークン",
+  "nothingInRange": "この期間の記録はありません",
+  "nothingInRangeHint": "以前のチャットを見るには、より長い期間を選んでください。"
 }

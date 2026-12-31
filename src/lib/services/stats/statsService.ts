@@ -1,3 +1,5 @@
+import { localDayOf } from '@lib/utils/dayUtils';
+
 import {
   listSessionsUnder,
   type ModelCost,
@@ -7,12 +9,13 @@ import { loadSessionEntriesOrEmpty } from '../session/utils/loaderUtils';
 
 import {
   type Accumulator,
-  aggregateSession,
+  aggregateByDay,
+  aggregateSince,
   cachedAggregate,
   createAccumulator,
+  type DailyAggregates,
   type DayActivity,
   foldAggregate,
-  type SessionAggregate,
   type SessionTokenTotals,
   type ToolUsage,
 } from './utils/aggregateUtils';
@@ -37,6 +40,8 @@ export interface StatsTotals {
 
 export interface ProjectStats {
   readonly projectId: string;
+  // The last day the report covers, on this computer's calendar.
+  readonly today: string;
   readonly totals: StatsTotals;
   readonly models: readonly StatsModelUsage[];
   readonly tools: readonly ToolUsage[];
@@ -73,10 +78,10 @@ const aggregateFor = async (
   session: SessionSummary,
   agent: AgentId,
   agentDirs: readonly string[],
-): Promise<SessionAggregate> => {
+): Promise<DailyAggregates> => {
   return cachedAggregate(session, async () => {
     const sessionEntriesOrEmpty = await loadSessionEntriesOrEmpty(session.filePath, agent, agentDirs);
-    return aggregateSession(sessionEntriesOrEmpty);
+    return aggregateByDay(sessionEntriesOrEmpty);
   });
 };
 
@@ -85,10 +90,16 @@ const addSession = async (
   session: SessionSummary,
   agent: AgentId,
   agentDirs: readonly string[],
+  since: string | undefined,
 ): Promise<void> => {
-  const aggregate = await aggregateFor(session, agent, agentDirs);
+  const daily = await aggregateFor(session, agent, agentDirs);
+  const aggregate = aggregateSince(daily, since);
+  const days = Object.keys(aggregate.days);
 
-  foldAggregate(accumulator, aggregate, session);
+  // A chat with nothing in the span is not one of its chats.
+  if (since == null || days.length > 0) {
+    foldAggregate(accumulator, aggregate, session);
+  }
 };
 
 const projectStatsFrom = (
@@ -107,8 +118,11 @@ const projectStatsFrom = (
       return left.date.localeCompare(right.date);
     });
 
+  const today = localDayOf(Date.now());
+
   const projectStats: ProjectStats = {
     projectId,
+    today,
     totals: {
       usageRecorded: accumulator.usageRecorded,
       sessions: accumulator.sessions,
@@ -132,6 +146,8 @@ export const computeProjectStats = async (
   agentDir: string | readonly string[],
   projectId: string,
   agent: AgentId = 'claude',
+  // The first day counted, as YYYY-MM-DD. Left out, the report covers everything.
+  since?: string,
 ): Promise<ProjectStats | undefined> => {
   const agentDirs = typeof agentDir === 'string' ? [agentDir] : agentDir;
   const sessions = await listSessionsUnder(agent, agentDirs, projectId);
@@ -143,7 +159,7 @@ export const computeProjectStats = async (
   const accumulator = createAccumulator();
 
   for (const session of sessions) {
-    await addSession(accumulator, session, agent, agentDirs);
+    await addSession(accumulator, session, agent, agentDirs, since);
   }
 
   const modelCosts = await readModelCosts();

@@ -1,6 +1,8 @@
+import { ToastProvider } from '@burni-ui/react';
 import {
   cleanup,
   fireEvent,
+  render,
   screen,
   waitFor,
 } from '@testing-library/react';
@@ -18,9 +20,24 @@ import { messageNavigatorOpenStorageKey, messageNavigatorWidthStorageKey } from 
 
 import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { intersect } from '@mocks/intersectionObserver';
-import { render } from '@mocks/render';
 
-import { SessionViewer } from './SessionViewer';
+import { SessionViewer, type SessionViewerProps } from './SessionViewer';
+
+import type { FC } from 'react';
+
+type ViewerProps = Omit<SessionViewerProps, 'onRename' | 'onDelete'>;
+
+const Viewer: FC<ViewerProps> = (props) => {
+  return (
+    <ToastProvider>
+      <SessionViewer
+        {...props}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    </ToastProvider>
+  );
+};
 
 beforeEach(() => {
   localStorage.setItem(messageNavigatorOpenStorageKey, 'false');
@@ -55,17 +72,27 @@ const stubPage = (): void => {
   }));
 };
 
+const openAgents = async (): Promise<void> => {
+  await userEvent.click(screen.getByRole('button', { name: 'Details' }));
+  const agents = await screen.findByRole('tab', { name: 'Agents' });
+  await userEvent.click(agents);
+};
+
+const pane = (): HTMLElement | null => {
+  return screen.queryByRole('complementary', { name: 'Details' });
+};
+
 describe('SessionViewer', () => {
   test('shows the empty state without a file', () => {
     render(
-      <SessionViewer
+      <Viewer
         filePath={null}
         sessionTitle={undefined}
         highlightTimestamp={undefined}
       />,
     );
 
-    const noSessionSelectedText = screen.getByText('No session selected');
+    const noSessionSelectedText = screen.getByText('No chat selected');
     expect(noSessionSelectedText).toBeDefined();
   });
 
@@ -73,7 +100,7 @@ describe('SessionViewer', () => {
     stubPage();
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/sessions/s.jsonl"
         sessionTitle="Login fix"
         gitBranch="feat/login"
@@ -81,17 +108,15 @@ describe('SessionViewer', () => {
       />,
     );
 
-    const featLoginText = await screen.findByText('feat/login');
+    const featLoginText = await screen.findByText('Claude Code · feat/login');
     expect(featLoginText).toBeDefined();
-    const claudeCodeText = screen.getByText('Claude Code');
-    expect(claudeCodeText).toBeDefined();
   });
 
   test('names the profile a session came from', async () => {
     stubPage();
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/sessions/s.jsonl"
         sessionTitle="Login fix"
         profile="Personal"
@@ -107,7 +132,7 @@ describe('SessionViewer', () => {
     stubPage();
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/sessions/s.jsonl"
         sessionTitle="Login fix"
         highlightTimestamp={undefined}
@@ -152,7 +177,7 @@ describe('SessionViewer', () => {
     }));
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle={undefined}
         highlightTimestamp={undefined}
@@ -202,7 +227,7 @@ describe('SessionViewer', () => {
     }));
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle={undefined}
         highlightTimestamp={undefined}
@@ -241,7 +266,7 @@ describe('SessionViewer states', () => {
     }));
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/gone.jsonl"
         sessionTitle={undefined}
         highlightTimestamp={undefined}
@@ -277,7 +302,7 @@ describe('SessionViewer states', () => {
     stubRequests(fetchMock);
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle={undefined}
         highlightTimestamp={undefined}
@@ -288,7 +313,8 @@ describe('SessionViewer states', () => {
     const messageText = screen.getByText('1 message');
     expect(messageText).toBeDefined();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Include subagent activity' }));
+    await openAgents();
+    await userEvent.click(screen.getByRole('switch', { name: 'Include subagent activity' }));
 
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
@@ -297,7 +323,7 @@ describe('SessionViewer states', () => {
     stubPage();
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         agent="codex"
         sessionTitle={undefined}
@@ -307,8 +333,9 @@ describe('SessionViewer states', () => {
 
     await screen.findByText('the question');
 
-    const includeSubagentActivityButton = screen.queryByRole('button', { name: 'Include subagent activity' });
-    expect(includeSubagentActivityButton).toBeNull();
+    await openAgents();
+    const activity = screen.queryByRole('switch', { name: 'Include subagent activity' });
+    expect(activity).toBeNull();
   });
 
   test('scrolls to a highlighted timestamp once entries exist', async () => {
@@ -319,7 +346,7 @@ describe('SessionViewer states', () => {
       });
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle="T"
         highlightTimestamp="2026-05-05T10:00:00Z"
@@ -341,7 +368,7 @@ describe('SessionViewer states', () => {
       });
 
     const view = render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle="T"
         highlightTimestamp="2026-05-05T10:00:00Z"
@@ -350,7 +377,7 @@ describe('SessionViewer states', () => {
     await screen.findByText('the question');
 
     view.rerender(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle="T"
         highlightTimestamp={undefined}
@@ -358,7 +385,7 @@ describe('SessionViewer states', () => {
     );
 
     view.rerender(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle="T"
         highlightTimestamp="2026-05-05T10:00:00Z"
@@ -368,7 +395,7 @@ describe('SessionViewer states', () => {
     const afterRepeat = scrollSpy.mock.calls.length;
 
     view.rerender(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle="T"
         highlightTimestamp="2026-05-05T10:00:00Z"
@@ -388,7 +415,7 @@ describe('SessionViewer remaining states', () => {
     }));
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle={undefined}
         highlightTimestamp={undefined}
@@ -405,7 +432,7 @@ describe('SessionViewer feedback', () => {
     stubPage();
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle="T"
         highlightTimestamp={undefined}
@@ -414,12 +441,11 @@ describe('SessionViewer feedback', () => {
 
     await screen.findByText('the question');
 
-    const sidechainButton = screen.getByRole('button', { name: 'Include subagent activity' });
+    await openAgents();
+    await userEvent.click(screen.getByRole('switch', { name: 'Include subagent activity' }));
 
-    await userEvent.click(sidechainButton);
-
-    const attribute = sidechainButton.getAttribute('aria-pressed');
-    expect(attribute).toBe('true');
+    const activity = screen.getByRole<HTMLInputElement>('switch', { name: 'Include subagent activity' });
+    expect(activity.checked).toBe(true);
   });
 });
 
@@ -485,7 +511,7 @@ describe('SessionViewer conversation filters', () => {
     }));
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/f.jsonl"
         sessionTitle="T"
         highlightTimestamp={undefined}
@@ -535,14 +561,14 @@ describe('SessionViewer title fallbacks', () => {
     stubPage();
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/"
         sessionTitle={undefined}
         highlightTimestamp={undefined}
       />,
     );
 
-    const sessionText = screen.getByText('Session');
+    const sessionText = screen.getByText('Chat');
     expect(sessionText).toBeDefined();
     await screen.findByText('the question');
   });
@@ -551,7 +577,7 @@ describe('SessionViewer title fallbacks', () => {
 describe('SessionViewer message navigator', () => {
   const openViewer = (): void => {
     render(
-      <SessionViewer
+      <Viewer
         filePath="/sessions/s.jsonl"
         sessionTitle="Login fix"
         highlightTimestamp={undefined}
@@ -559,54 +585,26 @@ describe('SessionViewer message navigator', () => {
     );
   };
 
-  test('opens by default, closes from its header and reopens from the toolbar', async () => {
+  test('restores the details, then closes and reopens them from the toolbar', async () => {
     localStorage.setItem(messageNavigatorOpenStorageKey, 'true');
     stubPage();
     openViewer();
+    await screen.findByRole('complementary', { name: 'Details' });
+
+    const toggle = screen.getByRole('button', { name: 'Details' });
+    await userEvent.click(toggle);
 
     await waitFor(() => {
-      const messageNavigatorControl = screen.getByLabelText('Message navigator');
-      expect(messageNavigatorControl).toBeDefined();
+      const closed = pane();
+      expect(closed).toBeNull();
     });
 
-    await userEvent.click(screen.getByLabelText('Close message navigator'));
-    const secondMessageNavigatorControl = screen.queryByLabelText('Message navigator');
-    expect(secondMessageNavigatorControl).toBeNull();
     const stored = localStorage.getItem(messageNavigatorOpenStorageKey);
     expect(stored).toBe('false');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Navigator' }));
-    const thirdMessageNavigatorControl = screen.getByLabelText('Message navigator');
-    expect(thirdMessageNavigatorControl).toBeDefined();
-  });
-
-  test('swaps between the navigator and the file edits, and closes either', async () => {
-    localStorage.setItem(messageNavigatorOpenStorageKey, 'true');
-    stubPage();
-    openViewer();
-
-    await waitFor(() => {
-      const messageNavigatorControl = screen.getByLabelText('Message navigator');
-      expect(messageNavigatorControl).toBeDefined();
-    });
-
-    await userEvent.click(screen.getByRole('button', { name: 'File edits' }));
-    const fileEditsComplementary = screen.getByRole('complementary', { name: 'File edits' });
-    expect(fileEditsComplementary).toBeDefined();
-    const secondMessageNavigatorControl = screen.queryByLabelText('Message navigator');
-    expect(secondMessageNavigatorControl).toBeNull();
-
-    await userEvent.click(screen.getByRole('button', { name: 'File edits' }));
-    const secondFileEditsComplementary = screen.queryByRole('complementary', { name: 'File edits' });
-    expect(secondFileEditsComplementary).toBeNull();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Navigator' }));
-    const thirdMessageNavigatorControl = screen.getByLabelText('Message navigator');
-    expect(thirdMessageNavigatorControl).toBeDefined();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Navigator' }));
-    const fourthMessageNavigatorControl = screen.queryByLabelText('Message navigator');
-    expect(fourthMessageNavigatorControl).toBeNull();
+    await userEvent.click(toggle);
+    const reopened = pane();
+    expect(reopened).not.toBeNull();
   });
 
   test('toggles with the keyboard shortcut and ignores other keys', async () => {
@@ -614,7 +612,7 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      const navigatorButton = screen.getByRole('button', { name: 'Navigator' });
+      const navigatorButton = screen.getByRole('button', { name: 'Details' });
       expect(navigatorButton).toBeDefined();
     });
 
@@ -624,8 +622,8 @@ describe('SessionViewer message navigator', () => {
       shiftKey: true,
     });
 
-    const messageNavigatorControl = screen.getByLabelText('Message navigator');
-    expect(messageNavigatorControl).toBeDefined();
+    const messageNavigatorControl = pane();
+    expect(messageNavigatorControl).not.toBeNull();
 
     fireEvent.keyDown(window, {
       key: 'm',
@@ -634,7 +632,7 @@ describe('SessionViewer message navigator', () => {
     });
 
     await waitFor(() => {
-      const secondMessageNavigatorControl = screen.queryByLabelText('Message navigator');
+      const secondMessageNavigatorControl = pane();
       expect(secondMessageNavigatorControl).toBeNull();
     });
 
@@ -643,7 +641,7 @@ describe('SessionViewer message navigator', () => {
       shiftKey: true,
     });
 
-    const thirdMessageNavigatorControl = screen.queryByLabelText('Message navigator');
+    const thirdMessageNavigatorControl = pane();
     expect(thirdMessageNavigatorControl).toBeNull();
   });
 
@@ -675,32 +673,14 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Message navigator').style.width).toBe('420px');
+      expect(pane()?.style.width).toBe('420px');
     });
 
-    const divider = screen.getByLabelText('Resize message navigator');
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize details' }), { key: 'ArrowRight' });
 
-    divider.setPointerCapture = (): void => {
-      return undefined;
-    };
-
-    divider.hasPointerCapture = (): boolean => {
-      return true;
-    };
-
-    fireEvent.pointerDown(divider, {
-      pointerId: 1,
-      clientX: 100,
-    });
-
-    fireEvent.pointerMove(divider, {
-      pointerId: 1,
-      clientX: 140,
-    });
-
-    expect(screen.getByLabelText('Message navigator').style.width).toBe('380px');
+    expect(pane()?.style.width).toBe('396px');
     const stored = localStorage.getItem(messageNavigatorWidthStorageKey);
-    expect(stored).toBe('380');
+    expect(stored).toBe('396');
   });
 
   test('falls back to the default width when nothing usable is stored', async () => {
@@ -710,7 +690,7 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Message navigator').style.width).toBe('280px');
+      expect(pane()?.style.width).toBe('280px');
     });
   });
 });
@@ -754,7 +734,7 @@ describe('SessionViewer live watching', () => {
     }));
 
     const { rerender } = render(
-      <SessionViewer
+      <Viewer
         filePath="/sessions/s.jsonl"
         sessionTitle="Login fix"
         highlightTimestamp={undefined}
@@ -767,7 +747,7 @@ describe('SessionViewer live watching', () => {
     expect(watchingForTranscriptTitled).toBeDefined();
 
     rerender(
-      <SessionViewer
+      <Viewer
         filePath="/sessions/s.jsonl"
         sessionTitle="Login fix"
         highlightTimestamp={undefined}
@@ -794,7 +774,7 @@ describe('SessionViewer filter menu', () => {
     stubPage();
 
     render(
-      <SessionViewer
+      <Viewer
         filePath="/sessions/s.jsonl"
         sessionTitle="Login fix"
         highlightTimestamp={undefined}

@@ -18,7 +18,7 @@ export const AboutApp: FC = () => {
   return (
     <main
       className="
-        glass-canvas grid h-dvh place-items-center bg-background px-6 py-5
+        window-handle grid h-dvh place-items-center bg-popover p-6
         text-foreground
       "
       data-about-window

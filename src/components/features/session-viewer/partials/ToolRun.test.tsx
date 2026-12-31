@@ -50,12 +50,12 @@ test('sums a run up in one line that opens to each call', async () => {
     />,
   );
 
-  const bashReadText = screen.getByText('2 Bash, 1 Read');
+  const bashReadText = screen.getByText('Ran 2 commands, read 1 file');
   expect(bashReadText).toBeDefined();
   const echoAText = screen.queryByText('echo a');
   expect(echoAText).toBeNull();
 
-  await userEvent.click(screen.getByRole('button', { name: /3 tool calls/u }));
+  await userEvent.click(screen.getByRole('button', { name: /ran 2 commands/iu }));
 
   const secondEchoAText = screen.getByText('echo a');
   expect(secondEchoAText).toBeDefined();

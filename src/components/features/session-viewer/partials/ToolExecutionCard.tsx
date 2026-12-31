@@ -5,20 +5,19 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Diff } from '@burni-ui/react';
-import {
-  AlertTriangle,
-  FileCode2,
-  Globe2,
-  PlugZap,
-  Search,
-  SquareTerminal,
-  Wrench,
-} from 'lucide-react';
+import { Diff, Disclosure } from '@burni-ui/react';
 
 import { cn } from '@utils/cnUtils';
 
-import { Disclosure } from '@ui/index';
+import {
+  CodeIcon,
+  GlobeIcon,
+  PluginIcon,
+  SearchIcon,
+  TerminalIcon,
+  WarningIcon,
+  WrenchIcon,
+} from '@ui/index';
 
 import { mcpToolIdentity } from '../utils/mcpToolUtils';
 import { toolSummary, type ToolTone } from '../utils/toolSummaryUtils';
@@ -39,12 +38,12 @@ export interface ToolExecutionCardProps {
 }
 
 const TONE_ICONS: Record<ToolTone, ReactNode> = {
-  code: <FileCode2 className="size-3.5" />,
-  search: <Search className="size-3.5" />,
-  shell: <SquareTerminal className="size-3.5" />,
-  web: <Globe2 className="size-3.5" />,
-  plug: <PlugZap className="size-3.5" />,
-  plain: <Wrench className="size-3.5" />,
+  code: <CodeIcon className="size-3.5" />,
+  search: <SearchIcon className="size-3.5" />,
+  shell: <TerminalIcon className="size-3.5" />,
+  web: <GlobeIcon className="size-3.5" />,
+  plug: <PluginIcon className="size-3.5" />,
+  plain: <WrenchIcon className="size-3.5" />,
 };
 
 export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome }) => {
@@ -71,35 +70,27 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-md border',
-        // A failed call keeps the card shape but takes the destructive colour, so
-        // one failure in a run of twenty is never the amber a pending call wears.
-        failed
-          ? 'border-destructive/40 bg-destructive/[0.07]'
-          : 'border-border bg-muted',
-        open && 'rounded-b-none',
+        'rounded-md',
+        // The only step with a box of its own, so a failure is found at a glance.
+        failed && 'border border-destructive/40 bg-destructive/[0.07]',
       )}
       data-tool-card
       data-tool-kind={outcomeKind}
       data-status={status}
     >
       <Disclosure
+        lazy
+        size="sm"
         open={open}
         onOpenChange={setOpen}
-        triggerClassName="
-          gap-2 px-2.5 py-1.5 text-body font-medium text-foreground
-          hover:bg-accent/40
-        "
         summary={(
           <>
             <span className="shrink-0 text-faint" data-tool-tone={summary.tone}>
               {TONE_ICONS[summary.tone]}
             </span>
-            <span className="shrink-0 font-mono text-body text-primary">
+            <span className="shrink-0 text-body text-foreground-2">
               {summary.label}
             </span>
-            {/* Always the flex child that takes the slack, empty or not, so the
-                badge stays pinned right whether or not the call has a detail. */}
             <span
               dir="auto"
               className="
@@ -111,17 +102,11 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
             >
               {summary.detail}
             </span>
-            <span className="shrink-0">
-              <StatusBadge status={status} pending={outcome == null && !isChecklist} />
-            </span>
           </>
         )}
+        meta={<StatusBadge status={status} pending={outcome == null && !isChecklist} />}
       >
-        <div className={cn(
-          'space-y-2 border-t px-3 py-2',
-          failed ? 'border-destructive/40' : 'border-border',
-        )}
-        >
+        <div className="space-y-2">
           <ToolInputBody call={call} changeRecorded={outcome?.patch != null} />
           {/* A recorded diff wins over the outcome text either way: Codex reports
               apply_patch as a generic call, not a file-edit, but still hands its
@@ -130,7 +115,7 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
           {showOutcome && outcome.patch == null && <OutcomeBody outcome={outcome} kind={outcomeKind} />}
           {showOutcome && silentFailure && (
             <p className="flex items-center gap-1 text-body text-destructive">
-              <AlertTriangle className="size-3.5" />
+              <WarningIcon className="size-3.5" />
               {' '}
               {t('toolErrorNoDetails')}
             </p>

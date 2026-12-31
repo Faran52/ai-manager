@@ -1,6 +1,5 @@
 {
   "loadingHealth": "正在加载健康度",
-  "checkSetup": "检查设置",
   "healthy": "已配置的智能体状态正常",
   "version": "版本",
   "rules": "规则",
@@ -15,15 +14,12 @@
   "authOauth": "OAuth",
   "authEnv": "环境变量",
   "ruleEmpty": "空",
-  "setUpCount": "{{total}} 个智能体中已设置 {{configured}} 个",
   "modelConfigured": "已配置的模型",
-  "colProblem": "问题",
-  "sessionCount_one": "{{count}} 个会话",
-  "sessionCount_other": "{{count}} 个会话",
+  "sessionCount_one": "{{count}} 个对话",
+  "sessionCount_other": "{{count}} 个对话",
   "install": "安装",
   "mcpServers": "MCP 服务器",
   "openSettings": "打开设置",
-  "notSetUpNames": "未设置：{{names}}",
   "trustHint": "在你接受信任提示之前，它启动时工具受限。",
   "summaryServers_one": "{{count}} 个 MCP 服务器",
   "summaryServers_other": "{{count}} 个 MCP 服务器",
@@ -34,5 +30,10 @@
   "problemMarketplaceUnknown": "已启用的插件来自本机未知的市场",
   "problemMarketplaceMissing": "市场文件夹已不存在",
   "problemServerUnapproved": "项目 MCP 服务器从未获得批准，因此保持未启用",
-  "problemServerMissing": "MCP 服务器命令缺失或无法执行"
+  "problemServerMissing": "MCP 服务器命令缺失或无法执行",
+  "statusHealthy": "正常",
+  "problemCount_one": "{{count}} 个问题",
+  "problemCount_other": "{{count}} 个问题",
+  "noneSetUp": "还没有已配置的智能体",
+  "noneSetUpHint": "智能体有了 MCP 服务器、规则文件或插件后，就会显示在这里。"
 }

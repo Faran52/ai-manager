@@ -1,6 +1,7 @@
 import {
   act,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
@@ -26,7 +27,7 @@ import {
   projectIdOf,
   stubRequests,
 } from '@mocks/desktopBindings';
-import { render } from '@mocks/render';
+import { chooseRow } from '@mocks/menu';
 
 import { HistoryApp } from './HistoryApp';
 
@@ -90,10 +91,12 @@ const openProject = async (name: string): Promise<void> => {
 
   await userEvent.click(label);
 
+  // A folder with one agent lists none: the click on its name opened it.
   const item = label.closest('li');
+  const branch = item == null ? null : within(item).queryByText('Claude Code');
 
-  if (item != null) {
-    await userEvent.click(within(item).getByText('Claude Code'));
+  if (branch != null) {
+    await userEvent.click(branch);
   }
 };
 
@@ -240,9 +243,9 @@ describe('HistoryApp', () => {
     render(<HistoryApp />);
     await screen.findByText('alpha');
 
-    await userEvent.click(screen.getByRole('button', { name: /^Sessions/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Chats/u }));
 
-    const divider = screen.getByRole('slider', { name: 'Resize sidebar' });
+    const divider = screen.getByRole('separator', { name: 'Resize sidebar' });
 
     const attribute = divider.getAttribute('aria-valuenow');
     expect(attribute).toBe('520');
@@ -296,7 +299,7 @@ describe('HistoryApp', () => {
     expect(screen.getAllByRole('button', { name: /beta/ }).length).toBeGreaterThan(0);
 
     await openProject('alpha');
-    await userEvent.click(screen.getByRole('button', { name: /^Sessions/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Chats/u }));
     const target = screen.getAllByText('The chosen one').at(0);
 
     if (target != null) {
@@ -403,8 +406,8 @@ describe('HistoryApp', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Health/ }));
 
-    const notSetUpText = await screen.findByText(/^Not set up: .*Claude Code/u);
-    expect(notSetUpText).toBeDefined();
+    const emptyText = await screen.findByText('No agents set up yet');
+    expect(emptyText).toBeDefined();
     const noProjectSelectedText = screen.queryByText('No project selected');
     expect(noProjectSelectedText).toBeNull();
     // The empty path is the scope, and trust belongs to a project so none is claimed.
@@ -633,6 +636,7 @@ describe('HistoryApp cross-view flows', () => {
         const answer = {
           stats: {
             projectId: 'proj-b',
+            today: '2026-12-31',
             totals: {
               usageRecorded: true,
               sessions: 1,
@@ -769,7 +773,7 @@ describe('HistoryApp cross-view flows', () => {
     await screen.findByText('alpha');
     await userEvent.keyboard('1');
 
-    const chip = await screen.findByRole('button', { name: 'Claude Code, 2 sessions' });
+    const chip = await screen.findByRole('button', { name: 'Claude Code, 2 chats' });
 
     await userEvent.click(chip);
 
@@ -939,9 +943,9 @@ describe('HistoryApp project and session mutations', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: alpha' }));
-    await userEvent.click(screen.getByText('Delete project history'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    fireEvent.contextMenu(screen.getByRole('button', { name: /^alpha/u }));
+    await chooseRow('Delete project chats');
+    await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
 
     await waitFor(() => {
       const dialog = screen.queryByRole('alertdialog');
@@ -976,9 +980,9 @@ describe('HistoryApp project and session mutations', () => {
     stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
-    fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: beta' }));
-    await userEvent.click(screen.getByText('Delete project history'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    fireEvent.contextMenu(screen.getByRole('button', { name: /^beta/u }));
+    await chooseRow('Delete project chats');
+    await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
 
     await waitFor(() => {
       const any = fetchMock.mock.calls
@@ -993,9 +997,9 @@ describe('HistoryApp project and session mutations', () => {
       expect(dialog).toBeNull();
     });
 
-    fireEvent.contextMenu(screen.getByRole('button', { name: 'Select a project: beta' }));
-    await userEvent.click(screen.getByText('Delete project history'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    fireEvent.contextMenu(screen.getByRole('button', { name: /^beta/u }));
+    await chooseRow('Delete project chats');
+    await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
 
     await waitFor(() => {
       const dialog = screen.queryByRole('alertdialog');
@@ -1003,11 +1007,11 @@ describe('HistoryApp project and session mutations', () => {
     });
 
     await openProject('alpha');
-    await userEvent.click(screen.getByRole('button', { name: /^Sessions/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Chats/u }));
     await screen.findByText('The chosen one');
     await userEvent.click(screen.getByText('The chosen one'));
     fireEvent.contextMenu(screen.getAllByText('The chosen one')[0] ?? document.body);
-    await userEvent.click(screen.getByText('Rename session in Claude Code'));
+    await chooseRow('Rename chat in Claude Code');
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
     await waitFor(() => {
@@ -1019,8 +1023,9 @@ describe('HistoryApp project and session mutations', () => {
     });
 
     fireEvent.contextMenu(screen.getAllByText('The chosen one')[0] ?? document.body);
-    await userEvent.click(screen.getByText('Delete session'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    await chooseRow('Delete chat');
+    const firstDialog = screen.getByRole('alertdialog');
+    await userEvent.click(within(firstDialog).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       const any = fetchMock.mock.calls
@@ -1030,10 +1035,15 @@ describe('HistoryApp project and session mutations', () => {
       expect(any).toBe(true);
     });
 
-    await screen.findByText('The chosen one');
+    await waitFor(() => {
+      const dialog = screen.queryByRole('alertdialog');
+      expect(dialog).toBeNull();
+    });
+
     fireEvent.contextMenu(screen.getAllByText('The chosen one')[0] ?? document.body);
-    await userEvent.click(screen.getByText('Delete session'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    await chooseRow('Delete chat');
+    const secondDialog = screen.getByRole('alertdialog');
+    await userEvent.click(within(secondDialog).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       const kept = fetchMock.mock.calls
@@ -1046,6 +1056,36 @@ describe('HistoryApp project and session mutations', () => {
 });
 
 describe('HistoryApp degraded data', () => {
+  test('keeps a chat that could not be deleted, and says why', async () => {
+    stubRequests(vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
+      }
+
+      if (name === 'sessions') {
+        const aSessionsPayload = sessionsPayload('a');
+        return aSessionsPayload;
+      }
+
+      return name === 'session-delete' ? failWith('the file is locked') : messagesPayload;
+    }));
+
+    render(<HistoryApp />);
+    await screen.findByText('alpha');
+    await openProject('alpha');
+    await userEvent.click(screen.getByRole('button', { name: /^Chats/u }));
+    const chat = await screen.findByText('The chosen one');
+    fireEvent.contextMenu(chat);
+    await chooseRow('Delete chat');
+    const dialog = screen.getByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    const refusal = await screen.findByText(/the file is locked/u);
+    expect(refusal).toBeDefined();
+    const row = screen.getByRole('button', { name: 'The chosen one' });
+    expect(row).toBeDefined();
+  });
+
   test('still renders the analytics pane when projects fail to load', async () => {
     stubRequests(vi.fn(() => {
       return failWith('offline');
@@ -1060,7 +1100,7 @@ describe('HistoryApp degraded data', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Analytics/ }));
 
-    const hintText = await screen.findByText('Select a project with recorded sessions.');
+    const hintText = await screen.findByText('Select a project with recorded chats.');
     expect(hintText).toBeDefined();
   });
 });
@@ -1140,7 +1180,7 @@ describe('HistoryApp keyboard shortcuts', () => {
     await screen.findByText('alpha');
 
     await userEvent.keyboard('1');
-    const noSessionSelectedText = screen.getByText('No session selected');
+    const noSessionSelectedText = screen.getByText('No chat selected');
     expect(noSessionSelectedText).toBeDefined();
 
     await userEvent.keyboard('3');
@@ -1235,18 +1275,76 @@ describe('HistoryApp file edits', () => {
     await screen.findByText('alpha');
     await openProject('alpha');
 
-    await userEvent.click(screen.getByRole('button', { name: /^Sessions/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Chats/ }));
     const theChosenOneText = await screen.findByText('The chosen one');
     await userEvent.click(theChosenOneText);
-    const fileEditsButton = await screen.findByRole('button', { name: 'File edits' });
-    await userEvent.click(fileEditsButton);
+    const detailsButton = await screen.findByRole('button', { name: 'Details' });
+    await userEvent.click(detailsButton);
+    const filesTab = await screen.findByRole('tab', { name: 'Files' });
+    await userEvent.click(filesTab);
     const aTsText = await screen.findByText('a.ts');
     await userEvent.click(aTsText);
     const loginFixText = await screen.findByText('Login fix');
     await userEvent.click(loginFixText);
 
-    const theQuestionText = await screen.findByText('the question');
-    expect(theQuestionText).toBeDefined();
+    const turn = await screen.findByText('the question', { selector: 'p' });
+    expect(turn).toBeDefined();
+  });
+
+  test('asks before it deletes the open chat from its own menu', async () => {
+    stubRequests(vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
+      }
+
+      if (name === 'sessions') {
+        const chats = sessionsPayload('a');
+        return chats;
+      }
+
+      if (name === 'recent-edits') {
+        const answer = {
+          files: [{
+            path: '/repo/alpha/src/a.ts',
+            edits: 1,
+            writes: 0,
+            sessionCount: 1,
+            lastEditedMs: 1,
+            recent: [{
+              kind: 'edit',
+              sessionId: 's1',
+              sessionTitle: 'Login fix',
+              sessionFilePath: '/r/alpha/s1.jsonl',
+              timestampMs: Date.parse('2026-05-05T10:00:00Z'),
+              changes: 1,
+            }],
+          }],
+        };
+        return answer;
+      }
+
+      if (name === 'messages') {
+        return messagesPayload;
+      }
+
+      const answer = { stats: null };
+      return answer;
+    }));
+
+    render(<HistoryApp />);
+    await screen.findByText('alpha');
+    await openProject('alpha');
+
+    await userEvent.click(screen.getByRole('button', { name: /^Chats/ }));
+    const theChosenOneText = await screen.findByText('The chosen one');
+    await userEvent.click(theChosenOneText);
+    const actions = await screen.findByRole('button', { name: 'Chat actions' });
+    await userEvent.click(actions);
+    const remove = await screen.findByRole('menuitem', { name: 'Delete chat' });
+    await userEvent.click(remove);
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('The chosen one');
   });
 });
 
@@ -1270,7 +1368,9 @@ describe('HistoryApp settings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
-    const attribute = screen.getByRole('button', { name: /All projects/u }).getAttribute('aria-pressed');
+    const attribute = screen.getByRole('button', { name: /^All projects/u })
+      .closest('.project-card')
+      ?.getAttribute('data-active');
 
     expect(attribute)
       .toBe('true');
@@ -1294,15 +1394,19 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    const attribute = screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed');
+    const attribute = screen.getByText('alpha', { selector: '.scope-row-name' })
+      .closest('.project-card')
+      ?.getAttribute('data-active');
 
     expect(attribute)
       .toBe('true');
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
-    const alphaClaudeCodeButton = screen.queryByRole('button', { name: /^alpha, Claude Code/u });
-    expect(alphaClaudeCodeButton).toBeNull();
+    const after = screen.getByText('alpha', { selector: '.scope-row-name' })
+      .closest('.project-card')
+      ?.getAttribute('data-active');
+    expect(after).toBe('false');
   });
 
   test('deselects the previous project once a report agent chip is chosen', async () => {
@@ -1323,16 +1427,21 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    const attribute = screen.getByRole('button', { name: /^alpha, Claude Code/u }).getAttribute('aria-pressed');
+    const attribute = screen.getByText('alpha', { selector: '.scope-row-name' })
+      .closest('.project-card')
+      ?.getAttribute('data-active');
 
     expect(attribute)
       .toBe('true');
 
-    const claudeCodeSessionsButton = await screen.findByRole('button', { name: 'Claude Code, 2 sessions' });
+    await userEvent.click(screen.getByRole('button', { name: /^All projects/u }));
+    const claudeCodeSessionsButton = await screen.findByRole('button', { name: 'Claude Code, 2 chats' });
     await userEvent.click(claudeCodeSessionsButton);
 
-    const alphaClaudeCodeButton = screen.queryByRole('button', { name: /^alpha, Claude Code/u });
-    expect(alphaClaudeCodeButton).toBeNull();
+    const after = screen.getByText('alpha', { selector: '.scope-row-name' })
+      .closest('.project-card')
+      ?.getAttribute('data-active');
+    expect(after).toBe('false');
   });
 
   test('reaches about from the title bar menu, where there is no menu bar to hold it', async () => {

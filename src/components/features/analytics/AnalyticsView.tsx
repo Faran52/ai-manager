@@ -1,85 +1,98 @@
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Loader } from '@burni-ui/react';
+
 import {
-  BarChart3,
-  CircleAlert,
-  History,
-} from 'lucide-react';
+  ChartIcon,
+  ClockIcon,
+  useMinLoad,
+} from '@ui/index';
 
-import { useMinLoad } from '@ui/index';
+import {
+  AnalyticsReport,
+  ReportHeader,
+  ReportNotice,
+} from './partials';
 
-import { AnalyticsReport } from './partials';
-
+import type { ProjectSummary } from '@services/history/historyService';
 import type { ProjectStats, SessionTokenTotals } from '@services/stats/statsService';
 import type { FC } from 'react';
-import type { AsyncStatus } from '../history-data';
+import type { AsyncStatus, StatsRange } from '../history-data';
 
 export interface AnalyticsViewProps {
   readonly stats: ProjectStats | null | undefined;
   readonly status: AsyncStatus;
-  readonly projectName: string | undefined;
+  readonly project: ProjectSummary | null;
+  readonly range: StatsRange;
+  readonly onRangeChange: (range: StatsRange) => void;
   readonly onOpenSession: (session: SessionTokenTotals) => void;
 }
 
 export const AnalyticsView: FC<AnalyticsViewProps> = ({
   stats,
   status,
-  projectName,
+  project,
+  range,
+  onRangeChange,
   onOpenSession,
 }) => {
   const { t } = useTranslation('analytics');
   const waiting = useMinLoad(status === 'loading');
 
-  if (waiting) {
+  const loader = (
+    <div className="flex flex-1 items-center justify-center" data-analytics-loading>
+      <Loader icon={<ClockIcon />} label={t('loadingAnalytics')} />
+    </div>
+  );
+
+  if (project == null) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-1 items-center justify-center" data-analytics-loading>
-          <Loader icon={<History />} label={t('loadingAnalytics')} />
-        </div>
+        {waiting
+          ? loader
+          : (
+              <div className="flex flex-1 items-center justify-center">
+                <EmptyState
+                  icon={<ChartIcon />}
+                  title={t('noProjectSelected', { ns: 'sidebar' })}
+                  hint={t('selectProjectWithSessions')}
+                />
+              </div>
+            )}
       </div>
     );
   }
 
-  if (projectName == null) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
+  const hasChats = stats != null && stats.totals.sessions > 0;
+  const missing = range === 'all' || stats == null ? 'empty' : 'quiet';
+  const settled = hasChats
+    ? (
+        <AnalyticsReport
+          stats={stats}
+          range={range}
+          onOpenSession={onOpenSession}
+        />
+      )
+    : (
         <div className="flex flex-1 items-center justify-center">
-          <EmptyState
-            icon={<BarChart3 />}
-            title={t('noProjectSelected', { ns: 'sidebar' })}
-            hint={t('selectProjectWithSessions')}
+          <ReportNotice
+            reason={status === 'error' ? 'failed' : missing}
+            projectName={project.name}
           />
         </div>
-      </div>
-    );
-  }
+      );
 
-  if (stats == null) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-1 items-center justify-center">
-          <EmptyState
-            icon={status === 'error' ? <CircleAlert /> : <BarChart3 />}
-            tone={status === 'error' ? 'error' : 'neutral'}
-            title={status === 'error'
-              ? t('loadFailedFor', { project: projectName })
-              : t('noAnalyticsFor', { project: projectName })}
-            hint={status === 'error'
-              ? t('tryRefreshing')
-              : t('selectProjectWithSessions')}
-          />
-        </div>
-      </div>
-    );
-  }
-
+  // The header stays through every state, so the period can always be changed.
   return (
     <div className="min-h-0 flex-1 overflow-y-auto" data-analytics-view>
-      <AnalyticsReport
-        stats={stats}
-        onOpenSession={onOpenSession}
-      />
+      <div className="mx-auto flex min-h-full max-w-4xl flex-col gap-6 p-6">
+        <ReportHeader
+          project={project}
+          range={range}
+          onRangeChange={onRangeChange}
+        />
+        {waiting ? loader : settled}
+      </div>
     </div>
   );
 };

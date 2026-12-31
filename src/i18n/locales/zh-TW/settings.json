@@ -59,5 +59,6 @@
   "reclaimFreed_other": "已刪除 {{count}} 項，釋放 {{size}}。",
   "reclaimFailed": "未能刪除，沒有做任何變更。",
   "storageHeld_one": "{{count}} 個代理占用 {{size}}",
-  "storageHeld_other": "{{count}} 個代理占用 {{size}}"
+  "storageHeld_other": "{{count}} 個代理占用 {{size}}",
+  "storageCleanup": "清理"
 }

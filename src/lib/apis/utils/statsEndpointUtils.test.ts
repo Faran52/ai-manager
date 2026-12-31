@@ -46,6 +46,29 @@ describe('handleProjectStats', () => {
     const json = JSON.stringify(response);
     expect(json).toContain('"inputTokens":3');
   });
+
+  test('leaves out chats from before the asked days', async () => {
+    const dir = await newDirWithSession();
+    const deps = {
+      claudeDir: dir,
+      codexDir: dir,
+    };
+    const body = {
+      projectId: 'proj',
+      agent: 'claude',
+    };
+    const recent = await handleProjectStats({
+      ...body,
+      days: 1,
+    }, deps);
+    const invalid = await handleProjectStats({
+      ...body,
+      days: 0,
+    }, deps);
+
+    expect(recent.stats?.totals.sessions).toBe(0);
+    expect(invalid.stats?.totals.sessions).toBe(1);
+  });
 });
 
 describe('stats validation', () => {

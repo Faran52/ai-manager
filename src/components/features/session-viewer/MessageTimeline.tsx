@@ -172,17 +172,8 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
           .map(({
             item,
             row,
-            previous,
             next,
           }) => {
-            /**
-           * A hairline between adjacent turns, the way the mock separates them. A
-           * date row in between already breaks the run, and a turn that continues
-           * the same speaker stays in the same block, so neither takes a rule.
-           */
-            const dividedFromPrevious = row.kind === 'entry'
-              && !row.continues
-              && previous?.kind === 'entry';
             // A continued turn sits tight against the one it extends, at both ends:
             // its own top, and the bottom of the row above it.
             const openTight = row.kind === 'entry' && row.continues;
@@ -198,7 +189,6 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
                   'absolute top-0 left-0 w-full transition-opacity',
                   openTight ? 'pt-1.5' : 'pt-3.5',
                   closeTight ? 'pb-1.5' : 'pb-3.5',
-                  dividedFromPrevious && 'border-t border-hair',
                   row.kind === 'entry' && row.dimmed && 'opacity-60',
                 )}
                 style={rowStyle}

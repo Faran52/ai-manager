@@ -1,16 +1,20 @@
 import { useTranslation } from 'react-i18next';
 
+import { cn } from '@utils/cnUtils';
 import {
   formatClock,
   formatCost,
   formatDateTime,
 } from '@utils/formatUtils';
 
+import type { AgentId } from '@config/agents';
 import type { TokenUsage } from '@services/history/historyService';
 import type { FC } from 'react';
 
 export interface MessageHeaderProps {
   readonly roleKey: string;
+  // Whose reply it is. Your own messages need no name on screen, only for readers.
+  readonly agent?: AgentId;
   // The speaker's name when it is more than the bare role: an assistant turn
   // reads by its agent ("Claude Code"), the same mark the avatar carries.
   readonly name?: string | undefined;
@@ -52,6 +56,7 @@ const usageTitle = (
 
 export const MessageHeader: FC<MessageHeaderProps> = ({
   roleKey,
+  agent,
   name,
   timestamp,
   sidechain = false,
@@ -67,20 +72,25 @@ export const MessageHeader: FC<MessageHeaderProps> = ({
   });
 
   return (
-    // A size-6 line box, the height of the avatar beside it, so the name
-    // centres on the mark instead of sitting a few pixels above it.
     <div
-      className="flex items-baseline gap-2 text-body/6 text-dim"
+      className={cn(
+        'flex items-center gap-2 text-body text-muted-foreground',
+        agent == null && !sidechain && 'sr-only',
+      )}
       data-message-header
     >
-      <span className="font-semibold text-foreground-2">{name ?? t(roleKey)}</span>
+      {agent != null && (
+        <span
+          className="agent-dot size-1.5 shrink-0 rounded-full"
+          data-agent={agent}
+          aria-hidden="true"
+        />
+      )}
+      <span className="font-semibold text-foreground">{name ?? t(roleKey)}</span>
       {readable && (
-        <>
-          <span aria-hidden="true">·</span>
-          <time dateTime={timestamp} title={formatDateTime(timestampMs)}>
-            {formatClock(timestampMs)}
-          </time>
-        </>
+        <time dateTime={timestamp} title={formatDateTime(timestampMs)}>
+          {formatClock(timestampMs)}
+        </time>
       )}
       {sidechain && (
         <span className="
@@ -92,7 +102,7 @@ export const MessageHeader: FC<MessageHeaderProps> = ({
       )}
       {model != null && (
         <span
-          className="ms-auto truncate font-mono text-figure"
+          className="truncate text-figure"
           title={details.length > 0 ? `${model} · ${details}` : model}
           data-message-model
         >

@@ -11,11 +11,6 @@ import {
   EmptyState,
   Loader,
 } from '@burni-ui/react';
-import {
-  CircleAlert,
-  FileText,
-  MessageSquare,
-} from 'lucide-react';
 
 import {
   type AgentId,
@@ -26,6 +21,9 @@ import {
 } from '@config/storageKeys';
 
 import {
+  AlertIcon,
+  BubbleIcon,
+  DocumentIcon,
   ScrollToEnd,
   useMinLoad,
   useSmoothScroll,
@@ -33,10 +31,14 @@ import {
 
 import { type AsyncStatus, useMessages } from '../history-data';
 
-import { useCompanionPanel } from './hooks/useCompanionPanel';
+import { useDetailsPane } from './hooks/useDetailsPane';
 import { useLoadAhead } from './hooks/useLoadAhead';
 import { MessageTimeline, type TimelineNavigation } from './MessageTimeline';
-import { CompanionPane, SessionHeader } from './partials';
+import {
+  ChatMenu,
+  DetailsPane,
+  SessionHeader,
+} from './partials';
 import {
   countVisibleEntries,
   decodeMessageFilters,
@@ -44,7 +46,7 @@ import {
 } from './utils/messageFilterUtils';
 
 import type { EditedFile, FileEdit } from '@services/edits/editsService';
-import type { HistoryEntry } from '@services/history/historyService';
+import type { HistoryEntry, SessionSummary } from '@services/history/historyService';
 
 export interface SessionViewerProps {
   readonly filePath: string | null;
@@ -63,9 +65,12 @@ export interface SessionViewerProps {
   readonly nowMs?: number | undefined;
   readonly onOpenEdit?: ((edit: FileEdit) => void)
     | undefined;
-  // Hands the loaded transcript up so the command bar can export it.
-  readonly onEntriesLoaded?: ((entries: readonly HistoryEntry[]) => void)
-    | undefined;
+  // The chat as its list knows it, for the menu of what can be done to it.
+  readonly session?: SessionSummary | null | undefined;
+  // Names the project in an exported file.
+  readonly projectName?: string | undefined;
+  readonly onRename: (session: SessionSummary) => void;
+  readonly onDelete: (session: SessionSummary) => void;
 }
 
 // The model the assistant last answered on, for the meta line. The transcript
@@ -93,7 +98,10 @@ export const SessionViewer: FC<SessionViewerProps> = ({
   projectPath,
   nowMs = 0,
   onOpenEdit,
-  onEntriesLoaded,
+  session = null,
+  projectName = '',
+  onRename,
+  onDelete,
 }) => {
   const { t } = useTranslation('session');
   const [includeSidechain, setIncludeSidechain] = useState(false);
@@ -101,7 +109,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     const stored = localStorage.getItem(messageFiltersStorageKey);
     return decodeMessageFilters(stored);
   });
-  const companion = useCompanionPanel();
+  const details = useDetailsPane();
   const [navigation, setNavigation] = useState<TimelineNavigation | null>(null);
   const supportsSidechains = agentOption(agent).supportsSidechains === true;
   const feed = useMessages(
@@ -127,11 +135,6 @@ export const SessionViewer: FC<SessionViewerProps> = ({
 
   useLoadAhead(endMarker, scrollElement, feed.hasMore ? feed.loadMore : undefined);
 
-  // The command bar's export menu reads the entries this viewer loaded.
-  useEffect(() => {
-    onEntriesLoaded?.(feed.entries);
-  }, [feed.entries, onEntriesLoaded]);
-
   useEffect(() => {
     localStorage.setItem(messageFiltersStorageKey, encodeMessageFilters(filters));
   }, [filters]);
@@ -140,7 +143,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     return (
       <div className="flex flex-1 items-center justify-center" data-viewer-empty>
         <EmptyState
-          icon={<FileText />}
+          icon={<DocumentIcon />}
           title={t('noSessionSelected')}
           hint={t('pickSession')}
         />
@@ -153,19 +156,25 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     .at(-1);
   const title = baseLabel != null && baseLabel.length > 0 ? baseLabel : t('session', { ns: 'common' });
 
+  const chat = {
+    agent,
+    filePath,
+    includeSidechain: supportsSidechains && includeSidechain,
+  };
+
   let body: ReactNode;
 
   if (waiting) {
     body = (
       <div className="flex justify-center py-16" data-viewer-loading>
-        <Loader icon={<MessageSquare />} label={t('loadingSessions')} />
+        <Loader icon={<BubbleIcon />} label={t('loadingSessions')} />
       </div>
     );
   }
   else if (feed.error != null) {
     body = (
       <EmptyState
-        icon={<CircleAlert />}
+        icon={<AlertIcon />}
         title={feed.error}
         tone="error"
       />
@@ -218,11 +227,19 @@ export const SessionViewer: FC<SessionViewerProps> = ({
         visibleCount={countVisibleEntries(feed.entries, filters)}
         syncing={feed.syncing}
         filters={filters}
-        panel={companion.panel}
-        includeSidechain={includeSidechain}
+        detailsOpen={details.open}
+        menu={(
+          <ChatMenu
+            chat={chat}
+            project={projectName}
+            title={title}
+            session={session}
+            onRename={onRename}
+            onDelete={onDelete}
+          />
+        )}
         onFiltersChange={setFilters}
-        onTogglePanel={companion.toggle}
-        onToggleSidechain={supportsSidechains ? toggleSidechain : undefined}
+        onToggleDetails={details.toggle}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -234,7 +251,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
               pt-1.5
             "
           >
-            <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-176">
               {body}
             </div>
           </div>
@@ -245,9 +262,9 @@ export const SessionViewer: FC<SessionViewerProps> = ({
             onLoadRest={feed.seekEnd}
           />
         </div>
-        <CompanionPane
-          panel={companion.panel}
-          width={companion.width}
+        <DetailsPane
+          open={details.open}
+          width={details.width}
           agent={agent}
           profile={profile}
           entries={feed.entries}
@@ -261,8 +278,9 @@ export const SessionViewer: FC<SessionViewerProps> = ({
           onNavigate={(index) => {
             setNavigation({ index });
           }}
-          onResize={companion.resize}
-          onClose={companion.close}
+          includeSidechain={includeSidechain}
+          onToggleSidechain={supportsSidechains ? toggleSidechain : undefined}
+          onResize={details.resize}
         />
       </div>
     </section>

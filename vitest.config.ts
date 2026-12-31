@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,6 +9,13 @@ import { alias } from './viteAlias';
 
 const tempDir = tmpdir();
 const emptyHome = mkdtempSync(join(tempDir, 'ai-manager-home-'));
+
+process.once('exit', () => {
+  rmSync(emptyHome, {
+    recursive: true,
+    force: true,
+  });
+});
 
 export default defineConfig({
   resolve: { alias },

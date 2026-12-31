@@ -41,7 +41,6 @@ export const TimelineRowBody: FC<TimelineRowBodyProps> = ({
       return (
         <UserTurn
           entry={entry}
-          agent={agent}
           orphans={orphans.get(entry.uuid) ?? []}
           filters={filters.content}
           showHeader={!row.continues}

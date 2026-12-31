@@ -1,4 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -7,7 +11,6 @@ import {
   vi,
 } from 'vitest';
 
-import { render } from '@mocks/render';
 import { fixtureContext, fixtureRow } from '@mocks/sessionRowFixtures';
 
 import { SessionList, type SessionListProps } from './SessionList';
@@ -97,7 +100,7 @@ describe('SessionList', () => {
       />,
     );
 
-    const noSessionsYetText = screen.getByText('No sessions yet');
+    const noSessionsYetText = screen.getByText('No chats yet');
     expect(noSessionsYetText).toBeDefined();
 
     rerender(
@@ -110,7 +113,7 @@ describe('SessionList', () => {
       />,
     );
 
-    const noSessionsMatchText = screen.getByText('No sessions match');
+    const noSessionsMatchText = screen.getByText('No chats match');
     expect(noSessionsMatchText).toBeDefined();
   });
 });

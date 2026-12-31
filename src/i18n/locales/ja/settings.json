@@ -59,5 +59,6 @@
   "reclaimFreed_other": "{{count}} 件を削除し、{{size}} を解放しました。",
   "reclaimFailed": "削除できなかったため、何も変更されていません。",
   "storageHeld_one": "{{count}} 個のエージェントが {{size}} を使用",
-  "storageHeld_other": "{{count}} 個のエージェントが {{size}} を使用"
+  "storageHeld_other": "{{count}} 個のエージェントが {{size}} を使用",
+  "storageCleanup": "クリーンアップ"
 }

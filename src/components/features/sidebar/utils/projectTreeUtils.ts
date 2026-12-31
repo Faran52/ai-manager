@@ -20,6 +20,8 @@ export interface TreeProjectGroup {
   readonly name: string;
   readonly actualPath: string | undefined;
   readonly agentCount: number;
+  // How many stores hold this folder, the ones a filter hides included.
+  readonly storedCount: number;
   readonly sessionCount: number;
   readonly lastActivityMs: number;
   readonly agents: readonly [TreeAgentBranch, ...TreeAgentBranch[]];
@@ -92,6 +94,13 @@ const branchOf = (project: ProjectSummary): TreeAgentBranch => {
   return branch;
 };
 
+const countStored = (projects: readonly ProjectSummary[], key: string): number => {
+  return projects
+    .filter((project) => {
+      return groupKeyOf(project) === key;
+    }).length;
+};
+
 export const buildProjectTree = (
   projects: readonly ProjectSummary[],
   options: BuildProjectTreeOptions,
@@ -144,6 +153,7 @@ export const buildProjectTree = (
       name: groupName,
       actualPath: groupPath,
       agentCount: branches.length,
+      storedCount: countStored(projects, key),
       sessionCount: groupSessions,
       lastActivityMs: groupLastActivityMs,
       agents: branches,

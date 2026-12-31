@@ -2,6 +2,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -44,6 +45,9 @@ const base = {
     return undefined;
   },
   onOpenMenu: () => {
+    return undefined;
+  },
+  onDelete: () => {
     return undefined;
   },
 } satisfies ComponentProps<typeof ProjectTree>;
@@ -98,25 +102,48 @@ describe('ProjectTree', () => {
       />,
     );
 
-    const card = screen.getByRole('button', { name: 'Select a project: Workspace' });
-    const claude = screen.getByRole('button', { name: 'Workspace, Claude Code, 1 session' });
+    const card = screen.getByRole('button', { name: /^Workspace.*selected/u });
 
     await userEvent.click(card);
-    expect(onSelectProject).toHaveBeenLastCalledWith(codexProject);
+    expect(onSelectProject).not.toHaveBeenCalled();
 
+    await waitFor(() => {
+      const folded = card.getAttribute('aria-expanded');
+      expect(folded).toBe('false');
+    });
+
+    await userEvent.click(card);
+
+    await waitFor(() => {
+      const opened = card.getAttribute('aria-expanded');
+      expect(opened).toBe('true');
+    });
+
+    const claude = screen.getByRole('button', { name: 'Workspace, Claude Code, 1 chat' });
     await userEvent.click(claude);
     expect(onSelectProject).toHaveBeenLastCalledWith(PROJECT);
     const attribute = claude.getAttribute('aria-pressed');
     expect(attribute).toBe('true');
-    const sessionsText = screen.getByText('3 sessions');
+    const sessionsText = screen.getByText('3 chats');
     expect(sessionsText).toBeDefined();
+    const whole = {
+      name: 'Workspace',
+      path: '/repo/workspace',
+      projects: [codexProject, PROJECT],
+      everything: true,
+    };
+    const part = {
+      ...whole,
+      projects: [PROJECT],
+      everything: false,
+    };
     const sidecarText = screen.getByText('Sidecar');
     expect(sidecarText).toBeDefined();
 
     fireEvent.contextMenu(card);
     fireEvent.contextMenu(claude);
-    expect(onOpenMenu).toHaveBeenNthCalledWith(1, expect.anything(), codexProject);
-    expect(onOpenMenu).toHaveBeenNthCalledWith(2, expect.anything(), PROJECT);
+    expect(onOpenMenu).toHaveBeenNthCalledWith(1, expect.anything(), codexProject, whole);
+    expect(onOpenMenu).toHaveBeenNthCalledWith(2, expect.anything(), PROJECT, part);
   });
 
   test('adds a profile qualifier to the badge when the project carries one', () => {
@@ -127,8 +154,14 @@ describe('ProjectTree', () => {
       actualPath: '/repo/side-project',
       profile: 'Personal',
     };
+    const codexProject: ProjectSummary = {
+      ...personalProject,
+      agent: 'codex',
+      id: 'codex-project',
+      profile: undefined,
+    };
 
-    const projects = [personalProject];
+    const projects = [personalProject, codexProject];
 
     render(
       <ProjectTree
@@ -138,27 +171,114 @@ describe('ProjectTree', () => {
       />,
     );
 
-    const sideProject = screen.getByRole('button', { name: 'Side Project, Claude Code Personal, 1 session' });
+    const sideProject = screen.getByRole('button', { name: 'Side Project, Claude Code Personal, 1 chat' });
     expect(sideProject).toBeDefined();
   });
 
-  test('shows the agents of the selected project only', () => {
-    const { rerender } = render(<ProjectTree {...base} />);
+  test('selects a project on the first press, and tells two of one name apart by their folders', async () => {
+    const onSelectProject = vi.fn();
+    const twin: ProjectSummary = {
+      ...PROJECT,
+      id: 'twin',
+      actualPath: '/elsewhere/workspace',
+    };
+    const both = [PROJECT, twin];
 
-    const projectProvider = document.querySelector('.project-provider');
-    expect(projectProvider).toBeNull();
+    render(
+      <ProjectTree
+        {...base}
+        projects={both}
+        onSelectProject={onSelectProject}
+      />,
+    );
+
+    const folder = screen.getByText('/elsewhere/workspace');
+    expect(folder).toBeDefined();
+
+    await userEvent.click(folder);
+    expect(onSelectProject).toHaveBeenCalledWith(twin);
+  });
+
+  test('lists the agents of the selected project, and only where there is a choice', async () => {
+    const codexProject: ProjectSummary = {
+      ...PROJECT,
+      agent: 'codex',
+      id: 'codex-project',
+    };
+    const both = [PROJECT, codexProject];
+    const { rerender } = render(<ProjectTree {...base} projects={both} />);
+
+    const idle = document.querySelector('.project-card [data-open]');
+    expect(idle).toBeNull();
+
+    rerender(
+      <ProjectTree
+        {...base}
+        projects={both}
+        selectedProject={PROJECT}
+      />,
+    );
+
+    await waitFor(() => {
+      const agents = document.querySelectorAll('.project-card [data-open] .project-provider');
+      expect(agents).toHaveLength(2);
+    });
 
     rerender(<ProjectTree {...base} selectedProject={PROJECT} />);
 
-    const projectProviders = document.querySelectorAll('.project-provider');
-    expect(projectProviders).toHaveLength(1);
+    await waitFor(() => {
+      const single = document.querySelector('.project-provider');
+      expect(single).toBeNull();
+    });
   });
 
-  test('shows the empty state when navigation filters have no match', () => {
+  test('the bin asks about every agent shown, and says when a filter hides some', async () => {
+    const onDelete = vi.fn();
+    const codexProject: ProjectSummary = {
+      ...PROJECT,
+      agent: 'codex',
+      id: 'codex-project',
+    };
+    const both = [PROJECT, codexProject];
+    const { rerender } = render(
+      <ProjectTree
+        {...base}
+        projects={both}
+        onDelete={onDelete}
+      />,
+    );
+    const codexOnly = ['codex'] as const;
+    const bin = screen.getByRole('button', { name: 'Delete the chats of Workspace' });
+
+    await userEvent.click(bin);
+
+    expect(onDelete).toHaveBeenLastCalledWith(expect.objectContaining({
+      projects: both,
+      everything: true,
+    }));
+
+    rerender(
+      <ProjectTree
+        {...base}
+        projects={both}
+        agentFilter={codexOnly}
+        onDelete={onDelete}
+      />,
+    );
+
+    await userEvent.click(bin);
+
+    expect(onDelete).toHaveBeenLastCalledWith(expect.objectContaining({
+      projects: [codexProject],
+      everything: false,
+    }));
+  });
+
+  test('says that the filters match nothing when there are projects', () => {
     render(<ProjectTree {...base} textFilter="missing" />);
 
-    const noProjectSelectedText = screen.getByText('No project selected');
-    expect(noProjectSelectedText).toBeDefined();
+    const nothing = screen.getByText('No projects match');
+    expect(nothing).toBeDefined();
   });
 
   test('names the branch beside the agent that read a worktree', async () => {

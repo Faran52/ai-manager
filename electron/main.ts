@@ -131,6 +131,17 @@ const openPanel = async (path: string, options: BrowserWindowConstructorOptions)
   await opened.loadURL(`${pagesOrigin}/${path}`);
 };
 
+// macOS draws the traffic lights over the page; elsewhere a panel keeps the system's bar.
+const UNDER_PAGE: BrowserWindowConstructorOptions = platform === 'darwin'
+  ? {
+      titleBarStyle: 'hiddenInset',
+      trafficLightPosition: {
+        x: 20,
+        y: 20,
+      },
+    }
+  : {};
+
 /*
  * About is a window of its own rather than a sheet over the app, which is what
  * every other Mac app does with it.
@@ -139,8 +150,9 @@ const openAbout = async (): Promise<void> => {
   await openPanel('about.html', {
     title: 'About AI Manager',
     width: 300,
-    height: 280,
+    height: 300,
     resizable: false,
+    ...UNDER_PAGE,
   });
 };
 
@@ -156,6 +168,7 @@ const openSettings = async (): Promise<void> => {
     height: 520,
     minWidth: 620,
     minHeight: 420,
+    ...UNDER_PAGE,
   });
 };
 

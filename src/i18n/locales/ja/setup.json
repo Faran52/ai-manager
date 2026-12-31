@@ -1,6 +1,5 @@
 {
   "loadingHealth": "状態を読み込んでいます",
-  "checkSetup": "設定を確認",
   "healthy": "設定済みのエージェントは正常です",
   "version": "バージョン",
   "rules": "ルール",
@@ -15,15 +14,12 @@
   "authOauth": "OAuth",
   "authEnv": "環境変数",
   "ruleEmpty": "空",
-  "setUpCount": "{{total}} 個中 {{configured}} 個のエージェントが設定済み",
   "modelConfigured": "設定されたモデル",
-  "colProblem": "問題",
-  "sessionCount_one": "{{count}} セッション",
-  "sessionCount_other": "{{count}} セッション",
+  "sessionCount_one": "{{count}} チャット",
+  "sessionCount_other": "{{count}} チャット",
   "install": "インストール",
   "mcpServers": "MCP サーバー",
   "openSettings": "設定を開く",
-  "notSetUpNames": "未設定: {{names}}",
   "trustHint": "信頼の確認を承認するまで、ツールが制限された状態で起動します。",
   "summaryServers_one": "MCP サーバー {{count}} 個",
   "summaryServers_other": "MCP サーバー {{count}} 個",
@@ -34,5 +30,10 @@
   "problemMarketplaceUnknown": "このマシンが認識していないマーケットプレイスのプラグインが有効です",
   "problemMarketplaceMissing": "マーケットプレイスのフォルダーが見つかりません",
   "problemServerUnapproved": "プロジェクトの MCP サーバーが未承認のため、無効のままです",
-  "problemServerMissing": "MCP サーバーのコマンドが見つからないか、実行できません"
+  "problemServerMissing": "MCP サーバーのコマンドが見つからないか、実行できません",
+  "statusHealthy": "正常",
+  "problemCount_one": "{{count}} 件の問題",
+  "problemCount_other": "{{count}} 件の問題",
+  "noneSetUp": "設定済みのエージェントはまだありません",
+  "noneSetUpHint": "MCP サーバー、ルールファイル、プラグインのいずれかがあるエージェントがここに表示されます。"
 }

@@ -1,39 +1,44 @@
 import {
   type FC,
   type MouseEvent,
-  type ReactNode,
   useMemo,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  Button,
   IconButton,
   Input,
   SectionHeader,
 } from '@burni-ui/react';
-import {
-  ListChecks,
-  MessagesSquare,
-  PanelLeft,
-  X,
-} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 import { sessionLabel, type SessionSummary } from '@services/history/historyService';
 import { toggleInArray } from '@utils/arrayUtils';
 
-import { collapseTransition, useReducedMotion } from '@ui/index';
+import {
+  BubblesIcon,
+  CheckCircleIcon,
+  collapseTransition,
+  SidebarLeftIcon,
+  useReducedMotion,
+} from '@ui/index';
 
 import { useBulkActions } from '../hooks/useBulkActions';
 import { groupSessionsByRecency, type RecencyBucket } from '../utils/sessionGroupUtils';
-import { buildSessionThreads, type SessionRow } from '../utils/sessionThreadUtils';
+import {
+  buildSessionThreads,
+  countThreads,
+  type SessionRow,
+} from '../utils/sessionThreadUtils';
 
 import { CollapsedStrip, type StripItem } from './CollapsedStrip';
 import { FoldingColumn } from './FoldingColumn';
 import { FunnelMenu } from './FunnelMenu';
 import { SessionList } from './SessionList';
 import { SessionSelectionBar } from './SessionSelectionBar';
+import { TickBox } from './TickBox';
 
 import type { AsyncStatus } from '../../history-data';
 import type { ColumnLayout } from '../hooks/usePaneLayout';
@@ -55,12 +60,22 @@ export interface SessionsColumnProps {
   readonly projectNames: ReadonlyMap<string, string> | null;
   readonly nowMs: number;
   readonly onSelectSession: (session: SessionSummary) => void;
-  readonly onOpenMenu: (event: MouseEvent, session: SessionSummary) => void;
+  readonly onOpenMenu: (event: MouseEvent, row: SessionRow) => void;
   readonly onDeleteSessions: (sessions: readonly SessionSummary[]) => void;
 }
 
 // A reduced-motion reader gets the end state with no travel, same as Disclosure.
 const INSTANT = { duration: 0 };
+
+const BAR_AWAY = {
+  y: 24,
+  opacity: 0,
+};
+
+const BAR_SHOWN = {
+  y: 0,
+  opacity: 1,
+};
 
 // The right column: the session list, its filters, and the selection bar over it.
 export const SessionsColumn: FC<SessionsColumnProps> = ({
@@ -91,15 +106,17 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
   const rows = useMemo((): readonly SessionRow[] => {
     return buildSessionThreads(filters.visibleSessions, filters.order)
       .flatMap((thread) => {
+        const shut = !expandedThreads.includes(thread.key);
         const head = {
           session: thread.head,
+          sessions: shut ? thread.parts : [thread.head],
           threadKey: thread.key,
           partCount: thread.parts.length,
           messageCount: thread.messageCount,
           continuation: false,
         };
 
-        if (thread.parts.length === 1 || !expandedThreads.includes(thread.key)) {
+        if (thread.parts.length === 1 || shut) {
           const pair = [head];
           return pair;
         }
@@ -109,6 +126,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
           .map((session) => {
             const entry = {
               session,
+              sessions: [session],
               threadKey: thread.key,
               partCount: 1,
               messageCount: session.messageCount,
@@ -156,60 +174,32 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
       });
   };
 
-  // An icon like the fold toggle beside it, not a word: the header has room
-  // for one control, and the tooltip carries the name.
-  let headerAction: ReactNode;
-
-  if (selection.active) {
-    headerAction = (
-      <IconButton
-        label={t('cancelSelection')}
-        onClick={selection.exit}
-        size="sm"
-      >
-        <X className="size-3.5" />
-      </IconButton>
-    );
-  }
-  else if (selection.visibleSessions.length > 0) {
-    headerAction = (
-      <IconButton
-        label={t('selectSessions')}
-        onClick={selection.enter}
-        size="sm"
-      >
-        <ListChecks className="size-3.5" />
-      </IconButton>
-    );
-  }
+  const shownRows = groups
+    .filter((group) => {
+      return !collapsedGroups.includes(group.bucket);
+    })
+    .flatMap((group) => {
+      return group.rows;
+    });
+  const pickedCount = countThreads(selection.selectedSessions);
 
   const exit = {
     width: 0,
     opacity: 0,
   };
-  const initial = {
-    height: 0,
-    opacity: 0,
-  };
-  const animate = {
-    height: 'auto',
-    opacity: 1,
-  };
-  const rowExit = {
-    height: 0,
-    opacity: 0,
-  };
   const context = {
     selectedFilePath,
-    selecting: selection.active,
-    selectedPaths: selection.selectedPaths,
+    selection,
     expandedThreads,
     projectNames,
     nowMs,
     onToggleThread: toggleThread,
     onSelect: onSelectSession,
-    onToggleSelection: selection.toggle,
+    onExtendSelection: (row: SessionRow): void => {
+      selection.extendTo(row, shownRows);
+    },
     onOpenMenu,
+    onDelete: onDeleteSessions,
   };
   return (
     <FoldingColumn
@@ -226,49 +216,53 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
         />
       )}
     >
-      <SectionHeader
-        icon={<MessagesSquare className="size-3.5" />}
-        label={t('sessions')}
-        count={sessions.length > 0 ? sessions.length : undefined}
-        casing="plain"
-        action={(
-          <span className="flex items-center gap-1">
-            {headerAction}
-            <IconButton
-              label={t('hideSessions')}
-              onClick={column.onClose}
-              size="sm"
-            >
-              <PanelLeft className="size-3.5" />
-            </IconButton>
-          </span>
-        )}
-      />
-      {/* Slides open under the header rather than popping the filter row
-          down by its own height. */}
-      <AnimatePresence initial={false}>
-        {selection.active && (
-          <motion.div
-            key="selection-bar"
-            initial={initial}
-            animate={animate}
-            exit={rowExit}
-            transition={collapse}
-            className="shrink-0 overflow-hidden"
-          >
-            <SessionSelectionBar
-              selectedCount={selection.selectedSessions.length}
-              allSelected={selection.allSelected}
-              onToggleAll={selection.toggleAll}
-              busy={bulk.busy}
-              onDelete={() => {
-                onDeleteSessions(selection.selectedSessions);
-              }}
-              onExport={bulk.exportSelected}
+      {selection.active
+        ? (
+            <div className="selection-head">
+              <TickBox
+                state={selection.stateOf(selection.visibleSessions)}
+                label={t('selectAllSessions')}
+                onToggle={() => {
+                  selection.toggle(selection.visibleSessions);
+                }}
+              />
+              <span className="
+                min-w-0 flex-1 truncate text-ui font-semibold tabular-nums
+              "
+              >
+                {pickedCount === 0 ? t('selectAllSessions') : t('selectedCount', { count: pickedCount })}
+              </span>
+              <Button size="sm" onClick={selection.exit}>{t('selectionDone')}</Button>
+            </div>
+          )
+        : (
+            <SectionHeader
+              icon={<BubblesIcon className="size-3.5" />}
+              label={t('sessions')}
+              count={sessions.length > 0 ? sessions.length : undefined}
+              casing="plain"
+              action={(
+                <span className="flex items-center gap-1">
+                  {selection.visibleSessions.length > 0 && (
+                    <IconButton
+                      label={t('selectSessions')}
+                      onClick={selection.enter}
+                      size="sm"
+                    >
+                      <CheckCircleIcon className="size-3.5" />
+                    </IconButton>
+                  )}
+                  <IconButton
+                    label={t('hideSessions')}
+                    onClick={column.onClose}
+                    size="sm"
+                  >
+                    <SidebarLeftIcon className="size-3.5" />
+                  </IconButton>
+                </span>
+              )}
             />
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
       <div className="flex shrink-0 items-center gap-1.5 px-3 pb-2">
         <Input
           value={filters.text}
@@ -299,6 +293,27 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
         filtering={filters.filtering}
         context={context}
       />
+      <AnimatePresence initial={false}>
+        {pickedCount > 0 && (
+          <motion.div
+            key="selection-bar"
+            initial={BAR_AWAY}
+            animate={BAR_SHOWN}
+            exit={BAR_AWAY}
+            transition={collapse}
+            className="selection-float"
+          >
+            <SessionSelectionBar
+              selectedCount={pickedCount}
+              busy={bulk.busy}
+              onDelete={() => {
+                onDeleteSessions(selection.selectedSessions);
+              }}
+              onExport={bulk.exportSelected}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </FoldingColumn>
   );
 };

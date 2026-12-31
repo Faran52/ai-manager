@@ -1,70 +1,126 @@
 import { useTranslation } from 'react-i18next';
 
 import { AlertDialog } from '@burni-ui/react';
-import { TriangleAlert } from 'lucide-react';
 
 import { agentBadgeLabel, usesClaudeStore } from '@config/agents';
 
-import { useLastPresent } from '@ui/index';
+import { tildePath } from '@utils/formatUtils';
 
-import type { ProjectSummary } from '@services/history/historyService';
+import {
+  CheckIcon,
+  CloseIcon,
+  useLastPresent,
+  WarningIcon,
+} from '@ui/index';
+
+import { RECENT_MS } from '../constants';
+import { chatsIn, type ProjectDeletion } from '../utils/projectDeletionUtils';
+
 import type { FC } from 'react';
 
 export interface ConfirmDeleteProjectDialogProps {
-  readonly project: ProjectSummary | null;
+  readonly deletion: ProjectDeletion | null;
+  readonly nowMs: number;
   readonly busy: boolean;
   readonly onClose: () => void;
-  readonly onConfirm: (project: ProjectSummary) => void;
+  readonly onConfirm: (deletion: ProjectDeletion) => void;
 }
 
+const NOTHING: ProjectDeletion = {
+  name: '',
+  path: undefined,
+  projects: [],
+  everything: true,
+};
+
 export const ConfirmDeleteProjectDialog: FC<ConfirmDeleteProjectDialogProps> = ({
-  project,
+  deletion,
+  nowMs,
   busy,
   onClose,
   onConfirm,
 }) => {
   const { t } = useTranslation('sidebar');
-  const open = project != null;
-  const target = useLastPresent(project);
-  const agentLabel = target == null ? 'the agent' : agentBadgeLabel(target.agent, target.profile);
-  const wholeFolder = target != null && usesClaudeStore(target.agent);
+  const target = useLastPresent(deletion) ?? NOTHING;
+  const {
+    name,
+    path,
+    projects,
+  } = target;
+  const count = chatsIn(target);
+  const hasMemories = projects
+    .some((project) => {
+      return usesClaudeStore(project.agent);
+    });
+  const recent = projects
+    .some((project) => {
+      return nowMs - project.lastActivityMs < RECENT_MS;
+    });
 
   return (
     <AlertDialog
-      open={open}
-      title={t('deleteProjectConfirm')}
-      description={`Everything ${agentLabel} has stored for “${target?.name ?? ''}” will be permanently deleted.`}
+      open={deletion != null}
+      title={target.everything
+        ? t('deleteProjectChatsConfirm', { name })
+        : t('deleteSomeProjectChatsConfirm', {
+            count,
+            name,
+          })}
+      description={t('deleteIsFinal')}
       cancelLabel={t('cancel', { ns: 'common' })}
       intent="destructive"
-      confirmLabel={t('deletePermanently', { ns: 'common' })}
-      busyLabel="Deleting…"
+      confirmLabel={t('deleteChats', { count })}
+      busyLabel={t('deleting')}
       busy={busy}
       onClose={onClose}
       onConfirm={() => {
-        if (target != null) {
-          onConfirm(target);
+        if (deletion != null) {
+          onConfirm(deletion);
         }
       }}
     >
-      <ul className="
-        list-disc ps-5 text-xs text-muted-foreground
-        marker:text-muted-foreground/50
-      "
-      >
-        <li>{`${String(target?.sessionCount ?? 0)} stored sessions, with their transcripts`}</li>
-        <li>{t('renamedTitles')}</li>
-        {wholeFolder ? <li>{t('deleteProjectDetail')}</li> : null}
+      <ul className="grid grid-cols-1 gap-2 text-ui">
+        <li className="flex items-start gap-2">
+          <CloseIcon className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+          <div className="min-w-0">
+            <p>{t('chatTally', { count })}</p>
+            <ul className="
+              flex flex-wrap gap-x-3 gap-y-0.5 text-body text-muted-foreground
+            "
+            >
+              {projects
+                .map((project) => {
+                  return (
+                    <li
+                      key={`${project.agent}:${project.id}`}
+                      className="tabular-nums"
+                    >
+                      {`${agentBadgeLabel(project.agent, project.profile)} ${String(project.sessionCount)}`}
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        </li>
+        {hasMemories && (
+          <li className="flex items-start gap-2">
+            <CloseIcon className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+            <span className="min-w-0">{t('deleteProjectDetail')}</span>
+          </li>
+        )}
+        <li className="flex items-start gap-2 text-muted-foreground">
+          <CheckIcon className="mt-0.5 size-3.5 shrink-0" />
+          <span className="min-w-0 wrap-anywhere">
+            {path == null ? t('codeStays') : t('codeInStays', { path: tildePath(path) })}
+          </span>
+        </li>
       </ul>
-      <p className="
-        mt-2 flex items-center gap-1.5 text-sm font-medium text-destructive
-      "
-      >
-        <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-        {t('cannotBeUndone')}
-      </p>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Your source project folder on disk is untouched; only the agent's stored history is removed.
-      </p>
+      {recent && (
+        <p className="mt-3 flex items-start gap-2 text-body text-warn">
+          <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
+          {t('deleteWhileRunning', { title: name })}
+        </p>
+      )}
     </AlertDialog>
   );
 };

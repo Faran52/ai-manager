@@ -24,7 +24,7 @@ test('carries what the macOS menu bar carries, and runs what is chosen', async (
   expect(mapped).toEqual([
     'About',
     'Settings',
-    'Sessions',
+    'Chats',
     'Analytics',
     'Health',
     'Refresh conversation history',

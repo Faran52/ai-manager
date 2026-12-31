@@ -1,4 +1,7 @@
-import { screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -6,8 +9,6 @@ import {
   test,
   vi,
 } from 'vitest';
-
-import { render } from '@mocks/render';
 
 import { ProjectsColumn, type ProjectsColumnProps } from './ProjectsColumn';
 
@@ -51,6 +52,7 @@ const base: ProjectsColumnProps = {
   nowMs: Date.UTC(2026, 0, 3),
   showAllProjects: true,
   showActivity: true,
+  onDeleteProject: noop,
   onOpenMenu: noop,
 };
 

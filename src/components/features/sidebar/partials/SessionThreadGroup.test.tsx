@@ -1,7 +1,9 @@
-import { screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+} from '@testing-library/react';
 import { expect, test } from 'vitest';
 
-import { render } from '@mocks/render';
 import { fixtureContext, fixtureRow } from '@mocks/sessionRowFixtures';
 
 import { SessionThreadGroup } from './SessionThreadGroup';

@@ -10,15 +10,10 @@ export const WASH_SCALE = [
   'bg-primary',
 ] as const;
 
-/*
- * About two months. The grid stretches to whatever card it is given, so the span
- * decides how coarse the picture is, not how much of the card goes unused.
- */
-export const WEEKS_SHOWN = 9;
+// Half a year, which small fixed cells fit beside the weekday names.
+export const WEEKS_SHOWN = 26;
 
 export const DAYS_IN_WEEK = 7;
-
-export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // How deep a ranked list goes before it stops telling the reader anything.
 export const ROWS_SHOWN = 5;

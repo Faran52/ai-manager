@@ -11,7 +11,6 @@ export interface ArrivalProps {
  * from its curve mid-flight. visualDuration is how it looks, bounce is overshoot.
  */
 const MOTION_DURATION_FAST = 0.16;
-export const MOTION_DURATION_BASE = 0.3;
 const MOTION_DURATION_SLOW = 0.7;
 
 // Marks in one list fill in sequence, so the eye reads an order rather than a flash.
@@ -55,13 +54,6 @@ export const riseTransition: Transition = {
   type: 'spring',
   visualDuration: 0.32,
   bounce: 0.14,
-};
-
-// A popover is small and near its trigger, so it settles faster and flatter.
-export const popoverTransition: Transition = {
-  type: 'spring',
-  visualDuration: 0.2,
-  bounce: 0.04,
 };
 
 // A tween, not a spring: over hundreds of pixels a spring tail runs for a

@@ -1,4 +1,8 @@
-import { act, screen } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   expect,
@@ -6,15 +10,24 @@ import {
   vi,
 } from 'vitest';
 
-import { render } from '@mocks/render';
-
 import { AnalyticsView } from './AnalyticsView';
 
+import type { ProjectSummary } from '@services/history/historyService';
 import type { ProjectStats } from '@services/stats/statsService';
 import type { AsyncStatus } from '../history-data';
 
+const PROJECT: ProjectSummary = {
+  agent: 'claude',
+  id: 'p',
+  name: 'webapp',
+  sessionCount: 3,
+  messageCount: 12,
+  lastActivityMs: 1,
+};
+
 const stats: ProjectStats = {
   projectId: 'p',
+  today: '2026-12-31',
   totals: {
     usageRecorded: true,
     sessions: 3,
@@ -67,7 +80,9 @@ const renderView = (
     <AnalyticsView
       stats={projectStats}
       status={status}
-      projectName="webapp"
+      project={PROJECT}
+      range="all"
+      onRangeChange={vi.fn()}
       onOpenSession={onOpenSession}
     />,
   );
@@ -95,7 +110,9 @@ test('shows project loading and empty states', async () => {
     <AnalyticsView
       stats={null}
       status="ready"
-      projectName="webapp"
+      project={PROJECT}
+      range="all"
+      onRangeChange={vi.fn()}
       onOpenSession={vi.fn()}
     />,
   );
@@ -186,4 +203,76 @@ test('shows a project error state', async () => {
   expect(couldnTLoadText).toBeDefined();
   const tryRefreshingFromText = screen.getByText('Try refreshing from the header.');
   expect(tryRefreshingFromText).toBeDefined();
+});
+
+test('names the agent and passes on a new period', async () => {
+  const onRangeChange = vi.fn();
+
+  render(
+    <AnalyticsView
+      stats={stats}
+      status="ready"
+      project={PROJECT}
+      range="30"
+      onRangeChange={onRangeChange}
+      onOpenSession={vi.fn()}
+    />,
+  );
+
+  const agent = screen.getByText('Claude Code');
+  expect(agent).toBeDefined();
+
+  await userEvent.click(screen.getByText('7 days'));
+
+  expect(onRangeChange).toHaveBeenCalledWith('7');
+});
+
+test.each([
+  ['7', 'Nothing in this period'],
+  ['all', 'No analytics for webapp'],
+] as const)('keeps the period switch when %s holds no chats', (range, title) => {
+  const quiet: ProjectStats = {
+    ...stats,
+    totals: {
+      ...stats.totals,
+      sessions: 0,
+    },
+  };
+
+  render(
+    <AnalyticsView
+      stats={quiet}
+      status="ready"
+      project={PROJECT}
+      range={range}
+      onRangeChange={vi.fn()}
+      onOpenSession={vi.fn()}
+    />,
+  );
+
+  const notice = screen.getByText(title);
+  expect(notice).toBeDefined();
+  const wider = screen.getByText('All time');
+  expect(wider).toBeDefined();
+  const metrics = document.querySelector('[data-report-metrics]');
+  expect(metrics).toBeNull();
+});
+
+test.each([
+  ['loading', 'Loading analytics'],
+  ['ready', 'No project selected'],
+] as const)('without a project, %s shows its own state', async (status, text) => {
+  render(
+    <AnalyticsView
+      stats={null}
+      status={status}
+      project={null}
+      range="30"
+      onRangeChange={vi.fn()}
+      onOpenSession={vi.fn()}
+    />,
+  );
+
+  const shown = await screen.findByText(text);
+  expect(shown).toBeDefined();
 });

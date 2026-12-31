@@ -1,23 +1,18 @@
-import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Menu } from '@burni-ui/react';
 import { sumBy } from 'es-toolkit';
-import {
-  CalendarRange,
-  ListFilter,
-  Users,
-} from 'lucide-react';
 
 import { type AgentId, agentOptions } from '@config/agents';
 
+import { cn } from '@utils/cnUtils';
+
 import {
-  Menu,
-  MenuCheckboxItem,
-  MenuLabel,
-  MenuRadioGroup,
-  type MenuRadioOption,
-  MenuSeparator,
-  MenuSub,
+  CalendarIcon,
+  FilterIcon,
+  type MenuRow,
+  PeopleIcon,
+  runMenuRow,
 } from '@ui/index';
 
 import {
@@ -25,6 +20,8 @@ import {
   DATE_FILTERS,
   type DateFilter,
 } from '../utils/dateFilterUtils';
+
+import type { FC } from 'react';
 
 export type FunnelOrder = 'newest' | 'oldest';
 
@@ -50,6 +47,17 @@ export interface FunnelMenuProps {
   readonly onOrderChange: (order: FunnelOrder) => void;
 }
 
+const ORDERS = [
+  {
+    value: 'newest',
+    label: 'newestFirst',
+  },
+  {
+    value: 'oldest',
+    label: 'oldestFirst',
+  },
+] as const;
+
 // The one funnel both sidebar columns hang off. The projects column passes
 // `agents` and gets the Agents submenu; the session list does not.
 export const FunnelMenu: FC<FunnelMenuProps> = ({
@@ -62,7 +70,6 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
   onOrderChange,
 }) => {
   const { t } = useTranslation('sidebar');
-  const [open, setOpen] = useState(false);
   const active = agents?.active ?? [];
   const allAgents = active.length === 0;
   const narrowed = !allAgents || dateFilter !== 'all';
@@ -88,103 +95,103 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
     return entry.count;
   });
 
-  const options: readonly MenuRadioOption<FunnelOrder>[] = [
+  const agentRows: readonly MenuRow[] = agents == null
+    ? []
+    : [
+        {
+          value: 'agent:all',
+          label: t('allAgents'),
+          hint: String(totalCount),
+          checked: allAgents,
+          run: agents.onClear,
+        },
+        ...offered
+          .map(({ option, count }) => {
+            const row: MenuRow = {
+              value: `agent:${option.id}`,
+              label: option.label,
+              icon: (
+                <span
+                  data-agent={option.id}
+                  className="agent-dot size-1.5 shrink-0 rounded-full"
+                />
+              ),
+              hint: String(count),
+              checked: allAgents || active.includes(option.id),
+              disabled: count === 0,
+              run: () => {
+                agents.onToggle(option.id);
+              },
+            };
+            return row;
+          }),
+      ];
+
+  const dateRows = DATE_FILTERS
+    .map((filter) => {
+      const row: MenuRow = {
+        value: `date:${filter}`,
+        label: t(DATE_FILTER_LABEL[filter]),
+        checked: filter === dateFilter,
+        exclusive: true,
+        run: () => {
+          onDateFilterChange(filter);
+        },
+      };
+      return row;
+    });
+
+  const orderRows = ORDERS
+    .map(({ value, label: name }) => {
+      const row: MenuRow = {
+        value: `order:${value}`,
+        label: t(name),
+        group: t('orderBy'),
+        checked: value === order,
+        exclusive: true,
+        run: () => {
+          onOrderChange(value);
+        },
+      };
+      return row;
+    });
+
+  const rows: readonly MenuRow[] = [
+    ...(agents == null
+      ? []
+      : [{
+          value: 'agents',
+          label: t('agents'),
+          hint: allAgents ? t('allAgents') : t('agentCount', { count: active.length }),
+          icon: <PeopleIcon className="size-3.5" />,
+          group: t('filterBy'),
+          items: agentRows,
+        }]),
     {
-      value: 'newest',
-      label: t('newestFirst'),
+      value: 'date',
+      label: t('dateFilter'),
+      hint: t(DATE_FILTER_LABEL[dateFilter]),
+      icon: <CalendarIcon className="size-3.5" />,
+      group: t('filterBy'),
+      items: dateRows,
     },
-    {
-      value: 'oldest',
-      label: t('oldestFirst'),
-    },
+    ...orderRows,
   ];
+
   return (
     <div className="shrink-0" data-funnel>
       <Menu
         align={align}
         label={label}
-        open={open}
-        onOpenChange={setOpen}
+        data-active={narrowed}
         trigger={(
-          <button
-            type="button"
-            aria-label={label}
-            aria-expanded={open}
-            data-active={narrowed}
-            className="sidebar-funnel-trigger"
-          >
-            <ListFilter className="size-3.5" />
-          </button>
+          <FilterIcon className={cn('size-3.5', narrowed && 'text-primary')} />
         )}
-      >
-        <MenuLabel>{t('filterBy')}</MenuLabel>
-        {agents != null && (
-          <MenuSub
-            label={t('agents')}
-            icon={<Users className="size-3.5" />}
-            value={allAgents ? t('allAgents') : t('agentCount', { count: active.length })}
-          >
-            <div className="max-h-72 overflow-y-auto">
-              <MenuCheckboxItem
-                checked={allAgents}
-                hint={totalCount}
-                onChange={agents.onClear}
-              >
-                {t('allAgents')}
-              </MenuCheckboxItem>
-              <MenuSeparator />
-              {offered
-                .map(({ option, count }) => {
-                  return (
-                    <MenuCheckboxItem
-                      key={option.id}
-                      checked={allAgents || active.includes(option.id)}
-                      disabled={count === 0}
-                      hint={count}
-                      onChange={() => {
-                        agents.onToggle(option.id);
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <span
-                          data-agent={option.id}
-                          className="agent-dot size-1.5 shrink-0 rounded-full"
-                          aria-hidden
-                        />
-                        {option.label}
-                      </span>
-                    </MenuCheckboxItem>
-                  );
-                })}
-            </div>
-          </MenuSub>
-        )}
-        <MenuSub
-          label={t('dateFilter')}
-          icon={<CalendarRange className="size-3.5" />}
-          value={t(DATE_FILTER_LABEL[dateFilter])}
-        >
-          <MenuRadioGroup
-            value={dateFilter}
-            onChange={onDateFilterChange}
-            options={DATE_FILTERS
-              .map((filter) => {
-                const entry = {
-                  value: filter,
-                  label: t(DATE_FILTER_LABEL[filter]),
-                };
-                return entry;
-              })}
-          />
-        </MenuSub>
-        <MenuSeparator />
-        <MenuLabel>{t('orderBy')}</MenuLabel>
-        <MenuRadioGroup
-          value={order}
-          onChange={onOrderChange}
-          options={options}
-        />
-      </Menu>
+        items={rows}
+        onSelect={(value) => {
+          runMenuRow(rows, value);
+        }}
+      />
     </div>
   );
 };

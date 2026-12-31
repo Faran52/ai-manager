@@ -214,6 +214,44 @@ describe('MessageTimeline navigation', () => {
   });
 });
 
+describe('MessageTimeline search jump', () => {
+  const dated: readonly HistoryEntry[] = [{
+    kind: 'user',
+    uuid: 'd1',
+    timestamp: '2026-05-05T10:00:00Z',
+    sidechain: false,
+    meta: false,
+    text: 'dated question',
+    outcomes: [],
+  }];
+
+  test.each([
+    ['2026-05-05T10:00:00.000Z', 1],
+    ['2026-05-06T10:00:00.000Z', 0],
+  ])('looks for the message written at %s', (highlightTimestamp, jumps) => {
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollTo')
+      .mockImplementation(() => {
+        return undefined;
+      });
+
+    // The list also settles itself with a scroll as it opens, so only what comes on top counts.
+    const view = render(<MessageTimeline agent="claude" entries={dated} />);
+    scrollSpy.mockClear();
+
+    view.rerender(
+      <MessageTimeline
+        agent="claude"
+        entries={dated}
+        highlightTimestamp={highlightTimestamp}
+      />,
+    );
+
+    const scrolls = scrollSpy.mock.calls.length;
+    scrollSpy.mockRestore();
+    expect(scrolls).toBe(jumps);
+  });
+});
+
 describe('MessageTimeline summary keys', () => {
   test('renders repeated summary texts without duplicate-key errors', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(vi.fn());

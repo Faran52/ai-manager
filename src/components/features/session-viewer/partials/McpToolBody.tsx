@@ -1,4 +1,4 @@
-import { PlugZap } from 'lucide-react';
+import { PluginIcon } from '@ui/index';
 
 import { inputRows } from '../utils/toolInputUtils';
 
@@ -24,7 +24,7 @@ export const McpToolBody: FC<McpToolBodyProps> = ({ call, identity }) => {
           text-primary
         "
         >
-          <PlugZap className="size-3.5" />
+          <PluginIcon className="size-3.5" />
         </span>
         <span className="truncate font-mono text-muted-foreground">{identity.server}</span>
         <span className="text-border">/</span>

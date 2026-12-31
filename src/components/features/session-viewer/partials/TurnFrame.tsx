@@ -1,55 +1,27 @@
-import { User } from 'lucide-react';
+import { cn } from '@utils/cnUtils';
 
-import { AgentMark } from '@ui/index';
-
-import type { AgentId } from '@config/agents';
 import type { FC, ReactNode } from 'react';
 
 export interface TurnFrameProps {
   readonly speaker: 'user' | 'assistant';
-  // Whose reply this is, so the assistant mark carries that agent's hue. Ignored
-  // on the user side, kept on both so the frame has one prop set.
-  readonly agent: AgentId;
-  // A turn that continues the same speaker keeps the body column but drops the
-  // mark, so one run of turns reads as one block under a single avatar.
-  readonly continued?: boolean;
   readonly children: ReactNode;
 }
 
-// One shape for both sides of a turn, so the transcript reads as turns down one
-// column rather than bubbles bouncing left and right.
-export const TurnFrame: FC<TurnFrameProps> = ({
-  speaker,
-  agent,
-  continued = false,
-  children,
-}) => {
-  let mark: ReactNode;
-
-  if (continued) {
-    mark = <span aria-hidden="true" className="size-6 shrink-0" />;
-  }
-  else if (speaker === 'user') {
-    mark = (
-      <span
-        aria-hidden="true"
-        className="
-          flex size-6 shrink-0 items-center justify-center rounded-full
-          bg-accent text-foreground-2
-        "
-      >
-        <User className="size-3" />
-      </span>
-    );
-  }
-  else {
-    mark = <AgentMark agent={agent} className="size-6 text-eyebrow" />;
-  }
+// What you wrote sits in a bubble at the end edge; a reply runs plain down the column.
+export const TurnFrame: FC<TurnFrameProps> = ({ speaker, children }) => {
+  const own = speaker === 'user';
 
   return (
-    <div className="flex gap-3" data-turn-frame={speaker}>
-      {mark}
-      <div className="min-w-0 flex-1">{children}</div>
+    <div
+      className={cn('group/turn relative', own && 'flex justify-end')}
+      data-turn-frame={speaker}
+    >
+      <div className={cn('min-w-0', own && `
+        max-w-[85%] rounded-2xl bg-muted px-4 py-2.5
+      `)}
+      >
+        {children}
+      </div>
     </div>
   );
 };

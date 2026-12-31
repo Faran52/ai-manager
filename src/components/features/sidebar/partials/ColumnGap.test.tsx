@@ -21,7 +21,7 @@ test('is a drag handle while the column is open and a spacer once folded', () =>
     />,
   );
 
-  const resizeSlider = screen.getByRole('slider', { name: 'Resize' });
+  const resizeSlider = screen.getByRole('separator', { name: 'Resize' });
   expect(resizeSlider).toBeDefined();
 
   rerender(
@@ -34,8 +34,8 @@ test('is a drag handle while the column is open and a spacer once folded', () =>
     />,
   );
 
-  const slider = screen.queryByRole('slider');
+  const slider = screen.queryByRole('separator');
   expect(slider).toBeNull();
-  const wElement = container.querySelector('.w-2');
+  const wElement = container.querySelector('.shrink-0');
   expect(wElement).not.toBeNull();
 });

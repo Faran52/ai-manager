@@ -1,10 +1,10 @@
 {
   "activity": "النشاط",
   "dailyHeatmap": "خريطة النشاط اليومي",
-  "topSessions": "أكبر الجلسات",
+  "topSessions": "أكبر المحادثات",
   "models": "النماذج",
   "tokens": "الرموز",
-  "selectProjectWithSessions": "اختر مشروعًا يحتوي على جلسات مُسجَّلة.",
+  "selectProjectWithSessions": "اختر مشروعًا يحتوي على محادثات مُسجَّلة.",
   "turn": "دور",
   "turns": "الأدوار",
   "tryRefreshing": "جرّب التحديث من الشريط العلوي.",
@@ -32,5 +32,12 @@
   "unitTokensCost": "رموز، تكلفة",
   "unitCalls": "استدعاءات",
   "showAll": "عرض الكل ({{total}})",
-  "showFewer": "عرض أقل"
+  "showFewer": "عرض أقل",
+  "rangeLabel": "الفترة",
+  "range7": "7 أيام",
+  "range30": "30 يومًا",
+  "rangeAll": "كل الوقت",
+  "tokensPerDay": "الرموز في اليوم",
+  "nothingInRange": "لا شيء في هذه الفترة",
+  "nothingInRangeHint": "اختر فترة أطول لعرض المحادثات الأقدم."
 }

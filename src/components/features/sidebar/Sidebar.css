@@ -3,46 +3,14 @@
    * The funnel beside a filter field: which agents a list reads, which end of the
    * history from. A narrowed list marks the control, so a filter is never silent.
    */
-  .sidebar-funnel-trigger {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    color: var(--muted-foreground);
-    background: color-mix(in srgb, var(--muted) 55%, transparent);
-    border: 1px solid transparent;
-    border-radius: 0.5rem;
-    transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease),
-      box-shadow var(--motion-fast) var(--motion-ease);
-  }
-
-  .sidebar-funnel-trigger:hover,
-  .sidebar-funnel-trigger[aria-expanded="true"] {
-    color: var(--foreground);
-    background: var(--accent);
-  }
-
-  .sidebar-funnel-trigger[data-active="true"] {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 8%, transparent);
-    border-color: color-mix(in srgb, var(--primary) 20%, transparent);
-  }
-
-  .sidebar-funnel-trigger:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
-  }
-
   .sidebar-row {
     position: relative;
     display: flex;
     gap: 0.625rem;
     align-items: center;
     width: 100%;
-    min-height: 3.25rem;
-    padding: 0.5625rem 0.6875rem;
+    min-height: 3.125rem;
+    padding: 0.375rem 0.6875rem;
     margin-block: 0.125rem;
     overflow: hidden;
     text-align: start;
@@ -105,25 +73,124 @@
     border-top: 1px solid var(--border);
   }
 
-  /* The selection checkbox in the row's leading gutter: an outlined box that
-     fills with the accent when the row is picked. */
-  .sidebar-check {
-    display: flex;
+  /* The leading slot holds the agent's dot, and the tick box takes its place
+     under the pointer and while picking, so nothing in the row moves. */
+  .sidebar-row-slot,
+  .sidebar-row-end {
+    display: grid;
+    flex-shrink: 0;
     align-items: center;
-    justify-content: center;
-    width: 1rem;
-    height: 1rem;
-    color: transparent;
-    border: 1px solid var(--muted-foreground);
-    border-radius: 0.25rem;
-    transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
   }
 
-  .sidebar-check[data-checked="true"] {
+  .sidebar-row-slot { place-items: center; width: 1.125rem; }
+  .sidebar-row-end { justify-items: end; min-width: 1.75rem; }
+
+  .sidebar-row-slot > *,
+  .sidebar-row-end > * { grid-area: 1 / 1; }
+
+  .sidebar-check {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: transparent;
+    border: 1.5px solid var(--muted-foreground);
+    border-radius: 0.3125rem;
+  }
+
+  .sidebar-check:not([aria-checked="false"]) {
     color: var(--primary-foreground);
     background: var(--primary);
     border-color: var(--primary);
   }
+
+  .sidebar-check:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .sidebar-row-bin {
+    position: relative;
+    z-index: 1;
+    margin-inline-end: -0.375rem;
+  }
+
+  :is(.sidebar-row, .sidebar-group-head) .sidebar-check,
+  .sidebar-row-bin {
+    opacity: 0;
+  }
+
+  .is-selecting .sidebar-check,
+  :is(.sidebar-row, .sidebar-group-head):is(:hover, :focus-within) .sidebar-check,
+  .sidebar-row:is(:hover, :focus-within) .sidebar-row-bin {
+    opacity: 1;
+  }
+
+  .is-selecting .sidebar-row .agent-dot,
+  .sidebar-row:is(:hover, :focus-within) .agent-dot,
+  .sidebar-row:is(:hover, :focus-within) .sidebar-row-when:not(:only-child) {
+    opacity: 0;
+  }
+
+  /* Picked neighbours read as one block. */
+  .sidebar-row[data-picked]::before { content: none; }
+  .sidebar-row[data-picked] { margin-block: 0; }
+
+  .sidebar-row[data-picked] + .sidebar-row[data-picked],
+  .sidebar-row[data-picked] + li > ul > .sidebar-row[data-picked]:first-child,
+  li:has(> ul > .sidebar-row[data-picked]:last-child) + .sidebar-row[data-picked] {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  .sidebar-row[data-picked]:has(+ .sidebar-row[data-picked], + li > ul > .sidebar-row[data-picked]:first-child),
+  li:has(+ .sidebar-row[data-picked], + li > ul > .sidebar-row[data-picked]:first-child) > ul > .sidebar-row[data-picked]:nth-last-child(1) {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .sidebar-group-head {
+    display: flex;
+    gap: 0.625rem;
+    align-items: center;
+    padding: 0.75rem 0.6875rem 0.3125rem;
+  }
+
+  .selection-head {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.625rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-block: 0.375rem 0;
+    padding-inline: 1.1875rem 0.75rem;
+  }
+
+  .selection-float {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0.875rem;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .selection-pill {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.3125rem;
+    pointer-events: auto;
+    background: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 35%);
+  }
+
+  .selection-pill > * { --radius-md: 999px; }
 
   /* A mark near the size of the badges beside it (project id, message
      count), not a full icon button: the row's own chevron, not a toolbar
@@ -171,225 +238,149 @@
   }
 
   /* Same inset as the header above it and the filter below it. */
-  .session-selection-bar {
-    display: flex;
-    gap: 0.375rem;
-    align-items: center;
-    padding: 0 0.75rem 0.5rem;
-  }
-
-  .session-selection-count {
-    min-width: 0;
-    margin-inline-end: auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    color: var(--muted-foreground);
-    white-space: nowrap;
-  }
-
-  .session-selection-action,
-  .session-selection-delete {
-    display: inline-flex;
-    gap: 0.25rem;
-    align-items: center;
-    min-height: 1.625rem;
-    padding: 0.25rem 0.4375rem;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    border-radius: 0.375rem;
-    transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), opacity var(--motion-fast) var(--motion-ease);
-  }
-
-  .session-selection-action {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 9%, transparent);
-  }
-
-  .session-selection-delete {
-    color: var(--destructive);
-    background: color-mix(in srgb, var(--destructive) 9%, transparent);
-  }
-
-  .session-selection-action:focus-visible,
-  .session-selection-delete:focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 1px;
-  }
-
-  .session-selection-delete:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-  }
-
-  .session-selection-action:hover {
-    background: color-mix(in srgb, var(--primary) 16%, transparent);
-  }
-
-  .session-selection-delete:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--destructive) 16%, transparent);
-  }
-
-  /*
-   * Icon-only once the sidebar column narrows: four labelled actions left the
-   * selected-count text truncating. The tooltips already carry those labels.
-   */
-  .session-selection-icon {
-    padding: 0.3125rem;
-  }
 }
 
 @layer components {
+  /* The cards have edges of their own, so the line between them waits to be pointed at. */
+  .column-gap:not(:hover, :focus-visible, [data-dragging]) > * {
+    opacity: 0;
+  }
+
   .project-navigator {
     min-height: 0;
-    padding: 0.25rem 0.5rem 0.75rem;
+    padding: 0 0.75rem 0.75rem;
     overflow-y: auto;
   }
 
   /* The scope card sits above the scroller so it never scrolls away with the
-     list it scopes. The rule runs the full width, the edge of the list. */
+     list it scopes. */
   .all-projects-pin {
     flex: none;
-    padding: 0.5rem 0.5rem 0.4375rem;
-    border-bottom: 1px solid var(--border);
+    padding: 0.25rem 0.75rem 0.5rem;
   }
 
   .project-card {
     position: relative;
-    padding: 0.5625rem 0.6875rem;
-    margin: 0 0.25rem 0.3125rem;
-    background: var(--card);
-    border: 1px solid transparent;
-    border-radius: var(--radius-lg);
-    transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+    margin-block-end: 0.5rem;
+    border-radius: var(--radius-md);
+
+    --burni-surface-ring: var(--border);
   }
 
-  /* Keep the inline margin the list cards carry so the pinned card sits at the
-     same width as the eight below it. The pin owns the block spacing. */
   .all-projects-pin .project-card {
-    margin-block: 0;
-    margin-inline: 0.25rem;
+    margin-block-end: 0;
   }
 
-  .project-card:hover {
-    background: color-mix(in srgb, var(--accent) 55%, var(--card));
-  }
-
-  .project-card[data-active="true"] {
-    background: var(--accent);
-    border-color: var(--raised);
-  }
-
-  /* The accent edge bar: "where you are", the same mark the session list and the
-     rail carry. A selected card is not a card in a ring. */
-  .project-card[data-active="true"]::before {
-    position: absolute;
-    inset-block: 0.625rem;
-    inset-inline-start: -1px;
-    width: 3px;
-    content: "";
-    background: var(--primary);
-    border-radius: 0 3px 3px 0;
-  }
-
-  .project-card-heading,
   .project-providers,
   .project-provider {
     display: flex;
     min-width: 0;
   }
 
-  .project-card-heading {
-    gap: 0.5rem;
+  .project-card[data-active="true"] {
+    --burni-surface-ring: color-mix(in srgb, var(--primary) 55%, var(--border));
+  }
+
+  /* A closed or plain card fills when it is where you are; an open one is told by its agents. */
+  .project-card[data-active="true"]:not(:has([data-open])) {
+    --burni-surface-tint: var(--accent);
+  }
+
+  .scope-row-plain {
+    display: flex;
+    gap: 0.5625rem;
     align-items: center;
     width: 100%;
+    padding: 0.5rem 2.0625rem 0.5rem 0.625rem;
+    font-size: var(--text-body);
+    font-weight: 500;
+    color: var(--foreground-2);
     text-align: start;
-    border-radius: var(--radius-sm);
+    background: var(--burni-surface-tint, var(--muted));
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--burni-surface-ring);
   }
 
-  /* Two letters where a project name has none of its own, the mark it also
-     carries in the folded strip. */
-  .project-card-badge {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    font-size: var(--text-eyebrow);
-    font-weight: 600;
-    color: var(--muted-foreground);
-    background: var(--muted);
-    border-radius: var(--radius-sm);
+  .scope-row-plain:hover {
+    color: var(--foreground);
   }
 
-  .project-card[data-active="true"] .project-card-badge {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 18%, var(--muted));
-  }
-
-  .project-card-heading:focus-visible {
+  .scope-row-plain:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 
-  .project-card-name {
+  .scope-row-label {
+    display: grid;
     flex: 1;
+    min-width: 0;
+  }
+
+  .scope-row-name,
+  .scope-row-path {
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: var(--text-ui);
-    font-weight: 600;
-    color: var(--foreground-2);
     white-space: nowrap;
   }
 
-  .project-card[data-active="true"] .project-card-name,
-  .project-card-heading:hover .project-card-name {
+  .scope-row-name {
+    font-size: var(--text-ui);
+  }
+
+  .project-card[data-active="true"] .scope-row-name {
+    font-weight: 600;
     color: var(--foreground);
   }
 
-  .project-card-path {
-    margin-top: 0.125rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-family: var(--font-mono);
-    font-size: var(--text-figure);
-    color: var(--dim);
-    white-space: nowrap;
+  .scope-row-path {
+    font-weight: 400;
+    color: var(--muted-foreground);
   }
 
-  .project-card-total {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: var(--text-figure);
-    color: var(--faint);
-    white-space: nowrap;
+  .scope-row-count {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+  }
+
+  /* The bin takes the count's place, so a row at rest shows one figure. */
+  .project-card-bin {
+    position: absolute;
+    inset-block-start: 0.1875rem;
+    inset-inline-end: 1.8125rem;
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+
+  .project-card:hover .project-card-bin,
+  .project-card:focus-within .project-card-bin {
+    opacity: 1;
+  }
+
+  .project-card:hover:has(.project-card-bin) .scope-row-count,
+  .project-card:focus-within:has(.project-card-bin) .scope-row-count {
+    visibility: hidden;
   }
 
   .project-providers {
-    flex-wrap: wrap;
-    gap: 0.3125rem;
-    margin-top: 0.5rem;
+    flex-direction: column;
   }
 
-  /* The agent tag: a dot, the name, a bare mono count. Muted when idle, tinted
-     with the accent when it is the branch in view. */
   .project-provider {
-    gap: 0.375rem;
+    gap: 0.5rem;
     align-items: center;
-    height: 1.375rem;
-    padding-inline: 0.5rem;
+    padding-block: 0.3125rem;
+    padding-inline: 0.625rem;
     font-size: var(--text-body);
     color: var(--foreground-2);
-    background: var(--muted);
-    border: 1px solid transparent;
     border-radius: var(--radius-md);
-    transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+    transition: background-color var(--motion-fast) var(--motion-ease);
   }
 
   .project-provider:hover {
-    background: color-mix(in srgb, var(--accent) 70%, var(--muted));
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
   }
 
   .project-provider[data-selected="true"] {
@@ -432,17 +423,12 @@
     white-space: nowrap;
   }
 
-  /* A bare mono figure after the name, not a filled pill. */
   .project-provider-count {
     flex: none;
-    font-family: var(--font-mono);
-    font-size: var(--text-eyebrow);
-    line-height: 1;
-    color: color-mix(in srgb, var(--faint) 85%, transparent);
-    white-space: nowrap;
-  }
-
-  .project-provider[data-selected="true"] .project-provider-count {
-    color: color-mix(in srgb, var(--primary) 55%, var(--foreground-2));
+    min-width: 1.75rem;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+    text-align: center;
   }
 }

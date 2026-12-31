@@ -1,6 +1,5 @@
 {
   "loadingHealth": "正在載入健康度",
-  "checkSetup": "檢查設定",
   "healthy": "已設定的代理狀態正常",
   "version": "版本",
   "rules": "規則",
@@ -15,15 +14,12 @@
   "authOauth": "OAuth",
   "authEnv": "環境變數",
   "ruleEmpty": "空",
-  "setUpCount": "{{total}} 個代理中已設定 {{configured}} 個",
   "modelConfigured": "已設定的模型",
-  "colProblem": "問題",
-  "sessionCount_one": "{{count}} 個工作階段",
-  "sessionCount_other": "{{count}} 個工作階段",
+  "sessionCount_one": "{{count}} 個對話",
+  "sessionCount_other": "{{count}} 個對話",
   "install": "安裝",
   "mcpServers": "MCP 伺服器",
   "openSettings": "開啟設定",
-  "notSetUpNames": "未設定：{{names}}",
   "trustHint": "在你接受信任提示之前，它啟動時工具受限。",
   "summaryServers_one": "{{count}} 個 MCP 伺服器",
   "summaryServers_other": "{{count}} 個 MCP 伺服器",
@@ -34,5 +30,10 @@
   "problemMarketplaceUnknown": "已啟用的外掛來自本機未知的市集",
   "problemMarketplaceMissing": "市集資料夾已不存在",
   "problemServerUnapproved": "專案 MCP 伺服器從未獲得核准，因此維持未啟用",
-  "problemServerMissing": "MCP 伺服器指令遺失或無法執行"
+  "problemServerMissing": "MCP 伺服器指令遺失或無法執行",
+  "statusHealthy": "正常",
+  "problemCount_one": "{{count}} 個問題",
+  "problemCount_other": "{{count}} 個問題",
+  "noneSetUp": "尚無已設定的代理",
+  "noneSetUpHint": "代理有了 MCP 伺服器、規則檔案或外掛程式後，就會顯示在這裡。"
 }

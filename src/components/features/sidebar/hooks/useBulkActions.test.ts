@@ -50,7 +50,7 @@ describe('useBulkActions', () => {
       result.current.exportSelected();
     });
 
-    const couldNotExportText = await screen.findByText('Could not export every selected session.');
+    const couldNotExportText = await screen.findByText('Could not export every selected chat.');
     expect(couldNotExportText).toBeDefined();
   });
 

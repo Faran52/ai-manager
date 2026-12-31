@@ -6,13 +6,12 @@ import {
   EmptyState,
   Spinner,
 } from '@burni-ui/react';
-import { SlidersHorizontal } from 'lucide-react';
 
 import { type AgentId, projectScopedSettingsAgents } from '@config/agents';
 
 import { writeSettings } from '@lib/apis/apiClient';
 
-import { useMutationRunner } from '@ui/index';
+import { SlidersIcon, useMutationRunner } from '@ui/index';
 
 import {
   EditableScopeCard,
@@ -132,7 +131,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
 
           {current == null && settings.status === 'ready' && (
             <EmptyState
-              icon={<SlidersHorizontal />}
+              icon={<SlidersIcon />}
               title={scopes.length === 0 ? t('noSettingsFile') : t('noScope')}
             />
           )}

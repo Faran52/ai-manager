@@ -1,17 +1,18 @@
 import { useTranslation } from 'react-i18next';
 
-import { EyeOff } from 'lucide-react';
-
 import { agentBadgeLabel, type AgentId } from '@config/agents';
 
-import { MarkdownView } from '@ui/index';
+import { EyeSlashIcon } from '@ui/index';
 
+import { useRawText } from '../hooks/useRawText';
 import { turnPartsOf } from '../utils/toolRunUtils';
 
 import { MessageHeader } from './MessageHeader';
 import { ThinkingCard } from './ThinkingCard';
 import { ToolRun } from './ToolRun';
+import { TurnActions } from './TurnActions';
 import { TurnFrame } from './TurnFrame';
+import { TurnText } from './TurnText';
 
 import type {
   AssistantBlock,
@@ -41,18 +42,33 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
   showHeader = true,
 }) => {
   const { t } = useTranslation('session');
+  const { raw, toggleRaw } = useRawText(entry.uuid);
+  const written = visibleBlocks
+    .filter((block) => {
+      return block.blockType === 'text';
+    })
+    .map((block) => {
+      return block.text;
+    })
+    .join('\n\n');
 
   return (
     <article data-assistant-turn data-timestamp={entry.timestamp}>
       <TurnFrame
         speaker="assistant"
-        agent={agent}
-        continued={!showHeader}
       >
+        {written.length > 0 && (
+          <TurnActions
+            text={written}
+            raw={raw}
+            onToggleRaw={toggleRaw}
+          />
+        )}
         <div className="space-y-2">
           {entry.blocks.length > 0 && showHeader && (
             <MessageHeader
               roleKey="assistant"
+              agent={agent}
               name={agentBadgeLabel(agent, profile)}
               timestamp={entry.timestamp}
               sidechain={entry.sidechain}
@@ -80,9 +96,10 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
               switch (block.blockType) {
                 case 'text':
                   return (
-                    <MarkdownView
+                    <TurnText
                       key={key}
                       text={block.text}
+                      raw={raw}
                       trusted
                     />
                   );
@@ -99,7 +116,7 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
               "
               data-hidden-blocks
             >
-              <EyeOff className="size-3" />
+              <EyeSlashIcon className="size-3" />
               {t('hiddenBlocks', { count: hiddenCount })}
             </p>
           )}

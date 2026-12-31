@@ -2,7 +2,8 @@ import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge, Eyebrow } from '@burni-ui/react';
-import { FileCode2 } from 'lucide-react';
+
+import { CodeIcon } from '@ui/index';
 
 import type { ScopeSettings } from '@services/settings/settingsService';
 
@@ -17,7 +18,7 @@ export const SettingsFilePath: FC<SettingsFilePathProps> = ({ scope }) => {
 
   return (
     <div className="flex items-start gap-2 border-b border-border pb-3">
-      <FileCode2 className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+      <CodeIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
       <Eyebrow size="figure" className="pt-0.5">{t('file')}</Eyebrow>
       <span className="grid min-w-0 flex-1 gap-1.5">
         {/* A break opportunity after each slash, so a long path wraps at a

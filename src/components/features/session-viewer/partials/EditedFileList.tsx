@@ -1,12 +1,12 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FileText, GitCompare } from 'lucide-react';
+import { Disclosure } from '@burni-ui/react';
 
 import { cn } from '@utils/cnUtils';
 import { formatTimeAgo } from '@utils/formatUtils';
 
-import { Disclosure } from '@ui/index';
+import { CompareIcon, DocumentIcon } from '@ui/index';
 
 import { splitPath } from '../utils/sessionEditsUtils';
 
@@ -46,18 +46,16 @@ export const EditedFileList: FC<EditedFileListProps> = ({
           return (
             <li key={file.path} className="min-w-0 rounded-md">
               <Disclosure
+                lazy
+                size="sm"
                 open={open}
                 onOpenChange={(next) => {
                   setDiffSession(undefined);
                   setOpenPath(next ? file.path : undefined);
                 }}
-                triggerClassName={cn(
-                  'gap-2 rounded-md px-2.5 py-1.5',
-                  open ? 'bg-accent' : 'hover:bg-accent',
-                )}
                 summary={(
                   <>
-                    <FileText className="size-3.5 shrink-0 text-faint" />
+                    <DocumentIcon className="size-3.5 shrink-0 text-faint" />
                     <span className="grid min-w-0 flex-1" title={file.path}>
                       <span
                         dir="auto"
@@ -79,15 +77,15 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                         </span>
                       )}
                     </span>
-                    <span className="
-                      shrink-0 text-figure text-muted-foreground tabular-nums
-                    "
-                    >
+                  </>
+                )}
+                meta={(
+                  <>
+                    <span>
                       {t('editCount', { count: file.edits + file.writes })}
                     </span>
-                    <span className="shrink-0 text-figure text-muted-foreground">
-                      {formatTimeAgo(file.lastEditedMs, nowMs)}
-                    </span>
+                    {' · '}
+                    <span>{formatTimeAgo(file.lastEditedMs, nowMs)}</span>
                   </>
                 )}
               >
@@ -149,7 +147,7 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                               hover:bg-accent hover:text-foreground
                             `, diffSession === edit.sessionId && 'text-primary')}
                           >
-                            <GitCompare className="size-3.5" />
+                            <CompareIcon className="size-3.5" />
                           </button>
                         </li>
                       );

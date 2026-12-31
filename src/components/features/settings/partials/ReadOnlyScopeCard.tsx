@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { Panel } from '@burni-ui/react';
-import { Lock } from 'lucide-react';
+
+import { LockIcon } from '@ui/index';
 
 import { KeyChips } from './KeyChips';
 import { SettingsFilePath } from './SettingsFilePath';
@@ -21,7 +22,7 @@ export const ReadOnlyScopeCard: FC<ReadOnlyScopeCardProps> = ({ scope }) => {
       <SettingsFilePath scope={scope} />
       {/* One quiet line, not a warning banner: nothing has gone wrong. */}
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <Lock className="mt-0.5 size-3.5 shrink-0" />
+        <LockIcon className="mt-0.5 size-3.5 shrink-0" />
         <span>
           <span className="font-medium text-foreground">{t('readOnly')}</span>
           {` ${t('readOnlyHint')}`}

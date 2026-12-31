@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react';
+import { InfoIcon } from '@ui/index';
 
 import type { SystemTurnEntry } from '@services/history/historyService';
 import type { FC } from 'react';
@@ -14,7 +14,7 @@ export const SystemNotice: FC<SystemNoticeProps> = ({ entry }) => {
       data-system-notice
       data-timestamp={entry.timestamp}
     >
-      <Info className="size-3 shrink-0" />
+      <InfoIcon className="size-3 shrink-0" />
       <span className="truncate">{entry.text}</span>
     </div>
   );

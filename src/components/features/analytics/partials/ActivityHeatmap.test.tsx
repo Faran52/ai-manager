@@ -1,4 +1,8 @@
-import { screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -6,16 +10,18 @@ import {
   test,
 } from 'vitest';
 
-import { render } from '@mocks/render';
+import { WEEKS_SHOWN } from '../constants';
 
 import { ActivityHeatmap } from './ActivityHeatmap';
 
 import type { DayActivity } from '@services/stats/statsService';
 import type { ComponentProps } from 'react';
 
+const TODAY = '2026-12-31';
+
 describe('ActivityHeatmap', () => {
   test('maps token volume onto four intensity levels', () => {
-    const today = new Date();
+    const today = new Date(TODAY);
 
     const day = (offset: number, tokens: number): DayActivity => {
       const date = new Date(today);
@@ -43,6 +49,7 @@ describe('ActivityHeatmap', () => {
     render(
       <ActivityHeatmap
         activity={activity}
+        today={TODAY}
       />,
     );
 
@@ -66,13 +73,13 @@ describe('ActivityHeatmap', () => {
       expect(present).toBe(true);
     }
 
-    expect(cells).toHaveLength(9 * 7);
+    expect(cells).toHaveLength(WEEKS_SHOWN * 7);
   });
 });
 
 describe('ActivityHeatmap idle grid', () => {
   test('renders an all-idle grid without activity', () => {
-    render(<ActivityHeatmap activity={[]} />);
+    render(<ActivityHeatmap activity={[]} today={TODAY} />);
 
     const cells = document.querySelectorAll('[data-activity-heatmap] span[data-level]');
 
@@ -88,7 +95,7 @@ describe('ActivityHeatmap idle grid', () => {
 
 describe('ActivityHeatmap reference points', () => {
   test('names the weekdays and the months the grid spans', () => {
-    render(<ActivityHeatmap activity={[]} />);
+    render(<ActivityHeatmap activity={[]} today={TODAY} />);
 
     const labels = [...document.querySelectorAll('[data-activity-heatmap] span')]
       .map((span) => {
@@ -115,7 +122,7 @@ describe('ActivityHeatmap reference points', () => {
   });
 
   test('says which end of the scale is which', () => {
-    render(<ActivityHeatmap activity={[]} />);
+    render(<ActivityHeatmap activity={[]} today={TODAY} />);
 
     const lessText = screen.getByText('Less');
     expect(lessText).toBeDefined();
@@ -127,7 +134,7 @@ describe('ActivityHeatmap reference points', () => {
 describe('ActivityHeatmap hover', () => {
   test('shows one shared tooltip for whichever cell is under the pointer', async () => {
     const user = userEvent.setup();
-    const today = new Date();
+    const today = new Date(TODAY);
     const date = new Date(today);
 
     date.setUTCDate(date.getUTCDate() - 1);
@@ -142,7 +149,7 @@ describe('ActivityHeatmap hover', () => {
     }];
 
     render(
-      <ActivityHeatmap activity={activity} />,
+      <ActivityHeatmap activity={activity} today={TODAY} />,
     );
 
     const cell = document.querySelector(`[data-date="${iso}"]`);
@@ -155,11 +162,30 @@ describe('ActivityHeatmap hover', () => {
 
     await user.hover(cell);
     const tooltip = (await screen.findByRole('tooltip'));
-    expect(tooltip.textContent).toBe(`${iso} · 400 tokens`);
+    expect(tooltip.textContent).toBe('Dec 30 · 400 tokens');
 
-    await user.unhover(screen.getByRole('img', { name: 'daily activity heatmap' }));
+    // The day before has nothing recorded, and says so in the same tooltip.
+    date.setUTCDate(date.getUTCDate() - 1);
+    const quiet = date
+      .toISOString()
+      .slice(0, 10);
+    const quietCell = document.querySelector(`[data-date="${quiet}"]`);
 
-    const tooltipTooltip = screen.queryByRole('tooltip');
-    expect(tooltipTooltip).toBeNull();
+    if (quietCell == null) {
+      throw new Error('quiet cell not found');
+    }
+
+    await user.hover(quietCell);
+
+    await waitFor(() => {
+      expect(tooltip.textContent).toBe('Dec 29 · 0 tokens');
+    });
+
+    await user.unhover(quietCell);
+
+    await waitFor(() => {
+      const left = screen.queryByRole('tooltip');
+      expect(left).toBeNull();
+    });
   });
 });

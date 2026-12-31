@@ -145,7 +145,7 @@ test('says when a session kept no snapshots of the file', async () => {
 
   panel();
 
-  const noFileSnapshotsText = await screen.findByText('No file snapshots were kept for this session.');
+  const noFileSnapshotsText = await screen.findByText('No file snapshots were kept for this chat.');
   expect(noFileSnapshotsText).toBeDefined();
 });
 

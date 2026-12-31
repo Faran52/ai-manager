@@ -59,5 +59,6 @@
   "reclaimFreed_other": "已删除 {{count}} 项，释放 {{size}}。",
   "reclaimFailed": "未能删除，没有做任何更改。",
   "storageHeld_one": "{{count}} 个智能体占用 {{size}}",
-  "storageHeld_other": "{{count}} 个智能体占用 {{size}}"
+  "storageHeld_other": "{{count}} 个智能体占用 {{size}}",
+  "storageCleanup": "清理"
 }

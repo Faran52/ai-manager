@@ -1,8 +1,8 @@
-import { ExternalLink } from 'lucide-react';
-
-import { OutputBlock } from '@ui/index';
+import { OpenExternalIcon } from '@ui/index';
 
 import { resultUrls } from '../utils/webUtils';
+
+import { ToolOutput } from './ToolOutput';
 
 import type { FC } from 'react';
 
@@ -34,13 +34,13 @@ export const WebOutcomeBody: FC<WebOutcomeBodyProps> = ({ label, text }) => {
                   "
                 >
                   <span className="truncate">{url.hostname}</span>
-                  <ExternalLink className="size-3 shrink-0" />
+                  <OpenExternalIcon className="size-3 shrink-0" />
                 </a>
               );
             })}
         </div>
       )}
-      <OutputBlock label={label} text={text} />
+      <ToolOutput label={label} text={text} />
     </div>
   );
 };

@@ -1,16 +1,17 @@
-import { screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+} from '@testing-library/react';
 import { expect, test } from 'vitest';
 
 import { appConfig } from '@config/appConfig';
-
-import { render } from '@mocks/render';
 
 import { UpdateMark } from './UpdateMark';
 
 test('reads the installed version until a download starts', () => {
   const { rerender } = render(<UpdateMark stage="idle" />);
 
-  const text = screen.getByText(appConfig.version);
+  const text = screen.getByText(`v${appConfig.version}`);
   expect(text).toBeDefined();
   const progressbar = screen.queryByRole('progressbar');
   expect(progressbar).toBeNull();
@@ -23,7 +24,7 @@ test('reads the installed version until a download starts', () => {
   expect(attribute).toBe('40');
   const ariaLabelAttribute = ring.getAttribute('aria-label');
   expect(ariaLabelAttribute).toBe('Downloading update… 40%');
-  const secondText = screen.queryByText(appConfig.version);
+  const secondText = screen.queryByText(`v${appConfig.version}`);
   expect(secondText).toBeNull();
 });
 

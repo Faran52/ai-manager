@@ -1,4 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -57,32 +61,15 @@ const renderCard = (props: Partial<AllProjectsCardProps> = {}): AllProjectsCardP
 };
 
 describe('AllProjectsCard', () => {
-  test('counts every session and every project', () => {
+  test('counts every session', () => {
     renderCard();
 
-    const sessionsText = screen.getByText('35 sessions');
+    const sessionsText = screen.getByText('35 chats');
     expect(sessionsText).toBeDefined();
-    const projectsText = screen.getByText('3 projects');
-    expect(projectsText).toBeDefined();
-  });
-
-  test('counts a project two agents share once', () => {
-    const projects = PROJECTS
-      .map((project): ProjectSummary => {
-        const shared: ProjectSummary = {
-          ...project,
-          actualPath: '/work/app',
-        };
-        return shared;
-      });
-    renderCard({ projects });
-
-    const projectsText = screen.getByText('1 project');
-    expect(projectsText).toBeDefined();
   });
 
   test('tallies each agent across all of them, heaviest first', () => {
-    renderCard();
+    renderCard({ selected: true });
 
     const agents = screen.getAllByText(/Claude Code|Codex CLI/u);
 
@@ -93,26 +80,56 @@ describe('AllProjectsCard', () => {
     expect(secondText).toBeDefined();
   });
 
-  test('reports whether it is the scope in view', () => {
-    renderCard({ selected: true });
+  test('opens on its agents while it is the scope in view, and folds on a second press', async () => {
+    const { onSelect } = renderCard({ selected: true });
+    const row = screen.getByRole('button', { name: /^All projects/u });
+    const opened = row.getAttribute('aria-expanded');
+    expect(opened).toBe('true');
 
-    const allProjectsButton = screen.getByRole('button', {
-      name: 'All projects',
-      pressed: true,
+    await userEvent.click(row);
+
+    await waitFor(() => {
+      const folded = row.getAttribute('aria-expanded');
+      expect(folded).toBe('false');
     });
-    expect(allProjectsButton).toBeDefined();
+
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await userEvent.click(row);
+
+    await waitFor(() => {
+      const again = row.getAttribute('aria-expanded');
+      expect(again).toBe('true');
+    });
+  });
+
+  test('widens back to every agent while one is chosen, and stays open', async () => {
+    const { onSelect } = renderCard({
+      selected: true,
+      selectedScope: { agent: 'codex' },
+    });
+    const row = screen.getByRole('button', { name: /^All projects/u });
+
+    await userEvent.click(row);
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    const expanded = row.getAttribute('aria-expanded');
+    expect(expanded).toBe('true');
   });
 
   test('asks for every project when pressed', async () => {
     const { onSelect } = renderCard();
 
-    await userEvent.click(screen.getByRole('button', { name: 'All projects' }));
+    await userEvent.click(screen.getByRole('button', { name: /^All projects/u }));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   test('selects an agent to scope the report to when its tally is clicked', async () => {
-    const { onSelectAgent } = renderCard({ selectedScope: { agent: 'codex' } });
+    const { onSelectAgent } = renderCard({
+      selected: true,
+      selectedScope: { agent: 'codex' },
+    });
 
     const codexCliButton = screen.getByRole('button', {
       name: /Codex CLI/u,
@@ -134,8 +151,6 @@ describe('AllProjectsCard', () => {
   test('says nothing about agents before any project has loaded', () => {
     renderCard({ projects: [] });
 
-    const projectsText = screen.getByText('0 projects');
-    expect(projectsText).toBeDefined();
     const claudeCodeText = screen.queryByText('Claude Code');
     expect(claudeCodeText).toBeNull();
   });
@@ -156,6 +171,7 @@ describe('AllProjectsCard', () => {
     ];
     const { onSelectAgent } = renderCard({
       projects,
+      selected: true,
       selectedScope: {
         agent: 'claude',
         profile: 'Personal',

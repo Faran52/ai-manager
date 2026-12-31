@@ -1,28 +1,19 @@
-import {
-  type FC,
-  type ReactNode,
-  useEffect,
-  useState,
-} from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useToast } from '@burni-ui/react';
-import {
-  BarChart3,
-  HeartPulse,
-  MessageSquare,
-  RefreshCw,
-} from 'lucide-react';
+import { useTooltip } from '@burni-ui/react';
 import { motion } from 'motion/react';
 
 import { cn } from '@utils/cnUtils';
 
 import {
+  BubbleIcon,
+  ChartIcon,
   controlTransition,
-  Tooltip,
+  PulseIcon,
   useReducedMotion,
 } from '@ui/index';
 
+import type { FC, ReactNode } from 'react';
 import type { AppView } from '../../app-header';
 
 export interface NavRailProps {
@@ -30,7 +21,6 @@ export interface NavRailProps {
   readonly onViewChange: (view: AppView) => void;
   // Findings waiting in Health, shown as a count on its icon.
   readonly flagged: number;
-  readonly onReload: () => void;
   readonly versionMark?: ReactNode;
 }
 
@@ -42,23 +32,23 @@ interface Destination {
 
 /*
  * Health sits last: it is where you go when something is wrong, not where you
- * work. Refresh sits apart, acting on the app rather than moving in it.
+ * work.
  */
 const DESTINATIONS: readonly Destination[] = [
   {
     id: 'sessions',
     labelKey: 'navSessions',
-    icon: <MessageSquare className="size-4" />,
+    icon: <BubbleIcon className="size-4" />,
   },
   {
     id: 'analytics',
     labelKey: 'navAnalytics',
-    icon: <BarChart3 className="size-4" />,
+    icon: <ChartIcon className="size-4" />,
   },
   {
     id: 'health',
     labelKey: 'navHealth',
-    icon: <HeartPulse className="size-4" />,
+    icon: <PulseIcon className="size-4" />,
   },
 ];
 
@@ -70,36 +60,30 @@ const RAIL_BUTTON = `
   transition-colors
   hover:text-foreground
   focus-visible:ring-2 focus-visible:ring-ring
-  disabled:pointer-events-none
 `;
-
-const NOTE_MS = 3000;
 
 export const NavRail: FC<NavRailProps> = ({
   view,
   onViewChange,
   flagged,
-  onReload,
   versionMark,
 }) => {
   const { t } = useTranslation('common');
-  const { push } = useToast();
   const reduceMotion = useReducedMotion();
-  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    if (!refreshing) {
-      return undefined;
-    }
-
-    const timeout = window.setTimeout(() => {
-      setRefreshing(false);
-    }, NOTE_MS);
-
-    return () => {
-      window.clearTimeout(timeout);
-    };
-  }, [refreshing]);
+  // One for the whole rail: it moves from mark to mark.
+  const tip = useTooltip({
+    content: (id) => {
+      return DESTINATIONS
+        .filter((entry) => {
+          return entry.id === id;
+        })
+        .map((entry) => {
+          return t(entry.labelKey);
+        });
+    },
+    placement: 'right',
+  });
 
   return (
     <nav
@@ -116,66 +100,48 @@ export const NavRail: FC<NavRailProps> = ({
           const label = t(destination.labelKey);
 
           return (
-            <Tooltip
-              content={label}
+            <button
               key={destination.id}
-              side="right"
+              {...tip.controlFor(destination.id)}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              aria-label={label}
+              data-nav-destination={destination.id}
+              onClick={() => {
+                onViewChange(destination.id);
+              }}
+              className={cn(RAIL_BUTTON, active && 'text-primary')}
             >
-              <button
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                aria-label={label}
-                data-nav-destination={destination.id}
-                onClick={() => {
-                  onViewChange(destination.id);
-                }}
-                className={cn(RAIL_BUTTON, active && 'text-primary')}
-              >
-                {/* One mark for the whole rail, so it glides to the new view
+              {/* One mark for the whole rail, so it glides to the new view
                   rather than vanishing here and appearing there. */}
-                {active && (
-                  <motion.span
-                    className="absolute inset-0 -z-10 rounded-lg bg-accent"
-                    layoutId="rail-active"
-                    transition={reduceMotion ? INSTANT : controlTransition}
-                  />
-                )}
-                {destination.icon}
-                {destination.id === 'health' && flagged > 0 && (
-                  <span
-                    data-nav-badge
-                    className="
-                      absolute inset-e-0.5 -top-0.5 flex min-w-4 items-center
-                      justify-center rounded-full bg-warn px-1 font-mono
-                      text-eyebrow font-semibold text-background
-                    "
-                  >
-                    {flagged}
-                  </span>
-                )}
-              </button>
-            </Tooltip>
+              {active && (
+                <motion.span
+                  className="absolute inset-0 -z-10 rounded-lg bg-accent"
+                  layoutId="rail-active"
+                  transition={reduceMotion ? INSTANT : controlTransition}
+                />
+              )}
+              {destination.icon}
+              {destination.id === 'health' && flagged > 0 && (
+                <span
+                  data-nav-badge
+                  className="
+                    absolute inset-e-0.5 -top-0.5 flex min-w-4 items-center
+                    justify-center rounded-full bg-warn px-1 font-mono
+                    text-eyebrow font-semibold text-background
+                  "
+                >
+                  {flagged}
+                </span>
+              )}
+            </button>
           );
         })}
 
-      <Tooltip content={refreshing ? t('refreshing') : t('refresh')} side="right">
-        <button
-          type="button"
-          disabled={refreshing}
-          onClick={() => {
-            setRefreshing(true);
-            onReload();
-            push({ text: t('refreshingToast') });
-          }}
-          aria-label={refreshing ? t('refreshing') : t('refresh')}
-          className={cn(RAIL_BUTTON, 'mt-auto')}
-        >
-          <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />
-        </button>
-      </Tooltip>
       {versionMark != null && (
-        <span className="flex h-6 items-center justify-center">{versionMark}</span>
+        <span className="mt-auto flex h-6 items-center justify-center">{versionMark}</span>
       )}
+      {tip.surface}
     </nav>
   );
 };

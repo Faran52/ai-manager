@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { Menu } from '@burni-ui/react';
-import { Menu as MenuIcon } from 'lucide-react';
+
+import { LinesIcon } from '@ui/index';
 
 import { menuKeys, menuSections } from '../utils/appMenuUtils';
 
@@ -33,7 +34,7 @@ export const AppMenu: FC<AppMenuProps> = ({ onCommand }) => {
       size="sm"
       variant="ghost"
       label={t('appMenu')}
-      trigger={<MenuIcon className="size-4" />}
+      trigger={<LinesIcon className="size-4" />}
       items={items}
       onSelect={(value) => {
         items

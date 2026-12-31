@@ -1,6 +1,5 @@
 import {
   type FC,
-  type MouseEvent,
   useMemo,
   useState,
 } from 'react';
@@ -11,13 +10,14 @@ import {
   Input,
   SectionHeader,
 } from '@burni-ui/react';
-import {
-  FolderClosed,
-  Layers,
-  PanelLeft,
-} from 'lucide-react';
 
 import { toggleInArray } from '@utils/arrayUtils';
+
+import {
+  FolderIcon,
+  LayersIcon,
+  SidebarLeftIcon,
+} from '@ui/index';
 
 import { buildProjectTree, countProjects } from '../utils/projectTreeUtils';
 
@@ -25,7 +25,7 @@ import { AllProjectsCard } from './AllProjectsCard';
 import { CollapsedStrip, type StripItem } from './CollapsedStrip';
 import { FoldingColumn } from './FoldingColumn';
 import { FunnelMenu, type FunnelOrder } from './FunnelMenu';
-import { ProjectTree } from './ProjectTree';
+import { ProjectTree, type ProjectTreeProps } from './ProjectTree';
 
 import type { AgentId } from '@config/agents';
 import type { ProjectSummary } from '@services/history/historyService';
@@ -53,7 +53,8 @@ export interface ProjectsColumnProps {
   readonly nowMs: number;
   readonly showAllProjects: boolean;
   readonly showActivity: boolean;
-  readonly onOpenMenu: (event: MouseEvent, project: ProjectSummary) => void;
+  readonly onOpenMenu: ProjectTreeProps['onOpenMenu'];
+  readonly onDeleteProject: ProjectTreeProps['onDelete'];
 }
 
 // The left column: the project tree, its filters, and the scope card pinned above it.
@@ -66,6 +67,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
   showAllProjects,
   showActivity,
   onOpenMenu,
+  onDeleteProject,
 }) => {
   const {
     selectedProject,
@@ -120,7 +122,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         ? [{
             id: 'all-projects',
             label: t('allProjects'),
-            mark: <Layers className="size-3.5" />,
+            mark: <LayersIcon className="size-3.5" />,
             selected: wholeMachine,
             onSelect: onSelectAllProjects,
           }]
@@ -178,7 +180,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
       )}
     >
       <SectionHeader
-        icon={<FolderClosed className="size-3.5" />}
+        icon={<FolderIcon className="size-3.5" />}
         label={t('projects')}
         count={projectCount}
         casing="plain"
@@ -188,7 +190,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
             onClick={column.onClose}
             size="sm"
           >
-            <PanelLeft className="size-3.5" />
+            <SidebarLeftIcon className="size-3.5" />
           </IconButton>
         )}
       />
@@ -234,6 +236,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         showActivity={showActivity}
         onSelectProject={onSelectProject}
         onOpenMenu={onOpenMenu}
+        onDelete={onDeleteProject}
       />
     </FoldingColumn>
   );

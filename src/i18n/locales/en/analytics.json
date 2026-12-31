@@ -1,10 +1,10 @@
 {
   "activity": "Activity",
   "dailyHeatmap": "daily activity heatmap",
-  "topSessions": "Biggest sessions",
+  "topSessions": "Biggest chats",
   "models": "Models",
   "tokens": "Tokens",
-  "selectProjectWithSessions": "Select a project with recorded sessions.",
+  "selectProjectWithSessions": "Select a project with recorded chats.",
   "turn": "turn",
   "turns": "Turns",
   "tryRefreshing": "Try refreshing from the header.",
@@ -28,5 +28,12 @@
   "unitTokensCost": "tokens, cost",
   "unitCalls": "calls",
   "showAll": "Show all {{total}}",
-  "showFewer": "Show fewer"
+  "showFewer": "Show fewer",
+  "rangeLabel": "Period",
+  "range7": "7 days",
+  "range30": "30 days",
+  "rangeAll": "All time",
+  "tokensPerDay": "tokens a day",
+  "nothingInRange": "Nothing in this period",
+  "nothingInRangeHint": "Pick a longer period to see earlier chats."
 }

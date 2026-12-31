@@ -4,6 +4,7 @@ export * from './KeyChips';
 export * from './ReadOnlyScopeCard';
 export * from './RuleListEditor';
 export * from './ScopeTabs';
+export * from './SettingGroup';
 export * from './SettingRow';
 export * from './SettingsFilePath';
 export * from './StoragePanel';

@@ -5,11 +5,12 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useToast } from '@burni-ui/react';
 import { AnimatePresence } from 'motion/react';
 
 import { agentBadgeLabel } from '@config/agents';
 
-import { type PopupPosition, useMutationRunner } from '@ui/index';
+import { useMutationRunner } from '@ui/index';
 
 import {
   PROJECTS_WIDTH,
@@ -29,14 +30,23 @@ import {
   SidebarContextMenu,
   type SidebarMenuTarget,
 } from './partials';
+import { chatsIn, type ProjectDeletion } from './utils/projectDeletionUtils';
+import { countThreads } from './utils/sessionThreadUtils';
 
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 import type { AsyncStatus } from '../history-data';
+import type { ChatRequests } from './hooks/useChatRequests';
+
+export interface SessionDeleteFailure {
+  readonly session: SessionSummary;
+  readonly reason: string;
+}
 
 export interface SidebarMutations {
   readonly onDeleteProject: (project: ProjectSummary) => Promise<void>;
   readonly onRenameSession: (session: SessionSummary, title: string) => Promise<void>;
-  readonly onDeleteSession: (session: SessionSummary) => Promise<void>;
+  // Tries every one, and answers with those that would not go.
+  readonly onDeleteSessions: (sessions: readonly SessionSummary[]) => Promise<readonly SessionDeleteFailure[]>;
 }
 
 export interface SidebarPaneProps {
@@ -52,6 +62,7 @@ export interface SidebarPaneProps {
   readonly nowMs: number;
   readonly onSelectSession: (session: SessionSummary) => void;
   readonly mutations: SidebarMutations;
+  readonly requests: ChatRequests;
   // The session list belongs to the transcript beside it, so it rides along with
   // the Sessions view only. Health reads the projects column alone.
   readonly showSessions?: boolean;
@@ -75,26 +86,33 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   nowMs,
   onSelectSession,
   mutations,
+  requests,
   showSessions = true,
   showAllProjects = true,
   showActivity = true,
 }) => {
   const { t } = useTranslation('sidebar');
   const { selectedProject, reportScope } = scope;
+  const {
+    renaming,
+    deleting,
+    onRename,
+    onDelete,
+  } = requests;
   const layout = usePaneLayout();
   const filters = useSessionFilters(sessions, nowMs);
-  const mutation = useMutationRunner();
-  const [menuTarget, setMenuTarget] = useState<SidebarMenuTarget | null>(null);
-  const [menuPosition, setMenuPosition] = useState<PopupPosition>({
-    x: 0,
-    y: 0,
+  const { push: pushToast } = useToast();
+  const mutation = useMutationRunner((message) => {
+    pushToast({
+      text: message,
+      tone: 'error',
+    });
   });
+  const [menuTarget, setMenuTarget] = useState<SidebarMenuTarget | null>(null);
   const [copiedLabel, setCopiedLabel] = useState('');
-  const [renameTarget, setRenameTarget] = useState<SessionSummary | null>(null);
-  const [deleteProjectTarget, setDeleteProjectTarget] = useState<ProjectSummary | null>(null);
-  const [deleteTargets, setDeleteTargets] = useState<readonly SessionSummary[]>([]);
+  const [projectDeletion, setProjectDeletion] = useState<ProjectDeletion | null>(null);
   // Escape belongs to the delete dialog while it is up, not to selection mode.
-  const selection = useSessionSelection(sessions, filters.visibleSessions, deleteTargets.length > 0);
+  const selection = useSessionSelection(filters.visibleSessions, selectedFilePath, deleting.length > 0);
 
   // "All Projects" plus one report agent scopes the session list the same way
   // a single project does; only picking neither leaves it unscoped.
@@ -106,12 +124,10 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
     ?? (reportScope != null ? agentBadgeLabel(reportScope.agent, reportScope.profile) : undefined);
 
   const openMenu = (event: MouseEvent, target: SidebarMenuTarget): void => {
-    event.preventDefault();
-
-    setMenuPosition({
-      x: event.clientX,
-      y: event.clientY,
-    });
+    // Picking many rows has actions of its own, along the bottom.
+    if (selection.active) {
+      event.preventDefault();
+    }
 
     setMenuTarget(target);
   };
@@ -141,144 +157,166 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
       });
 
     if (outcome) {
-      setRenameTarget(null);
+      onRename(null);
     }
   };
 
-  const runDeleteProject = async (project: ProjectSummary): Promise<void> => {
+  const runDeleteProject = async (deletion: ProjectDeletion): Promise<void> => {
+    let left = deletion.projects;
     const outcome = await mutation
-      .run(() => {
-        return mutations.onDeleteProject(project);
+      .run(async () => {
+        for (const project of deletion.projects) {
+          await mutations.onDeleteProject(project);
+
+          left = left.slice(1);
+        }
       });
 
     if (outcome) {
-      setDeleteProjectTarget(null);
+      setProjectDeletion(null);
+      pushToast({ text: t('chatsDeleted', { count: chatsIn(deletion) }) });
+    }
+    else {
+      // The agents already done are gone, so another try asks about the rest.
+      setProjectDeletion({
+        ...deletion,
+        projects: left,
+        everything: deletion.everything && left.length === deletion.projects.length,
+      });
     }
   };
 
   const runDelete = async (targets: readonly SessionSummary[]): Promise<void> => {
-    const done = await mutation
+    await mutation
       .run(async () => {
-        for (const session of targets) {
-          await mutations.onDeleteSession(session);
-        }
-      });
+        const failures = await mutations.onDeleteSessions(targets);
+        const [failure] = failures;
 
-    if (done) {
-      setDeleteTargets([]);
-      selection.exit();
-    }
+        onDelete([]);
+
+        // What could not go stays picked, ready for another try.
+        if (failure == null) {
+          selection.exit();
+          pushToast({ text: t('chatsDeleted', { count: countThreads(targets) }) });
+
+          return;
+        }
+
+        pushToast({
+          text: `${t('chatsNotDeleted', { count: failures.length })} ${failure.reason}`,
+          tone: 'error',
+        });
+      });
   };
 
   return (
     <aside className="flex min-h-0 shrink-0 overflow-hidden" data-sidebar>
-      <ProjectsColumn
-        column={layout.projects}
-        projects={projects}
-        projectsStatus={projectsStatus}
-        scope={columnScope}
-        nowMs={nowMs}
-        showAllProjects={showAllProjects}
-        showActivity={showActivity}
-        onOpenMenu={(event, project) => {
-          openMenu(event, {
-            kind: 'project',
-            project,
-          });
+      <SidebarContextMenu
+        target={menuTarget}
+        onCopied={setCopiedLabel}
+        onDeleteProject={setProjectDeletion}
+        onRenameSession={onRename}
+        onSelectSession={(row) => {
+          selection.toggle(row.sessions);
         }}
-      />
-      <ColumnGap
-        resizable={layout.projects.open}
-        label={t('resize')}
-        value={layout.projects.width}
-        range={PROJECTS_WIDTH}
-        onResize={layout.projects.onResize}
-      />
-      {/* The session list rides with the Sessions view alone: Health
+        onDeleteSessions={onDelete}
+      >
+        <ProjectsColumn
+          column={layout.projects}
+          projects={projects}
+          projectsStatus={projectsStatus}
+          scope={columnScope}
+          nowMs={nowMs}
+          showAllProjects={showAllProjects}
+          showActivity={showActivity}
+          onDeleteProject={setProjectDeletion}
+          onOpenMenu={(event, project, deletion) => {
+            openMenu(event, {
+              kind: 'project',
+              project,
+              deletion,
+            });
+          }}
+        />
+        <ColumnGap
+          resizable={layout.projects.open}
+          label={t('resize')}
+          value={layout.projects.width}
+          range={PROJECTS_WIDTH}
+          onResize={layout.projects.onResize}
+        />
+        {/* The session list rides with the Sessions view alone: Health
           reads the projects column, and a list of sessions under a report it
           cannot open is one more thing to look past. */}
-      <AnimatePresence initial={false}>
+        <AnimatePresence initial={false}>
+          {showSessions && (
+            <SessionsColumn
+              key="sessions-column"
+              column={layout.sessions}
+              sessions={sessions}
+              sessionsStatus={sessionsStatus}
+              scoped={sessionsScoped}
+              scopeName={scopeName}
+              filters={filters}
+              selection={selection}
+              selectedFilePath={selectedFilePath}
+              projectNames={reportScope != null ? projectNames : null}
+              nowMs={nowMs}
+              onSelectSession={onSelectSession}
+              onOpenMenu={(event, row) => {
+                openMenu(event, {
+                  kind: 'session',
+                  row,
+                });
+              }}
+              onDeleteSessions={onDelete}
+            />
+          )}
+        </AnimatePresence>
         {showSessions && (
-          <SessionsColumn
-            key="sessions-column"
-            column={layout.sessions}
-            sessions={sessions}
-            sessionsStatus={sessionsStatus}
-            scoped={sessionsScoped}
-            scopeName={scopeName}
-            filters={filters}
-            selection={selection}
-            selectedFilePath={selectedFilePath}
-            projectNames={reportScope != null ? projectNames : null}
-            nowMs={nowMs}
-            onSelectSession={onSelectSession}
-            onOpenMenu={(event, session) => {
-              openMenu(event, {
-                kind: 'session',
-                session,
-              });
-            }}
-            onDeleteSessions={setDeleteTargets}
+          <ColumnGap
+            resizable={layout.sessions.open}
+            label={t('resizeSidebar')}
+            value={layout.sessions.width}
+            range={SESSIONS_WIDTH}
+            onResize={layout.sessions.onResize}
           />
         )}
-      </AnimatePresence>
-      {showSessions && (
-        <ColumnGap
-          resizable={layout.sessions.open}
-          label={t('resizeSidebar')}
-          value={layout.sessions.width}
-          range={SESSIONS_WIDTH}
-          onResize={layout.sessions.onResize}
-        />
-      )}
-      {menuTarget != null && !selection.active && (
-        <SidebarContextMenu
-          target={menuTarget}
-          position={menuPosition}
-          onClose={() => {
-            setMenuTarget(null);
-          }}
-          onCopied={setCopiedLabel}
-          onDeleteProject={setDeleteProjectTarget}
-          onRenameSession={setRenameTarget}
-          onDeleteSession={(session) => {
-            setDeleteTargets([session]);
-          }}
-        />
-      )}
+      </SidebarContextMenu>
       <RenameSessionDialog
-        open={renameTarget != null}
-        session={renameTarget}
+        open={renaming != null}
+        session={renaming}
         busy={mutation.busy}
         onClose={() => {
-          setRenameTarget(null);
+          onRename(null);
         }}
         onConfirm={(session, title) => {
           void runRename(session, title);
         }}
       />
       <ConfirmDeleteProjectDialog
-        project={deleteProjectTarget}
+        deletion={projectDeletion}
+        nowMs={nowMs}
         busy={mutation.busy}
         onClose={() => {
-          setDeleteProjectTarget(null);
+          setProjectDeletion(null);
         }}
-        onConfirm={(project) => {
-          void runDeleteProject(project);
+        onConfirm={(deletion) => {
+          void runDeleteProject(deletion);
         }}
       />
       <ConfirmDeleteDialog
-        sessions={deleteTargets}
+        sessions={deleting}
+        nowMs={nowMs}
         busy={mutation.busy}
         onClose={() => {
-          setDeleteTargets([]);
+          onDelete([]);
         }}
         onConfirm={(targets) => {
           void runDelete(targets);
         }}
       />
       {copiedLabel.length > 0 && <span className="sr-only" role="status">{copiedLabel}</span>}
-      {mutation.error.length > 0 && <span className="sr-only" role="alert">{mutation.error}</span>}
     </aside>
   );
 };

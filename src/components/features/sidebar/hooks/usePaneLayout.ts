@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 
-import { clamp } from 'es-toolkit';
-
 import {
   projectsDrawerStorageKey,
   projectsPaneStorageKey,
@@ -16,7 +14,7 @@ export interface ColumnLayout {
   readonly width: number;
   readonly onOpen: () => void;
   readonly onClose: () => void;
-  readonly onResize: (delta: number) => void;
+  readonly onResize: (width: number) => void;
 }
 
 export interface PaneLayout {
@@ -41,7 +39,7 @@ export const COLLAPSED_WIDTH = '3.5rem';
 
 /*
  * The two sidebar columns' widths and whether each is folded, remembered
- * across launches. A width never leaves its range, whatever the drag asks.
+ * across launches.
  */
 export const usePaneLayout = (): PaneLayout => {
   const [projectsWidth, setProjectsWidth] = useState(() => {
@@ -79,11 +77,7 @@ export const usePaneLayout = (): PaneLayout => {
       onClose: () => {
         setProjectsOpen(false);
       },
-      onResize: (delta) => {
-        setProjectsWidth((width) => {
-          return clamp(width + delta, PROJECTS_WIDTH.min, PROJECTS_WIDTH.max);
-        });
-      },
+      onResize: setProjectsWidth,
     },
     sessions: {
       open: sessionsOpen,
@@ -94,11 +88,7 @@ export const usePaneLayout = (): PaneLayout => {
       onClose: () => {
         setSessionsOpen(false);
       },
-      onResize: (delta) => {
-        setSessionsWidth((width) => {
-          return clamp(width + delta, SESSIONS_WIDTH.min, SESSIONS_WIDTH.max);
-        });
-      },
+      onResize: setSessionsWidth,
     },
   };
   return paneLayout;

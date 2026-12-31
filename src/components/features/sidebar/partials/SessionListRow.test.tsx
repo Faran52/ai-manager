@@ -1,4 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -7,14 +11,17 @@ import {
   vi,
 } from 'vitest';
 
-import { render } from '@mocks/render';
 import {
   fixtureContext,
   fixtureRow,
+  fixtureSelection,
   fixtureSession,
 } from '@mocks/sessionRowFixtures';
 
 import { SessionListRow } from './SessionListRow';
+
+import type { SessionSummary } from '@services/history/historyService';
+import type { ReactElement } from 'react';
 
 describe('SessionListRow', () => {
   test('opens the session on a click and the menu on a right click', async () => {
@@ -48,9 +55,16 @@ describe('SessionListRow', () => {
   });
 
   test('in selection mode a click ticks the row and the menu stays shut', async () => {
-    const onToggleSelection = vi.fn();
+    const toggle = vi.fn();
     const onOpenMenu = vi.fn();
     const row = fixtureRow('a');
+    const selection = fixtureSelection({
+      active: true,
+      stateOf: () => {
+        return true;
+      },
+      toggle,
+    });
 
     render(
       <ul>
@@ -58,24 +72,94 @@ describe('SessionListRow', () => {
           row={row}
           continuation
           context={fixtureContext({
-            selecting: true,
-            selectedPaths: [row.session.filePath],
-            onToggleSelection,
+            selection,
             onOpenMenu,
           })}
         />
       </ul>,
     );
 
-    const button = screen.getByRole('button', { name: /Session a/ });
-
+    const button = screen.getByRole('button', { name: 'Session a' });
     const attribute = button.getAttribute('aria-pressed');
     expect(attribute).toBe('true');
     await userEvent.click(button);
     fireEvent.contextMenu(button);
 
-    expect(onToggleSelection).toHaveBeenCalledWith(row.session);
+    expect(toggle).toHaveBeenCalledWith(row.sessions);
     expect(onOpenMenu).not.toHaveBeenCalled();
+    const bin = screen.queryByRole('button', { name: 'Delete' });
+    expect(bin).toBeNull();
+  });
+
+  test('picks from its box or with a modifier, and reaches with Shift, without opening', () => {
+    const toggle = vi.fn();
+    const onExtendSelection = vi.fn();
+    const onSelect = vi.fn();
+    const row = fixtureRow('a');
+
+    render(
+      <ul>
+        <SessionListRow
+          row={row}
+          continuation={false}
+          context={fixtureContext({
+            selection: fixtureSelection({ toggle }),
+            onExtendSelection,
+            onSelect,
+          })}
+        />
+      </ul>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Session a' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Session a' }));
+    fireEvent.click(button, { metaKey: true });
+    fireEvent.click(button, { ctrlKey: true });
+    expect(toggle).toHaveBeenCalledTimes(3);
+    expect(toggle).toHaveBeenCalledWith(row.sessions);
+
+    fireEvent.click(button, { shiftKey: true });
+    expect(onExtendSelection).toHaveBeenCalledWith(row);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  test('asks to delete the row from its bin and the keyboard, or all that is picked', async () => {
+    const onDelete = vi.fn();
+    const row = fixtureRow('a', { sessions: [fixtureSession('a'), fixtureSession('a2')] });
+    const picked = [fixtureSession('b')];
+
+    const list = (selectedSessions: readonly SessionSummary[]): ReactElement => {
+      return (
+        <ul>
+          <SessionListRow
+            row={row}
+            continuation={false}
+            context={fixtureContext({
+              onDelete,
+              selection: fixtureSelection({ selectedSessions }),
+            })}
+          />
+        </ul>
+      );
+    };
+
+    const { rerender } = render(list([]));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const button = screen.getByRole('button', { name: 'Session a' });
+    fireEvent.keyDown(button, { key: 'Delete' });
+    fireEvent.keyDown(button, { key: 'Backspace' });
+    fireEvent.keyDown(button, { key: 'a' });
+
+    expect(onDelete.mock.calls).toEqual([
+      [row.sessions],
+      [row.sessions],
+      [row.sessions],
+    ]);
+
+    rerender(list(picked));
+    fireEvent.keyDown(button, { key: 'Delete' });
+    expect(onDelete).toHaveBeenLastCalledWith(picked);
   });
 
   test('carries a thread toggle, its agent and its project, and no preview line', async () => {

@@ -29,6 +29,7 @@ const PROJECT: ProjectSummary = {
 
 const stats: ProjectStats = {
   projectId: 'p',
+  today: '2026-12-31',
   totals: {
     usageRecorded: true,
     sessions: 1,
@@ -84,6 +85,38 @@ describe('useProjectStats', () => {
 });
 
 describe('useProjectStats reload and errors', () => {
+  test('asks again when the period changes', async () => {
+    const request = vi.fn(() => {
+      const json = { stats };
+      return json;
+    });
+    stubRequests(request);
+    const { result } = renderHook(() => {
+      return useProjectStats(PROJECT);
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('ready');
+    });
+
+    const first = JSON.stringify(request.mock.lastCall);
+    expect(first).toContain('30');
+
+    act(() => {
+      result.current.setRange('all');
+    });
+
+    // Old figures never stand under the new period.
+    expect(result.current.data).toBeUndefined();
+
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    const second = JSON.stringify(request.mock.lastCall);
+    expect(second).not.toContain('30');
+  });
+
   test('reports failures and supports reload', async () => {
     const fetchMock = vi.fn((): Promise<object> => {
       const response = failWith('stats down');

@@ -1,8 +1,7 @@
-import { ISO_DATE_LENGTH } from '@lib/utils/formatUtils';
+import { daysBefore } from '@lib/utils/dayUtils';
 
 import {
   DAYS_IN_WEEK,
-  MS_PER_DAY,
   WASH_SCALE,
   WEEKS_SHOWN,
 } from '../constants';
@@ -55,37 +54,51 @@ export const levelClass = (tokens: number, peak: number): string => {
   return WASH_SCALE[levelFor(tokens, peak)];
 };
 
-const isoOf = (day: Date): string => {
-  return day
-    .toISOString()
-    .slice(0, ISO_DATE_LENGTH);
+// Every day of the span, the quiet ones too, so the bars keep their distances.
+export const daysTo = (
+  activity: readonly HeatmapActivity[],
+  today: string,
+  count: number,
+): readonly HeatmapActivity[] => {
+  const byDate = new Map(activity
+    .map((day) => {
+      const pair = [day.date, day] as const;
+      return pair;
+    }));
+
+  return Array.from({ length: count }, (_unused, index) => {
+    const date = daysBefore(today, count - 1 - index);
+    const quiet: HeatmapActivity = {
+      date,
+      tokens: 0,
+      messages: 0,
+    };
+
+    return byDate.get(date) ?? quiet;
+  });
 };
 
 // Columns are weeks and rows are weekdays, so a habit shows up as a row and a
 // busy fortnight as neighbouring columns. A flat run of squares shows neither.
 export const weeksTo = (
   activity: readonly HeatmapActivity[],
-  todayMs: number,
+  today: string,
+  language: string,
 ): readonly HeatmapWeek[] => {
   const byDate = new Map(activity
     .map((day) => {
       const pair = [day.date, day] as const;
       return pair;
     }));
-  const today = new Date(todayMs);
   // Monday of the current week, so the last column is the one in progress.
-  const intoWeek = (today.getUTCDay() + DAYS_IN_WEEK - 1) % DAYS_IN_WEEK;
-  const lastMonday = Date.UTC(
-    today.getUTCFullYear(),
-    today.getUTCMonth(),
-    today.getUTCDate() - intoWeek,
-  );
+  const intoWeek = (new Date(today).getUTCDay() + DAYS_IN_WEEK - 1) % DAYS_IN_WEEK;
+  const lastMonday = daysBefore(today, intoWeek);
   const weeks: HeatmapWeek[] = [];
 
   for (let week = WEEKS_SHOWN - 1; week >= 0; week -= 1) {
-    const startMs = lastMonday - week * DAYS_IN_WEEK * MS_PER_DAY;
+    const start = daysBefore(lastMonday, week * DAYS_IN_WEEK);
     const days = Array.from({ length: DAYS_IN_WEEK }, (_unused, weekday) => {
-      const date = isoOf(new Date(startMs + weekday * MS_PER_DAY));
+      const date = daysBefore(start, -weekday);
       const found = byDate.get(date);
 
       const entry = {
@@ -95,19 +108,19 @@ export const weeksTo = (
       } as const;
       return entry;
     });
-    const start = new Date(startMs);
-    const previous = new Date(startMs - DAYS_IN_WEEK * MS_PER_DAY);
+    const startDate = new Date(start);
+    const previous = new Date(daysBefore(start, DAYS_IN_WEEK));
     // The opening column is always named: the window starts mid-month, and an
     // unnamed block of days at the front says nothing about when it is.
     const opens = week === WEEKS_SHOWN - 1;
 
     weeks.push({
-      key: isoOf(start),
+      key: start,
       days,
-      ...!opens && start.getUTCMonth() === previous.getUTCMonth()
+      ...!opens && startDate.getUTCMonth() === previous.getUTCMonth()
         ? {}
         : {
-            month: start.toLocaleDateString('en-US', {
+            month: startDate.toLocaleDateString(language, {
               month: 'short',
               timeZone: 'UTC',
             }),

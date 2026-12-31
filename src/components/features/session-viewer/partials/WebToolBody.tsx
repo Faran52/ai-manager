@@ -1,8 +1,8 @@
 import {
-  ExternalLink,
-  Globe2,
-  Search,
-} from 'lucide-react';
+  GlobeIcon,
+  OpenExternalIcon,
+  SearchIcon,
+} from '@ui/index';
 
 import { webUrl } from '../utils/webUtils';
 
@@ -24,7 +24,7 @@ export const WebToolBody: FC<WebToolBodyProps> = ({ input }) => {
           text-primary
         "
         >
-          <Search className="size-3.5" />
+          <SearchIcon className="size-3.5" />
         </span>
         <div className="min-w-0 pt-0.5">
           <p className="
@@ -49,7 +49,7 @@ export const WebToolBody: FC<WebToolBodyProps> = ({ input }) => {
           text-primary
         "
         >
-          <Globe2 className="size-3.5" />
+          <GlobeIcon className="size-3.5" />
         </span>
         <div className="min-w-0 pt-0.5">
           <p className="
@@ -72,7 +72,7 @@ export const WebToolBody: FC<WebToolBodyProps> = ({ input }) => {
                   "
                 >
                   <span className="truncate">{input.url}</span>
-                  <ExternalLink className="size-3 shrink-0" />
+                  <OpenExternalIcon className="size-3 shrink-0" />
                 </a>
               )}
         </div>

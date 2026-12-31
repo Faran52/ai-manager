@@ -3,12 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Spinner } from '@burni-ui/react';
 import {
-  ChevronDown,
-  FolderClosed,
-  MessagesSquare,
-  Search,
-} from 'lucide-react';
-import {
   AnimatePresence,
   motion,
   type Transition,
@@ -16,11 +10,20 @@ import {
 
 import { cn } from '@utils/cnUtils';
 
+import {
+  BubblesIcon,
+  ChevronDownIcon,
+  FolderIcon,
+  SearchIcon,
+} from '@ui/index';
+
 import { groupThreadRuns, type SessionRow } from '../utils/sessionThreadUtils';
 
 import { SessionListRow, type SessionRowContext } from './SessionListRow';
 import { SessionThreadGroup } from './SessionThreadGroup';
+import { TickBox } from './TickBox';
 
+import type { SessionSummary } from '@services/history/historyService';
 import type { AsyncStatus } from '../../history-data';
 import type { RecencyBucket, RecencyGroup } from '../utils/sessionGroupUtils';
 
@@ -45,6 +48,10 @@ const BUCKET_LABEL: Record<RecencyBucket, string> = {
   earlier: 'recencyEarlier',
 };
 
+const sessionsOf = (row: SessionRow): readonly SessionSummary[] => {
+  return row.sessions;
+};
+
 // The scrolling list: recency groups that open and shut, and the states where
 // there is nothing to list yet.
 export const SessionList: FC<SessionListProps> = ({
@@ -65,7 +72,10 @@ export const SessionList: FC<SessionListProps> = ({
   const noneMatch = listed && visible === 0 && (total > 0 || filtering);
 
   return (
-    <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+    <ul className={cn('min-h-0 flex-1 overflow-y-auto px-2 pb-3', context.selection.active && `
+      is-selecting pb-20
+    `)}
+    >
       {groups
         .map((group) => {
           const shut = collapsedGroups.includes(group.bucket);
@@ -82,9 +92,17 @@ export const SessionList: FC<SessionListProps> = ({
             height: 0,
             opacity: 0,
           };
+          const inGroup = group.rows.flatMap(sessionsOf);
           return (
             <Fragment key={group.bucket}>
-              <li>
+              <li className="sidebar-group-head">
+                <TickBox
+                  state={context.selection.stateOf(inGroup)}
+                  label={t('selectNamed', { title: t(BUCKET_LABEL[group.bucket]) })}
+                  onToggle={() => {
+                    context.selection.toggle(inGroup);
+                  }}
+                />
                 <button
                   type="button"
                   aria-expanded={!shut}
@@ -93,17 +111,17 @@ export const SessionList: FC<SessionListProps> = ({
                     onToggleGroup(group.bucket);
                   }}
                   className="
-                    flex w-full items-center gap-1.5 px-2 pt-3 pb-1 text-body
+                    flex min-w-0 flex-1 items-center gap-1.5 text-body
                     font-semibold text-muted-foreground
                     hover:text-foreground
                   "
                 >
-                  <ChevronDown className={cn('size-3 transition-transform', shut && `
+                  {t(BUCKET_LABEL[group.bucket])}
+                  <ChevronDownIcon className={cn('size-3 transition-transform', shut && `
                     -rotate-90
                   `)}
                   />
-                  {t(BUCKET_LABEL[group.bucket])}
-                  <span className="ms-auto font-mono text-figure text-faint">{group.count}</span>
+                  <span className="ms-auto font-normal tabular-nums">{group.count}</span>
                 </button>
               </li>
               {/* The group opens and shuts on the same disclosure motion as a
@@ -159,21 +177,21 @@ export const SessionList: FC<SessionListProps> = ({
       )}
       {status === 'ready' && !scoped && (
         <EmptyState
-          icon={<FolderClosed />}
+          icon={<FolderIcon />}
           title={t('selectProject')}
           hint={t('selectProjectHint')}
         />
       )}
       {listed && total === 0 && !filtering && (
         <EmptyState
-          icon={<MessagesSquare />}
+          icon={<BubblesIcon />}
           title={t('noSessionsYet')}
           hint={t('noStoredSessions')}
         />
       )}
       {noneMatch && (
         <EmptyState
-          icon={<Search />}
+          icon={<SearchIcon />}
           title={t('noSessionsMatch')}
           hint={t('adjustFilter')}
         />

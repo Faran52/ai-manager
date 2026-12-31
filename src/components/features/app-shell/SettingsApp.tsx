@@ -15,7 +15,7 @@ export const SettingsApp: FC = () => {
   const theme = useTheme();
 
   return (
-    <main className="glass-canvas flex h-dvh bg-popover text-foreground" data-settings-window>
+    <main className="flex h-dvh bg-popover text-foreground" data-settings-window>
       <SettingsPanes themeMode={theme.mode} onThemeChange={theme.setMode} />
     </main>
   );

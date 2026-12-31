@@ -48,10 +48,10 @@ test('submits a new native Claude title', async () => {
 
   const renameInClaudeText = screen.getByText('Rename in Claude Code');
   expect(renameInClaudeText).toBeDefined();
-  await userEvent.clear(screen.getByLabelText('Session title'));
+  await userEvent.clear(screen.getByLabelText('Chat title'));
   const renameButton = screen.queryByRole('button', { name: 'Rename' });
   expect(renameButton).toBeNull();
-  await userEvent.type(screen.getByLabelText('Session title'), 'New');
+  await userEvent.type(screen.getByLabelText('Chat title'), 'New');
   await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
   expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ agent: 'claude' }), 'New');
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -125,8 +125,8 @@ test('keeps the edited session through the exit animation', async () => {
       onConfirm={vi.fn()}
     />,
   );
-  await userEvent.clear(screen.getByLabelText('Session title'));
-  await userEvent.type(screen.getByLabelText('Session title'), 'Typed');
+  await userEvent.clear(screen.getByLabelText('Chat title'));
+  await userEvent.type(screen.getByLabelText('Chat title'), 'Typed');
 
   rerender(
     <RenameSessionDialog

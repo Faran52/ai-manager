@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { Disclosure, MarkdownView } from '@ui/index';
+import { Disclosure } from '@burni-ui/react';
+
+import { MarkdownView } from '@ui/index';
 
 import { parseInjectedContext, stripEnvelopes } from '../utils/injectedContextUtils';
 
@@ -46,7 +48,9 @@ export const InjectedContextBody: FC<InjectedContextBodyProps> = ({ text }) => {
       )}
       {parsed.plugins != null && (
         <Disclosure
-          triggerClassName="gap-2 text-body text-muted-foreground"
+          lazy
+          size="sm"
+          className="-ms-2"
           summary={(
             <>
               <span>{t('injectedPlugins')}</span>

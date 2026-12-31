@@ -21,6 +21,8 @@ export type SessionThreadOrder = 'newest' | 'oldest';
 // or a part revealed by expanding it (continuation true).
 export interface SessionRow {
   readonly session: SessionSummary;
+  // Every file the row stands for: a shut thread answers for all its parts.
+  readonly sessions: readonly SessionSummary[];
   readonly threadKey: string;
   readonly partCount: number;
   readonly messageCount: number;
@@ -130,4 +132,9 @@ export const groupThreadRuns = (rows: readonly SessionRow[]): readonly ThreadRun
   }
 
   return runs;
+};
+
+// How many chats the reader sees in these files.
+export const countThreads = (sessions: readonly SessionSummary[]): number => {
+  return buildSessionThreads(sessions, 'newest').length;
 };

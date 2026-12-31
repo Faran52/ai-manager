@@ -3,16 +3,10 @@ import { useTranslation } from 'react-i18next';
 import type { FC } from 'react';
 
 export interface HealthHeaderProps {
-  readonly configured: number;
-  readonly total: number;
   readonly flagged: number;
 }
 
-export const HealthHeader: FC<HealthHeaderProps> = ({
-  configured,
-  total,
-  flagged,
-}) => {
+export const HealthHeader: FC<HealthHeaderProps> = ({ flagged }) => {
   const { t } = useTranslation('setup');
 
   return (
@@ -23,12 +17,6 @@ export const HealthHeader: FC<HealthHeaderProps> = ({
       >
         {flagged === 0 ? t('healthy') : t('needsAttentionCount', { count: flagged })}
       </h2>
-      <p className="mt-0.5 text-body text-muted-foreground">
-        {t('setUpCount', {
-          configured,
-          total,
-        })}
-      </p>
     </header>
   );
 };

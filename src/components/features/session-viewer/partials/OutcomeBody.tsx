@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { OutputBlock } from '@ui/index';
-
 import { OutcomeImages } from './OutcomeImages';
+import { ToolOutput } from './ToolOutput';
 import { WebOutcomeBody } from './WebOutcomeBody';
 
 import type { ToolOutcome } from '@services/history/historyService';
@@ -31,13 +30,13 @@ export const OutcomeBody: FC<OutcomeBodyProps> = ({ outcome, kind = 'default' })
             />
           )
         : (
-            <OutputBlock
+            <ToolOutput
               label={kind === 'mcp' ? t('result') : t('output')}
               text={outcome.text}
             />
           ))}
       {outcome.stderr != null && outcome.stderr.length > 0 && (
-        <OutputBlock label={t('stderr')} text={outcome.stderr} />
+        <ToolOutput label={t('stderr')} text={outcome.stderr} />
       )}
       {outcome.images.length > 0 && <OutcomeImages images={outcome.images} />}
     </div>

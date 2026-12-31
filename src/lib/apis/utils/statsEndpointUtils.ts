@@ -1,3 +1,5 @@
+import { daysBefore, localDayOf } from '@lib/utils/dayUtils';
+import { hasNumber } from '@lib/utils/jsonUtils';
 import { pathsFor } from '@services/agents/agentsService';
 import { computeProjectStats } from '@services/stats/statsService';
 
@@ -19,7 +21,12 @@ export const handleProjectStats = async (body: object, deps?: EndpointDeps): Pro
   }
 
   const roots = resolveEndpointRoots(deps);
-  const stats = await computeProjectStats(pathsFor(roots, body.agent), body.projectId, body.agent);
+  const today = localDayOf(Date.now());
+  const since = hasNumber(body, 'days') && Number.isInteger(body.days) && body.days > 0
+    ? daysBefore(today, body.days - 1)
+    : undefined;
+  const paths = pathsFor(roots, body.agent);
+  const stats = await computeProjectStats(paths, body.projectId, body.agent, since);
 
   const response = { stats: stats ?? null };
   return response;

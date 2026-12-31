@@ -11,8 +11,11 @@ import { fadeTransition } from '@ui/index';
 
 import { AppHeader, type AppView } from '../../app-header';
 import { useProjects } from '../../history-data';
-import { CopyTranscriptButton, ExportMenu } from '../../session-viewer';
-import { type ProjectScope, SidebarPane } from '../../sidebar';
+import {
+  type ProjectScope,
+  SidebarPane,
+  useChatRequests,
+} from '../../sidebar';
 import { useTheme } from '../../theme';
 import {
   UpdateBanner,
@@ -32,8 +35,6 @@ import { AppMenu } from './AppMenu';
 import { HistoryAppDialogs } from './HistoryAppDialogs';
 import { HistoryAppPane } from './HistoryAppPane';
 import { NavRail } from './NavRail';
-
-import type { HistoryEntry } from '@services/history/historyService';
 
 // The whole window: titlebar, rail, the sidebar pane and the view beside it,
 // plus the dialogs that float over all of them.
@@ -72,9 +73,7 @@ export const HistoryAppView: FC = () => {
     selectedProject,
     selectedFilePath,
   } = workspace;
-  // The transcript the viewer has loaded, lifted here so the titlebar's
-  // export menu can sit there rather than inside the viewer's header.
-  const [openEntries, setOpenEntries] = useState<readonly HistoryEntry[]>([]);
+  const requests = useChatRequests();
   const {
     visibleProjects,
     sessions,
@@ -106,26 +105,6 @@ export const HistoryAppView: FC = () => {
     selectedFilePath,
     fallbackTitle: t('session', { ns: 'common' }),
   });
-  const transcriptOpen = view === 'sessions' && openEntries.length > 0;
-  const transcriptActions = transcriptOpen
-    ? (
-        <CopyTranscriptButton
-          key={selectedFilePath ?? ''}
-          entries={openEntries}
-          project={open.project}
-          title={open.transcriptTitle}
-        />
-      )
-    : null;
-  const transcriptOverflow = transcriptOpen
-    ? (
-        <ExportMenu
-          entries={openEntries}
-          project={open.project}
-          title={open.transcriptTitle}
-        />
-      )
-    : null;
   const versionMark = <UpdateMark stage={updateProbe.stage} progress={updateProbe.progress} />;
 
   const initial = {
@@ -151,8 +130,7 @@ export const HistoryAppView: FC = () => {
             dialogs.setSearchOpen(true);
           }}
           projectName={shownProject?.name ?? null}
-          actions={transcriptActions}
-          overflow={transcriptOverflow}
+          onReload={projects.reload}
         />
         {/* Below the titlebar, never above it: macOS puts the traffic lights at
             a fixed point in the window and only that row reserves room for them. */}
@@ -167,7 +145,6 @@ export const HistoryAppView: FC = () => {
             flagged={findingCount}
             view={view}
             onViewChange={setView}
-            onReload={projects.reload}
             versionMark={versionMark}
           />
           {/*
@@ -189,6 +166,7 @@ export const HistoryAppView: FC = () => {
               nowMs={nowMs}
               onSelectSession={workspace.selectSession}
               mutations={mutations}
+              requests={requests}
             />
             <motion.div
               key={view}
@@ -210,7 +188,7 @@ export const HistoryAppView: FC = () => {
                 agentSetup={agentSetup}
                 stats={stats}
                 edits={edits}
-                onEntriesLoaded={setOpenEntries}
+                requests={requests}
                 onPluginToggle={togglePlugin}
               />
             </motion.div>

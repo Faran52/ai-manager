@@ -1,23 +1,18 @@
 import { useTranslation } from 'react-i18next';
 
 import { IconButton } from '@burni-ui/react';
-import {
-  FileText,
-  GitBranch,
-  ListTree,
-  Users,
-} from 'lucide-react';
 
 import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { cn } from '@utils/cnUtils';
 
+import { SidebarRightIcon } from '@ui/index';
+
 import { hasActiveMessageFilters, type MessageFilters } from '../utils/messageFilterUtils';
 
 import { MessageFilterMenu } from './MessageFilterMenu';
 
-import type { FC } from 'react';
-import type { CompanionPanel } from './CompanionPane';
+import type { FC, ReactNode } from 'react';
 
 export interface SessionHeaderProps {
   readonly title: string;
@@ -30,13 +25,10 @@ export interface SessionHeaderProps {
   readonly visibleCount: number;
   readonly syncing: boolean;
   readonly filters: MessageFilters;
-  readonly panel: CompanionPanel;
-  readonly includeSidechain: boolean;
+  readonly detailsOpen: boolean;
+  readonly menu: ReactNode;
   readonly onFiltersChange: (filters: MessageFilters) => void;
-  readonly onTogglePanel: (panel: CompanionPanel) => void;
-  // Absent for an agent that records no subagents, so no button is drawn.
-  readonly onToggleSidechain: (() => void)
-    | undefined;
+  readonly onToggleDetails: () => void;
 }
 
 export const SessionHeader: FC<SessionHeaderProps> = ({
@@ -50,127 +42,79 @@ export const SessionHeader: FC<SessionHeaderProps> = ({
   visibleCount,
   syncing,
   filters,
-  panel,
-  includeSidechain,
+  detailsOpen,
+  menu,
   onFiltersChange,
-  onTogglePanel,
-  onToggleSidechain,
+  onToggleDetails,
 }) => {
   const { t } = useTranslation('session');
-  const filtersActive = hasActiveMessageFilters(filters);
-  const countLabel = filtersActive
-    ? t('itemsShown', {
-        visible: visibleCount,
-        total: loadedCount,
-      })
-    : t('itemsLoaded', { count: loadedCount });
+  const filtered = hasActiveMessageFilters(filters);
+  const facts = [
+    agentBadgeLabel(agent, profile),
+    model,
+    gitBranch,
+  ]
+    .filter((fact) => {
+      return fact != null;
+    });
 
   return (
-    <header className="shrink-0 border-b border-border">
-      <div className="flex items-center gap-3 px-4.5 pt-2.75">
+    <header className="
+      flex shrink-0 items-center gap-1.5 border-b border-border px-4.5 py-2.5
+    "
+    >
+      <div className="grid min-w-0 flex-1">
         <h2
           dir="auto"
           className="
-            min-w-0 flex-1 truncate foreign-line text-sm font-semibold
-            text-foreground
+            truncate foreign-line text-[15px] font-semibold text-foreground
           "
           data-session-title
         >
           {title}
         </h2>
-        <span
-          className="
-            inline-flex shrink-0 items-center gap-1.5 text-body font-medium
-            text-ok
-          "
-          title={syncing ? t('checkingUpdates') : t('liveUpdates')}
-          data-live
+        <p
+          className="flex min-w-0 gap-1 text-body text-muted-foreground"
+          data-session-meta
         >
-          <span className={cn('size-1.5 rounded-full bg-current', syncing && `
-            animate-pulse
-          `)}
-          />
-          {t('live')}
-        </span>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {onToggleSidechain != null && (
-            <IconButton
-              label={t('includeSubagentActivity')}
-              pressed={includeSidechain}
-              onClick={onToggleSidechain}
-              size="sm"
-            >
-              <Users className="size-3.5" />
-            </IconButton>
-          )}
-          {/* One panel at a time, or none. */}
-          <div className="flex items-center gap-0.5">
-            <IconButton
-              label={t('navigator')}
-              pressed={panel === 'navigator'}
-              onClick={() => {
-                onTogglePanel('navigator');
-              }}
-              size="sm"
-            >
-              <ListTree className="size-3.5" />
-            </IconButton>
-            <IconButton
-              label={t('fileEdits')}
-              pressed={panel === 'edits'}
-              onClick={() => {
-                onTogglePanel('edits');
-              }}
-              size="sm"
-            >
-              <FileText className="size-3.5" />
-            </IconButton>
-          </div>
-          <MessageFilterMenu filters={filters} onChange={onFiltersChange} />
-        </div>
+          <span className="truncate">{facts.join(' · ')}</span>
+          <span aria-hidden="true">·</span>
+          <span
+            className={cn('shrink-0', filtered && 'text-primary')}
+            data-message-count
+          >
+            {filtered
+              ? t('itemsShown', {
+                  visible: visibleCount,
+                  total: loadedCount,
+                })
+              : t('messageCount', { count: messageCount })}
+          </span>
+        </p>
       </div>
-      {/* The sub-header: one mono line of who and what, then how much of it is
-          loaded (or, once filtered, how much is shown). */}
-      <div
+      <span
         className="
-          flex min-w-0 items-center gap-1.5 px-4.5 pt-1 pb-2.75 font-mono
-          text-figure text-faint
+          me-1.5 inline-flex shrink-0 items-center gap-1.5 text-body
+          text-muted-foreground
         "
-        data-session-meta
+        title={syncing ? t('checkingUpdates') : t('liveUpdates')}
+        data-live
       >
-        <span
-          data-agent={agent}
-          className="agent-dot size-1.5 shrink-0 rounded-full"
-          aria-hidden
+        <span className={cn('size-1.5 rounded-full bg-ok', syncing && `
+          animate-pulse
+        `)}
         />
-        <span className="shrink-0">{agentBadgeLabel(agent, profile)}</span>
-        {model != null && (
-          <>
-            <span className="text-dim">/</span>
-            <span className="truncate">{model}</span>
-          </>
-        )}
-        {gitBranch != null && (
-          <>
-            <span className="text-dim">/</span>
-            <GitBranch className="size-3 shrink-0" />
-            <span className="min-w-0 truncate" data-session-branch>{gitBranch}</span>
-          </>
-        )}
-        <span className="text-dim">/</span>
-        <span className="shrink-0">
-          {t('messageCount', { count: messageCount })}
-        </span>
-        <span
-          className={cn(
-            'ms-auto shrink-0 ps-2 tabular-nums',
-            filtersActive && 'text-primary',
-          )}
-          data-loaded-count
-        >
-          {countLabel}
-        </span>
-      </div>
+        {t('live')}
+      </span>
+      <MessageFilterMenu filters={filters} onChange={onFiltersChange} />
+      <IconButton
+        label={t('details')}
+        pressed={detailsOpen}
+        onClick={onToggleDetails}
+      >
+        <SidebarRightIcon className="size-3.5" />
+      </IconButton>
+      {menu}
     </header>
   );
 };

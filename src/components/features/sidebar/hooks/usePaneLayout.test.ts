@@ -42,14 +42,14 @@ describe('usePaneLayout', () => {
     expect(result.current.projects.width).toBe(PROJECTS_WIDTH.fallback);
   });
 
-  test('resizes within range and remembers the result', () => {
+  test('takes a new width and remembers the result', () => {
     const { result } = renderHook(() => {
       return usePaneLayout();
     });
 
     act(() => {
-      result.current.projects.onResize(-1000);
-      result.current.sessions.onResize(20);
+      result.current.projects.onResize(PROJECTS_WIDTH.min);
+      result.current.sessions.onResize(340);
       result.current.sessions.onClose();
     });
 

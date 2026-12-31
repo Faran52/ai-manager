@@ -59,5 +59,6 @@
   "reclaimFreed_other": "{{count}}개를 삭제하여 {{size}}를 확보했습니다.",
   "reclaimFailed": "삭제하지 못해 아무것도 변경되지 않았습니다.",
   "storageHeld_one": "에이전트 {{count}}개가 {{size}} 사용 중",
-  "storageHeld_other": "에이전트 {{count}}개가 {{size}} 사용 중"
+  "storageHeld_other": "에이전트 {{count}}개가 {{size}} 사용 중",
+  "storageCleanup": "정리"
 }

@@ -1,3 +1,4 @@
+import { ToastProvider } from '@burni-ui/react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -13,10 +14,15 @@ const mount = (overrides: Partial<AppHeaderProps> = {}): AppHeaderProps => {
   const props: AppHeaderProps = {
     projectName: 'alpha',
     onOpenSearch: vi.fn(),
+    onReload: vi.fn(),
     ...overrides,
   };
 
-  render(<AppHeader {...props} />);
+  render(
+    <ToastProvider>
+      <AppHeader {...props} />
+    </ToastProvider>,
+  );
 
   return props;
 };
@@ -42,21 +48,5 @@ describe('AppHeader', () => {
 
     const allProjectsText = screen.getByText('All projects');
     expect(allProjectsText).toBeDefined();
-  });
-
-  test('reads the promoted action, then the overflow', () => {
-    mount({
-      actions: <button type="button">Copy</button>,
-      overflow: <button type="button">More</button>,
-    });
-
-    const mapped = screen.getAllByRole('button')
-      .filter((node) => {
-        return node.className !== 'titlebar-search';
-      })
-      .map((node) => {
-        return node.textContent;
-      });
-    expect(mapped).toEqual(['Copy', 'More']);
   });
 });

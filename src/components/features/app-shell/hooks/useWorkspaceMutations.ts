@@ -5,9 +5,10 @@ import {
   deleteSession,
   renameSession,
 } from '@lib/apis/apiClient';
+import { toErrorMessage } from '@utils/errorUtils';
 
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
-import type { SidebarMutations } from '../../sidebar';
+import type { SessionDeleteFailure, SidebarMutations } from '../../sidebar';
 import type { WorkspaceSelection } from './useWorkspaceSelection';
 
 // Renames and deletes, each followed by letting go of what is gone and rereading the lists.
@@ -55,19 +56,35 @@ export const useWorkspaceMutations = (
     reloadSessions();
   }, [reloadSessions]);
 
-  const onDeleteSession = useCallback(async (session: SessionSummary) => {
-    await deleteSession({
-      agent: session.agent,
-      filePath: session.filePath,
-      actualSessionId: session.actualSessionId,
-    });
+  const onDeleteSessions = useCallback(async (sessions: readonly SessionSummary[]) => {
+    const failures: SessionDeleteFailure[] = [];
 
-    if (selectedFilePath === session.filePath) {
-      setSelectedFilePath(null);
+    for (const session of sessions) {
+      try {
+        await deleteSession({
+          agent: session.agent,
+          filePath: session.filePath,
+          actualSessionId: session.actualSessionId,
+        });
+
+        if (selectedFilePath === session.filePath) {
+          setSelectedFilePath(null);
+        }
+      }
+      catch (cause: unknown) {
+        const failure: SessionDeleteFailure = {
+          session,
+          reason: toErrorMessage(cause),
+        };
+
+        failures.push(failure);
+      }
     }
 
     reloadSessions();
     reloadProjects();
+
+    return failures;
   }, [
     reloadProjects,
     reloadSessions,
@@ -78,7 +95,7 @@ export const useWorkspaceMutations = (
   const mutations: SidebarMutations = {
     onDeleteProject,
     onRenameSession,
-    onDeleteSession,
+    onDeleteSessions,
   };
   return mutations;
 };

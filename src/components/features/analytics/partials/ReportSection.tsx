@@ -21,7 +21,7 @@ export const ReportSection: FC<ReportSectionProps> = ({
 }) => {
   return (
     <motion.section
-      className="grid gap-3 border-t border-border pt-4"
+      className="grid min-w-0 content-start gap-3"
       {...arriveInSequence(index)}
     >
       <div className="flex items-baseline justify-between gap-3">

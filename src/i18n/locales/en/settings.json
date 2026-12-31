@@ -59,5 +59,6 @@
   "reclaimFreed_other": "Removed {{count}} items, freeing {{size}}.",
   "reclaimFailed": "Nothing was deleted: the files could not be removed.",
   "storageHeld_one": "{{size}} held by {{count}} agent",
-  "storageHeld_other": "{{size}} held by {{count}} agents"
+  "storageHeld_other": "{{size}} held by {{count}} agents",
+  "storageCleanup": "Clean up"
 }

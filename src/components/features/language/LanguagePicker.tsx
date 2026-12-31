@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { NativeSelect } from '@burni-ui/react';
+
 import { languages } from '@i18n/index';
 
 import { useSystemLanguage } from './hooks/useSystemLanguage';
@@ -8,8 +10,16 @@ import type { FC } from 'react';
 
 const SYSTEM = 'system';
 
-// A native `<select>`: one of seven values, no icons, no submenu. The OS list is
-// already keyboard-navigable and typeahead-searchable in every locale.
+const LANGUAGE_OPTIONS = languages
+  .map((language) => {
+    const option = {
+      value: language.id,
+      label: language.label,
+    };
+    return option;
+  });
+
+// Native: the system's own list is keyboard-navigable and searchable in every locale.
 export const LanguagePicker: FC = () => {
   const { t, i18n } = useTranslation('common');
   const {
@@ -18,26 +28,28 @@ export const LanguagePicker: FC = () => {
     choose,
   } = useSystemLanguage();
 
+  const system = {
+    value: SYSTEM,
+    label: t('languageSystem'),
+  };
+  const options = [system, ...LANGUAGE_OPTIONS];
+
   return (
-    <select
-      aria-label={t('languageChange')}
-      className="select-control"
+    <NativeSelect
+      hideLabel
+      size="sm"
+      label={t('languageChange')}
+      options={options}
       value={following ? SYSTEM : i18n.language}
-      onChange={(event) => {
-        if (event.target.value === SYSTEM) {
+      onValueChange={(next) => {
+        if (next === SYSTEM) {
           follow();
 
           return;
         }
 
-        choose(event.target.value);
+        choose(next);
       }}
-    >
-      <option value={SYSTEM}>{t('languageSystem')}</option>
-      {languages
-        .map((option) => {
-          return <option key={option.id} value={option.id}>{option.label}</option>;
-        })}
-    </select>
+    />
   );
 };

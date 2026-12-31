@@ -1,12 +1,11 @@
 import {
   ASSISTANT_BASE_PX,
-  ASSISTANT_BLOCK_PX,
   DATE_ROW_PX,
+  FOLDED_BLOCK_PX,
   PROSE_CHARS_PER_LINE,
   PROSE_LINE_PX,
   SUMMARY_ROW_PX,
   SYSTEM_ROW_PX,
-  TOOL_USE_BLOCK_PX,
   USER_ROW_PX,
 } from '../constants';
 
@@ -32,16 +31,7 @@ const estimateText = (text: string): number => {
 };
 
 const estimateBlock = (block: AssistantBlock): number => {
-  switch (block.blockType) {
-    case 'text':
-      return estimateText(block.text);
-    case 'thinking':
-      return estimateText(block.thinking);
-    case 'tool-use':
-      return TOOL_USE_BLOCK_PX;
-    case 'redacted':
-      return ASSISTANT_BLOCK_PX;
-  }
+  return block.blockType === 'text' ? estimateText(block.text) : FOLDED_BLOCK_PX;
 };
 
 /**

@@ -2,7 +2,8 @@ import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Input } from '@burni-ui/react';
-import { Plus, X } from 'lucide-react';
+
+import { CloseIcon, PlusIcon } from '@ui/index';
 
 import type { EnvEntry } from '@services/settings/settingsService';
 
@@ -68,7 +69,7 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
                   setAdding(true);
                 }}
               >
-                <Plus className="size-3.5" />
+                <PlusIcon className="size-3.5" />
                 {t('addEnv')}
               </Button>
             </span>
@@ -121,7 +122,7 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
                       hover:bg-accent hover:text-destructive
                     "
                   >
-                    <X className="size-3" />
+                    <CloseIcon className="size-3" />
                   </button>
                 </li>
               );

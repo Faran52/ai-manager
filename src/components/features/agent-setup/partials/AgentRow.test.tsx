@@ -62,7 +62,7 @@ const renderRow = (
 };
 
 const summaryOf = (agent: string): string | null | undefined => {
-  return document.querySelector(`[data-agent="${agent}"] button`)?.textContent;
+  return document.querySelector(`[data-agent="${agent}"] [data-summary]`)?.textContent;
 };
 
 test('sums the agent up in one sentence, with no figure for what it does not record', () => {
@@ -102,14 +102,14 @@ test('sums the agent up in one sentence, with no figure for what it does not rec
   }));
 
   const summary = summaryOf('claude');
-  expect(summary).toBe('Claude Code1 MCP server, 2 rules files, 1 of 2 plugins on');
+  expect(summary).toBe('1 MCP server, 2 rules files, 1 of 2 plugins on');
 });
 
 test('leaves the sentence out where the agent records nothing', () => {
   renderRow(setup({ agent: 'cursor' }));
 
   const summary = summaryOf('cursor');
-  expect(summary).toBe('Cursor');
+  expect(summary).toBeUndefined();
 });
 
 test('keeps the detail out of the table until the row is opened', () => {
@@ -257,23 +257,31 @@ test('says nothing about credentials where the agent reports none', () => {
   expect(noCredentialsText).toBeNull();
 });
 
-test('leads the pane with why the row is flagged', () => {
+test('shows each problem without opening the card, beside the way to fix it', async () => {
+  const onOpenSettings = vi.fn();
+
   renderRow(setup(), {
     findings: [FINDING],
-    open: true,
+    untrusted: true,
+    onOpenSettings,
   });
 
-  const problemText = screen.getByText('Problem');
-  expect(problemText).toBeDefined();
-  const hookScriptIsText = screen.getByText('Hook script is missing or not executable');
-  expect(hookScriptIsText).toBeDefined();
+  const count = screen.getByText('2 problems');
+  const hookText = screen.getByText('Hook script is missing or not executable');
+  const trustText = screen.getByText('Claude Code does not trust this project yet');
+  expect(count).toBeDefined();
+  expect(hookText).toBeDefined();
+  expect(trustText).toBeDefined();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Open settings' }));
+  expect(onOpenSettings).toHaveBeenCalledOnce();
 });
 
-test('marks a flagged row and says why for a screen reader', () => {
-  renderRow(setup(), { findings: [FINDING] });
+test('says a card with nothing wrong is healthy', () => {
+  renderRow(setup());
 
-  const checkSetupText = screen.getByText('Check setup');
-  expect(checkSetupText).toBeDefined();
+  const healthyText = screen.getByText('Healthy');
+  expect(healthyText).toBeDefined();
 });
 
 test('names every server of a crowded agent rather than cutting the list', () => {

@@ -216,9 +216,15 @@ export const rowIndexForTimestamp = (
     return -1;
   }
 
+  // Compared as times: some agents write no milliseconds, and a search hit always has them.
+  const wantedMs = Date.parse(timestamp);
+
   return rows
     .findIndex((row) => {
-      return row.kind === 'entry' && row.timestamps.includes(timestamp);
+      return row.kind === 'entry' && row.timestamps
+        .some((written) => {
+          return written === timestamp || Date.parse(written) === wantedMs;
+        });
     });
 };
 

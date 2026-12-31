@@ -1,284 +1,220 @@
-import { render, screen } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
 
 import { installBindings } from '@mocks/desktopBindings';
+import { chooseRow } from '@mocks/menu';
+import { fixtureRow } from '@mocks/sessionRowFixtures';
 
 import { SidebarContextMenu } from './SidebarContextMenu';
 
-import type { SessionSummary } from '@services/history/historyService';
+import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 import type { ComponentProps } from 'react';
+import type { SessionRow } from '../utils/sessionThreadUtils';
+
+type Props = ComponentProps<typeof SidebarContextMenu>;
+
+const PROJECT: ProjectSummary = {
+  agent: 'claude',
+  id: 'p',
+  name: 'Project',
+  sessionCount: 1,
+  messageCount: 2,
+  lastActivityMs: 0,
+};
+
+const SESSION: SessionSummary = {
+  agent: 'codex',
+  actualSessionId: 'thread',
+  id: '/rollout.jsonl',
+  filePath: '/rollout.jsonl',
+  projectId: '/repo',
+  messageCount: 1,
+  firstTimestampMs: 0,
+  lastTimestampMs: 0,
+  modifiedMs: 0,
+  sizeBytes: 1,
+};
+
+const openOn = async (target: Props['target'], given: Partial<Props> = {}): Promise<HTMLElement> => {
+  render(
+    <SidebarContextMenu
+      target={target}
+      onCopied={vi.fn()}
+      onDeleteProject={vi.fn()}
+      onRenameSession={vi.fn()}
+      onSelectSession={vi.fn()}
+      onDeleteSessions={vi.fn()}
+      {...given}
+    >
+      <button type="button" data-menu-row>row</button>
+      <span>space</span>
+    </SidebarContextMenu>,
+  );
+
+  fireEvent.contextMenu(screen.getByText('row'));
+  const menu = await screen.findByRole('menu');
+
+  return menu;
+};
+
+const labels = (): readonly (string | null)[] => {
+  return screen.getAllByRole('menuitem')
+    .map((row) => {
+      return row.textContent;
+    });
+};
+
+const onProject = (project: ProjectSummary): Props['target'] => {
+  const target = {
+    kind: 'project',
+    project,
+    deletion: {
+      name: project.name,
+      path: project.actualPath,
+      projects: [project],
+      everything: true,
+    },
+  } as const;
+  return target;
+};
+
+const rowOf = (session: SessionSummary): SessionRow => {
+  return fixtureRow('row', { session });
+};
+
+const onSession = (session: SessionSummary): Props['target'] => {
+  const target = {
+    kind: 'session',
+    row: rowOf(session),
+  } as const;
+  return target;
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('renders the project actions', () => {
-  const props = {
-    position: {
-      x: 0,
-      y: 0,
-    },
-    onClose: vi.fn(),
-    onCopied: vi.fn(),
-    onDeleteProject: vi.fn(),
-    onRenameSession: vi.fn(),
-    onDeleteSession: vi.fn(),
-  };
+test('is named for a project, headed by it, and leaves out what needs a path', async () => {
+  const menu = await openOn(onProject(PROJECT));
+  const name = menu.getAttribute('aria-label');
+  const rows = labels();
 
-  const target: ComponentProps<typeof SidebarContextMenu>['target'] = {
-    kind: 'project',
-    project: {
-      agent: 'claude',
-      id: 'p',
-      name: 'Project',
-      sessionCount: 1,
-      messageCount: 2,
-      lastActivityMs: 0,
-    },
-  };
-
-  render(
-    <SidebarContextMenu
-      target={target}
-      {...props}
-    />,
-  );
-
-  const projectActionsMenu = screen.getByRole('menu', { name: 'Project actions' });
-  expect(projectActionsMenu).toBeDefined();
-  const copyProjectIdMenuitem = screen.getByRole('menuitem', { name: 'Copy project ID' });
-  expect(copyProjectIdMenuitem).toBeDefined();
-  const deleteProjectHistoryMenuitem = screen.getByRole('menuitem', { name: 'Delete project history' });
-  expect(deleteProjectHistoryMenuitem).toBeDefined();
+  expect(name).toBe('Project actions');
+  expect(menu.textContent).toContain('Project');
+  expect(rows).toEqual(['Copy project ID', 'Delete project chats']);
 });
 
-test('runs Codex resume, rename, and delete actions', async () => {
+test('copies the resume command of a session', async () => {
   const writeText = vi.fn();
-  const onRenameSession = vi.fn();
-  const onDeleteSession = vi.fn();
-  vi.stubGlobal('navigator', { clipboard: { writeText } });
-  const target: SessionSummary = {
-    agent: 'codex',
-    actualSessionId: 'thread',
-    id: '/rollout.jsonl',
-    filePath: '/rollout.jsonl',
-    projectId: '/repo',
-    messageCount: 1,
-    firstTimestampMs: 0,
-    lastTimestampMs: 0,
-    modifiedMs: 0,
-    sizeBytes: 1,
-  };
-  const secondTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
-    kind: 'session',
-    session: target,
-  };
-  const position: ComponentProps<typeof SidebarContextMenu>['position'] = {
-    x: 0,
-    y: 0,
-  };
-  const { rerender } = render(
-    <SidebarContextMenu
-      target={secondTarget}
-      position={position}
-      onClose={vi.fn()}
-      onCopied={vi.fn()}
-      onDeleteProject={vi.fn()}
-      onRenameSession={onRenameSession}
-      onDeleteSession={onDeleteSession}
-    />,
-  );
 
-  await userEvent.click(screen.getByText('Copy resume command'));
+  vi.stubGlobal('navigator', {
+    platform: '',
+    userAgent: '',
+    clipboard: { writeText },
+  });
+
+  await openOn(onSession(SESSION));
+  await chooseRow('Copy resume command');
+
   expect(writeText).toHaveBeenCalledWith("codex resume 'thread'");
-
-  const thirdTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
-    kind: 'session',
-    session: target,
-  };
-  const secondPosition: ComponentProps<typeof SidebarContextMenu>['position'] = {
-    x: 0,
-    y: 0,
-  };
-
-  rerender(
-    <SidebarContextMenu
-      target={thirdTarget}
-      position={secondPosition}
-      onClose={vi.fn()}
-      onCopied={vi.fn()}
-      onDeleteProject={vi.fn()}
-      onRenameSession={onRenameSession}
-      onDeleteSession={onDeleteSession}
-    />,
-  );
-
-  await userEvent.click(screen.getByText('Rename session in Codex CLI'));
-  expect(onRenameSession).toHaveBeenCalledWith(target);
-
-  const fourthTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
-    kind: 'session',
-    session: target,
-  };
-  const thirdPosition: ComponentProps<typeof SidebarContextMenu>['position'] = {
-    x: 0,
-    y: 0,
-  };
-
-  rerender(
-    <SidebarContextMenu
-      target={fourthTarget}
-      position={thirdPosition}
-      onClose={vi.fn()}
-      onCopied={vi.fn()}
-      onDeleteProject={vi.fn()}
-      onRenameSession={onRenameSession}
-      onDeleteSession={onDeleteSession}
-    />,
-  );
-
-  await userEvent.click(screen.getByText('Delete session'));
-  expect(onDeleteSession).toHaveBeenCalledWith(target);
 });
 
-test('names the profile a session came from in the rename action', () => {
-  const target: SessionSummary = {
+test('hands the session over to be renamed', async () => {
+  const onRenameSession = vi.fn();
+
+  await openOn(onSession(SESSION), { onRenameSession });
+  await chooseRow('Rename chat in Codex CLI');
+
+  expect(onRenameSession).toHaveBeenCalledWith(SESSION);
+});
+
+test('hands the session over to be deleted', async () => {
+  const onDeleteSessions = vi.fn();
+
+  await openOn(onSession(SESSION), { onDeleteSessions });
+  await chooseRow('Delete chat');
+
+  expect(onDeleteSessions).toHaveBeenCalledWith([SESSION]);
+});
+
+test('starts picking from the row', async () => {
+  const onSelectSession = vi.fn();
+
+  await openOn(onSession(SESSION), { onSelectSession });
+  await chooseRow('Select');
+
+  expect(onSelectSession).toHaveBeenCalledWith(rowOf(SESSION));
+});
+
+test('names the profile a session came from in the rename action', async () => {
+  const session: SessionSummary = {
+    ...SESSION,
     agent: 'claude',
-    actualSessionId: 'thread',
-    id: '/s.jsonl',
-    filePath: '/s.jsonl',
-    projectId: '/repo',
-    messageCount: 1,
-    firstTimestampMs: 0,
-    lastTimestampMs: 0,
-    modifiedMs: 0,
-    sizeBytes: 1,
     profile: 'Personal',
   };
+  await openOn(onSession(session));
+  const rows = labels();
 
-  const secondTarget: ComponentProps<typeof SidebarContextMenu>['target'] = {
-    kind: 'session',
-    session: target,
-  };
-  const position: ComponentProps<typeof SidebarContextMenu>['position'] = {
-    x: 0,
-    y: 0,
-  };
-
-  render(
-    <SidebarContextMenu
-      target={secondTarget}
-      position={position}
-      onClose={vi.fn()}
-      onCopied={vi.fn()}
-      onDeleteProject={vi.fn()}
-      onRenameSession={vi.fn()}
-      onDeleteSession={vi.fn()}
-    />,
-  );
-
-  const renameSessionInText = screen.getByText('Rename session in Claude Code Personal');
-  expect(renameSessionInText).toBeDefined();
+  expect(rows).toContain('Rename chat in Claude Code Personal');
 });
 
-test('offers neither rename nor resume where the agent has no such command', () => {
-  const target: ComponentProps<typeof SidebarContextMenu>['target'] = {
-    kind: 'session',
-    session: {
-      agent: 'pi',
-      actualSessionId: 'chat',
-      id: 'chat',
-      filePath: '/chat.json',
-      projectId: '/repo',
-      messageCount: 1,
-      firstTimestampMs: 0,
-      lastTimestampMs: 0,
-      modifiedMs: 0,
-      sizeBytes: 1,
-    },
+test('offers neither rename nor resume where the agent has no such command', async () => {
+  const session: SessionSummary = {
+    ...SESSION,
+    agent: 'pi',
   };
-  const position: ComponentProps<typeof SidebarContextMenu>['position'] = {
-    x: 0,
-    y: 0,
-  };
+  await openOn(onSession(session));
+  const rows = labels();
 
-  render(
-    <SidebarContextMenu
-      target={target}
-      position={position}
-      onClose={vi.fn()}
-      onCopied={vi.fn()}
-      onDeleteProject={vi.fn()}
-      onRenameSession={vi.fn()}
-      onDeleteSession={vi.fn()}
-    />,
-  );
-
-  const renameSessionInText = screen.queryByText(/Rename session in/u);
-  expect(renameSessionInText).toBeNull();
-  const deleteSessionText = screen.getByText('Delete session');
-  expect(deleteSessionText).toBeDefined();
-  const copyResumeCommandText = screen.queryByText('Copy resume command');
-  expect(copyResumeCommandText).toBeNull();
+  expect(rows).toEqual([
+    'Select',
+    'Copy chat ID',
+    'Copy chat file path',
+    'Delete chat',
+  ]);
 });
 
-test('names reveal for the platform', async () => {
+test.each([
+  ['MacIntel', 'Reveal in Finder'],
+  ['Win32', 'Show in File Explorer'],
+  ['Linux x86_64', 'Show in File Manager'],
+])('on %s it reads %s, and shows the folder', async (platform, name) => {
   const revealInFolder = vi.fn();
-  const onClose = vi.fn();
-  const held = navigator.platform;
-
-  const pretend = (value: string): void => {
-    Object.defineProperty(navigator, 'platform', {
-      value,
-      configurable: true,
-    });
-  };
-
-  const props = {
-    position: {
-      x: 0,
-      y: 0,
-    },
-    onClose,
-    onCopied: vi.fn(),
-    onDeleteProject: vi.fn(),
-    onRenameSession: vi.fn(),
-    onDeleteSession: vi.fn(),
-  };
-  const target = {
-    kind: 'project',
-    project: {
-      agent: 'claude',
-      id: '/repo',
-      name: 'Repo',
-      actualPath: '/repo',
-      sessionCount: 1,
-      messageCount: 2,
-      lastActivityMs: 0,
-    },
-  } as const;
-
-  const { rerender } = render(<SidebarContextMenu target={target} {...props} />);
-
-  pretend('MacIntel');
   installBindings({ revealInFolder });
-  rerender(<SidebarContextMenu target={target} {...props} />);
 
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Reveal in Finder' }));
+  vi.stubGlobal('navigator', {
+    platform,
+    userAgent: '',
+  });
+
+  const project: ProjectSummary = {
+    ...PROJECT,
+    actualPath: '/repo',
+  };
+  await openOn(onProject(project));
+  await chooseRow(name);
 
   expect(revealInFolder).toHaveBeenCalledWith('/repo');
-  expect(onClose).toHaveBeenCalled();
+});
 
-  pretend('Win32');
-  rerender(<SidebarContextMenu target={target} {...props} />);
-  const showInFileMenuitem = screen.getByRole('menuitem', { name: 'Show in File Explorer' });
-  expect(showInFileMenuitem).toBeDefined();
+test('has no menu in the space around the rows', async () => {
+  await openOn(onProject(PROJECT));
+  await userEvent.keyboard('{Escape}');
 
-  pretend('Linux x86_64');
-  rerender(<SidebarContextMenu target={target} {...props} />);
-  const menuitemShowInFileMenuitem = screen.getByRole('menuitem', { name: 'Show in File Manager' });
-  expect(menuitemShowInFileMenuitem).toBeDefined();
+  await waitFor(() => {
+    const open = screen.queryByRole('menu');
+    expect(open).toBeNull();
+  });
 
-  pretend(held);
+  const reached = fireEvent.contextMenu(screen.getByText('space'));
+  const none = screen.queryByRole('menu');
+
+  expect(reached).toBe(false);
+  expect(none).toBeNull();
 });

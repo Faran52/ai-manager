@@ -40,13 +40,22 @@ export const ReportMetrics: FC<ReportMetricsProps> = ({ stats }) => {
   ];
 
   return (
-    <dl className="flex flex-wrap gap-x-11 gap-y-4" data-report-metrics>
+    <dl
+      className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3"
+      data-report-metrics
+    >
       {figures
         .map((figure) => {
           return (
-            <div key={figure.label}>
+            <div
+              key={figure.label}
+              className="rounded-xl border border-border bg-card px-4 py-3"
+            >
               <dt className="text-body text-muted-foreground">{figure.label}</dt>
-              <dd className="font-mono text-2xl font-semibold text-foreground">
+              <dd className="
+                text-2xl font-semibold text-foreground tabular-nums
+              "
+              >
                 {figure.value}
               </dd>
             </div>

@@ -47,10 +47,10 @@ describe('levelClass', () => {
 });
 
 describe('weeksTo', () => {
-  const FRIDAY = Date.parse('2026-08-28T12:00:00Z');
+  const FRIDAY = '2026-08-28';
 
   test('lays the span out as whole weeks that end on the current one', () => {
-    const weeks = weeksTo([], FRIDAY);
+    const weeks = weeksTo([], FRIDAY, 'en');
     const last = weeks.at(-1);
 
     expect(weeks).toHaveLength(WEEKS_SHOWN);
@@ -66,7 +66,7 @@ describe('weeksTo', () => {
   });
 
   test('starts every column on a Monday', () => {
-    const every = weeksTo([], FRIDAY)
+    const every = weeksTo([], FRIDAY, 'en')
       .every((week) => {
         return new Date(`${String(week.days[0]?.date)}T00:00:00Z`).getUTCDay() === 1;
       });
@@ -74,7 +74,7 @@ describe('weeksTo', () => {
   });
 
   test('names a month on the first week that reaches it and no other', () => {
-    const named = weeksTo([], FRIDAY)
+    const named = weeksTo([], FRIDAY, 'en')
       .filter((week) => {
         return week.month != null;
       });
@@ -88,12 +88,18 @@ describe('weeksTo', () => {
     expect(new Set(mapped).size).toBe(named.length);
   });
 
+  test('names the months in the language of the app', () => {
+    const first = weeksTo([], FRIDAY, 'ja').at(0);
+
+    expect(first?.month).toBe('3月');
+  });
+
   test('carries a day its own totals and leaves the rest empty', () => {
     const weeks = weeksTo([{
       date: '2026-08-26',
       tokens: 900,
       messages: 4,
-    }], FRIDAY);
+    }], FRIDAY, 'en');
     const days = weeks
       .flatMap((week) => {
         return week.days;

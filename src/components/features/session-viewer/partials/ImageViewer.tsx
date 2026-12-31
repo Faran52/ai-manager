@@ -9,18 +9,18 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import {
-  Maximize2,
-  Minus,
-  Plus,
-  X,
-} from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { PERCENT } from '@lib/utils/formatUtils';
 import { cn } from '@utils/cnUtils';
 
-import { fadeTransition } from '@ui/index';
+import {
+  CloseIcon,
+  ExpandIcon,
+  fadeTransition,
+  MinusIcon,
+  PlusIcon,
+} from '@ui/index';
 
 export interface ImageViewerProps {
   readonly src: string;
@@ -230,7 +230,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
             disabled:opacity-35
           "
         >
-          <Minus className="size-4" />
+          <MinusIcon className="size-4" />
         </button>
         <button
           type="button"
@@ -243,7 +243,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
             hover:bg-white/10
           "
         >
-          <Maximize2 className="size-3.5" />
+          <ExpandIcon className="size-3.5" />
           {`${String(rounded)}%`}
         </button>
         <button
@@ -260,7 +260,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
             disabled:opacity-35
           "
         >
-          <Plus className="size-4" />
+          <PlusIcon className="size-4" />
         </button>
         <span className="mx-1 h-4 w-px bg-white/15" />
         <button
@@ -273,7 +273,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
             hover:bg-white/10
           "
         >
-          <X className="size-4" />
+          <CloseIcon className="size-4" />
         </button>
       </div>
       <p className="

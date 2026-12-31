@@ -7,6 +7,7 @@ import type { ProjectStats } from '@services/stats/statsService';
 
 const stats: ProjectStats = {
   projectId: 'p',
+  today: '2026-12-31',
   totals: {
     usageRecorded: true,
     sessions: 3,

@@ -210,7 +210,6 @@ and no `duration-*` class writes its own milliseconds.
 |----------------------|---------------------------------------------|--------|
 | `fadeTransition`     | opacity alone, content swapping in place     | n/a    |
 | `riseTransition`     | a figure's tile arriving in the heatmap      | 0.14   |
-| `popoverTransition`  | menus, popovers, tooltips                    | 0.04   |
 | `collapseTransition` | disclosure: a row or drawer opening          | 0      |
 | `controlTransition`  | a control answering a gesture: thumb, tab    | 0.2    |
 | `fillTransition`     | a bar growing to its value                   | 0      |
@@ -243,7 +242,7 @@ each frame reflows everything after them in the document. `BarRow` used to anima
 analytics pane holds dozens of bars, so every frame relaid out the pane. It scales now.
 
 Three exceptions are argued and accepted, not assumed. `foldTransition` on a sidebar column and
-`drawerTransition` on a companion pane each animate one bounded region whose inner content is pinned
+`drawerTransition` on the details pane each animate one bounded region whose inner content is pinned
 and clipped, so the animated box carries no reflow of its own and only its single neighbour
 relayouts. A disclosure row (`collapseTransition`, bounded height, zero bounce) is the third: the
 rows below it slide down as it opens, which is what a reader expects, not the wobble the bounce ban
@@ -267,7 +266,7 @@ shipped two of those before the headless primitives were taken, which is the who
 **State the DOM can see, not just a class.** Every component exposes its state as a data attribute:
 `data-state="open"`, `data-state="checked"`, `data-active`. The testing standard forbids asserting
 on hashed class names, and styling from an attribute keeps the state in one place instead of in a
-conditional string. Radix emits `data-state` already; hand-rolled components match it.
+conditional string. The kit emits `data-state` already; hand-rolled components match it.
 
 **Disabled is a last resort.** An action that cannot be taken is absent, not greyed out. Where
 disabled is genuinely right (a switch mid-write, a button awaiting a response) it is momentary, and
@@ -276,8 +275,8 @@ the component says why through `aria-disabled` plus visible text, never through 
 **Focus is always visible.** Every interactive element takes a ring from `--ring` on
 `:focus-visible`. No component removes an outline without replacing it.
 
-**Icon-only means tooltip, not `title`.** A control with no visible label carries a `Tooltip` and an
-`aria-label`. The native `title` attribute is not an accessible name for this purpose: it waits
+**Icon-only means tooltip, not `title`.** A control with no visible label is the kit's `IconButton`, or
+carries `useTooltip` and an `aria-label`. A list of them shares one tooltip through `controlFor`. The native `title` attribute is not an accessible name for this purpose: it waits
 about a second, cannot be styled, and never appears for a keyboard user. This applies to a
 truncation hint on text as much as to an icon button.
 
@@ -325,11 +324,8 @@ a `<span data-agent>` out is not the domain knowledge this rule guards against.
 Arrow directions are logical, not physical: in Arabic the key that opens a submenu is the one
 pointing toward it on screen. The primitives handle this; a hand-rolled one would not.
 
-Two notes worth keeping from the Radix migration. Radix names a menu after its trigger through
-`aria-labelledby`, which wins over `aria-label`, so a right-click menu anchored to an invisible
-point has to set the label *and* clear the pointer to the trigger or it has no accessible name at
-all. And a checkbox row keeps the menu open (`onSelect` prevented) because a filter list is read as a
-set, while a radio row closes it, because choosing an order is the end of the interaction.
+The right-click menu is one `ContextMenu` around the whole sidebar. A row marks itself with
+`data-menu-row` and says what it stands for; anywhere else opens nothing.
 
 ## Components
 
@@ -338,12 +334,6 @@ and its barrel is the list. These stay the app's own, each for a reason that a k
 
 | Part                    | Why it is not the kit's                                                |
 |-------------------------|------------------------------------------------------------------------|
-| `BarRow`                | the kit truncates a long label and gives no way to read the rest        |
-| `Disclosure`            | the kit mounts closed content, so a transcript would render every closed tool card |
-| `Menu`                  | the kit's cannot open at the pointer, and a row in its submenu does not report being chosen |
-| `Tooltip`               | the kit's draws its own trigger, so it cannot sit on an existing control |
-| `PaneDivider`           | the kit's owns both panes, and here the panes belong to the shell       |
-| `OutputBlock`           | it draws Markdown, which the kit's takes only as text                   |
 | `CodeBlock`, `CodeLine` | thin wrappers that hand the kit its translated copy labels              |
 
 The kit's stylesheet is outside every cascade layer, so it beats a Tailwind class that sets the same

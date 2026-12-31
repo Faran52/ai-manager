@@ -5,18 +5,27 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { EmptyState, Spinner } from '@burni-ui/react';
-import { FolderSearch } from 'lucide-react';
+import {
+  EmptyState,
+  IconButton,
+  Spinner,
+} from '@burni-ui/react';
 import { motion } from 'motion/react';
 
 import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { formatTimeAgo, tildePath } from '@utils/formatUtils';
-import { initialsOf } from '@utils/initialsUtils';
 
-import { arriveInSequence } from '@ui/index';
+import {
+  arriveInSequence,
+  FolderIcon,
+  TrashIcon,
+} from '@ui/index';
 
-import { buildProjectTree } from '../utils/projectTreeUtils';
+import { deletionOf, type ProjectDeletion } from '../utils/projectDeletionUtils';
+import { buildProjectTree, type TreeAgentBranch } from '../utils/projectTreeUtils';
+
+import { ScopeRow } from './ScopeRow';
 
 import type { ProjectSummary } from '@services/history/historyService';
 import type { AsyncStatus } from '../../history-data';
@@ -33,11 +42,16 @@ export interface ProjectTreeProps {
   readonly selectedProject: ProjectSummary | null;
   readonly nowMs: number;
   readonly onSelectProject: (project: ProjectSummary) => void;
-  readonly onOpenMenu: (event: MouseEvent, project: ProjectSummary) => void;
+  readonly onOpenMenu: (event: MouseEvent, project: ProjectSummary, deletion: ProjectDeletion) => void;
+  readonly onDelete: (deletion: ProjectDeletion) => void;
   // The per-agent tally chips under a card. Health reads the project as one
   // folder, so it leaves them off.
   readonly showActivity?: boolean;
 }
+
+const branchKey = ({ agent, projectId }: TreeAgentBranch): string => {
+  return `${agent}:${projectId}`;
+};
 
 export const ProjectTree: FC<ProjectTreeProps> = ({
   projects,
@@ -50,6 +64,7 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
   nowMs,
   onSelectProject,
   onOpenMenu,
+  onDelete,
   showActivity = true,
 }) => {
   const { t, i18n } = useTranslation('sidebar');
@@ -85,9 +100,9 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
     return (
       <div className="px-3 py-8" data-projects-empty>
         <EmptyState
-          icon={<FolderSearch />}
-          title={t('noProjectSelected')}
-          hint={t('selectProjectHint')}
+          icon={<FolderIcon />}
+          title={projects.length === 0 ? t('noProjectSelected') : t('noProjectsMatch')}
+          hint={projects.length === 0 ? t('selectProjectHint') : t('noProjectsMatchHint')}
         />
       </div>
     );
@@ -102,97 +117,120 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
       {groups
         .map((group, index) => {
           const [primaryBranch] = group.agents;
+          const sources = group.agents
+            .map((branch) => {
+              return branch.source;
+            });
+          const wholeGroup = deletionOf(group, sources);
 
           const active = group.agents
             .some((branch) => {
               return selectedProject?.agent === branch.agent && selectedProject.id === branch.projectId;
             });
 
+          const twin = groups
+            .some((other) => {
+              return other !== group && other.name === group.name;
+            });
+
+          const openMenu = (event: MouseEvent): void => {
+            const path = event.nativeEvent.composedPath();
+            const branch = group.agents
+              .find((candidate) => {
+                const key = branchKey(candidate);
+                return path
+                  .some((node) => {
+                    return node instanceof Element && node.getAttribute('data-branch') === key;
+                  });
+              });
+
+            onOpenMenu(
+              event,
+              (branch ?? primaryBranch).source,
+              branch == null ? wholeGroup : deletionOf(group, [branch.source]),
+            );
+          };
+
           return (
             <motion.li
               className="project-card"
               data-active={active}
+              data-menu-row
+              onContextMenu={openMenu}
               key={group.key}
               {...arriveInSequence(index)}
             >
-              <button
-                type="button"
-                className="project-card-heading"
-                aria-label={`${t('selectProject')}: ${group.name}`}
-                onClick={() => {
+              <ScopeRow
+                name={group.name}
+                path={group.actualPath == null ? undefined : tildePath(group.actualPath)}
+                showPath={twin}
+                sessionCount={showActivity ? group.sessionCount : undefined}
+                active={active}
+                settled={active}
+                onSelect={() => {
                   onSelectProject(primaryBranch.source);
                 }}
-                onContextMenu={(event) => {
-                  onOpenMenu(event, primaryBranch.source);
-                }}
               >
-                {/* The mark a project carries in the strip stands in for it here
-                  too: two letters where a project name has none of its own. */}
-                <span aria-hidden="true" className="project-card-badge">
-                  {initialsOf(group.name)}
+                {showActivity && group.agents.length > 1
+                  ? (
+                      <div className="project-providers">
+                        {group.agents
+                          .map((branch) => {
+                            const selected = selectedProject?.agent === branch.agent
+                              && selectedProject.id === branch.projectId;
+                            const label = agentBadgeLabel(branch.agent, branch.source.profile);
+                            // A worktree makes the same agent appear twice in one group, so
+                            // the row is named and keyed by the project it reads, not the agent.
+                            const branchName = branch.worktree == null
+                              ? label
+                              : `${label} · ${branch.worktree}`;
+
+                            const branchCount = t('sessionCount', { count: branch.sessionCount });
+
+                            return (
+                              <button
+                                type="button"
+                                className="project-provider"
+                                data-agent={branch.agent}
+                                data-selected={selected}
+                                aria-pressed={selected}
+                                aria-label={`${group.name}, ${branchName}, ${branchCount}`}
+                                title={`${branchName} · ${branchCount} · ${formatTimeAgo(
+                                  branch.lastActivityMs,
+                                  nowMs,
+                                  i18n.language,
+                                )}`}
+                                key={branchKey(branch)}
+                                data-branch={branchKey(branch)}
+                                onClick={() => {
+                                  onSelectProject(branch.source);
+                                }}
+                              >
+                                <span className="project-provider-dot" aria-hidden />
+                                <span className="project-provider-name">{label}</span>
+                                {branch.worktree != null && (
+                                  <span className="project-provider-worktree">{branch.worktree}</span>
+                                )}
+                                <span className="project-provider-count">{branch.sessionCount}</span>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    )
+                  : null}
+              </ScopeRow>
+              {showActivity && (
+                <span className="project-card-bin">
+                  <IconButton
+                    size="sm"
+                    label={t('deleteProjectChats', { name: group.name })}
+                    onClick={() => {
+                      onDelete(wholeGroup);
+                    }}
+                  >
+                    <TrashIcon className="size-3.5" />
+                  </IconButton>
                 </span>
-                <span className="project-card-name">{group.name}</span>
-                {showActivity && (
-                  <span className="project-card-total">
-                    {t('sessionCount', { count: group.sessionCount })}
-                  </span>
-                )}
-              </button>
-              {group.actualPath != null && (
-                <p
-                  dir="auto"
-                  className="project-card-path foreign-line"
-                  title={group.actualPath}
-                >
-                  {tildePath(group.actualPath)}
-                </p>
-              )}
-              {showActivity && active && (
-                <div className="project-providers">
-                  {group.agents
-                    .map((branch) => {
-                      const selected = selectedProject?.agent === branch.agent
-                        && selectedProject.id === branch.projectId;
-                      const label = agentBadgeLabel(branch.agent, branch.source.profile);
-                      // A worktree makes the same agent appear twice in one group, so
-                      // the row is named and keyed by the project it reads, not the agent.
-                      const branchName = branch.worktree == null
-                        ? label
-                        : `${label} · ${branch.worktree}`;
-
-                      const branchCount = t('sessionCount', { count: branch.sessionCount });
-
-                      return (
-                        <button
-                          type="button"
-                          className="project-provider"
-                          data-agent={branch.agent}
-                          data-selected={selected}
-                          aria-pressed={selected}
-                          aria-label={`${group.name}, ${branchName}, ${branchCount}`}
-                          title={`${branchName} · ${branchCount} · ${formatTimeAgo(
-                            branch.lastActivityMs,
-                            nowMs,
-                            i18n.language,
-                          )}`}
-                          key={`${group.key}:${branch.agent}:${branch.projectId}`}
-                          onClick={() => {
-                            onSelectProject(branch.source);
-                          }}
-                          onContextMenu={(event) => {
-                            onOpenMenu(event, branch.source);
-                          }}
-                        >
-                          <span className="project-provider-dot" aria-hidden />
-                          <span className="project-provider-name">{label}</span>
-                          {branch.worktree != null && (
-                            <span className="project-provider-worktree">{branch.worktree}</span>
-                          )}
-                          <span className="project-provider-count">{branch.sessionCount}</span>
-                        </button>
-                      );
-                    })}
-                </div>
               )}
             </motion.li>
           );

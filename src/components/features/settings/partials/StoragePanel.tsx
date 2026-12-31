@@ -15,6 +15,9 @@ import { useMutationRunner } from '@ui/index';
 
 import { heldBy } from '../utils/storageHeldUtils';
 
+import { SettingGroup } from './SettingGroup';
+import { SettingRow } from './SettingRow';
+
 import type { StorageReport } from '@services/storage/storageService';
 import type { AsyncResource } from '../../history-data';
 
@@ -59,7 +62,7 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
   };
 
   return (
-    <div className="grid gap-2 text-body" data-storage-panel>
+    <div className="grid gap-6 text-body" data-storage-panel>
       {storage.status === 'loading' && (
         <div className="flex justify-center py-2" data-storage-loading>
           <Spinner size="sm" label={t('loading', { ns: 'common' })} />
@@ -75,24 +78,28 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
       )}
 
       {shown.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p>
-              {t('storageHeld', {
-                count: shown.length,
-                size: sizeLabel(totalBytes),
-              })}
-            </p>
-            {disposable.length > 0 && (
-              <p className="text-muted-foreground">
-                {t('reclaimAvailable', { size: sizeLabel(reclaimableBytes) })}
-              </p>
-            )}
-            {report?.partial === true && (
-              <p className="text-muted-foreground">{t('storagePartial')}</p>
-            )}
-          </div>
-          {disposable.length > 0 && (
+        <SettingGroup title={t('storageHeld', {
+          count: shown.length,
+          size: sizeLabel(totalBytes),
+        })}
+        >
+          {shown
+            .map((held) => {
+              return (
+                <SettingRow key={held.agent} label={held.label}>
+                  <span className="text-ui text-muted-foreground tabular-nums">
+                    {sizeLabel(held.bytes)}
+                  </span>
+                </SettingRow>
+              );
+            })}
+          {report?.partial === true && <SettingRow label={t('storagePartial')} />}
+        </SettingGroup>
+      )}
+
+      {disposable.length > 0 && (
+        <SettingGroup title={t('storageCleanup')}>
+          <SettingRow label={t('reclaimAvailable', { size: sizeLabel(reclaimableBytes) })}>
             <Button
               size="sm"
               onClick={() => {
@@ -101,8 +108,8 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
             >
               {t('reclaimAction', { size: sizeLabel(reclaimableBytes) })}
             </Button>
-          )}
-        </div>
+          </SettingRow>
+        </SettingGroup>
       )}
 
       {notice != null && (

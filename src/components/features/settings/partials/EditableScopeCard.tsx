@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
+  Disclosure,
   Eyebrow,
   Panel,
 } from '@burni-ui/react';
-import {
-  Check,
-  Save,
-} from 'lucide-react';
 
-import { useMutationRunner } from '@ui/index';
+import {
+  CheckIcon,
+  SaveIcon,
+  useMutationRunner,
+} from '@ui/index';
 
 import { EnvEditor } from './EnvEditor';
 import { KeyChips } from './KeyChips';
@@ -122,23 +123,15 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
         }}
       />
 
-      {/*
-        Folded away: the keys this screen will not touch were the largest,
-        least actionable block on the card. Native details, nothing else needs its state.
-      */}
+      {/* Folded away: the keys this screen will not touch are the least actionable block. */}
       {scope.preservedKeys.length > 0 && (
-        <details data-preserved-keys>
-          <summary className="
-            cursor-pointer text-body text-muted-foreground
-            hover:text-foreground
-          "
-          >
-            {t('preservedCount', { count: scope.preservedKeys.length })}
-          </summary>
-          <div className="mt-2">
-            <KeyChips keys={scope.preservedKeys} />
-          </div>
-        </details>
+        <Disclosure
+          lazy
+          summary={t('preservedCount', { count: scope.preservedKeys.length })}
+          data-preserved-keys
+        >
+          <KeyChips keys={scope.preservedKeys} />
+        </Disclosure>
       )}
 
       {mutation.error.length > 0 && (
@@ -160,7 +153,11 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
             busy={mutation.busy}
             onClick={onSave}
           >
-            {saved ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
+            {saved
+              ? <CheckIcon className="size-3.5" />
+              : (
+                  <SaveIcon className="size-3.5" />
+                )}
             {saved ? t('saved') : t('save')}
           </Button>
         )}

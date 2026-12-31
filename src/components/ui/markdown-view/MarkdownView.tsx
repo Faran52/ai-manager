@@ -81,9 +81,9 @@ export const MarkdownView: FC<MarkdownViewProps> = ({
       `)}
       data-markdown-view
     >
-      <div className={cn('flex justify-end', bare
+      <div className={cn('flex', bare
         ? 'pb-1'
-        : 'border-b border-border px-2 py-1')}
+        : 'justify-end border-b border-border px-2 py-1')}
       >
         <SegmentedControl
           label={t('viewToggle')}

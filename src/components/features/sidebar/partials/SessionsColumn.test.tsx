@@ -1,5 +1,10 @@
 import { ToastProvider } from '@burni-ui/react';
-import { screen } from '@testing-library/react';
+import {
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -8,7 +13,6 @@ import {
   vi,
 } from 'vitest';
 
-import { render as rtlRender } from '@mocks/render';
 import { fixtureSession } from '@mocks/sessionRowFixtures';
 
 import { useSessionFilters } from '../hooks/useSessionFilters';
@@ -48,7 +52,7 @@ const Harness: FC<HarnessProps> = ({
   ...overrides
 }) => {
   const filters = useSessionFilters(sessions, NOW);
-  const selection = useSessionSelection(sessions, filters.visibleSessions, false);
+  const selection = useSessionSelection(filters.visibleSessions, null, false);
 
   return (
     <SessionsColumn
@@ -84,10 +88,10 @@ describe('SessionsColumn', () => {
       onSelectSession,
     });
 
-    await userEvent.type(screen.getByLabelText('Filter sessions'), 'dep');
+    await userEvent.type(screen.getByLabelText('Filter chats'), 'dep');
     const testsText = screen.queryByText('Tests');
     expect(testsText).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /Deploy/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Deploy' }));
 
     expect(onSelectSession).toHaveBeenCalledWith(sessions[0]);
   });
@@ -101,14 +105,14 @@ describe('SessionsColumn', () => {
       onDeleteSessions,
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: /Session a/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Select chats' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Session a' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }));
 
     expect(onDeleteSessions).toHaveBeenCalledWith([sessions[0]]);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel session selection' }));
-    const selectSessionsButton = screen.getByRole('button', { name: 'Select sessions' });
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    const selectSessionsButton = screen.getByRole('button', { name: 'Select chats' });
     expect(selectSessionsButton).toBeDefined();
   });
 
@@ -136,9 +140,79 @@ describe('SessionsColumn', () => {
     const threadThreadTexts = screen.getAllByText('Thread');
     expect(threadThreadTexts).toHaveLength(2);
 
-    await userEvent.click(screen.getByRole('button', { name: /Today/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Today/ }));
     const threadText = screen.queryByText('Thread');
     expect(threadText).toBeNull();
+  });
+
+  test('a shut thread is picked whole, an open one part by part, and Shift takes the rows between', async () => {
+    const onDeleteSessions = vi.fn();
+
+    const at = (id: string, hours: number, rootUuid = id): SessionSummary => {
+      return fixtureSession(id, {
+        rootUuid,
+        lastTimestampMs: NOW - (hours * 1000),
+        messageCount: 10 - hours,
+      });
+    };
+
+    const sessions = [
+      at('a', 1),
+      at('b', 2, 'root'),
+      at('b2', 3, 'root'),
+      at('c', 4),
+    ];
+    const [
+      first,
+      head,
+      part,
+      last,
+    ] = sessions;
+
+    render({
+      sessions,
+      onDeleteSessions,
+    });
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Session b' }));
+    const oneChat = screen.getByText('1 selected');
+    expect(oneChat).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }));
+    expect(onDeleteSessions).toHaveBeenLastCalledWith([head, part]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 3' }));
+
+    expect(onDeleteSessions).toHaveBeenLastCalledWith([
+      first,
+      head,
+      part,
+      last,
+    ]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Session a' }), { metaKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Session b' }), { shiftKey: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2' }));
+
+    expect(onDeleteSessions).toHaveBeenLastCalledWith([
+      first,
+      head,
+      part,
+    ]);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Today' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Today' }));
+
+    await waitFor(() => {
+      const gone = screen.queryByRole('button', { name: /^Delete/ });
+      expect(gone).toBeNull();
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: '2 parts' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Session b2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }));
+    expect(onDeleteSessions).toHaveBeenLastCalledWith([part]);
   });
 
   test('folded, its strip carries every row and unfolds on request', async () => {
@@ -153,7 +227,7 @@ describe('SessionsColumn', () => {
       },
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show chats' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
     const deployButton = screen.getByRole('button', { name: 'Deploy' });
     expect(deployButton).toBeDefined();

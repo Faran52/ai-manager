@@ -8,6 +8,10 @@
 }
 
 :root {
+  /* The settings pages' icon tiles. White sits on them in both themes. */
+  --tile-appearance: linear-gradient(#4f9df5, #2471d6);
+  --tile-storage: linear-gradient(#8b919a, #636973);
+
   /* The custom-accent swatch before a colour is picked: the six that ship, in order. */
   --accent-wheel: conic-gradient(
     from 0deg,

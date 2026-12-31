@@ -1,12 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@burni-ui/react';
-import {
-  Blocks,
-  ChevronRight,
-  SlidersHorizontal,
-  TriangleAlert,
-} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
 import { agentBadgeLabel, settingsAgents } from '@config/agents';
@@ -18,10 +12,18 @@ import {
   sizeLabel,
 } from '@utils/formatUtils';
 
-import { collapseTransition } from '@ui/index';
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  collapseTransition,
+  GridIcon,
+  SlidersIcon,
+  WarningIcon,
+} from '@ui/index';
 
 import { modelSummaryOf, PROBLEM_KEYS } from '../utils/agentSetupUtils';
 
+import { ProblemRow } from './ProblemRow';
 import { SetupGroup } from './SetupGroup';
 
 import type { AgentSetup, SetupFinding } from '@services/agents/agentsService';
@@ -31,6 +33,8 @@ export interface AgentRowProps {
   readonly setup: AgentSetup;
   readonly projectPath: string;
   readonly findings: readonly SetupFinding[];
+  // Claude holds back its tools here until its trust prompt is accepted.
+  readonly untrusted?: boolean;
   readonly nowMs: number;
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -54,6 +58,7 @@ export const AgentRow: FC<AgentRowProps> = ({
   setup,
   projectPath,
   findings,
+  untrusted = false,
   nowMs,
   open,
   onToggle,
@@ -72,7 +77,7 @@ export const AgentRow: FC<AgentRowProps> = ({
     provider,
   } = modelSummaryOf(setup.modelAuth);
   const authKey = authMethod == null ? undefined : AUTH_LABELS[authMethod];
-  const flagged = findings.length > 0;
+  const problems = findings.length + Number(untrusted);
   const hasPlugins = setup.agent === 'claude';
   const hasSettings = settingsAgents.includes(setup.agent);
   // Only what the agent records is named, never a zero.
@@ -106,13 +111,16 @@ export const AgentRow: FC<AgentRowProps> = ({
     opacity: 0,
   };
   return (
-    <li data-agent={setup.agent}>
+    <li
+      data-agent={setup.agent}
+      className="rounded-xl border border-border bg-card"
+    >
       <button
         type="button"
         aria-expanded={open}
         onClick={onToggle}
         className="
-          flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start
+          flex w-full items-center gap-3 rounded-xl px-4 py-3 text-start
           focus-visible:outline-2 focus-visible:-outline-offset-2
           focus-visible:outline-primary
         "
@@ -123,28 +131,51 @@ export const AgentRow: FC<AgentRowProps> = ({
             project-provider-dot size-2 shrink-0 rounded-full bg-current
           "
         />
-        <span className="flex w-40 shrink-0 items-center gap-1.5">
+        <span className="grid min-w-0 flex-1">
           <span className="truncate text-ui font-semibold">
             {agentBadgeLabel(setup.agent, setup.profile)}
           </span>
-          {flagged && (
-            <>
-              <TriangleAlert className="size-3.5 shrink-0 text-warn" />
-              <span className="sr-only">{t('checkSetup')}</span>
-            </>
+          {summary.length > 0 && (
+            <span className="text-body text-muted-foreground" data-summary>
+              {summary}
+            </span>
           )}
         </span>
-        <span className="
-          min-w-0 flex-1 truncate text-body text-muted-foreground
-        "
+        <span
+          className={cn(`
+            flex shrink-0 items-center gap-1.5 text-body text-muted-foreground
+          `, problems > 0 && 'text-warn')}
+          data-health={problems > 0 ? 'problem' : 'healthy'}
         >
-          {summary}
+          {problems > 0
+            ? <WarningIcon className="size-3.5" />
+            : <CheckIcon className="size-3.5" />}
+          {problems > 0 ? t('problemCount', { count: problems }) : t('statusHealthy')}
         </span>
-        <ChevronRight className={cn(`
+        <ChevronRightIcon className={cn(`
           size-3.5 shrink-0 text-faint transition-transform
         `, open && 'rotate-90')}
         />
       </button>
+
+      {problems > 0 && (
+        <ul>
+          {findings
+            .map((finding) => {
+              return (
+                <ProblemRow
+                  key={`${finding.kind}-${finding.detail}`}
+                  title={t(PROBLEM_KEYS[finding.problem])}
+                  detail={finding.detail}
+                  action={hasSettings && (
+                    <Button size="sm" onClick={onOpenSettings}>{t('openSettings')}</Button>
+                  )}
+                />
+              );
+            })}
+          {untrusted && <ProblemRow title={t('trustNeverTrusted')} detail={t('trustHint')} />}
+        </ul>
+      )}
 
       <AnimatePresence initial={false}>
         {open && (
@@ -156,23 +187,11 @@ export const AgentRow: FC<AgentRowProps> = ({
             exit={exit}
             transition={collapseTransition}
           >
-            <div className="grid gap-3 px-3 ps-7.5 pb-3.5 text-body">
+            <div className="
+              grid gap-3 border-t border-hair px-4 py-3.5 text-body
+            "
+            >
               <dl className="grid gap-2">
-                {flagged && (
-                  <SetupGroup label={t('colProblem')}>
-                    {findings
-                      .map((finding) => {
-                        return (
-                          <p
-                            key={`${finding.kind}-${finding.detail}`}
-                            className="text-warn"
-                          >
-                            {t(PROBLEM_KEYS[finding.problem])}
-                          </p>
-                        );
-                      })}
-                  </SetupGroup>
-                )}
                 {mcpServers.length > 0 && (
                   <SetupGroup label={t('mcpServers')}>
                     <span className="flex flex-wrap gap-x-4">
@@ -230,13 +249,13 @@ export const AgentRow: FC<AgentRowProps> = ({
                 <div className="flex gap-2">
                   {hasPlugins && (
                     <Button size="sm" onClick={onOpenPlugins}>
-                      <Blocks className="size-3" />
+                      <GridIcon className="size-3" />
                       {t('pluginsTitle')}
                     </Button>
                   )}
                   {hasSettings && (
                     <Button size="sm" onClick={onOpenSettings}>
-                      <SlidersHorizontal className="size-3" />
+                      <SlidersIcon className="size-3" />
                       {t('configuration')}
                     </Button>
                   )}

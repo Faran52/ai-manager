@@ -5,11 +5,13 @@ import {
 } from 'vitest';
 
 import {
+  aggregateByDay,
   aggregateSession,
+  aggregateSince,
   cachedAggregate,
   createAccumulator,
+  type DailyAggregates,
   foldAggregate,
-  type SessionAggregate,
 } from './aggregateUtils';
 
 import type {
@@ -21,7 +23,7 @@ import type {
 
 interface Counter {
   readonly calls: () => number;
-  readonly compute: () => Promise<SessionAggregate>;
+  readonly compute: () => Promise<DailyAggregates>;
 }
 
 const usage = (input: number, output: number, creation = 0, read = 0): TokenUsage => {
@@ -249,6 +251,44 @@ describe('foldAggregate', () => {
   });
 });
 
+describe('aggregateSince', () => {
+  const earlier = assistant({ blocks: [toolBlock('Read')] });
+  const later = assistant({
+    timestamp: '2026-07-03T09:00:00.000Z',
+    blocks: [toolBlock('Read'), toolBlock('Bash')],
+  });
+  const entries = [earlier, later];
+  const daily = aggregateByDay(entries);
+
+  test('adds up to the whole session without a first day', () => {
+    const whole = aggregateSince(daily, undefined);
+
+    const direct = aggregateSession(entries);
+    expect(whole).toEqual(direct);
+  });
+
+  test('counts only the days from the first one on', () => {
+    const recent = aggregateSince(daily, '2026-07-02');
+
+    const days = Object.keys(recent.days);
+    expect(days).toEqual(['2026-07-03']);
+
+    expect(recent.tools).toEqual({
+      Read: 1,
+      Bash: 1,
+    });
+
+    expect(recent.inputTokens).toBe(10);
+    expect(recent.pricing).toHaveLength(1);
+  });
+
+  test('includes the first day itself', () => {
+    const recent = aggregateSince(daily, '2026-07-03');
+
+    expect(recent.messages).toBe(1);
+  });
+});
+
 const counter = (): Counter => {
   let computed = 0;
 
@@ -260,7 +300,7 @@ const counter = (): Counter => {
       computed += 1;
 
       const secondAggregateSession = aggregateSession([assistant()]);
-      return Promise.resolve(secondAggregateSession);
+      return Promise.resolve({ '2026-07-01': secondAggregateSession });
     },
   };
   return secondCounter;

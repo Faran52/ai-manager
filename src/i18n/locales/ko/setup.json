@@ -1,6 +1,5 @@
 {
   "loadingHealth": "상태를 불러오는 중",
-  "checkSetup": "설정 확인",
   "healthy": "설정된 에이전트가 정상입니다",
   "version": "버전",
   "rules": "규칙",
@@ -15,15 +14,12 @@
   "authOauth": "OAuth",
   "authEnv": "환경 변수",
   "ruleEmpty": "비어 있음",
-  "setUpCount": "에이전트 {{total}}개 중 {{configured}}개 설정됨",
   "modelConfigured": "설정된 모델",
-  "colProblem": "문제",
-  "sessionCount_one": "세션 {{count}}개",
-  "sessionCount_other": "세션 {{count}}개",
+  "sessionCount_one": "대화 {{count}}개",
+  "sessionCount_other": "대화 {{count}}개",
   "install": "설치",
   "mcpServers": "MCP 서버",
   "openSettings": "설정 열기",
-  "notSetUpNames": "설정 안 됨: {{names}}",
   "trustHint": "신뢰 확인을 수락할 때까지 도구가 제한된 상태로 시작합니다.",
   "summaryServers_one": "MCP 서버 {{count}}개",
   "summaryServers_other": "MCP 서버 {{count}}개",
@@ -34,5 +30,10 @@
   "problemMarketplaceUnknown": "이 컴퓨터가 모르는 마켓플레이스의 플러그인이 켜져 있습니다",
   "problemMarketplaceMissing": "마켓플레이스 폴더를 더 이상 찾을 수 없습니다",
   "problemServerUnapproved": "프로젝트 MCP 서버가 승인된 적이 없어 비활성 상태입니다",
-  "problemServerMissing": "MCP 서버 명령이 없거나 실행할 수 없습니다"
+  "problemServerMissing": "MCP 서버 명령이 없거나 실행할 수 없습니다",
+  "statusHealthy": "정상",
+  "problemCount_one": "문제 {{count}}개",
+  "problemCount_other": "문제 {{count}}개",
+  "noneSetUp": "아직 설정된 에이전트가 없습니다",
+  "noneSetUpHint": "MCP 서버, 규칙 파일 또는 플러그인이 있는 에이전트가 여기에 표시됩니다."
 }

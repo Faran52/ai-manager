@@ -25,7 +25,6 @@ describe('UserTurn', () => {
     render(
       <UserTurn
         entry={base}
-        agent="claude"
         orphans={[]}
       />,
     );
@@ -44,7 +43,6 @@ describe('UserTurn', () => {
 
     render(
       <UserTurn
-        agent="claude"
         entry={entry}
         orphans={[]}
       />,
@@ -64,7 +62,6 @@ describe('UserTurn', () => {
 
     render(
       <UserTurn
-        agent="claude"
         entry={entry}
         orphans={[]}
       />,
@@ -95,7 +92,6 @@ describe('UserTurn', () => {
 
     render(
       <UserTurn
-        agent="claude"
         entry={entry}
         orphans={orphans}
       />,
@@ -116,7 +112,6 @@ test('keeps injected context collapsed beside the real user message', () => {
   };
   const { rerender } = render(
     <UserTurn
-      agent="claude"
       entry={entry}
       orphans={[]}
     />,
@@ -143,7 +138,6 @@ test('keeps injected context collapsed beside the real user message', () => {
 
   rerender(
     <UserTurn
-      agent="claude"
       entry={secondEntry}
       filters={filters}
       orphans={[]}
@@ -168,7 +162,6 @@ describe('UserTurn orphans without text', () => {
 
     render(
       <UserTurn
-        agent="claude"
         entry={entry}
         orphans={orphans}
       />,
@@ -189,7 +182,6 @@ describe('UserTurn dim meta turns', () => {
 
     render(
       <UserTurn
-        agent="claude"
         entry={entry}
         orphans={[]}
       />,
@@ -219,7 +211,6 @@ test('shows a screenshot pasted into the turn', () => {
 
   render(
     <UserTurn
-      agent="claude"
       entry={entry}
       orphans={[]}
     />,

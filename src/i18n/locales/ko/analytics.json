@@ -1,10 +1,10 @@
 {
   "activity": "활동",
   "dailyHeatmap": "일별 활동 히트맵",
-  "topSessions": "가장 큰 세션",
+  "topSessions": "가장 큰 대화",
   "models": "모델",
   "tokens": "토큰",
-  "selectProjectWithSessions": "기록된 세션이 있는 프로젝트를 선택하세요.",
+  "selectProjectWithSessions": "기록된 대화가 있는 프로젝트를 선택하세요.",
   "turn": "턴",
   "turns": "턴",
   "tryRefreshing": "헤더에서 새로고침해 보세요.",
@@ -28,5 +28,12 @@
   "unitTokensCost": "토큰, 비용",
   "unitCalls": "호출",
   "showAll": "{{total}}개 모두 보기",
-  "showFewer": "간단히 보기"
+  "showFewer": "간단히 보기",
+  "rangeLabel": "기간",
+  "range7": "7일",
+  "range30": "30일",
+  "rangeAll": "전체 기간",
+  "tokensPerDay": "하루 토큰",
+  "nothingInRange": "이 기간에는 기록이 없습니다",
+  "nothingInRangeHint": "이전 대화를 보려면 더 긴 기간을 선택하세요."
 }

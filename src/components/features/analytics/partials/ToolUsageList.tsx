@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { maxOf } from '@utils/arrayUtils';
-import { formatTokens } from '@utils/formatUtils';
+import { BarRow, type BarRowItem } from '@burni-ui/react';
 
-import { BAR_LIST_GRID, BarRow } from '@ui/index';
+import { formatTokens } from '@utils/formatUtils';
 
 import { ROWS_SHOWN } from '../constants';
 
@@ -16,30 +15,28 @@ export interface ToolUsageListProps {
 
 export const ToolUsageList: FC<ToolUsageListProps> = ({ tools }) => {
   const { t } = useTranslation('common');
-  const max = maxOf(tools, (entry) => {
-    return entry.count;
-  });
 
   if (tools.length === 0) {
     return <p className="text-body text-muted-foreground">{t('nothingRecorded')}</p>;
   }
 
+  const rows = tools
+    .slice(0, ROWS_SHOWN)
+    .map((entry) => {
+      const row: BarRowItem = {
+        key: entry.tool,
+        label: entry.tool,
+        value: entry.count,
+      };
+      return row;
+    });
+
   return (
-    <ul className={BAR_LIST_GRID} data-tool-usage>
-      {tools
-        .slice(0, ROWS_SHOWN)
-        .map((entry, index) => {
-          return (
-            <BarRow
-              index={index}
-              key={entry.tool}
-              label={entry.tool}
-              value={entry.count}
-              max={max}
-              formatValue={formatTokens}
-            />
-          );
-        })}
-    </ul>
+    <BarRow
+      label={t('tools', { ns: 'analytics' })}
+      rows={rows}
+      formatValue={formatTokens}
+      data-tool-usage
+    />
   );
 };

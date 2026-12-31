@@ -2,13 +2,12 @@ import { expect, test } from 'vitest';
 
 import {
   ASSISTANT_BASE_PX,
-  ASSISTANT_BLOCK_PX,
   DATE_ROW_PX,
+  FOLDED_BLOCK_PX,
   PROSE_CHARS_PER_LINE,
   PROSE_LINE_PX,
   SUMMARY_ROW_PX,
   SYSTEM_ROW_PX,
-  TOOL_USE_BLOCK_PX,
   USER_ROW_PX,
 } from '../constants';
 
@@ -91,7 +90,10 @@ test('estimates an assistant turn by its blocks, text by length and a run of cal
         blockType: 'text',
         text: 'a\nb',
       },
-      { blockType: 'redacted' },
+      {
+        blockType: 'thinking',
+        thinking: 'long\nand\nfolded',
+      },
       {
         blockType: 'tool-use',
         call: {
@@ -116,7 +118,7 @@ test('estimates an assistant turn by its blocks, text by length and a run of cal
       },
     ],
   }));
-  expect(row).toBe(ASSISTANT_BASE_PX + 2 * PROSE_LINE_PX + ASSISTANT_BLOCK_PX + TOOL_USE_BLOCK_PX);
+  expect(row).toBe(ASSISTANT_BASE_PX + 2 * PROSE_LINE_PX + 2 * FOLDED_BLOCK_PX);
 });
 
 test('gives a row that is no longer there a plausible height', () => {

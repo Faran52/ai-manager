@@ -1,7 +1,5 @@
-import { ToastProvider } from '@burni-ui/react';
 import {
-  act,
-  fireEvent,
+  render,
   screen,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,12 +11,9 @@ import {
   vi,
 } from 'vitest';
 
-import { render } from '@mocks/render';
-
 import { NavRail, type NavRailProps } from './NavRail';
 
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -27,21 +22,18 @@ const mount = (overrides: Partial<NavRailProps> = {}): NavRailProps => {
     flagged: 0,
     view: 'sessions',
     onViewChange: vi.fn(),
-    onReload: vi.fn(),
     ...overrides,
   };
 
   render(
-    <ToastProvider>
-      <NavRail {...props} />
-    </ToastProvider>,
+    <NavRail {...props} />,
   );
 
   return props;
 };
 
 describe('NavRail', () => {
-  test('offers the three places you work, then refresh', () => {
+  test('offers the three places you work', () => {
     mount();
 
     const mapped = screen.getAllByRole('button')
@@ -50,10 +42,9 @@ describe('NavRail', () => {
       });
 
     expect(mapped).toEqual([
-      'Sessions',
+      'Chats',
       'Analytics',
       'Health',
-      'Refresh conversation history',
     ]);
   });
 
@@ -65,7 +56,7 @@ describe('NavRail', () => {
     expect(attribute)
       .toBe('page');
 
-    const ariaCurrentAttribute = screen.getByRole('button', { name: 'Sessions' }).getAttribute('aria-current');
+    const ariaCurrentAttribute = screen.getByRole('button', { name: 'Chats' }).getAttribute('aria-current');
 
     expect(ariaCurrentAttribute)
       .toBeNull();
@@ -117,39 +108,5 @@ describe('NavRail', () => {
 
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip).toBeDefined();
-  });
-
-  test('reloads, and shows refresh progress for three seconds', async () => {
-    vi.useFakeTimers();
-    const { onReload } = mount();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh conversation history' }));
-
-    expect(onReload).toHaveBeenCalledOnce();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(50);
-    });
-
-    expect(screen.getByRole('status').textContent).toBe('Refreshing conversation history…');
-
-    const attribute = screen.getByRole('button', { name: 'Refreshing conversation history' })
-      .hasAttribute('disabled');
-    expect(attribute).toBe(true);
-
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-
-    await act(async () => {
-      await vi.runAllTimersAsync();
-    });
-
-    const refreshingConversationHistoryText = screen.queryByText('Refreshing conversation history…');
-    expect(refreshingConversationHistoryText).toBeNull();
-
-    const disabledAttribute = screen.getByRole('button', { name: 'Refresh conversation history' })
-      .hasAttribute('disabled');
-    expect(disabledAttribute).toBe(false);
   });
 });

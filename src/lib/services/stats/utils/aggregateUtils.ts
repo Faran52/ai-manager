@@ -1,4 +1,10 @@
-import { ISO_DATE_LENGTH } from '@lib/utils/formatUtils';
+import {
+  groupBy,
+  mapValues,
+  sumBy,
+} from 'es-toolkit';
+
+import { localDayOf } from '@lib/utils/dayUtils';
 import { LruCache } from '@utils/lruCacheUtils';
 
 import type { AgentId } from '@config/agents';
@@ -80,9 +86,12 @@ interface Draft {
   billingTokens: number;
 }
 
+// One transcript, a day at a time, so a report can cover any span of days.
+export type DailyAggregates = Readonly<Record<string, SessionAggregate>>;
+
 interface CachedAggregate {
   readonly fingerprint: string;
-  readonly aggregate: SessionAggregate;
+  readonly aggregate: DailyAggregates;
 }
 
 const EMPTY_USAGE: TokenUsage = {
@@ -188,13 +197,13 @@ export const aggregateSession = (
     }
 
     const tokens = entry.kind === 'assistant' ? totalTokens(entry.usage ?? EMPTY_USAGE) : 0;
-    const day = entry.timestamp.slice(0, ISO_DATE_LENGTH);
+    const day = localDayOf(entry.timestamp);
 
     if (entry.kind === 'assistant') {
       addAssistant(draft, entry, pricing, tools);
     }
 
-    if (day.length === ISO_DATE_LENGTH) {
+    if (day.length > 0) {
       addDay(days, day, tokens);
     }
   }
@@ -202,6 +211,67 @@ export const aggregateSession = (
   const sessionAggregate: SessionAggregate = {
     ...draft,
     pricing,
+    tools,
+    days,
+  };
+  return sessionAggregate;
+};
+
+export const aggregateByDay = (entries: readonly HistoryEntry[]): DailyAggregates => {
+  const byDay = groupBy(entries, (entry) => {
+    return 'timestamp' in entry ? localDayOf(entry.timestamp) : '';
+  });
+
+  return mapValues(byDay, aggregateSession);
+};
+
+// Without a first day every entry counts, a dateless one included.
+export const aggregateSince = (daily: DailyAggregates, since: string | undefined): SessionAggregate => {
+  const within = Object.entries(daily)
+    .filter(([day]) => {
+      return since == null || day >= since;
+    })
+    .map(([, aggregate]) => {
+      return aggregate;
+    });
+  const tools: Record<string, number> = {};
+  const days: Record<string, DayCount> = {};
+
+  for (const aggregate of within) {
+    Object.assign(days, aggregate.days);
+
+    for (const [tool, count] of Object.entries(aggregate.tools)) {
+      tools[tool] = (tools[tool] ?? 0) + count;
+    }
+  }
+
+  const sessionAggregate: SessionAggregate = {
+    usageRecorded: within
+      .some((aggregate) => {
+        return aggregate.usageRecorded;
+      }),
+    messages: sumBy(within, (aggregate) => {
+      return aggregate.messages;
+    }),
+    inputTokens: sumBy(within, (aggregate) => {
+      return aggregate.inputTokens;
+    }),
+    outputTokens: sumBy(within, (aggregate) => {
+      return aggregate.outputTokens;
+    }),
+    cacheCreationTokens: sumBy(within, (aggregate) => {
+      return aggregate.cacheCreationTokens;
+    }),
+    cacheReadTokens: sumBy(within, (aggregate) => {
+      return aggregate.cacheReadTokens;
+    }),
+    billingTokens: sumBy(within, (aggregate) => {
+      return aggregate.billingTokens;
+    }),
+    pricing: within
+      .flatMap((aggregate) => {
+        return aggregate.pricing;
+      }),
     tools,
     days,
   };
@@ -272,8 +342,8 @@ const fingerprintOf = (session: SessionSummary): string => {
 
 export const cachedAggregate = async (
   session: SessionSummary,
-  compute: () => Promise<SessionAggregate>,
-): Promise<SessionAggregate> => {
+  compute: () => Promise<DailyAggregates>,
+): Promise<DailyAggregates> => {
   const fingerprint = fingerprintOf(session);
   const cached = aggregates.get(session.filePath);
 

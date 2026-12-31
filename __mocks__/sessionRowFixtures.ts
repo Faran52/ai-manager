@@ -1,3 +1,4 @@
+import type { SessionSelection } from '@features/sidebar/hooks/useSessionSelection';
 import type { SessionRowContext } from '@features/sidebar/partials/SessionListRow';
 import type { SessionRow } from '@features/sidebar/utils/sessionThreadUtils';
 import type { SessionSummary } from '@services/history/historyService';
@@ -22,8 +23,10 @@ export const fixtureSession = (id: string, overrides: Partial<SessionSummary> = 
 };
 
 export const fixtureRow = (id: string, overrides: Partial<SessionRow> = {}): SessionRow => {
+  const session = overrides.session ?? fixtureSession(id);
   const sessionRow: SessionRow = {
-    session: fixtureSession(id),
+    session,
+    sessions: [session],
     threadKey: `thread-${id}`,
     partCount: 1,
     messageCount: 3,
@@ -37,18 +40,35 @@ const noop = (): void => {
   return undefined;
 };
 
+export const fixtureSelection = (overrides: Partial<SessionSelection> = {}): SessionSelection => {
+  const selection: SessionSelection = {
+    active: false,
+    selectedSessions: [],
+    visibleSessions: [],
+    stateOf: () => {
+      return false;
+    },
+    enter: noop,
+    exit: noop,
+    toggle: noop,
+    extendTo: noop,
+    ...overrides,
+  };
+  return selection;
+};
+
 export const fixtureContext = (overrides: Partial<SessionRowContext> = {}): SessionRowContext => {
   const sessionRowContext: SessionRowContext = {
     selectedFilePath: null,
-    selecting: false,
-    selectedPaths: [],
+    selection: fixtureSelection(),
     expandedThreads: [],
     projectNames: null,
     nowMs: Date.UTC(2026, 0, 3),
     onToggleThread: noop,
     onSelect: noop,
-    onToggleSelection: noop,
+    onExtendSelection: noop,
     onOpenMenu: noop,
+    onDelete: noop,
     ...overrides,
   };
   return sessionRowContext;

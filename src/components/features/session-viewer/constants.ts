@@ -1,22 +1,19 @@
 // Row heights the virtualizer starts from. rowEstimateUtils.ts explains them.
-export const DATE_ROW_PX = 32;
+export const DATE_ROW_PX = 53;
 
 export const SUMMARY_ROW_PX = 56;
 
 export const SYSTEM_ROW_PX = 72;
 
 // Everything a turn draws around its prose: the speaker line, and the padding.
-export const USER_ROW_PX = 56;
+export const USER_ROW_PX = 40;
 
-export const ASSISTANT_BASE_PX = 40;
+export const ASSISTANT_BASE_PX = 28;
 
-// A block whose height owes nothing to text: redacted thinking, and a tool call
-// summarised to its one-line header.
-export const ASSISTANT_BLOCK_PX = 48;
+// Thinking and a run of tool calls each fold to one line.
+export const FOLDED_BLOCK_PX = 28;
 
-export const TOOL_USE_BLOCK_PX = 72;
-
-export const PROSE_CHARS_PER_LINE = 90;
+export const PROSE_CHARS_PER_LINE = 100;
 
 export const PROSE_LINE_PX = 22;
 

@@ -1,6 +1,7 @@
 import { ToastProvider } from '@burni-ui/react';
 import {
   fireEvent,
+  render as rtlRender,
   screen,
   waitFor,
   within,
@@ -21,8 +22,9 @@ import {
 } from '@config/storageKeys';
 
 import { failWith, stubRequests } from '@mocks/desktopBindings';
-import { render as rtlRender } from '@mocks/render';
+import { chooseRow } from '@mocks/menu';
 
+import { useChatRequests } from './hooks/useChatRequests';
 import {
   type SidebarMutations,
   SidebarPane,
@@ -37,7 +39,7 @@ import type {
 } from 'react';
 import type { ProjectScope } from './partials';
 
-type PaneProps = Omit<SidebarPaneProps, 'scope' | 'mutations'> & ProjectScope & SidebarMutations;
+type PaneProps = Omit<SidebarPaneProps, 'scope' | 'mutations' | 'requests'> & ProjectScope & SidebarMutations;
 
 const render = (ui: ReactElement): ReturnType<typeof rtlRender> => {
   return rtlRender(<ToastProvider>{ui}</ToastProvider>);
@@ -57,7 +59,7 @@ const Pane: FC<PaneProps> = ({
   onSelectReportAgent,
   onDeleteProject,
   onRenameSession,
-  onDeleteSession,
+  onDeleteSessions,
   ...rest
 }) => {
   const scope: ProjectScope = {
@@ -68,10 +70,11 @@ const Pane: FC<PaneProps> = ({
     onSelectAllProjects,
     onSelectReportAgent,
   };
+  const requests = useChatRequests();
   const mutations: SidebarMutations = {
     onDeleteProject,
     onRenameSession,
-    onDeleteSession,
+    onDeleteSessions,
   };
 
   return (
@@ -79,6 +82,7 @@ const Pane: FC<PaneProps> = ({
       {...rest}
       scope={scope}
       mutations={mutations}
+      requests={requests}
     />
   );
 };
@@ -139,8 +143,8 @@ const base = {
   onRenameSession: () => {
     return Promise.resolve();
   },
-  onDeleteSession: () => {
-    return Promise.resolve();
+  onDeleteSessions: () => {
+    return Promise.resolve([]);
   },
 } satisfies Omit<PaneProps, 'projects' | 'sessions'>;
 
@@ -149,10 +153,12 @@ const openProject = async (name: string, agent = 'Claude Code'): Promise<void> =
 
   await userEvent.click(label);
 
+  // A folder with one agent lists none: the click on its name opened it.
   const item = label.closest('li');
+  const branch = item == null ? null : within(item).queryByText(agent);
 
-  if (item != null) {
-    await userEvent.click(within(item).getByText(agent));
+  if (branch != null) {
+    await userEvent.click(branch);
   }
 };
 
@@ -187,7 +193,7 @@ describe('SidebarPane', () => {
       />,
     );
 
-    const divider = screen.getByRole('slider', { name: 'Resize projects' });
+    const divider = screen.getByRole('separator', { name: 'Resize projects' });
 
     const attribute = divider.getAttribute('aria-valuenow');
     expect(attribute).toBe('480');
@@ -253,16 +259,16 @@ describe('SidebarPane', () => {
     const loginFixText = screen.getByText('Login fix');
     expect(loginFixText).toBeDefined();
 
-    await userEvent.type(screen.getByLabelText('Filter sessions'), 'deploy');
+    await userEvent.type(screen.getByLabelText('Filter chats'), 'deploy');
 
     const deployPipelineText = screen.getByText('Deploy pipeline');
     expect(deployPipelineText).toBeDefined();
     const secondLoginFixText = screen.queryByText('Login fix');
     expect(secondLoginFixText).toBeNull();
 
-    await userEvent.clear(screen.getByLabelText('Filter sessions'));
-    await userEvent.type(screen.getByLabelText('Filter sessions'), 'missing');
-    const noSessionsMatchText = screen.getByText('No sessions match');
+    await userEvent.clear(screen.getByLabelText('Filter chats'));
+    await userEvent.type(screen.getByLabelText('Filter chats'), 'missing');
+    const noSessionsMatchText = screen.getByText('No chats match');
     expect(noSessionsMatchText).toBeDefined();
   });
 
@@ -295,8 +301,8 @@ describe('SidebarPane', () => {
     );
 
     await openProject('webapp');
-    expect(screen.getAllByText('1 session').length).toBeGreaterThan(0);
-    const noSessionsYetText = screen.getByText('No sessions yet');
+    expect(screen.getAllByText('1 chat').length).toBeGreaterThan(0);
+    const noSessionsYetText = screen.getByText('No chats yet');
     expect(noSessionsYetText).toBeDefined();
 
     const secondProjects: ComponentProps<typeof Pane>['projects'] = [selected];
@@ -361,7 +367,7 @@ describe('SidebarPane haystack sources', () => {
       />,
     );
 
-    await userEvent.type(screen.getByLabelText('Filter sessions'), 'splines');
+    await userEvent.type(screen.getByLabelText('Filter chats'), 'splines');
 
     const reticulatingSplinesText = screen.getByText('reticulating splines');
     expect(reticulatingSplinesText).toBeDefined();
@@ -425,24 +431,25 @@ describe('SidebarPane context actions', () => {
     );
 
     fireEvent.contextMenu(screen.getByText('webapp'));
-    await userEvent.click(screen.getByText('Copy project path'));
+    await chooseRow('Copy project path');
     fireEvent.contextMenu(screen.getByText('webapp'));
-    await userEvent.click(screen.getByText('Copy project ID'));
+    await chooseRow('Copy project ID');
     fireEvent.contextMenu(screen.getByText('pathless'));
+    await screen.findByRole('menuitem', { name: 'Copy project ID' });
     const copyProjectPathText = screen.queryByText('Copy project path');
     expect(copyProjectPathText).toBeNull();
-    await userEvent.click(screen.getByText('Copy project ID'));
+    await chooseRow('Copy project ID');
 
     await userEvent.click(screen.getByText('webapp'));
     fireEvent.contextMenu(screen.getByText('Login fix'));
-    await userEvent.click(screen.getByText('Copy session ID'));
+    await chooseRow('Copy chat ID');
     fireEvent.contextMenu(screen.getByText('Login fix'));
-    await userEvent.click(screen.getByText('Copy resume command'));
+    await chooseRow('Copy resume command');
     fireEvent.contextMenu(screen.getByText('Login fix'));
-    await userEvent.click(screen.getByText('Copy session file path'));
+    await chooseRow('Copy chat file path');
     await userEvent.click(screen.getByText('pathless'));
     fireEvent.contextMenu(screen.getByText('No cwd'));
-    await userEvent.click(screen.getByText('Copy resume command'));
+    await chooseRow('Copy resume command');
 
     expect(writeText).toHaveBeenNthCalledWith(1, "/repo/team's-app");
     expect(writeText).toHaveBeenNthCalledWith(2, 'p1');
@@ -475,7 +482,7 @@ describe('SidebarPane context actions', () => {
     );
 
     fireEvent.contextMenu(screen.getByText('webapp'));
-    await userEvent.click(screen.getByText('Copy project ID'));
+    await chooseRow('Copy project ID');
 
     const srOnlyRole = document.querySelector('.sr-only[role="status"]');
     expect(srOnlyRole).toBeNull();
@@ -522,8 +529,15 @@ describe('SidebarPane context actions', () => {
 
     for (const label of items) {
       fireEvent.contextMenu(screen.getByRole('button', { name: new RegExp(label, 'u') }));
-      expect(screen.getByRole('menu').textContent).toContain(label);
-      fireEvent.keyDown(window, { key: 'Escape' });
+      const menu = await screen.findByRole('menu', { name: 'Chat actions' });
+      expect(menu.textContent).toContain(label);
+
+      await userEvent.keyboard('{Escape}');
+
+      await waitFor(() => {
+        const left = screen.queryByRole('menu');
+        expect(left).toBeNull();
+      });
     }
   });
 });
@@ -564,11 +578,66 @@ describe('SidebarPane agent and mutation actions', () => {
     await userEvent.keyboard('{Escape}');
 
     fireEvent.contextMenu(screen.getByText('claude-app'));
-    await userEvent.click(screen.getByText('Delete project history'));
-    const sourceProjectFolderText = screen.getByText(/source project folder on disk is untouched/u);
+    await chooseRow('Delete project chats');
+    const sourceProjectFolderText = screen.getByText(/^Your code/u);
     expect(sourceProjectFolderText).toBeDefined();
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
     expect(onDeleteProject).toHaveBeenCalledWith(expect.objectContaining({ id: 'claude' }));
+  });
+
+  test('deletes a folder from every agent, and asks again about what failed', async () => {
+    const codexProject: ProjectSummary = {
+      ...project('codex', 'app'),
+      agent: 'codex',
+      actualPath: '/repo/app',
+    };
+    const claudeProject: ProjectSummary = {
+      ...project('claude', 'app'),
+      actualPath: '/repo/app',
+      lastActivityMs: codexProject.lastActivityMs + 1,
+    };
+    const refusal = new Error('codex is busy');
+    const both = [claudeProject, codexProject];
+    const onDeleteProject = vi.fn<ComponentProps<typeof Pane>['onDeleteProject']>()
+      .mockResolvedValueOnce()
+      .mockRejectedValueOnce(refusal)
+      .mockResolvedValueOnce();
+
+    render(
+      <Pane
+        {...base}
+        projects={both}
+        sessions={[]}
+        onDeleteProject={onDeleteProject}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete the chats of app' }));
+    await screen.findByText('Delete all chats of app?');
+    await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
+
+    const reason = await screen.findByText('codex is busy');
+    expect(reason).toBeDefined();
+    const rest = await screen.findByText(/^Delete \d+ chats? of app\?$/u);
+    expect(rest).toBeDefined();
+
+    await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
+
+    await waitFor(() => {
+      const dialog = screen.queryByRole('alertdialog');
+      expect(dialog).toBeNull();
+    });
+
+    const order = onDeleteProject.mock.calls
+      .map(([deleted]) => {
+        return deleted.agent;
+      });
+
+    expect(order).toEqual([
+      'claude',
+      'codex',
+      'codex',
+    ]);
   });
 
   test('adds and drops agents one at a time from the project funnel', async () => {
@@ -643,7 +712,7 @@ describe('SidebarPane agent and mutation actions', () => {
     const staleText = screen.getByText('Stale');
     expect(staleText).toBeDefined();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Filter and sort sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Filter and sort chats' }));
     const dateMenuitem = await screen.findByRole('menuitem', { name: /Date/u });
     await userEvent.click(dateMenuitem);
     const lastDaysMenuitemradio = await screen.findByRole('menuitemradio', { name: 'Last 7 days' });
@@ -659,8 +728,8 @@ describe('SidebarPane agent and mutation actions', () => {
     const onRenameSession = vi.fn(() => {
       return Promise.resolve();
     });
-    const onDeleteSession = vi.fn(() => {
-      return Promise.resolve();
+    const onDeleteSessions = vi.fn(() => {
+      return Promise.resolve([]);
     });
 
     const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'app')];
@@ -672,15 +741,15 @@ describe('SidebarPane agent and mutation actions', () => {
         projects={projects}
         sessions={sessions}
         onRenameSession={onRenameSession}
-        onDeleteSession={onDeleteSession}
+        onDeleteSessions={onDeleteSessions}
       />,
     );
 
     await openProject('app');
     fireEvent.contextMenu(screen.getByText('Old title'));
-    await userEvent.click(screen.getByText('Rename session in Claude Code'));
-    await userEvent.clear(screen.getByLabelText('Session title'));
-    await userEvent.type(screen.getByLabelText('Session title'), 'New title');
+    await chooseRow('Rename chat in Claude Code');
+    await userEvent.clear(screen.getByLabelText('Chat title'));
+    await userEvent.type(screen.getByLabelText('Chat title'), 'New title');
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
     expect(onRenameSession).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'New title');
 
@@ -690,9 +759,10 @@ describe('SidebarPane agent and mutation actions', () => {
     });
 
     fireEvent.contextMenu(screen.getByText('Old title'));
-    await userEvent.click(screen.getByText('Delete session'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    expect(onDeleteSession).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+    await chooseRow('Delete chat');
+    const dialog = screen.getByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(onDeleteSessions).toHaveBeenCalledWith(sessions);
 
     await waitFor(() => {
       const dialog = screen.queryByRole('alertdialog');
@@ -701,8 +771,8 @@ describe('SidebarPane agent and mutation actions', () => {
   });
 
   test('selects multiple sessions and only offers bulk deletion', async () => {
-    const onDeleteSession = vi.fn(() => {
-      return Promise.resolve();
+    const onDeleteSessions = vi.fn(() => {
+      return Promise.resolve([]);
     });
 
     const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'app')];
@@ -716,40 +786,46 @@ describe('SidebarPane agent and mutation actions', () => {
         {...base}
         projects={projects}
         sessions={sessions}
-        onDeleteSession={onDeleteSession}
+        onDeleteSessions={onDeleteSessions}
       />,
     );
 
     await openProject('app');
-    await userEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Select chats' }));
     fireEvent.keyDown(window, { key: 'Enter' });
     fireEvent.keyDown(window, { key: 'Escape' });
-    const selectSessionsButton = screen.getByRole('button', { name: 'Select sessions' });
+    const selectSessionsButton = screen.getByRole('button', { name: 'Select chats' });
     expect(selectSessionsButton).toBeDefined();
-    await userEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Select chats' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
     const selectedText = screen.getByText('2 selected');
     expect(selectedText).toBeDefined();
-    const sidebarCheckCheckeds = document.querySelectorAll('.sidebar-check[data-checked="true"]');
+    const sidebarCheckCheckeds = document.querySelectorAll('.sidebar-row .sidebar-check[aria-checked="true"]');
     expect(sidebarCheckCheckeds).toHaveLength(2);
-    await userEvent.click(screen.getByRole('button', { name: 'Clear selected sessions' }));
-    const secondSelectedText = screen.getByText('0 selected');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
+    const secondSelectedText = screen.getByText('Select all chats');
     expect(secondSelectedText).toBeDefined();
-    const sidebarCheckSidebarCheckCheckeds = document.querySelectorAll('.sidebar-check[data-checked="false"]');
-    expect(sidebarCheckSidebarCheckCheckeds).toHaveLength(2);
+    const emptyBoxes = document.querySelectorAll('.sidebar-row .sidebar-check[aria-checked="false"]');
+    expect(emptyBoxes).toHaveLength(2);
 
-    await userEvent.click(screen.getByRole('button', { name: /First session/u }));
-    await userEvent.click(screen.getByRole('button', { name: /First session/u }));
-    await userEvent.click(screen.getByRole('button', { name: /First session/u }));
-    await userEvent.click(screen.getByRole('button', { name: /Second session/u }));
-    fireEvent.contextMenu(screen.getByText('First session'));
-    const renameInText = screen.queryByText(/Rename in/u);
-    expect(renameInText).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete 2 permanently' }));
+    await userEvent.click(screen.getByRole('button', { name: 'First session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'First session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'First session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Second session' }));
+
+    for (const row of document.querySelectorAll('[data-menu-row]')) {
+      const reached = fireEvent.contextMenu(row);
+      const menu = screen.queryByRole('menu');
+
+      expect(reached).toBe(false);
+      expect(menu).toBeNull();
+    }
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2' }));
 
     await waitFor(() => {
-      expect(onDeleteSession).toHaveBeenCalledTimes(2);
+      expect(onDeleteSessions).toHaveBeenCalledWith(sessions);
     });
 
     await waitFor(() => {
@@ -757,7 +833,7 @@ describe('SidebarPane agent and mutation actions', () => {
       expect(dialog).toBeNull();
     });
 
-    const secondSelectSessionsButton = screen.getByRole('button', { name: 'Select sessions' });
+    const secondSelectSessionsButton = screen.getByRole('button', { name: 'Select chats' });
     expect(secondSelectSessionsButton).toBeDefined();
   });
 
@@ -770,13 +846,20 @@ describe('SidebarPane agent and mutation actions', () => {
       const error = new Error('rename denied');
       return Promise.reject(error);
     });
-    const failingDelete = vi.fn(() => {
-      const error = new Error('delete denied');
-      return Promise.reject(error);
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Old title')];
+    const failingDelete = vi.fn((targets: readonly SessionSummary[]) => {
+      const failures = targets
+        .map((target) => {
+          const failure = {
+            session: target,
+            reason: 'delete denied',
+          };
+          return failure;
+        });
+      return Promise.resolve(failures);
     });
 
     const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'app')];
-    const sessions: ComponentProps<typeof Pane>['sessions'] = [session('a', 'Old title')];
 
     render(
       <Pane
@@ -785,15 +868,15 @@ describe('SidebarPane agent and mutation actions', () => {
         sessions={sessions}
         onDeleteProject={failingProjectDelete}
         onRenameSession={failingRename}
-        onDeleteSession={failingDelete}
+        onDeleteSessions={failingDelete}
       />,
     );
 
     fireEvent.contextMenu(screen.getByText('app'));
-    await userEvent.click(screen.getByText('Delete project history'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    const alert = (await screen.findByRole('alert', { hidden: true }));
-    expect(alert.textContent).toBe('project delete denied');
+    await chooseRow('Delete project chats');
+    await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
+    const alert = await screen.findByText('project delete denied');
+    expect(alert).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => {
@@ -803,10 +886,10 @@ describe('SidebarPane agent and mutation actions', () => {
 
     await openProject('app');
     fireEvent.contextMenu(screen.getByText('Old title'));
-    await userEvent.click(screen.getByText('Rename session in Claude Code'));
+    await chooseRow('Rename chat in Claude Code');
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
-    const alertAlert = (await screen.findByRole('alert', { hidden: true }));
-    expect(alertAlert.textContent).toBe('rename denied');
+    const alertAlert = await screen.findByText('rename denied');
+    expect(alertAlert).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => {
@@ -815,11 +898,11 @@ describe('SidebarPane agent and mutation actions', () => {
     });
 
     fireEvent.contextMenu(screen.getByText('Old title'));
-    await userEvent.click(screen.getByText('Delete session'));
-    await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    const secondAlert = (await screen.findByRole('alert', { hidden: true }));
-    expect(secondAlert.textContent).toBe('delete denied');
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await chooseRow('Delete chat');
+    const dialog = screen.getByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    const refusal = await screen.findByText('1 chat file could not be deleted. delete denied');
+    expect(refusal).toBeDefined();
 
     await waitFor(() => {
       const dialog = screen.queryByRole('alertdialog');
@@ -829,8 +912,43 @@ describe('SidebarPane agent and mutation actions', () => {
 });
 
 describe('SidebarPane bulk actions', () => {
+  test('picks a chat from its menu, and keeps it picked when the delete is called off', async () => {
+    const onDeleteSessions = vi.fn(() => {
+      return Promise.resolve([]);
+    });
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [
+      session('a', 'Login fix'),
+      session('b', 'Parser work'),
+    ];
+
+    render(
+      <Pane
+        {...base}
+        projects={projects}
+        sessions={sessions}
+        onDeleteSessions={onDeleteSessions}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByText('Login fix'));
+    await chooseRow('Select');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }));
+    await screen.findByRole('alertdialog');
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => {
+      const dialog = screen.queryByRole('alertdialog');
+      expect(dialog).toBeNull();
+    });
+
+    const stillPicked = screen.getByText('1 selected');
+    expect(stillPicked).toBeDefined();
+    expect(onDeleteSessions).not.toHaveBeenCalled();
+  });
+
   const enterSelection = async (): Promise<void> => {
-    await userEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Select chats' }));
   };
 
   test('exports the selected sessions to a file', async () => {
@@ -873,8 +991,8 @@ describe('SidebarPane bulk actions', () => {
     );
 
     await enterSelection();
-    await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }));
 
     await waitFor(() => {
       expect(clicked).toHaveBeenCalled();
@@ -924,8 +1042,8 @@ describe('SidebarPane bulk actions', () => {
     );
 
     await enterSelection();
-    await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }));
 
     await waitFor(() => {
       expect(names).toEqual(['sessions.md']);
@@ -977,8 +1095,8 @@ describe('SidebarPane bulk actions', () => {
     );
 
     await enterSelection();
-    await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }));
 
     await waitFor(() => {
       expect(names).toEqual(['Claude Code.md']);
@@ -1007,10 +1125,10 @@ describe('SidebarPane bulk actions', () => {
     );
 
     await enterSelection();
-    await userEvent.click(screen.getByRole('button', { name: 'Select all sessions' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Export the selected sessions' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }));
 
-    const couldNotExportText = await screen.findByText('Could not export every selected session.');
+    const couldNotExportText = await screen.findByText('Could not export every selected chat.');
     expect(couldNotExportText).toBeDefined();
   });
 });
@@ -1175,7 +1293,7 @@ describe('SidebarPane branches', () => {
       />,
     );
 
-    await userEvent.type(screen.getByLabelText('Filter sessions'), 'feat/');
+    await userEvent.type(screen.getByLabelText('Filter chats'), 'feat/');
 
     const alphaText = screen.getByText('Alpha');
     expect(alphaText).toBeDefined();
@@ -1278,7 +1396,7 @@ describe('SidebarPane collapsed columns', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Hide sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide chats' }));
 
     const strip = screen.getByRole('button', { name: 'Login fix' });
 
@@ -1294,14 +1412,13 @@ describe('SidebarPane collapsed columns', () => {
 
     expect(onSelectSession).toHaveBeenCalledWith(expect.objectContaining({ filePath: '/r/a.jsonl' }));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show chats' }));
 
-    const filterSessionsControl = screen.getByLabelText('Filter sessions');
+    const filterSessionsControl = screen.getByLabelText('Filter chats');
     expect(filterSessionsControl).toBeDefined();
 
     await waitFor(() => {
-      const loginFixButton = screen.queryByRole('button', { name: 'Login fix' });
-      expect(loginFixButton).toBeNull();
+      expect(strip.isConnected).toBe(false);
     });
   });
 
@@ -1321,7 +1438,7 @@ describe('SidebarPane collapsed columns', () => {
 
     const showProjectsButton = screen.getByRole('button', { name: 'Show projects' });
     expect(showProjectsButton).toBeDefined();
-    const showSessionsButton = screen.getByRole('button', { name: 'Show sessions' });
+    const showSessionsButton = screen.getByRole('button', { name: 'Show chats' });
     expect(showSessionsButton).toBeDefined();
     const slider = screen.queryByRole('slider');
     expect(slider).toBeNull();
@@ -1346,13 +1463,13 @@ describe('SidebarPane view scope', () => {
 
     const webappText = screen.getByText('webapp');
     expect(webappText).toBeDefined();
-    const filterSessionsControl = screen.queryByLabelText('Filter sessions');
+    const filterSessionsControl = screen.queryByLabelText('Filter chats');
     expect(filterSessionsControl).toBeNull();
     const resizeSidebarSlider = screen.queryByRole('slider', { name: 'Resize sidebar' });
     expect(resizeSidebarSlider).toBeNull();
-    const hideSessionsButton = screen.queryByRole('button', { name: 'Hide sessions' });
+    const hideSessionsButton = screen.queryByRole('button', { name: 'Hide chats' });
     expect(hideSessionsButton).toBeNull();
-    const showSessionsButton = screen.queryByRole('button', { name: 'Show sessions' });
+    const showSessionsButton = screen.queryByRole('button', { name: 'Show chats' });
     expect(showSessionsButton).toBeNull();
     const loginFixButton = screen.queryByRole('button', { name: 'Login fix' });
     expect(loginFixButton).toBeNull();
@@ -1470,7 +1587,7 @@ describe('SidebarPane view scope', () => {
 
     const selectAProjectText = screen.queryByText('Select a project');
     expect(selectAProjectText).toBeNull();
-    const noSessionsYetText = screen.getByText('No sessions yet');
+    const noSessionsYetText = screen.getByText('No chats yet');
     expect(noSessionsYetText).toBeDefined();
   });
 
@@ -1536,7 +1653,7 @@ describe('SidebarPane view scope', () => {
     const secondOrder = order();
     expect(secondOrder).toBe('late-first');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Filter and sort sessions' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Filter and sort chats' }));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Oldest first' }));
 
     const thirdOrder = order();

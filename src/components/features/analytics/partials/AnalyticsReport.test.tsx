@@ -1,4 +1,7 @@
-import { screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+} from '@testing-library/react';
 import {
   describe,
   expect,
@@ -6,14 +9,13 @@ import {
   vi,
 } from 'vitest';
 
-import { render } from '@mocks/render';
-
-import { AnalyticsReport } from './AnalyticsReport';
+import { AnalyticsReport, type AnalyticsReportProps } from './AnalyticsReport';
 
 import type { ProjectStats } from '@services/stats/statsService';
 
 const STATS: ProjectStats = {
   projectId: 'p',
+  today: '2026-12-31',
   totals: {
     usageRecorded: true,
     sessions: 3,
@@ -49,8 +51,17 @@ const STATS: ProjectStats = {
   }],
 };
 
-const report = (stats: ProjectStats = STATS): ReturnType<typeof render> => {
-  return render(<AnalyticsReport onOpenSession={vi.fn()} stats={stats} />);
+const report = (
+  stats: ProjectStats = STATS,
+  range: AnalyticsReportProps['range'] = 'all',
+): ReturnType<typeof render> => {
+  return render(
+    <AnalyticsReport
+      stats={stats}
+      range={range}
+      onOpenSession={vi.fn()}
+    />,
+  );
 };
 
 const headings = (): readonly (string | null)[] => {
@@ -70,7 +81,7 @@ describe('AnalyticsReport', () => {
       'Activity',
       'Models',
       'Tools',
-      'Biggest sessions',
+      'Biggest chats',
     ]);
 
     const costEstimatedText = screen.getByText('Cost, estimated');
@@ -96,5 +107,14 @@ describe('AnalyticsReport', () => {
     expect(turnsText).toBeDefined();
     const text = screen.queryByText('900');
     expect(text).toBeNull();
+  });
+
+  test('draws one bar for each day of a short period', () => {
+    report(STATS, '7');
+
+    const bars = document.querySelectorAll('[data-day-bars] [data-date]');
+    expect(bars).toHaveLength(7);
+    const heatmap = document.querySelector('[data-activity-heatmap]');
+    expect(heatmap).toBeNull();
   });
 });

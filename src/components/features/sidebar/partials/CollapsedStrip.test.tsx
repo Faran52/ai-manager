@@ -1,4 +1,7 @@
-import { screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   describe,
@@ -6,8 +9,6 @@ import {
   test,
   vi,
 } from 'vitest';
-
-import { render } from '@mocks/render';
 
 import { CollapsedStrip, type StripItem } from './CollapsedStrip';
 
@@ -81,8 +82,8 @@ describe('CollapsedStrip', () => {
 
     render(
       <CollapsedStrip
-        expandLabel="Show sessions"
-        listLabel="Sessions"
+        expandLabel="Show chats"
+        listLabel="Chats"
         items={items}
         onExpand={() => {
           return undefined;

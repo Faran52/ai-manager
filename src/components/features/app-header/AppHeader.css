@@ -16,9 +16,23 @@
     -webkit-app-region: drag;
   }
 
+  /* The same, for the windows whose bar is not a titlebar row. */
+  .window-handle {
+    -webkit-app-region: drag;
+  }
+
+  /* Room at the top of a window's leading pane for the traffic lights over it. */
+  .window-lead {
+    padding-top: 0.5rem;
+  }
+
+  [data-desktop="darwin"] .window-lead {
+    padding-top: 44px;
+  }
+
   /* Everything that answers a click has to keep the click. A dragged region
      swallows one, and the whole row is dragged. */
-  .titlebar :is(a, button, fieldset, input, label, select, [role="button"]) {
+  :is(.titlebar, .window-handle) :is(a, button, fieldset, input, label, select, [role="button"]) {
     -webkit-app-region: no-drag;
   }
 
@@ -84,33 +98,5 @@
   .context-chip svg {
     flex: none;
     opacity: 0.7;
-  }
-
-  .command-action {
-    display: inline-flex;
-    flex: none;
-    gap: 0.375rem;
-    align-items: center;
-    height: 1.875rem;
-    padding-inline: 0.625rem;
-    font-size: var(--text-ui);
-    color: var(--foreground-2);
-    white-space: nowrap;
-    border-radius: var(--radius-md);
-    transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
-  }
-
-  .command-action:disabled {
-    opacity: 0.5;
-  }
-
-  .command-action:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
-  }
-
-  .command-action:hover:not(:disabled) {
-    color: var(--foreground);
-    background: var(--accent);
   }
 }

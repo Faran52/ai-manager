@@ -1,10 +1,9 @@
-import { IconButton } from '@burni-ui/react';
-import { PanelLeft } from 'lucide-react';
+import { IconButton, useTooltip } from '@burni-ui/react';
 
 import { cn } from '@utils/cnUtils';
 import { initialsOf } from '@utils/initialsUtils';
 
-import { AgentMark, Tooltip } from '@ui/index';
+import { AgentMark, SidebarLeftIcon } from '@ui/index';
 
 import type { AgentId } from '@config/agents';
 import type { FC, ReactNode } from 'react';
@@ -40,6 +39,15 @@ export const CollapsedStrip: FC<CollapsedStripProps> = ({
   items,
   onExpand,
 }) => {
+  const tip = useTooltip({
+    content: (id) => {
+      return items
+        .find((item) => {
+          return item.id === id;
+        })?.label;
+    },
+  });
+
   return (
     <div className="flex w-full shrink-0 flex-col overflow-hidden">
       <div className="
@@ -51,7 +59,7 @@ export const CollapsedStrip: FC<CollapsedStripProps> = ({
           onClick={onExpand}
           size="sm"
         >
-          <PanelLeft className="size-3.5" />
+          <SidebarLeftIcon className="size-3.5" />
         </IconButton>
       </div>
       <ul aria-label={listLabel} className="min-h-0 flex-1 overflow-y-auto py-2">
@@ -59,51 +67,51 @@ export const CollapsedStrip: FC<CollapsedStripProps> = ({
           .map((item) => {
             return (
               <li key={item.id}>
-                <Tooltip content={item.label}>
-                  <button
-                    type="button"
-                    aria-label={item.label}
-                    aria-current={item.selected}
-                    onClick={item.onSelect}
-                    className={cn(`
-                      relative flex w-full justify-center py-1 transition-colors
-                      hover:bg-accent/60
-                      focus-visible:ring-2 focus-visible:ring-ring
-                      focus-visible:outline-none
-                    `, item.selected && 'bg-accent')}
-                  >
-                    {item.selected && (
-                      <span
-                        aria-hidden="true"
-                        className="
-                          absolute inset-y-1 inset-s-0 w-0.5 rounded-e-full
-                          bg-primary
+                <button
+                  {...tip.controlFor(item.id)}
+                  type="button"
+                  aria-label={item.label}
+                  aria-current={item.selected}
+                  onClick={item.onSelect}
+                  className={cn(`
+                    relative flex w-full justify-center py-1 transition-colors
+                    hover:bg-accent/60
+                    focus-visible:ring-2 focus-visible:ring-ring
+                    focus-visible:outline-none
+                  `, item.selected && 'bg-accent')}
+                >
+                  {item.selected && (
+                    <span
+                      aria-hidden="true"
+                      className="
+                        absolute inset-y-1 inset-s-0 w-0.5 rounded-e-full
+                        bg-primary
+                      "
+                    />
+                  )}
+                  {item.agent == null
+                    ? (
+                        <span className="
+                          flex size-8 items-center justify-center rounded-md
+                          bg-muted text-figure font-semibold
+                          text-muted-foreground
                         "
-                      />
-                    )}
-                    {item.agent == null
-                      ? (
-                          <span className="
-                            flex size-8 items-center justify-center rounded-md
-                            bg-muted text-figure font-semibold
-                            text-muted-foreground
-                          "
-                          >
-                            {projectMark(item)}
-                          </span>
-                        )
-                      : (
-                          <AgentMark
-                            agent={item.agent}
-                            className="size-8 text-figure"
-                          />
-                        )}
-                  </button>
-                </Tooltip>
+                        >
+                          {projectMark(item)}
+                        </span>
+                      )
+                    : (
+                        <AgentMark
+                          agent={item.agent}
+                          className="size-8 text-figure"
+                        />
+                      )}
+                </button>
               </li>
             );
           })}
       </ul>
+      {tip.surface}
     </div>
   );
 };

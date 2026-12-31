@@ -2,9 +2,10 @@ import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Input } from '@burni-ui/react';
-import { Plus, X } from 'lucide-react';
 
 import { cn } from '@utils/cnUtils';
+
+import { CloseIcon, PlusIcon } from '@ui/index';
 
 export type RuleTone = 'neutral' | 'allow' | 'deny' | 'ask';
 
@@ -91,7 +92,7 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
                   setAdding(true);
                 }}
               >
-                <Plus className="size-3.5" />
+                <PlusIcon className="size-3.5" />
                 {t('addRule')}
               </Button>
             </span>
@@ -131,7 +132,7 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
                       hover:bg-accent hover:text-destructive
                     "
                   >
-                    <X className="size-3" />
+                    <CloseIcon className="size-3" />
                   </button>
                 </li>
               );

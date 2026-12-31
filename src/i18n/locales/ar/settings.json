@@ -67,5 +67,6 @@
   "storageHeld_two": "{{size}} يشغلها وكيلان",
   "storageHeld_few": "{{size}} يشغلها {{count}} وكلاء",
   "storageHeld_many": "{{size}} يشغلها {{count}} وكيلًا",
-  "storageHeld_other": "{{size}} يشغلها {{count}} وكيل"
+  "storageHeld_other": "{{size}} يشغلها {{count}} وكيل",
+  "storageCleanup": "تنظيف"
 }

@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { FolderClosed, Search } from 'lucide-react';
+import { FolderIcon, SearchIcon } from '@ui/index';
+
+import { RefreshButton } from './RefreshButton';
 
 import type { FC, ReactNode } from 'react';
 
@@ -12,10 +14,7 @@ export interface AppHeaderProps {
   // The project the columns are scoped to, or null for the whole machine.
   readonly projectName: string | null;
   readonly onOpenSearch: () => void;
-  // A promoted control for the open thing (Copy markdown).
-  readonly actions?: ReactNode;
-  // The overflow menu, for the less-used actions.
-  readonly overflow?: ReactNode;
+  readonly onReload: () => void;
 }
 
 // The window carries no wordmark: the OS names it.
@@ -23,8 +22,7 @@ export const AppHeader: FC<AppHeaderProps> = ({
   menu,
   projectName,
   onOpenSearch,
-  actions,
-  overflow,
+  onReload,
 }) => {
   const { t } = useTranslation('common');
 
@@ -32,7 +30,7 @@ export const AppHeader: FC<AppHeaderProps> = ({
     <header className="titlebar" data-app-header>
       {menu}
       <span className="context-chip">
-        <FolderClosed className="size-3" />
+        <FolderIcon className="size-3" />
         <span className="max-w-40 truncate">{projectName ?? t('allProjects')}</span>
       </span>
 
@@ -42,7 +40,7 @@ export const AppHeader: FC<AppHeaderProps> = ({
         aria-label={t('searchAllChats')}
         className="titlebar-search"
       >
-        <Search className="size-3" />
+        <SearchIcon className="size-3" />
         {t('searchPlaceholder')}
         <kbd className="
           ms-1 rounded-xs border border-border px-1 font-mono text-eyebrow
@@ -54,8 +52,7 @@ export const AppHeader: FC<AppHeaderProps> = ({
       </button>
 
       <div className="ms-auto flex shrink-0 items-center gap-1">
-        {actions}
-        {overflow}
+        <RefreshButton onReload={onReload} />
       </div>
     </header>
   );

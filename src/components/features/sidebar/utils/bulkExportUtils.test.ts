@@ -87,21 +87,6 @@ describe('exportSessions', () => {
     expect(result.markdown).toContain('chunk 3');
   });
 
-  test('stops walking a session that never reports an end', async () => {
-    let calls = 0;
-
-    stubRequests(vi.fn(() => {
-      calls += 1;
-
-      const endlessPage = page('endless', true, calls);
-      return endlessPage;
-    }));
-
-    await exportSessions([session('a')], 'webapp', NOW);
-
-    expect(calls).toBe(20);
-  });
-
   test('counts a session it could not read rather than losing the rest', async () => {
     stubRequests(vi.fn((name: RequestName) => {
       const value = name === 'messages'

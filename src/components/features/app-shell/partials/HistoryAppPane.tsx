@@ -3,7 +3,6 @@ import { AnalyticsView } from '../../analytics';
 import { editsInSession, SessionViewer } from '../../session-viewer';
 
 import type {
-  HistoryEntry,
   ProjectSummary,
   SessionSummary,
 } from '@services/history/historyService';
@@ -14,6 +13,7 @@ import type {
   useProjectStats,
   useRecentEdits,
 } from '../../history-data';
+import type { ChatRequests } from '../../sidebar';
 import type { WorkspaceSelection } from '../hooks/useWorkspaceSelection';
 import type { OpenSessionFacts } from '../utils/openSessionUtils';
 
@@ -27,7 +27,7 @@ export interface HistoryAppPaneProps {
   readonly agentSetup: ReturnType<typeof useAgentSetup>;
   readonly stats: ReturnType<typeof useProjectStats>;
   readonly edits: ReturnType<typeof useRecentEdits>;
-  readonly onEntriesLoaded: (entries: readonly HistoryEntry[]) => void;
+  readonly requests: ChatRequests;
   readonly onPluginToggle: ComponentProps<typeof AgentSetupPanel>['onPluginToggle'];
 }
 
@@ -47,7 +47,7 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   agentSetup,
   stats,
   edits,
-  onEntriesLoaded,
+  requests,
   onPluginToggle,
 }) => {
   if (view === 'sessions') {
@@ -67,7 +67,12 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
           projectPath={selectedProject?.actualPath}
           nowMs={nowMs}
           onOpenEdit={workspace.openEditedSession}
-          onEntriesLoaded={onEntriesLoaded}
+          session={selectedSession}
+          projectName={open.project}
+          onRename={requests.onRename}
+          onDelete={(session) => {
+            requests.onDelete([session]);
+          }}
         />
       </div>
     );
@@ -78,7 +83,9 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
       <AnalyticsView
         stats={stats.data}
         status={stats.status}
-        projectName={selectedProject?.name}
+        project={selectedProject}
+        range={stats.range}
+        onRangeChange={stats.setRange}
         onOpenSession={workspace.openStatsSession}
       />
     );

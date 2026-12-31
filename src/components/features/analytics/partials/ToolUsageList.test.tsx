@@ -1,11 +1,12 @@
-import { screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+} from '@testing-library/react';
 import { expect, test } from 'vitest';
-
-import { render } from '@mocks/render';
 
 import { ToolUsageList } from './ToolUsageList';
 
-test('scales bars against the most used tool and stops at five', () => {
+test('lists the most used tools and stops at five', () => {
   const tools = [
     10,
     5,
@@ -28,17 +29,18 @@ test('scales bars against the most used tool and stops at five', () => {
     />,
   );
 
-  const fills = [...document.querySelectorAll<HTMLElement>('[data-bar-fill]')]
-    .map((bar) => {
-      return bar.dataset.barFill;
+  const list = screen.getByRole('list', { name: 'Tools' });
+  const names = [...list.children]
+    .map((row) => {
+      return row.firstElementChild?.textContent;
     });
 
-  expect(fills).toEqual([
-    '100',
-    '50',
-    '40',
-    '30',
-    '20',
+  expect(names).toEqual([
+    'tool-10',
+    'tool-5',
+    'tool-4',
+    'tool-3',
+    'tool-2',
   ]);
 
   const toolText = screen.queryByText('tool-1');
