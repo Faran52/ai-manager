@@ -2,6 +2,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   stat,
   symlink,
   writeFile,
@@ -17,11 +18,15 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   describe,
   expect,
+  onTestFinished,
   test,
   vi,
 } from 'vitest';
 
-import { type AgentRoots, resolveAgentPaths } from '../../agents/agentsService';
+import {
+  type AgentRoots,
+  resolveAgentPaths,
+} from '../../agents/agentsService';
 import { encodeReference } from '../../history/utils/cursorStoreUtils';
 
 import {
@@ -29,6 +34,8 @@ import {
   deleteSession,
   renameSession,
 } from './mutationUtils';
+
+import type { JsonObject } from '@lib/utils/jsonUtils';
 
 interface MutationFixtures {
   readonly roots: AgentRoots;
@@ -777,4 +784,84 @@ test('deletes a Codex chat from the profile that owns it and no other', async ()
     });
 
   expect(counts).toEqual([1, 0]);
+});
+
+const codexProject = async () => {
+  const fixtures = await rootsWithFiles();
+  const [root] = fixtures.roots.codex;
+
+  onTestFinished(async () => {
+    await rm(root, { recursive: true });
+    await rm(fixtures.roots.claude[0], { recursive: true });
+  });
+
+  const fileOf = async (id: string, extra: JsonObject = {}): Promise<string> => {
+    const file = join(root, 'sessions', `rollout-2026-01-02T03-04-05-${id}.jsonl`);
+    const header = {
+      type: 'session_meta',
+      timestamp: '2026-01-01T00:00:00Z',
+      payload: {
+        id,
+        cwd: '/work/app',
+        ...extra,
+      },
+    };
+    const message = {
+      type: 'response_item',
+      timestamp: '2026-01-01T00:00:00Z',
+      payload: {
+        type: 'message',
+        role: 'user',
+        content: [{
+          type: 'input_text',
+          text: 'Hi',
+        }],
+      },
+    };
+    await writeFile(file, `${JSON.stringify(header)}\n${JSON.stringify(message)}\n`);
+
+    return file;
+  };
+
+  const project = {
+    roots: fixtures.roots,
+    fileOf,
+  };
+  return project;
+};
+
+test('deletes a Codex project whose chats build on each other in one go', async () => {
+  const { roots, fileOf } = await codexProject();
+  const parent = await fileOf('parent');
+  const fork = await fileOf('fork', { history_base: { thread_id: 'parent' } });
+
+  await deleteProject(roots, {
+    agent: 'codex',
+    projectId: '/work/app',
+  });
+
+  const parentStat = stat(parent);
+  await expect(parentStat).rejects.toThrow('ENOENT');
+  const forkStat = stat(fork);
+  await expect(forkStat).rejects.toThrow('ENOENT');
+});
+
+test('accepts a Codex sub-chat that already went with its parent, and nothing else missing', async () => {
+  const { roots, fileOf } = await codexProject();
+  const other = await fileOf('other');
+
+  const folder = dirname(other);
+  const gone = deleteSession(roots, {
+    agent: 'codex',
+    filePath: join(folder, 'rollout-2026-01-02T03-04-05-child.jsonl'),
+    actualSessionId: 'child',
+  });
+  await expect(gone).resolves.toBeUndefined();
+
+  const moved = deleteSession(roots, {
+    agent: 'codex',
+    filePath: join(folder, 'elsewhere.jsonl'),
+    actualSessionId: 'other',
+  });
+  await expect(moved).rejects.toThrow('ENOENT');
 });

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import {
   appendFile,
   lstat,
@@ -13,6 +14,8 @@ import {
   relative,
 } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+
+import { filterAsync } from 'es-toolkit';
 
 import {
   type AgentId,
@@ -31,7 +34,11 @@ import {
 import { decodeReference, deleteCursorDatabaseSession } from '../../history/utils/cursorStoreUtils';
 import { forgetSessionPrompts } from '../../prompts/promptsService';
 
-import { deleteCodexThread } from './codexDeleteUtils';
+import {
+  type CodexChat,
+  deleteCodexThreads,
+  hasCodexTranscript,
+} from './codexDeleteUtils';
 
 export interface SessionMutationTarget {
   readonly agent: AgentId;
@@ -170,6 +177,46 @@ export const renameSession = async (
   await appendFile(target.filePath, `\n${line}\n`, 'utf8');
 };
 
+const deleteCodexSessions = async (
+  roots: AgentRoots,
+  targets: readonly SessionMutationTarget[],
+): Promise<void> => {
+  const chats = await Promise.all(targets
+    .map(async (target) => {
+      const filePath = await safeSessionFile(roots, target);
+      const chat: CodexChat = {
+        filePath,
+        threadId: target.actualSessionId,
+      };
+      return chat;
+    }));
+
+  for (const root of pathsFor(roots, 'codex')) {
+    const owned = await filterAsync(chats, (chat) => {
+      return containedIn([root], chat.filePath);
+    });
+
+    if (owned.length > 0) {
+      const codexHome = await realpath(root);
+      await deleteCodexThreads(codexHome, owned);
+    }
+  }
+};
+
+// Codex deletes a sub-chat with its parent, so a bulk deletion can meet one already gone.
+const isCodexSessionGone = async (roots: AgentRoots, target: SessionMutationTarget): Promise<boolean> => {
+  if (existsSync(target.filePath)) {
+    return false;
+  }
+
+  const found = await Promise.all(pathsFor(roots, 'codex')
+    .map((root) => {
+      return hasCodexTranscript(root, target.actualSessionId);
+    }));
+
+  return !found.includes(true);
+};
+
 // Deletion is permanent everywhere: the confirmation dialog is the safety net.
 export const deleteSession = async (
   roots: AgentRoots,
@@ -191,20 +238,17 @@ export const deleteSession = async (
     return;
   }
 
-  const sessionFile = await safeSessionFile(roots, target);
-
   if (target.agent === 'codex') {
-    for (const root of pathsFor(roots, 'codex')) {
-      const isOwner = await containedIn([root], sessionFile);
+    const isGone = await isCodexSessionGone(roots, target);
 
-      if (isOwner) {
-        const codexHome = await realpath(root);
-        await deleteCodexThread(codexHome, sessionFile, target.actualSessionId);
-      }
+    if (!isGone) {
+      await deleteCodexSessions(roots, [target]);
     }
 
     return;
   }
+
+  const sessionFile = await safeSessionFile(roots, target);
 
   await rm(sessionFile);
 
@@ -262,14 +306,25 @@ export const deleteProject = async (
     return;
   }
 
-  // Sequential: a shared store takes one writer at a time.
   const agentSessions = await listAgentSessions(roots, target.agent, target.projectId);
-
-  for (const session of agentSessions) {
-    await deleteSession(roots, {
-      agent: target.agent,
-      filePath: session.filePath,
-      actualSessionId: session.actualSessionId,
+  const targets = agentSessions
+    .map((session) => {
+      const mutation: SessionMutationTarget = {
+        agent: target.agent,
+        filePath: session.filePath,
+        actualSessionId: session.actualSessionId,
+      };
+      return mutation;
     });
+
+  if (target.agent === 'codex') {
+    await deleteCodexSessions(roots, targets);
+
+    return;
+  }
+
+  // Sequential: a shared store takes one writer at a time.
+  for (const session of targets) {
+    await deleteSession(roots, session);
   }
 };
