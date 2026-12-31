@@ -1,11 +1,15 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Input } from '@burni-ui/react';
+import {
+  Button,
+  Dialog,
+  Input,
+} from '@burni-ui/react';
 
 import { agentBadgeLabel } from '@config/agents';
 
-import { Modal, useLastPresent } from '@ui/index';
+import { useLastPresent } from '@ui/index';
 
 import type { SessionSummary } from '@services/history/historyService';
 
@@ -34,18 +38,20 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
     setTitle(target.title ?? target.summary ?? target.preview ?? '');
   }
 
+  const heading = target == null
+    ? t('rename', { ns: 'common' })
+    : `Rename in ${agentBadgeLabel(target.agent, target.profile)}`;
+
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={onClose}
-      title={t('rename', { ns: 'common' })}
-      widthClass="max-w-md"
+      title={heading}
     >
       {target == null
         ? null
         : (
             <form
-              className="p-5"
               onSubmit={(event) => {
                 event.preventDefault();
 
@@ -54,10 +60,7 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
                 }
               }}
             >
-              <h2 className="text-base font-semibold">
-                {`Rename in ${agentBadgeLabel(target.agent, target.profile)}`}
-              </h2>
-              <div className="mt-4">
+              <div>
                 <Input
                   value={title}
                   onValueChange={setTitle}
@@ -84,6 +87,6 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
               </div>
             </form>
           )}
-    </Modal>
+    </Dialog>
   );
 };

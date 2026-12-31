@@ -354,7 +354,7 @@ describe('HistoryApp', () => {
     await userEvent.keyboard('{Escape}');
 
     await waitFor(() => {
-      const thirdSearchHistoryControl = screen.queryByLabelText('Search history');
+      const thirdSearchHistoryControl = screen.queryByRole('textbox', { name: 'Search history' });
       expect(thirdSearchHistoryControl).toBeNull();
     });
 
@@ -805,7 +805,7 @@ describe('HistoryApp cross-view flows', () => {
 
     await userEvent.type(screen.getByLabelText('Filter projects'), '/');
 
-    const searchHistoryControl = screen.queryByLabelText('Search history');
+    const searchHistoryControl = screen.queryByRole('textbox', { name: 'Search history' });
     expect(searchHistoryControl).toBeNull();
   });
 });
@@ -897,7 +897,7 @@ describe('HistoryApp header actions', () => {
     await userEvent.keyboard('{Escape}');
 
     await waitFor(() => {
-      const searchHistoryControl = screen.queryByLabelText('Search history');
+      const searchHistoryControl = screen.queryByRole('textbox', { name: 'Search history' });
       expect(searchHistoryControl).toBeNull();
     });
   });
@@ -944,7 +944,7 @@ describe('HistoryApp project and session mutations', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
 
     await waitFor(() => {
-      const dialog = screen.queryByRole('dialog');
+      const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();
     });
 
@@ -989,7 +989,7 @@ describe('HistoryApp project and session mutations', () => {
     });
 
     await waitFor(() => {
-      const dialog = screen.queryByRole('dialog');
+      const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();
     });
 
@@ -998,7 +998,7 @@ describe('HistoryApp project and session mutations', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
 
     await waitFor(() => {
-      const dialog = screen.queryByRole('dialog');
+      const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();
     });
 
@@ -1171,7 +1171,8 @@ describe('HistoryApp keyboard shortcuts', () => {
       shiftKey: true,
     });
 
-    const dialog = within(screen.getByRole('dialog'));
+    const opened = await screen.findByRole('dialog');
+    const dialog = within(opened);
 
     const keyboardShortcutsHeading = dialog.getByRole('heading', { name: 'Keyboard shortcuts' });
     expect(keyboardShortcutsHeading).toBeDefined();

@@ -6,17 +6,13 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@burni-ui/react';
+import { Button, Dialog } from '@burni-ui/react';
 import { Search as SearchIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { projectKeyOf } from '@services/history/historyService';
 
-import {
-  arriveInSequence,
-  Eyebrow,
-  Modal,
-} from '@ui/index';
+import { arriveInSequence, Eyebrow } from '@ui/index';
 
 import { groupBySession } from './utils/hitGroupUtils';
 
@@ -57,12 +53,6 @@ export const SearchDialog: FC<SearchDialogProps> = ({
   }
 
   useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-    }
-  }, [open]);
-
-  useEffect(() => {
     window.clearTimeout(debounceRef.current);
 
     const trimmed = term.trim();
@@ -92,13 +82,17 @@ export const SearchDialog: FC<SearchDialogProps> = ({
   const hasQuery = term.trim().length >= 2;
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={onClose}
       title={t('searchAllChatsLabel')}
-      widthClass="max-w-2xl"
+      hideTitle
+      size="lg"
+      initialFocusEl={() => {
+        return inputRef.current;
+      }}
     >
-      <div className="border-b border-border px-4 py-3">
+      <div className="border-b border-border pb-3">
         <div className="flex items-center gap-2">
           <SearchIcon className="size-4 text-muted-foreground" />
           <input
@@ -130,7 +124,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
         </div>
       </div>
 
-      <div className="max-h-[55vh] overflow-y-auto p-2" data-search-results>
+      <div className="max-h-[55vh] overflow-y-auto pt-2" data-search-results>
         {!hasQuery && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
             {t('typeTwoCharacters')}
@@ -198,6 +192,6 @@ export const SearchDialog: FC<SearchDialogProps> = ({
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('noMatches')}</p>
         )}
       </div>
-    </Modal>
+    </Dialog>
   );
 };

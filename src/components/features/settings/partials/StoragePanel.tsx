@@ -1,14 +1,12 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@burni-ui/react';
-import { Trash2 } from 'lucide-react';
+import { AlertDialog, Button } from '@burni-ui/react';
 
 import { reclaimStorage } from '@lib/apis/apiClient';
 import { sizeLabel } from '@utils/formatUtils';
 
 import {
-  ConfirmDialog,
   Notice,
   Spinner,
   useMutationRunner,
@@ -110,10 +108,9 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
         <p className="text-muted-foreground" data-reclaim-notice>{notice}</p>
       )}
 
-      <ConfirmDialog
+      <AlertDialog
         open={asking}
-        icon={<Trash2 className="size-4 text-destructive" />}
-        heading={t('reclaimHeading')}
+        title={t('reclaimHeading')}
         confirmLabel={t('reclaimConfirm')}
         busyLabel={t('reclaimBusy')}
         busy={mutation.busy}
@@ -123,28 +120,24 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
         onConfirm={() => {
           void freeThem();
         }}
-        description={(
-          <>
-            <p>{t('reclaimExplain')}</p>
-            <ul className="mt-2 grid gap-0.5">
-              {disposable
-                .map((entry) => {
-                  return (
-                    <li
-                      key={entry.path}
-                      className="flex items-center gap-2 text-xs"
-                    >
-                      <span className="min-w-0 flex-1 truncate font-mono" title={entry.path}>
-                        {entry.path}
-                      </span>
-                      <span className="tabular-nums">{sizeLabel(entry.bytes)}</span>
-                    </li>
-                  );
-                })}
-            </ul>
-          </>
-        )}
-      />
+        description={t('reclaimExplain')}
+        cancelLabel={t('cancel', { ns: 'common' })}
+        intent="destructive"
+      >
+        <ul className="grid gap-0.5">
+          {disposable
+            .map((entry) => {
+              return (
+                <li key={entry.path} className="flex items-center gap-2 text-xs">
+                  <span className="min-w-0 flex-1 truncate font-mono" title={entry.path}>
+                    {entry.path}
+                  </span>
+                  <span className="tabular-nums">{sizeLabel(entry.bytes)}</span>
+                </li>
+              );
+            })}
+        </ul>
+      </AlertDialog>
     </div>
   );
 };

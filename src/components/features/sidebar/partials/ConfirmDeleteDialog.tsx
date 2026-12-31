@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
-import { Trash2, TriangleAlert } from 'lucide-react';
+import { AlertDialog } from '@burni-ui/react';
+import { TriangleAlert } from 'lucide-react';
 
 import { singleLine } from '@utils/formatUtils';
 
-import { ConfirmDialog, useLastPresent } from '@ui/index';
+import { useLastPresent } from '@ui/index';
 
 import type { SessionSummary } from '@services/history/historyService';
 import type { FC } from 'react';
@@ -34,35 +35,31 @@ export const ConfirmDeleteDialog: FC<ConfirmDeleteDialogProps> = ({
     : singleLine(first.title ?? first.summary ?? first.preview ?? first.actualSessionId, MAX_TITLE);
 
   return (
-    <ConfirmDialog
+    <AlertDialog
       open={open}
-      icon={<Trash2 className="size-4 text-destructive" />}
-      heading={count === 1 ? t('deleteSessionConfirm') : `Delete ${String(count)} sessions permanently?`}
-      description={(
-        <div className="mt-2 text-sm">
-          <p className="text-muted-foreground">
-            {count === 1
-              ? `“${title}” will be permanently deleted.`
-              : `${String(count)} selected sessions will be permanently deleted.`}
-          </p>
-          <p className="
-            mt-2 flex items-center gap-1.5 font-medium text-destructive
-          "
-          >
-            <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-            {t('cannotBeUndone')}
-          </p>
-        </div>
-      )}
+      title={count === 1 ? t('deleteSessionConfirm') : `Delete ${String(count)} sessions permanently?`}
+      description={count === 1
+        ? `“${title}” will be permanently deleted.`
+        : `${String(count)} selected sessions will be permanently deleted.`}
+      cancelLabel={t('cancel', { ns: 'common' })}
+      intent="destructive"
       confirmLabel={count === 1 ? t('deletePermanently', { ns: 'common' }) : `Delete ${String(count)} permanently`}
       busyLabel="Deleting…"
       busy={busy}
       onClose={onClose}
-      onConfirm={target == null
-        ? undefined
-        : () => {
-            onConfirm(target);
-          }}
-    />
+      onConfirm={() => {
+        if (target != null) {
+          onConfirm(target);
+        }
+      }}
+    >
+      <p className="
+        flex items-center gap-1.5 text-sm font-medium text-destructive
+      "
+      >
+        <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+        {t('cannotBeUndone')}
+      </p>
+    </AlertDialog>
   );
 };

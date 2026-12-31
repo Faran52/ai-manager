@@ -696,7 +696,7 @@ describe('SidebarPane agent and mutation actions', () => {
     expect(onDeleteSession).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
 
     await waitFor(() => {
-      const dialog = screen.queryByRole('dialog');
+      const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();
     });
   });
@@ -754,7 +754,7 @@ describe('SidebarPane agent and mutation actions', () => {
     });
 
     await waitFor(() => {
-      const dialog = screen.queryByRole('dialog');
+      const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();
     });
 
@@ -798,7 +798,7 @@ describe('SidebarPane agent and mutation actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => {
-      const dialog = screen.queryByRole('dialog');
+      const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();
     });
 
@@ -823,7 +823,7 @@ describe('SidebarPane agent and mutation actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => {
-      const dialog = screen.queryByRole('dialog');
+      const dialog = screen.queryByRole('alertdialog');
       expect(dialog).toBeNull();
     });
   });

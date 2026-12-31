@@ -1,4 +1,5 @@
 import {
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -20,17 +21,28 @@ const PROJECT: ProjectSummary = {
 };
 
 test('mounts closed without a dialog', () => {
+  const onConfirm = vi.fn();
+
   render(
     <ConfirmDeleteProjectDialog
       project={null}
       busy={false}
       onClose={vi.fn()}
-      onConfirm={vi.fn()}
+      onConfirm={onConfirm}
     />,
   );
 
-  const dialog = screen.queryByRole('dialog');
+  const dialog = screen.queryByRole('alertdialog');
   expect(dialog).toBeNull();
+
+  const hiddenButtons = screen.getAllByRole('button', { hidden: true });
+
+  hiddenButtons
+    .forEach((button) => {
+      fireEvent.click(button);
+    });
+
+  expect(onConfirm).not.toHaveBeenCalled();
 });
 
 test('names the profile the project came from', () => {
@@ -96,13 +108,13 @@ test('confirms permanent project history deletion and preserves source wording',
     />,
   );
 
-  const dialog = screen.getByRole('dialog');
+  const dialog = screen.getByRole('alertdialog');
   expect(dialog).toBeDefined();
   const secondStoredSessionsText = screen.getByText(/3 stored sessions/u);
   expect(secondStoredSessionsText).toBeDefined();
 
   await waitFor(() => {
-    const dialogDialog = screen.queryByRole('dialog');
+    const dialogDialog = screen.queryByRole('alertdialog');
     expect(dialogDialog).toBeNull();
   });
 });

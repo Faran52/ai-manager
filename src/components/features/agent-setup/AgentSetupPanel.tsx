@@ -1,7 +1,7 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@burni-ui/react';
+import { Button, Dialog } from '@burni-ui/react';
 import { HeartPulse } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -11,7 +11,6 @@ import {
   EmptyState,
   fadeTransition,
   Loader,
-  Modal,
   useMinLoad,
 } from '@ui/index';
 
@@ -210,59 +209,42 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
           })}
         </p>
       )}
-      <Modal
+      <Dialog
         open={pluginsFor != null}
         onClose={() => {
           setPluginsKey(null);
         }}
         title={t('pluginsTitle')}
-        widthClass="max-w-3xl"
+        note={`${String(enabledPlugins)}/${String(openPlugins.length)}`}
+        size="lg"
       >
-        <div className="flex max-h-[70vh] flex-col">
-          <h3
-            className="
-              flex items-baseline gap-2 border-b border-border px-3 py-2 text-sm
-              font-semibold
-            "
-          >
-            {t('pluginsTitle')}
-            {/* The dialog is already titled Plugins, so the count is only the ratio. */}
-            <span className="
-              font-mono text-xs font-normal text-muted-foreground
-            "
-            >
-              {`${String(enabledPlugins)}/${String(openPlugins.length)}`}
-            </span>
-          </h3>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-            <PluginInventory
-              plugins={openPlugins}
-              onToggle={(plugin) => {
-                return onPluginToggle(plugin, pluginsFor?.profile);
-              }}
-            />
-          </div>
+        <div className="max-h-[65vh] overflow-y-auto">
+          <PluginInventory
+            plugins={openPlugins}
+            onToggle={(plugin) => {
+              return onPluginToggle(plugin, pluginsFor?.profile);
+            }}
+          />
         </div>
-      </Modal>
-      <Modal
+      </Dialog>
+      <Dialog
         open={settingsFor != null}
         onClose={() => {
           setSettingsKey(null);
         }}
         title={t('configuration')}
-        widthClass="max-w-3xl"
-        variant="sheet"
+        closeLabel={t('close', { ns: 'common' })}
+        variant="tall"
       >
-        {/* The sheet variant gives the view a definite height to fill and
-            scroll inside; a max-height wrapper alone left h-full nothing to
-            resolve against and clipped the Save bar off the bottom. */}
-        <SettingsView
-          settings={settings}
-          projectPath={projectPath}
-          agent={settingsFor?.agent ?? 'claude'}
-          profile={settingsFor?.profile}
-        />
-      </Modal>
+        {settingsFor != null && (
+          <SettingsView
+            settings={settings}
+            projectPath={projectPath}
+            agent={settingsFor.agent}
+            profile={settingsFor.profile}
+          />
+        )}
+      </Dialog>
     </motion.div>
   );
 };

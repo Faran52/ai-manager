@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { Keyboard } from 'lucide-react';
+import { Dialog } from '@burni-ui/react';
 
 import {
   appShortcuts,
@@ -10,8 +10,6 @@ import {
 
 import { isApplePlatform } from '@utils/platformUtils';
 import { shortcutLabel } from '@utils/shortcutUtils';
-
-import { Modal } from '@ui/index';
 
 import type { FC } from 'react';
 
@@ -37,45 +35,37 @@ export const ShortcutsDialog: FC<ShortcutsDialogProps> = ({ open, onClose }) => 
   const apple = isApplePlatform();
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={onClose}
       title={t('shortcuts')}
-      widthClass="max-w-md"
+      note={t('shortcutsHint')}
     >
-      <div className="p-5">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Keyboard className="size-4 text-primary" />
-          {t('shortcuts')}
-        </h2>
-        <dl className="mt-4 grid gap-1" data-shortcut-list>
-          {shortcutOrder
-            .map((id) => {
-              return (
-                <div
-                  key={id}
-                  className="
-                    flex items-center justify-between gap-4 rounded-md px-2
-                    py-1.5
-                    odd:bg-muted/40
+      <dl className="grid gap-1" data-shortcut-list>
+        {shortcutOrder
+          .map((id) => {
+            return (
+              <div
+                key={id}
+                className="
+                  flex items-center justify-between gap-4 rounded-md px-2 py-1.5
+                  odd:bg-muted/40
+                "
+              >
+                <dt className="text-sm text-foreground">{t(LABEL_KEYS[id])}</dt>
+                <dd>
+                  <kbd className="
+                    rounded-sm border border-border bg-background px-1.5 py-0.5
+                    font-mono text-body text-muted-foreground
                   "
-                >
-                  <dt className="text-sm text-foreground">{t(LABEL_KEYS[id])}</dt>
-                  <dd>
-                    <kbd className="
-                      rounded-sm border border-border bg-background px-1.5
-                      py-0.5 font-mono text-body text-muted-foreground
-                    "
-                    >
-                      {shortcutLabel(appShortcuts[id], apple)}
-                    </kbd>
-                  </dd>
-                </div>
-              );
-            })}
-        </dl>
-        <p className="mt-4 text-xs text-muted-foreground">{t('shortcutsHint')}</p>
-      </div>
-    </Modal>
+                  >
+                    {shortcutLabel(appShortcuts[id], apple)}
+                  </kbd>
+                </dd>
+              </div>
+            );
+          })}
+      </dl>
+    </Dialog>
   );
 };

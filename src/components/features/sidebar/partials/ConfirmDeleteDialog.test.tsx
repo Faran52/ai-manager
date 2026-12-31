@@ -1,4 +1,5 @@
 import {
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -29,17 +30,28 @@ const SESSION: SessionSummary = {
 };
 
 test('mounts closed without a dialog', () => {
+  const onConfirm = vi.fn();
+
   render(
     <ConfirmDeleteDialog
       sessions={[]}
       busy={false}
       onClose={vi.fn()}
-      onConfirm={vi.fn()}
+      onConfirm={onConfirm}
     />,
   );
 
-  const dialog = screen.queryByRole('dialog');
+  const dialog = screen.queryByRole('alertdialog');
   expect(dialog).toBeNull();
+
+  const hiddenButtons = screen.getAllByRole('button', { hidden: true });
+
+  hiddenButtons
+    .forEach((button) => {
+      fireEvent.click(button);
+    });
+
+  expect(onConfirm).not.toHaveBeenCalled();
 });
 
 test('confirms permanent deletion and keeps the last target through the exit', async () => {
@@ -71,13 +83,13 @@ test('confirms permanent deletion and keeps the last target through the exit', a
     />,
   );
 
-  const dialog = screen.getByRole('dialog');
+  const dialog = screen.getByRole('alertdialog');
   expect(dialog).toBeDefined();
   const secondImportantText = screen.getByText(/Important/u);
   expect(secondImportantText).toBeDefined();
 
   await waitFor(() => {
-    const dialogDialog = screen.queryByRole('dialog');
+    const dialogDialog = screen.queryByRole('alertdialog');
     expect(dialogDialog).toBeNull();
   });
 });
