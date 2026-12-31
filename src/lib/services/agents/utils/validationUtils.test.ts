@@ -216,6 +216,53 @@ describe('validateAgentSetup', () => {
     ]);
   });
 
+  test('takes a decision about a project MCP server from any settings file', async () => {
+    const { home, project } = await newClaudeWorkspace('validate-');
+
+    await writeFile(join(project, '.mcp.json'), JSON.stringify({
+      mcpServers: {
+        user: {},
+        local: {},
+        refused: {},
+        pending: {},
+      },
+    }));
+
+    await userSettings(home, { enabledMcpjsonServers: ['user'] });
+    await projectSettings(project, { disabledMcpjsonServers: ['refused'] });
+
+    await writeFile(
+      join(project, '.claude', 'settings.local.json'),
+      JSON.stringify({ enabledMcpjsonServers: ['local'] }),
+    );
+
+    const agentSetup = await validateAgentSetup('claude', project, home);
+
+    expect(agentSetup).toEqual([expect.objectContaining({ detail: 'pending' })]);
+  });
+
+  test.each([
+    { enabledMcpjsonServers: ['shared'] },
+    { enableAllProjectMcpServers: true },
+  ])('counts an approval in the shared project file only once the folder is trusted: %o', async (settings) => {
+    const { home, project } = await newClaudeWorkspace('validate-');
+
+    await writeFile(join(project, '.mcp.json'), JSON.stringify({ mcpServers: { shared: {} } }));
+    await projectSettings(project, settings);
+
+    const untrusted = await validateAgentSetup('claude', project, home);
+
+    expect(untrusted).toEqual([expect.objectContaining({ detail: 'shared' })]);
+
+    await writeFile(join(home, '.claude.json'), JSON.stringify({
+      projects: { [project]: { hasTrustDialogAccepted: true } },
+    }));
+
+    const trusted = await validateAgentSetup('claude', project, home);
+
+    expect(trusted).toEqual([]);
+  });
+
   test('reports nothing when a project declares no MCP servers', async () => {
     const { home, project } = await newClaudeWorkspace('validate-');
 

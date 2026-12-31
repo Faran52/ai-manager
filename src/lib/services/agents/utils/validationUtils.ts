@@ -52,6 +52,14 @@ interface CodexMcpFields {
   enabled: boolean;
 }
 
+interface McpApprovals {
+  readonly projectMcp: JsonValue;
+  readonly userConfig: JsonValue;
+  readonly userSettings: JsonValue;
+  readonly projectSettings: JsonValue;
+  readonly localSettings: JsonValue;
+}
+
 const stringsAt = (parsed: JsonValue | undefined, key: string): readonly string[] => {
   const value = valueAt(parsed, key);
 
@@ -196,28 +204,60 @@ const missingMarketplaceDirs = async (
   return checked.flat();
 };
 
-const unapprovedMcp = (projectMcp: JsonValue, userConfig: JsonValue, projectPath: string): readonly SetupFinding[] => {
-  const declared = Object.keys(objectAt(projectMcp, 'mcpServers') ?? {});
-
-  if (declared.length === 0) {
-    return [];
-  }
-
+// Any settings file can approve or refuse a server, but Claude Code ignores an
+// approval committed to the project's own file until the folder is trusted.
+const unapprovedMcp = (
+  {
+    projectMcp,
+    userConfig,
+    userSettings,
+    projectSettings,
+    localSettings,
+  }: McpApprovals,
+  projectPath: string,
+): readonly SetupFinding[] => {
   const entry = objectAt(objectAt(userConfig, 'projects'), projectPath);
-  const approved = new Set(stringsAt(entry, 'enabledMcpjsonServers'));
-  const refused = new Set(stringsAt(entry, 'disabledMcpjsonServers'));
+  const trusted = valueAt(entry, 'hasTrustDialogAccepted') === true;
+  const refusing = [
+    entry,
+    userSettings,
+    projectSettings,
+    localSettings,
+  ];
+  const approving = [
+    entry,
+    userSettings,
+    localSettings,
+    ...(trusted ? [projectSettings] : []),
+  ];
+  const all = approving
+    .some((settings) => {
+      return valueAt(settings, 'enableAllProjectMcpServers') === true;
+    });
+  const decided = new Set([
+    ...approving
+      .flatMap((settings) => {
+        return stringsAt(settings, 'enabledMcpjsonServers');
+      }),
+    ...refusing
+      .flatMap((settings) => {
+        return stringsAt(settings, 'disabledMcpjsonServers');
+      }),
+  ]);
 
-  return declared
-    .flatMap((name) => {
-      const pair = approved.has(name) || refused.has(name)
-        ? []
-        : [{
-            agent: 'claude' as const,
-            kind: 'mcp' as const,
-            problem: 'serverUnapproved' as const,
-            detail: name,
-          }];
-      return pair;
+  return Object.keys(objectAt(projectMcp, 'mcpServers') ?? {})
+    .filter((name) => {
+      return !all && !decided.has(name);
+    })
+    .map((name) => {
+      const finding: SetupFinding = {
+        agent: 'claude',
+        kind: 'mcp',
+        problem: 'serverUnapproved',
+        detail: name,
+      };
+
+      return finding;
     });
 };
 
@@ -354,17 +394,22 @@ const validateClaudeSetup = async (
   const jsonFile = projectPath.length === 0
     ? null
     : readJsonFile(join(projectPath, '.claude', 'settings.json'));
+  const localFile = projectPath.length === 0
+    ? null
+    : readJsonFile(join(projectPath, '.claude', 'settings.local.json'));
   const claudeDirPath = join(claudeDir, 'plugins', 'known_marketplaces.json');
   const file = projectPath.length === 0 ? null : readJsonFile(join(projectPath, '.mcp.json'));
   const [
     userSettings,
     projectSettings,
+    localSettings,
     known,
     userConfig,
     projectMcp,
   ] = await Promise.all([
     readJsonFile(path),
     jsonFile,
+    localFile,
     readJsonFile(claudeDirPath),
     readJsonFile(userConfigPath),
     file,
@@ -382,6 +427,13 @@ const validateClaudeSetup = async (
     missingMarketplaceDirs(projectSettings, projectPath),
   ]);
 
+  const approvals: McpApprovals = {
+    projectMcp,
+    userConfig,
+    userSettings,
+    projectSettings,
+    localSettings,
+  };
   const setupFindings: readonly SetupFinding[] = [
     ...userHooks,
     ...projectHooks,
@@ -389,7 +441,7 @@ const validateClaudeSetup = async (
     ...projectDirs,
     ...unknownMarketplaces(userSettings, known),
     ...unknownMarketplaces(projectSettings, known),
-    ...unapprovedMcp(projectMcp, userConfig, projectPath),
+    ...unapprovedMcp(approvals, projectPath),
   ];
   return setupFindings;
 };
