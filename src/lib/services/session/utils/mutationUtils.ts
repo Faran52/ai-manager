@@ -31,6 +31,8 @@ import {
 import { decodeReference, deleteCursorDatabaseSession } from '../../history/utils/cursorStoreUtils';
 import { forgetSessionPrompts } from '../../prompts/promptsService';
 
+import { deleteCodexThread } from './codexDeleteUtils';
+
 export interface SessionMutationTarget {
   readonly agent: AgentId;
   readonly filePath: string;
@@ -191,6 +193,19 @@ export const deleteSession = async (
 
   const sessionFile = await safeSessionFile(roots, target);
 
+  if (target.agent === 'codex') {
+    for (const root of pathsFor(roots, 'codex')) {
+      const isOwner = await containedIn([root], sessionFile);
+
+      if (isOwner) {
+        const codexHome = await realpath(root);
+        await deleteCodexThread(codexHome, sessionFile, target.actualSessionId);
+      }
+    }
+
+    return;
+  }
+
   await rm(sessionFile);
 
   // Pi files a session's subagents in a folder that carries the session file's name.
@@ -204,19 +219,6 @@ export const deleteSession = async (
   // Only Claude Code keeps a prompt record, and only its own sessions appear in it.
   if (target.agent === 'claude') {
     await forgetSessionPrompts(target.actualSessionId, home);
-  }
-
-  if (target.agent === 'codex') {
-    const database = codexDatabase(roots);
-
-    try {
-      database
-        .prepare('DELETE FROM threads WHERE id = ?')
-        .run(target.actualSessionId);
-    }
-    finally {
-      database.close();
-    }
   }
 };
 

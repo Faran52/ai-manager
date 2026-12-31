@@ -748,3 +748,33 @@ describe('project deletion beyond a history folder', () => {
     await expect(project).rejects.toThrow('no history directory');
   });
 });
+
+test('deletes a Codex chat from the profile that owns it and no other', async () => {
+  const first = await rootsWithFiles();
+  const second = await rootsWithFiles();
+  const roots: AgentRoots = {
+    ...first.roots,
+    codex: [first.roots.codex[0], second.roots.codex[0]],
+  };
+
+  await deleteSession(roots, {
+    agent: 'codex',
+    filePath: second.codexFile,
+    actualSessionId: 'c',
+  });
+
+  const counts = roots.codex
+    .map((root) => {
+      const path = join(root, 'state_5.sqlite');
+      const database = new DatabaseSync(path);
+      const row = database
+        .prepare('SELECT count(*) AS total FROM threads')
+        .get();
+
+      database.close();
+
+      return row?.total;
+    });
+
+  expect(counts).toEqual([1, 0]);
+});
