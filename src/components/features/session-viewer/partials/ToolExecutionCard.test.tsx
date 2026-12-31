@@ -6,6 +6,8 @@ import {
   test,
 } from 'vitest';
 
+import { changedRows } from '@mocks/diffFixtures';
+
 import { ToolExecutionCard } from './ToolExecutionCard';
 
 import type { ToolCall, ToolOutcome } from '@services/history/historyService';
@@ -647,8 +649,8 @@ describe('ToolExecutionCard file changes', () => {
 
     await userEvent.click(screen.getByRole('button'));
 
-    const writtenLineText = screen.getByText('+written line');
-    expect(writtenLineText).toBeDefined();
+    const rows = changedRows();
+    expect(rows).toContain('+written line');
   });
 
   test('prefers the change the agent recorded applying', async () => {
@@ -674,9 +676,8 @@ describe('ToolExecutionCard file changes', () => {
 
     await userEvent.click(screen.getByRole('button'));
 
-    const whatLandedText = screen.getByText('+what landed');
-    expect(whatLandedText).toBeDefined();
-    const writtenLineText = screen.queryByText('+written line');
-    expect(writtenLineText).toBeNull();
+    const rows = changedRows();
+    expect(rows).toContain('+what landed');
+    expect(rows).not.toContain('+written line');
   });
 });

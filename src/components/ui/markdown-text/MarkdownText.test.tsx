@@ -26,7 +26,8 @@ describe('MarkdownText', () => {
 
     const pre = document.querySelector('pre');
 
-    expect(pre?.className).toContain('overflow-x-auto');
+    const language = document.querySelector('[data-language]')?.getAttribute('data-language');
+    expect(language).toBe('ts');
     expect(pre?.textContent).toContain('const x');
   });
 
@@ -41,7 +42,9 @@ describe('MarkdownText', () => {
 
     const inline = screen.getByText('pnpm check');
 
-    expect(inline.className).toContain('rounded');
+    expect(inline.tagName).toBe('CODE');
+    const fence = inline.closest('pre');
+    expect(fence).toBeNull();
 
     expect(document.querySelector('pre')?.textContent).toContain('let y');
   });

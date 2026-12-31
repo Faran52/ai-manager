@@ -1,4 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import {
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   expect,
@@ -7,6 +11,7 @@ import {
 } from 'vitest';
 
 import { stubRequests } from '@mocks/desktopBindings';
+import { changedRows } from '@mocks/diffFixtures';
 
 import { EditedFileList } from './EditedFileList';
 
@@ -182,14 +187,17 @@ test('opens the stored changes for the session that made them', async () => {
   await userEvent.click(screen.getByText('a.ts'));
   await userEvent.click(screen.getAllByLabelText('Show changes')[0] ?? document.body);
 
-  const writtenText = await screen.findByText('+written');
-  expect(writtenText).toBeDefined();
+  await waitFor(() => {
+    const rows = changedRows();
+    expect(rows).toContain('+written');
+  });
+
   expect(asked).toMatchObject({ sessionId: 's1' });
 
   await userEvent.click(screen.getAllByLabelText('Show changes')[0] ?? document.body);
 
-  const secondWrittenText = screen.queryByText('+written');
-  expect(secondWrittenText).toBeNull();
+  const laterRows = changedRows();
+  expect(laterRows).not.toContain('+written');
 
   vi.unstubAllGlobals();
 });

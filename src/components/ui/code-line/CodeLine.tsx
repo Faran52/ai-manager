@@ -1,3 +1,7 @@
+import { useTranslation } from 'react-i18next';
+
+import { CodeLine as KitCodeLine } from '@burni-ui/react';
+
 import type { FC } from 'react';
 
 export interface CodeLineProps {
@@ -5,16 +9,14 @@ export interface CodeLineProps {
 }
 
 export const CodeLine: FC<CodeLineProps> = ({ text }) => {
+  const { t } = useTranslation('common');
+
   return (
-    <pre
-      dir="auto"
-      className="
-        overflow-x-auto rounded-lg bg-code p-3 font-mono text-figure/relaxed
-        text-code-foreground
-      "
+    <KitCodeLine
+      text={text}
+      copyLabel={t('copy')}
+      copiedLabel={t('copied')}
       data-code-line
-    >
-      {text}
-    </pre>
+    />
   );
 };

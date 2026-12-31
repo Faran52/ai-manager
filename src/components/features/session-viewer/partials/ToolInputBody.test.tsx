@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
+import { changedRows } from '@mocks/diffFixtures';
+
 import { ToolInputBody } from './ToolInputBody';
 
 import type { ToolCall } from '@services/history/historyService';
@@ -96,8 +98,8 @@ test('shows the change a file tool asked for', () => {
     />,
   );
 
-  const writtenText = screen.getByText('+written');
-  expect(writtenText).toBeDefined();
+  const rows = changedRows();
+  expect(rows).toContain('+written');
 });
 
 test('leaves the asked-for change out once the agent recorded what it applied', () => {
@@ -112,8 +114,8 @@ test('leaves the asked-for change out once the agent recorded what it applied', 
     />,
   );
 
-  const writtenText = screen.queryByText('+written');
-  expect(writtenText).toBeNull();
+  const rows = changedRows();
+  expect(rows).not.toContain('+written');
 });
 
 test('renders an mcp call through its server identity', () => {

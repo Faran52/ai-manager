@@ -12,6 +12,7 @@ import {
 } from 'vitest';
 
 import { stubRequests } from '@mocks/desktopBindings';
+import { changedRows } from '@mocks/diffFixtures';
 
 import { FileDiffPanel } from './FileDiffPanel';
 
@@ -69,10 +70,13 @@ test('shows the change a version made against the one before it', async () => {
 
   panel();
 
-  const goneText = await screen.findByText('-gone');
-  expect(goneText).toBeDefined();
-  const addedText = screen.getByText('+added');
-  expect(addedText).toBeDefined();
+  await waitFor(() => {
+    const rows = changedRows();
+    expect(rows).toContain('-gone');
+  });
+
+  const laterRows = changedRows();
+  expect(laterRows).toContain('+added');
   const v2Button = screen.getByRole('button', { name: 'v2' });
   expect(v2Button).toBeDefined();
   const nothingIsStoredText = screen.queryByText('Nothing is stored from before this change.');

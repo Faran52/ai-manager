@@ -5,6 +5,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Diff } from '@burni-ui/react';
 import {
   AlertTriangle,
   FileCode2,
@@ -17,7 +18,7 @@ import {
 
 import { cn } from '@utils/cnUtils';
 
-import { Disclosure, PatchView } from '@ui/index';
+import { Disclosure } from '@ui/index';
 
 import { mcpToolIdentity } from '../utils/mcpToolUtils';
 import { toolSummary, type ToolTone } from '../utils/toolSummaryUtils';
@@ -125,7 +126,7 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
           {/* A recorded diff wins over the outcome text either way: Codex reports
               apply_patch as a generic call, not a file-edit, but still hands its
               patch to the outcome. */}
-          {showOutcome && outcome.patch != null && <PatchView hunks={outcome.patch} />}
+          {showOutcome && outcome.patch != null && <Diff data-patch-view hunks={outcome.patch} />}
           {showOutcome && outcome.patch == null && <OutcomeBody outcome={outcome} kind={outcomeKind} />}
           {showOutcome && silentFailure && (
             <p className="flex items-center gap-1 text-body text-destructive">

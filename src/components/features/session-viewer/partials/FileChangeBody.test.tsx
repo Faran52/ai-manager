@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 
+import { changedRows } from '@mocks/diffFixtures';
+
 import { FileChangeBody } from './FileChangeBody';
 
 import type { ComponentProps } from 'react';
@@ -20,10 +22,9 @@ test('shows a written file as an addition throughout', () => {
 
   const repoNewTsText = screen.getByText('/repo/new.ts');
   expect(repoNewTsText).toBeDefined();
-  const firstText = screen.getByText('+first');
-  expect(firstText).toBeDefined();
-  const secondText = screen.getByText('+second');
-  expect(secondText).toBeDefined();
+  const rows = changedRows();
+  expect(rows).toContain('+first');
+  expect(rows).toContain('+second');
 });
 
 test('shows an edit as the replacement it is', () => {
@@ -41,10 +42,9 @@ test('shows an edit as the replacement it is', () => {
     />,
   );
 
-  const constAText = screen.getByText('-const a = 1;');
-  expect(constAText).toBeDefined();
-  const secondConstAText = screen.getByText('+const a = 2;');
-  expect(secondConstAText).toBeDefined();
+  const rows = changedRows();
+  expect(rows).toContain('-const a = 1;');
+  expect(rows).toContain('+const a = 2;');
 });
 
 test('shows every edit of a batch', () => {
@@ -71,10 +71,9 @@ test('shows every edit of a batch', () => {
     />,
   );
 
-  const oneText = screen.getByText('-one');
-  expect(oneText).toBeDefined();
-  const dosText = screen.getByText('+dos');
-  expect(dosText).toBeDefined();
+  const rows = changedRows();
+  expect(rows).toContain('-one');
+  expect(rows).toContain('+dos');
 });
 
 test('says so when the call described no change at all', () => {

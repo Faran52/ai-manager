@@ -14,7 +14,7 @@ test('highlights a fenced code block', () => {
 test('renders repeated and empty lines without key collisions', () => {
   render(<CodeBlock code={'}\n}\n\n}'} language="typescript" />);
 
-  const lines = document.querySelectorAll('.token-line');
+  const lines = document.querySelectorAll('.burni-code-block__line');
 
   expect(lines).toHaveLength(4);
 });

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { PatchView } from '@ui/index';
+import { Diff } from '@burni-ui/react';
 
 import { changeOf, type FileChange } from '../utils/toolInputUtils';
 
@@ -25,7 +25,7 @@ export const FileChangeBody: FC<FileChangeBodyProps> = ({ input }) => {
   return (
     <div className="grid gap-1" data-file-change>
       <p className="font-mono text-body break-all text-muted-foreground">{input.path}</p>
-      <PatchView hunks={hunks} />
+      <Diff data-patch-view hunks={hunks} />
     </div>
   );
 };

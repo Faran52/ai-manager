@@ -1,9 +1,11 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Spinner } from '@burni-ui/react';
-
-import { PatchView } from '@ui/index';
+import {
+  Button,
+  Diff,
+  Spinner,
+} from '@burni-ui/react';
 
 import { useFileHistory } from '../../history-data';
 
@@ -68,7 +70,7 @@ export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
       )}
 
       {diff != null && diff.hunks.length > 0
-        ? <PatchView hunks={diff.hunks} />
+        ? <Diff data-patch-view hunks={diff.hunks} />
         : (
             <p className="text-body text-muted-foreground" data-file-diff-unchanged>
               {t('noChangeRecorded')}
