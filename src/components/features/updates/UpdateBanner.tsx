@@ -6,12 +6,48 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import { colors } from '@styles/tokens.stylex';
 
 import { PERCENT } from '@lib/utils/formatUtils';
 
 import { DownloadIcon } from '@ui/index';
 
 import { useUpdateProbe } from './hooks/useUpdateProbe';
+
+const styles = stylex.create({
+  banner: {
+    position: 'relative',
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'center',
+    paddingBlock: '0.375rem',
+    paddingInline: '0.75rem',
+    borderBottomColor: colors.border,
+    borderBottomStyle: 'solid',
+    borderBottomWidth: '1px',
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: colors.foreground2,
+    backgroundColor: `color-mix(in oklab, ${colors.primary} 10%, transparent)`,
+    overflow: 'hidden',
+  },
+  icon: {
+    flexShrink: 0,
+    width: '0.875rem',
+    height: '0.875rem',
+    color: colors.primary,
+  },
+  line: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+});
 
 /*
  * The launch check, the only one the reader never asks for. Nothing but an
@@ -49,14 +85,11 @@ export const UpdateBanner: FC = () => {
 
   return (
     <div
-      className="
-        relative flex items-center gap-2 overflow-hidden border-b border-border
-        bg-primary/10 px-3 py-1.5 text-xs text-foreground-2
-      "
+      {...stylex.props(styles.banner)}
       data-update-banner
     >
-      <DownloadIcon className="size-3.5 shrink-0 text-primary" />
-      <span className="min-w-0 flex-1 truncate">
+      <DownloadIcon {...stylex.props(styles.icon)} />
+      <span {...stylex.props(styles.line)}>
         {line}
       </span>
       {stage === 'available' && install != null && (

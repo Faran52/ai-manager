@@ -7,9 +7,11 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { SegmentedControl } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { AnimatePresence, motion } from 'motion/react';
 
-import { cn } from '@utils/cnUtils';
+import { colors, radii } from '@styles/tokens.stylex';
+
 import { hasMarkdownMarkup } from '@utils/markdownUtils';
 
 import { CodeLine } from '../code-line/CodeLine';
@@ -49,6 +51,36 @@ const INSTANT = { duration: 0 };
  */
 const rememberedView = new Map<string, View>();
 
+const styles = stylex.create({
+  clip: {
+    overflow: 'hidden',
+  },
+  card: {
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    backgroundColor: `color-mix(in oklab, ${colors.card} 40%, transparent)`,
+  },
+  toolbar: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    paddingBlock: '0.25rem',
+    paddingInline: '0.5rem',
+    borderBottomColor: colors.border,
+    borderBottomStyle: 'solid',
+    borderBottomWidth: '1px',
+  },
+  bareToolbar: {
+    display: 'flex',
+    paddingBottom: '0.25rem',
+  },
+  body: {
+    paddingBlock: '0.5rem',
+    paddingInline: '0.75rem',
+  },
+});
+
 export const MarkdownView: FC<MarkdownViewProps> = ({
   text,
   trusted = false,
@@ -76,15 +108,10 @@ export const MarkdownView: FC<MarkdownViewProps> = ({
   const exit = { opacity: 0 };
   return (
     <div
-      className={cn('overflow-hidden', !bare && `
-        rounded-lg border border-border bg-card/40
-      `)}
+      {...stylex.props(styles.clip, !bare && styles.card)}
       data-markdown-view
     >
-      <div className={cn('flex', bare
-        ? 'pb-1'
-        : 'justify-end border-b border-border px-2 py-1')}
-      >
+      <div {...stylex.props(bare ? styles.bareToolbar : styles.toolbar)}>
         <SegmentedControl
           label={t('viewToggle')}
           value={view}
@@ -106,7 +133,7 @@ export const MarkdownView: FC<MarkdownViewProps> = ({
       <motion.div
         layout
         transition={reduceMotion ? INSTANT : collapseTransition}
-        className={cn('overflow-hidden', !bare && 'px-3 py-2')}
+        {...stylex.props(styles.clip, !bare && styles.body)}
       >
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div

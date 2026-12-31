@@ -1,8 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
 import { useTooltip } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { appConfig } from '@config/appConfig';
+import {
+  colors,
+  motion,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { PERCENT } from '@lib/utils/formatUtils';
 
@@ -19,6 +25,24 @@ const CENTRE = SIZE / 2;
 const SPIN = `rotate(-90 ${String(SIZE / 2)} ${String(SIZE / 2)})`;
 const RADIUS = 8;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+const styles = stylex.create({
+  version: {
+    fontSize: textSizes.eyebrow,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 500,
+    lineHeight: 1,
+    color: colors.mutedForeground,
+  },
+  ring: {
+    color: colors.primary,
+  },
+  arc: {
+    transitionDuration: motion.fast,
+    transitionProperty: 'stroke-dashoffset',
+    transitionTimingFunction: motion.ease,
+  },
+});
 
 export const UpdateMark: FC<UpdateMarkProps> = ({ stage, progress }) => {
   const { t } = useTranslation('update');
@@ -41,10 +65,7 @@ export const UpdateMark: FC<UpdateMarkProps> = ({ stage, progress }) => {
       <>
         <span
           {...tip.control}
-          className="
-            text-eyebrow leading-none font-medium text-muted-foreground
-            tabular-nums
-          "
+          {...stylex.props(styles.version)}
           data-update-mark
         >
           {`v${appConfig.version}`}
@@ -65,7 +86,7 @@ export const UpdateMark: FC<UpdateMarkProps> = ({ stage, progress }) => {
     <>
       <span
         {...tip.control}
-        className="text-primary"
+        {...stylex.props(styles.ring)}
         role="progressbar"
         aria-label={label}
         {...value}
@@ -98,7 +119,7 @@ export const UpdateMark: FC<UpdateMarkProps> = ({ stage, progress }) => {
             strokeDasharray={CIRCUMFERENCE}
             strokeDashoffset={CIRCUMFERENCE * (1 - taken)}
             transform={SPIN}
-            className="transition-[stroke-dashoffset]"
+            {...stylex.props(styles.arc)}
           />
         </svg>
       </span>

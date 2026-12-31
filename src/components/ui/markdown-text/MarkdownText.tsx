@@ -9,6 +9,7 @@ import {
   type ProseElementProps,
   proseElements,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import remarkGfm from 'remark-gfm';
 
 import {
@@ -28,6 +29,12 @@ interface CodeProps {
 export interface MarkdownTextProps {
   readonly text: string;
 }
+
+const styles = stylex.create({
+  block: {
+    marginBlock: '0.75rem',
+  },
+});
 
 const textOf = (node: ReactNode): string => {
   return typeof node === 'string' ? node : '';
@@ -54,7 +61,7 @@ const components = {
     // A fenced file tree or loose box art lines up only in a monospace grid, so
     // it skips the syntax highlighter and renders on a plain scrolling line.
     return (
-      <div className="my-3">
+      <div {...stylex.props(styles.block)}>
         {isBoxArt(code)
           ? <CodeLine text={code} />
           : <CodeBlock code={code} language={languageOf(className)} />}
