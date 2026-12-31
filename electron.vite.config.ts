@@ -54,7 +54,6 @@ const MARKDOWN_LIBRARIES = [
   'hast-',
   'mdast-',
   'micromark',
-  'prism-react-renderer',
   'property-information',
   'react-markdown',
   'remark-',

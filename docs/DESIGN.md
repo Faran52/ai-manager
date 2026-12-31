@@ -92,9 +92,9 @@ second, in-app version.
 
 ## Colour
 
-Tokens live in `src/styles/tokens.css`, role-named and deliberately shadcn-compatible so a headless
-kit drops in without a re-theme. **No raw hex outside that file.** The one carve-out is
-`AgentPalette.css`, which holds a `--agent-light` and `--agent-dark` pair per agent: those are identity,
+The roles come from `@burni-ui/tokens`, which is where a colour, a radius or a type step is changed.
+`src/styles/tokens.css` holds only what the kit does not name: the reader's accents, the glass recipe
+and the font-size setting. **No raw hex outside that file.** The one carve-out is `AgentPalette.css`, which holds a `--agent-light` and `--agent-dark` pair per agent: those are identity,
 not theme, and the rule below explains why they do not move.
 
 The dark ramp is a blue-black, sampled from a reference screenshot rather than mixed by hand, so
@@ -106,13 +106,12 @@ every tone sits on one hue line (red, red plus four, red plus nine).
 | `--sidebar`                | `#171b20` | the drawer, raised above the canvas, not set back into it |
 | `--card`                   | `#1c2025` | anything floating on the canvas or inside the drawer   |
 | `--popover`                | `#23272c` | menus and sheets, which float above cards              |
-| `--muted`, `--secondary`   | `#282c31` | chips                                                  |
+| `--muted`                  | `#282c31` | chips                                                  |
 | `--accent`                 | `#2f3338` | hover                                                  |
 | `--border`, `--input`      | `#373b40` | the edge that does the separating                      |
 | `--hair`                   | `#262a2f` | a rule too soft to be a border: between transcript turns |
 | `--raised`                 | `#484c51` | the border on a floating surface, brighter than `--border` so a menu does not vanish into the pane |
 | `--recess`                 | `#0d1116` | inset depth: bar tracks, pressed controls              |
-| `--code`                   | `#0f1318` | the surface under a command or a block of tool output  |
 
 The drawer being lighter than the canvas is the one place this app departs from its reference. The
 reference holds rows in its drawer; this app holds cards, and a card sharing the drawer's exact
@@ -169,7 +168,7 @@ Two families, and the distinction carries meaning: **mono is a literal from a fi
 model id, a token count, a session id) and **sans is the app talking**. Do not use mono for
 emphasis.
 
-Six steps, defined once in `global.css` and used by name. They are `rem`, never `px`, because
+Six steps, defined in `@burni-ui/tokens`, mapped in `global.css` and used by name. They are `rem`, never `px`, because
 `[data-font-size]` sets a root percentage (87.5% compact, 112.5% large) and `rem` scales with it
 while `px` does not.
 
@@ -189,13 +188,13 @@ One scale, named for what a thing is rather than for a size.
 | Token           | Size | Use                                                       |
 |-----------------|------|-----------------------------------------------------------|
 | `--radius-xs`   | 4px  | small marks: checkboxes and tags                           |
-| `--radius-sm`   | 5px  | a control nested inside another control                    |
-| `--radius-md`   | 7px  | controls: buttons, inputs, menu rows, icon buttons         |
-| `--radius-lg`   | 9px  | surfaces: cards, panes, menus                              |
-| `--radius-xl`   | 11px | the window frame and the pill chip, off-scale by intent     |
+| `--radius-sm`   | 6px  | a control nested inside another control                    |
+| `--radius-md`   | 8px  | controls: buttons, inputs, menu rows, icon buttons         |
+| `--radius-lg`   | 12px | surfaces: cards, panes, menus                              |
+| `--radius-xl`   | 16px | the window frame and the pill chip, off-scale by intent    |
 | `50%`           |      | agent marks and switch thumbs                              |
 
-No arbitrary radius belongs in `src/`. A `rounded-[7px]` is `rounded-md` written out by hand, and it
+No arbitrary radius belongs in `src/`. A `rounded-[8px]` is `rounded-md` written out by hand, and it
 drifts back in with new components, so it is worth grepping for.
 
 ## Motion
@@ -203,14 +202,14 @@ drifts back in with new components, so it is worth grepping for.
 **Motion is a feature here, not decoration, and it is held to the standard of a native macOS
 surface.** There is no acceptable trade of smoothness for convenience. The vocabulary lives in
 `src/components/ui/constants.ts` and nothing outside that file declares a duration or a curve. On
-the CSS side, `--motion-fast` and `--motion-ease` in `tokens.css` are the same two facts for hover
+the CSS side, the kit's `--motion-fast` and `--motion-ease` are the same two facts for hover
 and colour transitions, and Tailwind's default transition timing points at them, so no stylesheet
 and no `duration-*` class writes its own milliseconds.
 
 | Transition           | Use                                         | Bounce |
 |----------------------|---------------------------------------------|--------|
 | `fadeTransition`     | opacity alone, content swapping in place     | n/a    |
-| `riseTransition`     | a surface arriving: dialog, sheet, pane      | 0.14   |
+| `riseTransition`     | a figure's tile arriving in the heatmap      | 0.14   |
 | `popoverTransition`  | menus, popovers, tooltips                    | 0.04   |
 | `collapseTransition` | disclosure: a row or drawer opening          | 0      |
 | `controlTransition`  | a control answering a gesture: thumb, tab    | 0.2    |
@@ -296,13 +295,9 @@ write a duration or an easing array inside a component.
 scale is wrong; fix the scale.
 
 **A display icon sits on a plate.** Chrome icons are Lucide at 14 to 16px in a text colour. An empty
-state is not chrome, and three attempts at fixing it failed the same way: a bigger icon, then a
-thinner stroke, then purpose-drawn 48-grid glyphs. A grey hairline at 40px is a wireframe floating in
-space whoever drew it. What reads is colour and a surface, so the icon goes at 44px inside an 80px
-`rounded-xl` plate tinted `--primary` at 15%, which is the one place that radius is used for
-something other than the window frame and the pill chip. `EmptyState` owns that footprint: a call
-site passes an icon and never a size. A view that failed to load takes the error tone, because empty is not a
-failure and is not coloured like one.
+state is not chrome: a grey hairline at 40px is a wireframe floating in space, whoever drew it. The
+kit's `EmptyState` owns the plate and its size, so a call site passes an icon and never a size. A view
+that failed to load takes the error tone, because empty is not a failure and is not coloured like one.
 
 **Props are readonly and destructured in the signature.** No `{...props}` spreading: it makes the
 accepted prop set unknowable at the call site, and for a primitive the accepted prop set is the
@@ -338,8 +333,21 @@ set, while a radio row closes it, because choosing an order is the end of the in
 
 ## Components
 
-The primitives are whatever `src/components/ui/index.ts` exports. Read the barrel rather than a list
-here, which goes stale the first time one lands.
+Take a primitive from `@burni-ui/react` first. `src/components/ui` holds what the kit does not cover,
+and its barrel is the list. These stay the app's own, each for a reason that a kit release may remove:
+
+| Part                    | Why it is not the kit's                                                |
+|-------------------------|------------------------------------------------------------------------|
+| `BarRow`                | the kit truncates a long label and gives no way to read the rest        |
+| `Disclosure`            | the kit mounts closed content, so a transcript would render every closed tool card |
+| `Menu`                  | the kit's cannot open at the pointer, and a row in its submenu does not report being chosen |
+| `Tooltip`               | the kit's draws its own trigger, so it cannot sit on an existing control |
+| `PaneDivider`           | the kit's owns both panes, and here the panes belong to the shell       |
+| `OutputBlock`           | it draws Markdown, which the kit's takes only as text                   |
+| `CodeBlock`, `CodeLine` | thin wrappers that hand the kit its translated copy labels              |
+
+The kit's stylesheet is outside every cascade layer, so it beats a Tailwind class that sets the same
+property. Lay a kit part out from a wrapper, or through a property it leaves alone.
 
 What a kit does not cover is the point. These are bespoke and no headless library ships them: the
 icon rail, the collapsible drawer and its collapsed strip, the project card with agent branches, the

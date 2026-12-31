@@ -8,11 +8,6 @@
 }
 
 :root {
-  /* The surface a command or a block of tool output sits on, and the ink on it.
-     Terminal-dark in both themes: the syntax highlighter ships one dark palette. */
-  --code: #1d2026;
-  --code-foreground: #c6c3bf;
-
   /* The custom-accent swatch before a colour is picked: the six that ship, in order. */
   --accent-wheel: conic-gradient(
     from 0deg,
@@ -27,8 +22,6 @@
 }
 
 .dark {
-  --code: #0f1318;
-  --code-foreground: #c5cbd2;
   --accent-wheel: conic-gradient(
     from 0deg,
     #34639f,
