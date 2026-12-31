@@ -2,7 +2,7 @@ import { daysBefore } from '@lib/utils/dayUtils';
 
 import {
   DAYS_IN_WEEK,
-  WASH_SCALE,
+  type HEATMAP_LEVELS,
   WEEKS_SHOWN,
 } from '../constants';
 
@@ -32,7 +32,7 @@ export interface HeatmapActivity {
   readonly messages: number;
 }
 
-type HeatmapLevel = 0 | 1 | 2 | typeof HEAVIEST_LEVEL;
+type HeatmapLevel = (typeof HEATMAP_LEVELS)[number];
 
 const LIGHT_SHARE = 0.25;
 const MEDIUM_SHARE = 0.6;
@@ -48,10 +48,6 @@ export const levelFor = (tokens: number, peak: number): HeatmapLevel => {
   }
 
   return tokens < peak * MEDIUM_SHARE ? 2 : HEAVIEST_LEVEL;
-};
-
-export const levelClass = (tokens: number, peak: number): string => {
-  return WASH_SCALE[levelFor(tokens, peak)];
 };
 
 // Every day of the span, the quiet ones too, so the bars keep their distances.

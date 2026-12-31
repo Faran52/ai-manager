@@ -1,13 +1,8 @@
-/*
- * Cells and the legend read this one list, so the key cannot drift from the
- * grid. It tracks the accent rather than --ok, which would ignore the reader
- * choice in Settings. Idle is --recess so quiet and nothing look different.
- */
-export const WASH_SCALE = [
-  'bg-recess',
-  'bg-primary/40',
-  'bg-primary/70',
-  'bg-primary',
+export const HEATMAP_LEVELS = [
+  0,
+  1,
+  2,
+  3,
 ] as const;
 
 // Half a year, which small fixed cells fit beside the weekday names.

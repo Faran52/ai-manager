@@ -1,5 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
+
 import { formatTokens } from '@utils/formatUtils';
 
 import type { SessionTokenTotals } from '@services/stats/statsService';
@@ -11,6 +20,50 @@ export interface TopSessionsProps {
   readonly usageRecorded: boolean;
 }
 
+const styles = stylex.create({
+  list: {
+    marginInline: '-0.5rem',
+  },
+  item: {
+    borderBlockEndColor: colors.hair,
+    borderBlockEndStyle: 'solid',
+    borderBlockEndWidth: { 'default': '1px', ':last-child': 0 },
+  },
+  session: {
+    display: 'flex',
+    gap: '1rem',
+    alignItems: 'center',
+    padding: '0.5rem',
+    borderRadius: radii.md,
+    width: '100%',
+    backgroundColor: { 'default': null, ':hover': { 'default': null, '@media (hover: hover)': colors.accent } },
+    fontSize: textSizes.body,
+    textAlign: 'start',
+  },
+  title: {
+    overflow: 'hidden',
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    color: colors.foreground,
+  },
+  turns: {
+    flexShrink: 0,
+    color: colors.mutedForeground,
+  },
+  tokens: {
+    flexShrink: 0,
+    minWidth: '3rem',
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+    fontVariantNumeric: 'tabular-nums',
+    textAlign: 'end',
+  },
+});
+
 export const TopSessions: FC<TopSessionsProps> = ({
   sessions,
   onOpenSession,
@@ -19,39 +72,29 @@ export const TopSessions: FC<TopSessionsProps> = ({
   const { t } = useTranslation('analytics');
 
   return (
-    <ul className="-mx-2 divide-y divide-hair" data-top-sessions>
+    <ul {...stylex.props(styles.list)} data-top-sessions>
       {sessions
         .map((session) => {
           return (
-            <li key={session.sessionId}>
+            <li key={session.sessionId} {...stylex.props(styles.item)}>
               <button
                 type="button"
                 onClick={() => {
                   onOpenSession(session);
                 }}
-                className="
-                  flex w-full items-center gap-4 rounded-md p-2 text-start
-                  text-body
-                  hover:bg-accent
-                "
+                {...stylex.props(styles.session)}
               >
                 <span
                   dir="auto"
-                  className="
-                    min-w-0 flex-1 truncate foreign-line text-foreground
-                  "
+                  {...stylex.props(styles.title)}
                 >
                   {session.title ?? session.sessionId}
                 </span>
-                <span className="shrink-0 text-muted-foreground">
+                <span {...stylex.props(styles.turns)}>
                   {t('turnCount', { count: session.messages })}
                 </span>
                 {usageRecorded && (
-                  <span className="
-                    min-w-12 shrink-0 text-end font-mono text-figure
-                    tabular-nums
-                  "
-                  >
+                  <span {...stylex.props(styles.tokens)}>
                     {formatTokens(session.tokens)}
                   </span>
                 )}

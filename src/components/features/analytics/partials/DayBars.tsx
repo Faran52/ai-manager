@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { useTooltip } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { daysBefore, formatDay } from '@lib/utils/dayUtils';
 import { formatTokens, PERCENT } from '@lib/utils/formatUtils';
@@ -19,6 +22,35 @@ export interface DayBarsProps {
   readonly today: string;
   readonly days: number;
 }
+
+const styles = stylex.create({
+  chart: {
+    display: 'grid',
+    gap: '0.375rem',
+  },
+  bars: {
+    display: 'flex',
+    gap: '0.125rem',
+    borderBlockEndColor: colors.border,
+    borderBlockEndStyle: 'solid',
+    borderBlockEndWidth: '1px',
+    height: '8rem',
+  },
+  day: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexGrow: 1,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    height: '100%',
+  },
+  ends: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    fontSize: textSizes.figure,
+    color: colors.mutedForeground,
+  },
+});
 
 export const DayBars: FC<DayBarsProps> = ({
   activity,
@@ -49,9 +81,9 @@ export const DayBars: FC<DayBarsProps> = ({
   const animate = { scaleY: 1 };
 
   return (
-    <div className="grid gap-1.5">
+    <div {...stylex.props(styles.chart)}>
       <div
-        className="flex h-32 gap-0.5 border-b border-border"
+        {...stylex.props(styles.bars)}
         role="img"
         aria-label={t('dailyHeatmap')}
         data-day-bars
@@ -64,7 +96,7 @@ export const DayBars: FC<DayBarsProps> = ({
               <span
                 key={day.date}
                 {...tip.controlFor(day.date)}
-                className="flex h-full flex-1 items-end justify-center"
+                {...stylex.props(styles.day)}
                 data-date={day.date}
               >
                 <motion.span
@@ -81,7 +113,7 @@ export const DayBars: FC<DayBarsProps> = ({
           })}
         {tip.surface}
       </div>
-      <div className="flex justify-between text-figure text-muted-foreground">
+      <div {...stylex.props(styles.ends)}>
         {ends
           .map((day) => {
             return <span key={day}>{formatDay(day, i18n.language)}</span>;

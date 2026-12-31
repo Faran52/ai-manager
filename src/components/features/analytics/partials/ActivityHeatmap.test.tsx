@@ -128,6 +128,18 @@ describe('ActivityHeatmap reference points', () => {
     expect(lessText).toBeDefined();
     const moreText = screen.getByText('More');
     expect(moreText).toBeDefined();
+    const swatches = lessText.parentElement?.querySelectorAll('[data-level]') ?? [];
+    const levels = [...swatches]
+      .map((swatch) => {
+        return swatch.getAttribute('data-level');
+      });
+
+    expect(levels).toEqual([
+      '0',
+      '1',
+      '2',
+      '3',
+    ]);
   });
 });
 

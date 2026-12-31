@@ -4,10 +4,9 @@ import {
   test,
 } from 'vitest';
 
-import { WASH_SCALE, WEEKS_SHOWN } from '../constants';
+import { WEEKS_SHOWN } from '../constants';
 
 import {
-  levelClass,
   levelFor,
   monthsOf,
   weeksTo,
@@ -30,19 +29,6 @@ describe('levelFor', () => {
     expect(thirdLevel).toBe(2);
     const fourthLevel = levelFor(60, 100);
     expect(fourthLevel).toBe(3);
-  });
-});
-
-describe('levelClass', () => {
-  test('maps each level to its wash', () => {
-    const secondLevelClass = levelClass(0, 100);
-    expect(secondLevelClass).toBe(WASH_SCALE[0]);
-    const thirdLevelClass = levelClass(10, 100);
-    expect(thirdLevelClass).toBe('bg-primary/40');
-    const fourthLevelClass = levelClass(30, 100);
-    expect(fourthLevelClass).toBe('bg-primary/70');
-    const fifthLevelClass = levelClass(90, 100);
-    expect(fifthLevelClass).toBe('bg-primary');
   });
 });
 

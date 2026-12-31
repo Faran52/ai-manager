@@ -1,7 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
 import { useTooltip } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
+
+import {
+  colors,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { formatDay } from '@lib/utils/dayUtils';
 import { maxOf } from '@utils/arrayUtils';
@@ -12,9 +19,8 @@ import {
   riseTransition,
 } from '@ui/index';
 
-import { WASH_SCALE } from '../constants';
+import { HEATMAP_LEVELS } from '../constants';
 import {
-  levelClass,
   levelFor,
   monthsOf,
   weeksTo,
@@ -45,6 +51,90 @@ const ROW_LABEL: Partial<Record<(typeof ROW_KEYS)[number], string>> = {
   fri: 'weekdayFri',
 };
 
+const styles = stylex.create({
+  plot: {
+    display: 'flex',
+    gap: '0.5rem',
+    overflowX: 'auto',
+  },
+  weekdays: {
+    display: 'grid',
+    flexShrink: 0,
+    gap: '0.25rem',
+    gridAutoRows: '0.8125rem',
+    paddingBlockStart: '1rem',
+  },
+  weekday: {
+    display: 'flex',
+    alignItems: 'center',
+    fontSize: textSizes.figure,
+    lineHeight: 1,
+    color: colors.mutedForeground,
+  },
+  months: {
+    display: 'flex',
+    gap: '0.625rem',
+  },
+  month: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.25rem',
+  },
+  monthName: {
+    height: '0.75rem',
+    fontSize: textSizes.figure,
+    lineHeight: 1,
+    color: colors.mutedForeground,
+  },
+  weeks: {
+    display: 'flex',
+    gap: '0.25rem',
+  },
+  week: {
+    display: 'grid',
+    gap: '0.25rem',
+  },
+  cell: {
+    borderRadius: radii.sm,
+    width: '0.8125rem',
+    height: '0.8125rem',
+  },
+  legend: {
+    display: 'flex',
+    gap: '0.25rem',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginBlockStart: '0.75rem',
+    fontSize: textSizes.figure,
+    color: colors.mutedForeground,
+  },
+  swatch: {
+    borderRadius: radii.sm,
+    width: '0.75rem',
+    height: '0.75rem',
+  },
+  idle: {
+    backgroundColor: colors.recess,
+  },
+  light: {
+    backgroundColor: `color-mix(in oklab, ${colors.primary} 40%, transparent)`,
+  },
+  medium: {
+    backgroundColor: `color-mix(in oklab, ${colors.primary} 70%, transparent)`,
+  },
+  heaviest: {
+    backgroundColor: colors.primary,
+  },
+});
+
+// One wash per heatmap level, for the cells and the legend alike.
+const washes = [
+  styles.idle,
+  styles.light,
+  styles.medium,
+  styles.heaviest,
+] as const;
+
 export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) => {
   const { t, i18n } = useTranslation('analytics');
   const peak = maxOf(activity, (day) => {
@@ -72,8 +162,8 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) =
 
   return (
     <div>
-      <div className="flex gap-2 overflow-x-auto" data-activity-heatmap>
-        <div className="grid shrink-0 auto-rows-3.25 gap-1 pt-4">
+      <div {...stylex.props(styles.plot)} data-activity-heatmap>
+        <div {...stylex.props(styles.weekdays)}>
           {ROW_KEYS
             .map((weekday) => {
               const label = ROW_LABEL[weekday];
@@ -81,10 +171,7 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) =
               return (
                 <span
                   key={weekday}
-                  className="
-                    flex items-center text-figure leading-none
-                    text-muted-foreground
-                  "
+                  {...stylex.props(styles.weekday)}
                 >
                   {label == null ? '' : t(label)}
                 </span>
@@ -93,7 +180,7 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) =
         </div>
 
         <div
-          className="flex gap-2.5"
+          {...stylex.props(styles.months)}
           role="img"
           aria-label={t('dailyHeatmap')}
         >
@@ -114,7 +201,7 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) =
               return (
                 <motion.div
                   key={month.key}
-                  className="flex flex-col gap-1"
+                  {...stylex.props(styles.month)}
                   data-heatmap-month={month.label}
                   /*
                  * A month at a time, not a day: staggering 365 cells would
@@ -124,17 +211,14 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) =
                   animate={animate}
                   transition={transition}
                 >
-                  <span className="
-                    h-3 text-figure leading-none text-muted-foreground
-                  "
-                  >
+                  <span {...stylex.props(styles.monthName)}>
                     {month.label}
                   </span>
-                  <div className="flex gap-1">
+                  <div {...stylex.props(styles.weeks)}>
                     {month.weeks
                       .map((week) => {
                         return (
-                          <div key={week.key} className="grid gap-1">
+                          <div key={week.key} {...stylex.props(styles.week)}>
                             {week.days
                               .map((day) => {
                                 const level = levelFor(day.tokens, peak);
@@ -144,10 +228,7 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) =
                                     {...tip.controlFor(day.date)}
                                     data-date={day.date}
                                     data-level={String(level)}
-                                    className={`
-                                      size-3.25 rounded-sm
-                                      ${levelClass(day.tokens, peak)}
-                                    `}
+                                    {...stylex.props(styles.cell, washes[level])}
                                   />
                                 );
                               })}
@@ -162,21 +243,15 @@ export const ActivityHeatmap: FC<ActivityHeatmapProps> = ({ activity, today }) =
         {tip.surface}
       </div>
 
-      <div className="
-        mt-3 flex items-center justify-end gap-1 text-figure
-        text-muted-foreground
-      "
-      >
+      <div {...stylex.props(styles.legend)}>
         <span>{t('heatmapLess')}</span>
-        {WASH_SCALE
-          .map((wash) => {
+        {HEATMAP_LEVELS
+          .map((level) => {
             return (
               <span
-                key={wash}
-                className={`
-                  size-3 rounded-sm
-                  ${wash}
-                `}
+                key={level}
+                data-level={String(level)}
+                {...stylex.props(styles.swatch, washes[level])}
               />
             );
           })}
