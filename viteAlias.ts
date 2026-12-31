@@ -16,6 +16,7 @@ export const alias = {
   '@services': at('src/lib/services'),
   '@config': at('src/config'),
   '@i18n': at('src/i18n'),
+  '@styles': at('src/styles'),
   '@svgs': at('assets/svgs'),
   '@mocks': at('__mocks__'),
 };

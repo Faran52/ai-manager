@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 import { alias } from './viteAlias';
+import { styleX } from './viteStyleX';
 
 const tempDir = tmpdir();
 const emptyHome = mkdtempSync(join(tempDir, 'ai-manager-home-'));
@@ -20,7 +21,7 @@ process.once('exit', () => {
 export default defineConfig({
   resolve: { alias },
   // No compiler here: its memo cache leaves an uncovered branch in every component.
-  plugins: [react()],
+  plugins: [styleX, react()],
   define: { __BUILD_COMMIT__: JSON.stringify('') },
   test: {
     globals: true,

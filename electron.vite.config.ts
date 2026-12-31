@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 
 import { alias } from './viteAlias';
+import { styleX } from './viteStyleX';
 
 // Read out of .git, not git rev-parse, which lint refuses for resolving off PATH.
 const headCommit = (): string => {
@@ -99,7 +100,11 @@ export default defineConfig({
     root: path('src/windows'),
     publicDir: path('public'),
     resolve: { alias },
-    plugins: [react({ compiler: true }), tailwindcss()],
+    plugins: [
+      styleX,
+      react({ compiler: true }),
+      tailwindcss(),
+    ],
     define,
     build: {
       outDir: path('dist/renderer'),

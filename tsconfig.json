@@ -42,6 +42,9 @@
       "@components/*": [
         "./src/components/*"
       ],
+      "@styles/*": [
+        "./src/styles/*"
+      ],
       "@svgs/*": [
         "./assets/svgs/*"
       ],

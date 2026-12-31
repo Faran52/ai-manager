@@ -1,4 +1,5 @@
 import { linteljs } from '@linteljs/eslint-config';
+import { stylex } from '@linteljs/eslint-config/stylex';
 
 const config = await linteljs({
   root: import.meta.dirname,
@@ -56,6 +57,7 @@ const placement = {
 
 const rules = [
   ...config,
+  ...stylex(),
   placement,
 ];
 

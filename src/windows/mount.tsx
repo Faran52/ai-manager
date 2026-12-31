@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import { AppMaterial } from '@features/theme';
 
-import '../styles/global.css';
+import '@styles/global.css';
 
 export const mount = (App: FC): void => {
   const root = document.getElementById('root');
