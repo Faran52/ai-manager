@@ -5,11 +5,10 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
 import { Download } from 'lucide-react';
 
 import { PERCENT } from '@lib/utils/formatUtils';
-
-import { Button } from '@ui/index';
 
 import { useUpdateProbe } from './hooks/useUpdateProbe';
 

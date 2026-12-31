@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
 import {
   Check,
-  Loader2,
   Save,
 } from 'lucide-react';
 
 import {
-  Button,
   Eyebrow,
   Notice,
   Panel,
@@ -155,16 +154,16 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
         border-t border-border bg-card px-4 py-3
       "
       >
-        <Button
-          variant="primary"
-          disabled={mutation.busy || !scope.readable}
-          onClick={onSave}
-        >
-          {mutation.busy && <Loader2 className="size-3.5 animate-spin" />}
-          {!mutation.busy && saved && <Check className="size-3.5" />}
-          {!mutation.busy && !saved && <Save className="size-3.5" />}
-          {saved && !mutation.busy ? t('saved') : t('save')}
-        </Button>
+        {scope.readable && (
+          <Button
+            variant="primary"
+            busy={mutation.busy}
+            onClick={onSave}
+          >
+            {saved ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
+            {saved ? t('saved') : t('save')}
+          </Button>
+        )}
         {dirty && !mutation.busy && (
           <span
             className="flex items-center gap-1.5 text-xs text-warn"

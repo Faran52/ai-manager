@@ -1,10 +1,12 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
+
 import { maxOf } from '@utils/arrayUtils';
 import { formatCost, formatTokens } from '@utils/formatUtils';
 
-import { BarRow, Button } from '@ui/index';
+import { BarRow } from '@ui/index';
 
 import { ROWS_SHOWN } from '../constants';
 

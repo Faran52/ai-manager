@@ -85,7 +85,10 @@ test('will not ask again while it is still asking', () => {
 
   const secondReport = report();
   expect(secondReport).toBe('Checking…');
-  expect(screen.getByText(/Check for Updates/).closest('button')?.disabled).toBe(true);
+
+  expect(screen.getByText(/Check for Updates/)
+    .closest('button')
+    ?.getAttribute('aria-busy')).toBe('true');
 });
 
 test('asks again when the button is pressed', async () => {

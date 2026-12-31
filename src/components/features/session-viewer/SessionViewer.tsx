@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
 import {
   CircleAlert,
   FileText,
@@ -21,7 +22,6 @@ import {
 } from '@config/storageKeys';
 
 import {
-  Button,
   EmptyState,
   Loader,
   ScrollToEnd,

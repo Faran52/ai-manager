@@ -1,13 +1,10 @@
+import { IconButton } from '@burni-ui/react';
 import { PanelLeft } from 'lucide-react';
 
 import { cn } from '@utils/cnUtils';
 import { initialsOf } from '@utils/initialsUtils';
 
-import {
-  AgentMark,
-  IconButton,
-  Tooltip,
-} from '@ui/index';
+import { AgentMark, Tooltip } from '@ui/index';
 
 import type { AgentId } from '@config/agents';
 import type { FC, ReactNode } from 'react';
@@ -51,9 +48,11 @@ export const CollapsedStrip: FC<CollapsedStripProps> = ({
       >
         <IconButton
           label={expandLabel}
-          icon={<PanelLeft className="size-3.5" />}
           onClick={onExpand}
-        />
+          size="sm"
+        >
+          <PanelLeft className="size-3.5" />
+        </IconButton>
       </div>
       <ul aria-label={listLabel} className="min-h-0 flex-1 overflow-y-auto py-2">
         {items

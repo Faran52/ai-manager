@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
 import { Search as SearchIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -13,7 +14,6 @@ import { projectKeyOf } from '@services/history/historyService';
 
 import {
   arriveInSequence,
-  Button,
   Eyebrow,
   Modal,
 } from '@ui/index';
@@ -118,7 +118,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
           <Button
             size="sm"
             variant={promptsOnly ? 'primary' : 'ghost'}
-            pressed={promptsOnly}
+            aria-pressed={promptsOnly}
             onClick={() => {
               setPromptsOnly((value) => {
                 return !value;

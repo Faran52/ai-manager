@@ -49,8 +49,8 @@ test('submits a new native Claude title', async () => {
   const renameInClaudeText = screen.getByText('Rename in Claude Code');
   expect(renameInClaudeText).toBeDefined();
   await userEvent.clear(screen.getByLabelText('Session title'));
-  const attribute = screen.getByRole('button', { name: 'Rename' }).hasAttribute('disabled');
-  expect(attribute).toBe(true);
+  const renameButton = screen.queryByRole('button', { name: 'Rename' });
+  expect(renameButton).toBeNull();
   await userEvent.type(screen.getByLabelText('Session title'), 'New');
   await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
   expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ agent: 'claude' }), 'New');
@@ -94,20 +94,25 @@ test('mounts closed without a dialog', () => {
 });
 
 test('labels Codex native rename and its busy state', () => {
+  const onConfirm = vi.fn();
+
   render(
     <RenameSessionDialog
       open
       session={session('codex')}
       busy
       onClose={vi.fn()}
-      onConfirm={vi.fn()}
+      onConfirm={onConfirm}
     />,
   );
 
   const renameInCodexText = screen.getByText('Rename in Codex CLI');
   expect(renameInCodexText).toBeDefined();
-  const attribute = screen.getByRole('button', { name: 'Renaming…' }).hasAttribute('disabled');
-  expect(attribute).toBe(true);
+  const attribute = screen.getByRole('button', { name: 'Renaming…' }).getAttribute('aria-busy');
+  expect(attribute).toBe('true');
+
+  fireEvent.submit(screen.getByRole('button', { name: 'Renaming…' }).closest('form') ?? document.body);
+  expect(onConfirm).not.toHaveBeenCalled();
 });
 
 test('keeps the edited session through the exit animation', async () => {
@@ -237,6 +242,6 @@ test('uses summary, preview, and empty title fallbacks without submitting blanks
     />,
   );
 
-  fireEvent.submit(screen.getByRole('button', { name: 'Rename' }).closest('form') ?? document.body);
+  fireEvent.submit(screen.getByRole('button', { name: 'Cancel' }).closest('form') ?? document.body);
   expect(onConfirm).not.toHaveBeenCalled();
 });

@@ -1,11 +1,9 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  Button,
-  PatchView,
-  Spinner,
-} from '@ui/index';
+import { Button } from '@burni-ui/react';
+
+import { PatchView, Spinner } from '@ui/index';
 
 import { useFileHistory } from '../../history-data';
 
@@ -54,7 +52,7 @@ export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
                 key={entry.version}
                 size="sm"
                 variant={shown ? 'primary' : 'ghost'}
-                pressed={shown}
+                aria-pressed={shown}
                 onClick={() => {
                   setVersion(entry.version);
                 }}

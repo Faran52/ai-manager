@@ -54,10 +54,12 @@ test('refuses a blank and a duplicate name, and cancels back out', async () => {
   }]);
 
   await userEvent.click(screen.getByTitle('Add an environment variable'));
-  expect(screen.getByText('Add').closest('button')?.disabled).toBe(true);
+  const addButton = screen.queryByText('Add');
+  expect(addButton).toBeNull();
 
   await userEvent.type(screen.getByLabelText('Variable name'), 'A');
-  expect(screen.getByText('Add').closest('button')?.disabled).toBe(true);
+  const addButtonAfterDuplicate = screen.queryByText('Add');
+  expect(addButtonAfterDuplicate).toBeNull();
 
   await userEvent.type(screen.getByLabelText('Value'), '{Enter}');
   expect(onChange).not.toHaveBeenCalled();

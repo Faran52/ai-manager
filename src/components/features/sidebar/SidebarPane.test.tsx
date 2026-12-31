@@ -401,6 +401,7 @@ describe('SidebarPane context actions', () => {
 
     vi.stubGlobal('navigator', {
       platform: 'MacIntel',
+      userAgent: '',
       clipboard: { writeText },
     });
 
@@ -456,6 +457,7 @@ describe('SidebarPane context actions', () => {
 
   test('does not announce a rejected clipboard write', async () => {
     vi.stubGlobal('navigator', {
+      userAgent: '',
       clipboard: {
         writeText: vi.fn(() => {
           throw new Error('denied');

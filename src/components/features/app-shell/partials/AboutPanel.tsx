@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
+
 import { appConfig } from '@config/appConfig';
 
 import { cn } from '@utils/cnUtils';
-
-import { Button } from '@ui/index';
 
 import { versionLine } from '../utils/aboutUtils';
 
@@ -58,7 +58,7 @@ export const AboutPanel: FC<AboutPanelProps> = ({
         <Button
           variant="subtle"
           size="sm"
-          disabled={stage === 'checking'}
+          busy={stage === 'checking'}
           onClick={onCheck}
           data-about-check
         >

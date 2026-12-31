@@ -1,13 +1,13 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
 import { HeartPulse } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { agentBadgeLabel, settingsAgents } from '@config/agents';
 
 import {
-  Button,
   EmptyState,
   fadeTransition,
   Loader,

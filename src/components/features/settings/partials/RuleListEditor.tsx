@@ -1,12 +1,10 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@burni-ui/react';
+import { Button, Input } from '@burni-ui/react';
 import { Plus, X } from 'lucide-react';
 
 import { cn } from '@utils/cnUtils';
-
-import { Button } from '@ui/index';
 
 export type RuleTone = 'neutral' | 'allow' | 'deny' | 'ask';
 
@@ -46,7 +44,6 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
   const [draft, setDraft] = useState('');
   const [adding, setAdding] = useState(false);
   const trimmed = draft.trim();
-  // The disabled button is the only guard: a blank or duplicate rule cannot reach `add`.
   const canAdd = trimmed.length > 0 && !rules.includes(trimmed);
 
   const close = (): void => {
@@ -62,6 +59,8 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
     onChange([...rules, trimmed]);
     close();
   };
+
+  const openControl = { title: t('addRuleTo', { list: label }) };
 
   return (
     <section className="grid gap-2" data-rule-list={label}>
@@ -87,7 +86,7 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
               <Button
                 size="sm"
                 variant="ghost"
-                title={t('addRuleTo', { list: label })}
+                control={openControl}
                 onClick={() => {
                   setAdding(true);
                 }}
@@ -150,14 +149,15 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
             placeholder={placeholder}
             className="min-w-0 flex-1"
           />
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={!canAdd}
-            onClick={add}
-          >
-            {t('addRule')}
-          </Button>
+          {canAdd && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={add}
+            >
+              {t('addRule')}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"

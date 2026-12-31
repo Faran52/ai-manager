@@ -1,13 +1,13 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
 import { Trash2 } from 'lucide-react';
 
 import { reclaimStorage } from '@lib/apis/apiClient';
 import { sizeLabel } from '@utils/formatUtils';
 
 import {
-  Button,
   ConfirmDialog,
   Notice,
   Spinner,

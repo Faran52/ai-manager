@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '../button/Button';
+import { Button } from '@burni-ui/react';
+
 import { Modal } from '../modal/Modal';
 
 import type { FC, ReactNode } from 'react';
@@ -44,16 +45,14 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
         </h2>
         {description}
         <div className="mt-5 flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onClick={onClose}
-          >
-            {t('cancel')}
-          </Button>
+          {!busy && (
+            <Button variant="ghost" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+          )}
           <Button
             variant="primary"
-            disabled={busy}
+            busy={busy}
             onClick={onConfirm}
           >
             {busy && busyLabel != null ? busyLabel : confirmLabel}

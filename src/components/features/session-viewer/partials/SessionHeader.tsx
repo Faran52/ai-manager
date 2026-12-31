@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { IconButton } from '@burni-ui/react';
 import {
   FileText,
   GitBranch,
@@ -10,8 +11,6 @@ import {
 import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { cn } from '@utils/cnUtils';
-
-import { IconButton } from '@ui/index';
 
 import { hasActiveMessageFilters, type MessageFilters } from '../utils/messageFilterUtils';
 
@@ -96,37 +95,36 @@ export const SessionHeader: FC<SessionHeaderProps> = ({
         <div className="flex shrink-0 items-center gap-1.5">
           {onToggleSidechain != null && (
             <IconButton
-              variant="toolbar"
               label={t('includeSubagentActivity')}
-              icon={<Users className="size-3.5" />}
               pressed={includeSidechain}
               onClick={onToggleSidechain}
-            />
+              size="sm"
+            >
+              <Users className="size-3.5" />
+            </IconButton>
           )}
-          {/* One segmented pair, one panel at a time (or none). */}
-          <div className="
-            flex items-center gap-0.5 rounded-md border border-border bg-muted
-            p-0.5
-          "
-          >
+          {/* One panel at a time, or none. */}
+          <div className="flex items-center gap-0.5">
             <IconButton
-              variant="segment"
               label={t('navigator')}
-              icon={<ListTree className="size-3.5" />}
               pressed={panel === 'navigator'}
               onClick={() => {
                 onTogglePanel('navigator');
               }}
-            />
+              size="sm"
+            >
+              <ListTree className="size-3.5" />
+            </IconButton>
             <IconButton
-              variant="segment"
               label={t('fileEdits')}
-              icon={<FileText className="size-3.5" />}
               pressed={panel === 'edits'}
               onClick={() => {
                 onTogglePanel('edits');
               }}
-            />
+              size="sm"
+            >
+              <FileText className="size-3.5" />
+            </IconButton>
           </div>
           <MessageFilterMenu filters={filters} onChange={onFiltersChange} />
         </div>

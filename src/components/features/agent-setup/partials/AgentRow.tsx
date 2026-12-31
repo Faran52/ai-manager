@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@burni-ui/react';
 import {
   Blocks,
   ChevronRight,
@@ -17,7 +18,7 @@ import {
   sizeLabel,
 } from '@utils/formatUtils';
 
-import { Button, collapseTransition } from '@ui/index';
+import { collapseTransition } from '@ui/index';
 
 import { modelSummaryOf, PROBLEM_KEYS } from '../utils/agentSetupUtils';
 

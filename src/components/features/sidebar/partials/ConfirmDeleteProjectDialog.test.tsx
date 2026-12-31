@@ -84,8 +84,8 @@ test('confirms permanent project history deletion and preserves source wording',
     />,
   );
 
-  const attribute = screen.getByRole('button', { name: 'Deleting…' }).hasAttribute('disabled');
-  expect(attribute).toBe(true);
+  const attribute = screen.getByRole('button', { name: 'Deleting…' }).getAttribute('aria-busy');
+  expect(attribute).toBe('true');
 
   rerender(
     <ConfirmDeleteProjectDialog

@@ -6,7 +6,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@burni-ui/react';
+import { IconButton, Input } from '@burni-ui/react';
 import {
   FolderClosed,
   Layers,
@@ -15,7 +15,7 @@ import {
 
 import { toggleInArray } from '@utils/arrayUtils';
 
-import { IconButton, SectionHeader } from '@ui/index';
+import { SectionHeader } from '@ui/index';
 
 import { buildProjectTree, countProjects } from '../utils/projectTreeUtils';
 
@@ -183,9 +183,11 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         action={(
           <IconButton
             label={t('hideProjects')}
-            icon={<PanelLeft className="size-3.5" />}
             onClick={column.onClose}
-          />
+            size="sm"
+          >
+            <PanelLeft className="size-3.5" />
+          </IconButton>
         )}
       />
       <div className="flex shrink-0 items-center gap-1.5 px-3 pb-2">

@@ -1,6 +1,5 @@
 export * from './agent-mark/AgentMark';
 export * from './bar-row/BarRow';
-export * from './button/Button';
 export * from './code-block/CodeBlock';
 export * from './code-line/CodeLine';
 export * from './confirm-dialog/ConfirmDialog';
@@ -14,7 +13,6 @@ export * from './hooks/useMinLoad';
 export * from './hooks/useMutationRunner';
 export * from './hooks/useReducedMotion';
 export * from './hooks/useSmoothScroll';
-export * from './icon-button/IconButton';
 export * from './loader/Loader';
 export * from './markdown-text/MarkdownText';
 export * from './markdown-view/MarkdownView';

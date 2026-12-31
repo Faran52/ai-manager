@@ -188,7 +188,8 @@ test('refuses to save over a file it could not parse', () => {
 
   const notValidJsonText = screen.getByText(/not valid JSON/);
   expect(notValidJsonText).toBeDefined();
-  expect(screen.getByText('Save settings').closest('button')?.disabled).toBe(true);
+  const saveText = screen.queryByText('Save settings');
+  expect(saveText).toBeNull();
 });
 
 test('waits while loading and reports a read failure', () => {

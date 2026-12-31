@@ -1,15 +1,11 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@burni-ui/react';
+import { Button, Input } from '@burni-ui/react';
 
 import { agentBadgeLabel } from '@config/agents';
 
-import {
-  Button,
-  Modal,
-  useLastPresent,
-} from '@ui/index';
+import { Modal, useLastPresent } from '@ui/index';
 
 import type { SessionSummary } from '@services/history/historyService';
 
@@ -53,7 +49,7 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
               onSubmit={(event) => {
                 event.preventDefault();
 
-                if (title.trim().length > 0) {
+                if (!busy && title.trim().length > 0) {
                   onConfirm(target, title);
                 }
               }}
@@ -71,20 +67,20 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
                 />
               </div>
               <div className="mt-5 flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={onClose}
-                >
-                  {t('cancel', { ns: 'common' })}
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={busy || title.trim().length === 0}
-                >
-                  {busy ? 'Renaming…' : t('rename', { ns: 'common' })}
-                </Button>
+                {!busy && (
+                  <Button variant="ghost" onClick={onClose}>
+                    {t('cancel', { ns: 'common' })}
+                  </Button>
+                )}
+                {title.trim().length > 0 && (
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    busy={busy}
+                  >
+                    {busy ? 'Renaming…' : t('rename', { ns: 'common' })}
+                  </Button>
+                )}
               </div>
             </form>
           )}

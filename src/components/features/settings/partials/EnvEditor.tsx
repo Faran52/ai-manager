@@ -1,10 +1,8 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@burni-ui/react';
+import { Button, Input } from '@burni-ui/react';
 import { Plus, X } from 'lucide-react';
-
-import { Button } from '@ui/index';
 
 import type { EnvEntry } from '@services/settings/settingsService';
 
@@ -19,7 +17,6 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
   const [value, setValue] = useState('');
   const [adding, setAdding] = useState(false);
   const trimmed = name.trim();
-  // The disabled button is the only guard: a blank or duplicate name cannot reach `add`.
   const canAdd = trimmed.length > 0 && !entries
     .some((entry) => {
       return entry.name === trimmed;
@@ -44,6 +41,8 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
     close();
   };
 
+  const openControl = { title: t('addEnvAction') };
+
   return (
     <section className="grid gap-2" data-env-editor>
       <header className="grid gap-0.5">
@@ -64,7 +63,7 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
               <Button
                 size="sm"
                 variant="ghost"
-                title={t('addEnvAction')}
+                control={openControl}
                 onClick={() => {
                   setAdding(true);
                 }}
@@ -149,14 +148,15 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
             placeholder={t('envValuePlaceholder')}
             className="min-w-0 flex-1"
           />
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={!canAdd}
-            onClick={add}
-          >
-            {t('addEnv')}
-          </Button>
+          {canAdd && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={add}
+            >
+              {t('addEnv')}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"

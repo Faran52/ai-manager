@@ -1,4 +1,5 @@
 import {
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -59,7 +60,7 @@ describe('ConfirmDialog', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('disables actions while busy and swaps the confirm label', async () => {
+  it('disables actions while busy and swaps the confirm label', () => {
     const onConfirm = vi.fn();
 
     render(
@@ -78,9 +79,9 @@ describe('ConfirmDialog', () => {
 
     const confirm = screen.getByRole('button', { name: 'Going…' });
 
-    const attribute = confirm.hasAttribute('disabled');
-    expect(attribute).toBe(true);
-    await userEvent.click(confirm);
+    const attribute = confirm.getAttribute('aria-busy');
+    expect(attribute).toBe('true');
+    fireEvent.click(confirm);
     expect(onConfirm).not.toHaveBeenCalled();
   });
 

@@ -63,10 +63,12 @@ test('refuses a blank and a duplicate rule', async () => {
   await userEvent.click(screen.getByTitle('Add a rule to Allowed'));
   const field = screen.getByLabelText('Add a rule to Allowed');
 
-  expect(screen.getByText('Add').closest('button')?.disabled).toBe(true);
+  const addButton = screen.queryByText('Add');
+  expect(addButton).toBeNull();
 
   await userEvent.type(field, 'Bash(ls:*)');
-  expect(screen.getByText('Add').closest('button')?.disabled).toBe(true);
+  const addButtonAfterDuplicate = screen.queryByText('Add');
+  expect(addButtonAfterDuplicate).toBeNull();
 
   await userEvent.type(field, '{Enter}');
   expect(onChange).not.toHaveBeenCalled();

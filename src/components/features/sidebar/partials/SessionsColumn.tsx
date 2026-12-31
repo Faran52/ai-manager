@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@burni-ui/react';
+import { IconButton, Input } from '@burni-ui/react';
 import {
   ListChecks,
   MessagesSquare,
@@ -21,7 +21,6 @@ import { toggleInArray } from '@utils/arrayUtils';
 
 import {
   collapseTransition,
-  IconButton,
   SectionHeader,
   useReducedMotion,
 } from '@ui/index';
@@ -165,18 +164,22 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
     headerAction = (
       <IconButton
         label={t('cancelSelection')}
-        icon={<X className="size-3.5" />}
         onClick={selection.exit}
-      />
+        size="sm"
+      >
+        <X className="size-3.5" />
+      </IconButton>
     );
   }
   else if (selection.visibleSessions.length > 0) {
     headerAction = (
       <IconButton
         label={t('selectSessions')}
-        icon={<ListChecks className="size-3.5" />}
         onClick={selection.enter}
-      />
+        size="sm"
+      >
+        <ListChecks className="size-3.5" />
+      </IconButton>
     );
   }
 
@@ -233,9 +236,11 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
             {headerAction}
             <IconButton
               label={t('hideSessions')}
-              icon={<PanelLeft className="size-3.5" />}
               onClick={column.onClose}
-            />
+              size="sm"
+            >
+              <PanelLeft className="size-3.5" />
+            </IconButton>
           </span>
         )}
       />
