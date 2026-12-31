@@ -2,8 +2,16 @@ import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Input } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { CloseIcon, PlusIcon } from '@ui/index';
+import {
+  colors,
+  fonts,
+  textSizes,
+} from '@styles/tokens.stylex';
+
+import { EditorHeader } from './EditorHeader';
+import { RemoveButton } from './RemoveButton';
 
 import type { EnvEntry } from '@services/settings/settingsService';
 
@@ -11,6 +19,42 @@ export interface EnvEditorProps {
   readonly entries: readonly EnvEntry[];
   readonly onChange: (entries: readonly EnvEntry[]) => void;
 }
+
+const styles = stylex.create({
+  section: {
+    display: 'grid',
+    gap: '0.5rem',
+  },
+  entries: {
+    display: 'grid',
+    gap: '0.25rem',
+  },
+  row: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'center',
+  },
+  name: {
+    flexShrink: 0,
+    width: '10rem',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    fontFamily: fonts.mono,
+    fontSize: textSizes.body,
+    fontWeight: 500,
+    color: colors.foreground,
+    whiteSpace: 'nowrap',
+  },
+  nameField: {
+    flexShrink: 0,
+    width: '10rem',
+  },
+  value: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+});
 
 export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
   const { t } = useTranslation(['settings', 'common']);
@@ -42,54 +86,26 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
     close();
   };
 
-  const openControl = { title: t('addEnvAction') };
-
   return (
-    <section className="grid gap-2" data-env-editor>
-      <header className="grid gap-0.5">
-        <h4 className="
-          flex items-center gap-1.5 text-xs font-semibold text-foreground
-        "
-        >
-          <span>{t('envHeading')}</span>
-          <span className="
-            font-mono text-figure font-normal text-muted-foreground
-          "
-          >
-            {entries.length}
-          </span>
-          {/* Behind Add for the same reason as the rule lists. */}
-          {!adding && (
-            <span className="ms-auto">
-              <Button
-                size="sm"
-                variant="ghost"
-                control={openControl}
-                onClick={() => {
-                  setAdding(true);
-                }}
-              >
-                <PlusIcon className="size-3.5" />
-                {t('addEnv')}
-              </Button>
-            </span>
-          )}
-        </h4>
-        <p className="text-body text-muted-foreground">{t('envHint')}</p>
-      </header>
+    <section {...stylex.props(styles.section)} data-env-editor>
+      <EditorHeader
+        title={t('envHeading')}
+        hint={t('envHint')}
+        count={entries.length}
+        adding={adding}
+        addLabel={t('addEnv')}
+        addTitle={t('addEnvAction')}
+        onAdd={() => {
+          setAdding(true);
+        }}
+      />
       {entries.length > 0 && (
-        <ul className="grid gap-1">
+        <ul {...stylex.props(styles.entries)}>
           {entries
             .map((entry) => {
               return (
-                <li key={entry.name} className="flex items-center gap-2">
-                  <span className="
-                    w-40 shrink-0 truncate font-mono text-body font-medium
-                    text-foreground
-                  "
-                  >
-                    {entry.name}
-                  </span>
+                <li key={entry.name} {...stylex.props(styles.row)}>
+                  <span {...stylex.props(styles.name)}>{entry.name}</span>
                   <Input
                     value={entry.value}
                     onValueChange={(next) => {
@@ -106,31 +122,24 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
                     }}
                     label={t('envValueFor', { name: entry.name })}
                     hideLabel
-                    className="min-w-0 flex-1"
+                    {...stylex.props(styles.value)}
                   />
-                  <button
-                    type="button"
-                    aria-label={t('removeEnv', { name: entry.name })}
-                    onClick={() => {
+                  <RemoveButton
+                    label={t('removeEnv', { name: entry.name })}
+                    onRemove={() => {
                       onChange(entries
                         .filter((current) => {
                           return current.name !== entry.name;
                         }));
                     }}
-                    className="
-                      rounded-sm p-1 text-muted-foreground
-                      hover:bg-accent hover:text-destructive
-                    "
-                  >
-                    <CloseIcon className="size-3" />
-                  </button>
+                  />
                 </li>
               );
             })}
         </ul>
       )}
       {adding && (
-        <div className="flex items-center gap-2">
+        <div {...stylex.props(styles.row)}>
           <Input
             value={name}
             onValueChange={setName}
@@ -138,7 +147,7 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
             label={t('envName')}
             hideLabel
             placeholder="ANTHROPIC_MODEL"
-            className="w-40 shrink-0"
+            {...stylex.props(styles.nameField)}
           />
           <Input
             value={value}
@@ -147,7 +156,7 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
             label={t('envValue')}
             hideLabel
             placeholder={t('envValuePlaceholder')}
-            className="min-w-0 flex-1"
+            {...stylex.props(styles.value)}
           />
           {canAdd && (
             <Button

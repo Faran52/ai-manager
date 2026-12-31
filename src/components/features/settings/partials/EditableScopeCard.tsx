@@ -7,6 +7,9 @@ import {
   Eyebrow,
   Panel,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, radii } from '@styles/tokens.stylex';
 
 import {
   CheckIcon,
@@ -32,6 +35,48 @@ export interface EditableScopeCardProps {
   readonly onPatch: (next: Partial<Draft>) => void;
   readonly onSave: () => void;
 }
+
+const styles = stylex.create({
+  card: {
+    display: 'grid',
+    gap: '1rem',
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  actions: {
+    position: 'sticky',
+    bottom: '-1rem',
+    display: 'flex',
+    gap: '0.75rem',
+    alignItems: 'center',
+    marginInline: '-0.9375rem',
+    marginBottom: '-0.9375rem',
+    paddingBlock: '0.75rem',
+    paddingInline: '0.9375rem',
+    borderBottomLeftRadius: radii.lg,
+    borderBottomRightRadius: radii.lg,
+    borderTopColor: colors.border,
+    borderTopStyle: 'solid',
+    borderTopWidth: '1px',
+    backgroundColor: colors.card,
+  },
+  unsaved: {
+    display: 'flex',
+    gap: '0.375rem',
+    alignItems: 'center',
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: colors.warn,
+  },
+  dot: {
+    borderRadius: '9999px',
+    width: '0.375rem',
+    height: '0.375rem',
+    backgroundColor: colors.warn,
+  },
+});
 
 // A placeholder each, because one shared example rendered allow, deny and ask
 // as the same field repeated three times.
@@ -65,7 +110,7 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
   const { t } = useTranslation('settings');
 
   return (
-    <Panel className="grid gap-4">
+    <Panel {...stylex.props(styles.card)}>
       <SettingsFilePath scope={scope} />
 
       {!scope.readable && (
@@ -140,13 +185,9 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
 
       {/*
         Sticky so a rule added at the top can be saved without a scroll.
-        -bottom-4 cancels the scroller pb-4 so the bar reaches the true edge.
+        The negative bottom cancels the scroller's padding so the bar reaches the true edge.
       */}
-      <div className="
-        sticky -bottom-4 -mx-3.75 -mb-3.75 flex items-center gap-3 rounded-b-lg
-        border-t border-border bg-card px-3.75 py-3
-      "
-      >
+      <div {...stylex.props(styles.actions)}>
         {scope.readable && (
           <Button
             variant="primary"
@@ -154,19 +195,19 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
             onClick={onSave}
           >
             {saved
-              ? <CheckIcon className="size-3.5" />
+              ? <CheckIcon {...stylex.props(styles.icon)} />
               : (
-                  <SaveIcon className="size-3.5" />
+                  <SaveIcon {...stylex.props(styles.icon)} />
                 )}
             {saved ? t('saved') : t('save')}
           </Button>
         )}
         {dirty && !mutation.busy && (
           <span
-            className="flex items-center gap-1.5 text-xs text-warn"
+            {...stylex.props(styles.unsaved)}
             data-unsaved
           >
-            <span className="size-1.5 rounded-full bg-warn" />
+            <span {...stylex.props(styles.dot)} />
             {t('unsaved')}
           </span>
         )}

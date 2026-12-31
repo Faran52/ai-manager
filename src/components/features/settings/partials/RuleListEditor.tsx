@@ -2,10 +2,17 @@ import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Input } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
-import { CloseIcon, PlusIcon } from '@ui/index';
+import { EditorHeader } from './EditorHeader';
+import { RemoveButton } from './RemoveButton';
 
 export type RuleTone = 'neutral' | 'allow' | 'deny' | 'ask';
 
@@ -18,20 +25,88 @@ export interface RuleListEditorProps {
   readonly onChange: (rules: readonly string[]) => void;
 }
 
-// A denied rule and an allowed one are opposites and used to read identically.
-const ROW_TONES: Record<RuleTone, string> = {
-  neutral: 'border-border bg-background',
-  allow: 'border-ok/30 bg-ok/5',
-  deny: 'border-destructive/30 bg-destructive/5',
-  ask: 'border-warn/30 bg-warn/5',
-};
+const styles = stylex.create({
+  section: {
+    display: 'grid',
+    gap: '0.5rem',
+  },
+  mark: {
+    flexShrink: 0,
+    borderRadius: '9999px',
+    width: '0.375rem',
+    height: '0.375rem',
+  },
+  rules: {
+    display: 'grid',
+    gap: '0.25rem',
+  },
+  row: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'center',
+    paddingBlock: '0.25rem',
+    paddingInline: '0.5rem',
+    borderRadius: radii.md,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+  },
+  rule: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    fontFamily: fonts.mono,
+    fontSize: textSizes.body,
+    color: colors.foreground,
+    whiteSpace: 'nowrap',
+  },
+  form: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'center',
+  },
+  field: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+});
 
-const MARK_TONES: Record<RuleTone, string> = {
-  neutral: 'bg-muted-foreground/40',
-  allow: 'bg-ok',
-  deny: 'bg-destructive',
-  ask: 'bg-warn',
-};
+// A denied rule and an allowed one are opposites and used to read identically.
+const rowTones = stylex.create({
+  neutral: {
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  allow: {
+    borderColor: `color-mix(in oklab, ${colors.ok} 30%, transparent)`,
+    backgroundColor: `color-mix(in oklab, ${colors.ok} 5%, transparent)`,
+  },
+  deny: {
+    borderColor: `color-mix(in oklab, ${colors.destructive} 30%, transparent)`,
+    backgroundColor: `color-mix(in oklab, ${colors.destructive} 5%, transparent)`,
+  },
+  ask: {
+    borderColor: `color-mix(in oklab, ${colors.warn} 30%, transparent)`,
+    backgroundColor: `color-mix(in oklab, ${colors.warn} 5%, transparent)`,
+  },
+});
+
+const markTones = stylex.create({
+  neutral: {
+    backgroundColor: `color-mix(in oklab, ${colors.mutedForeground} 40%, transparent)`,
+  },
+  allow: {
+    backgroundColor: colors.ok,
+  },
+  deny: {
+    backgroundColor: colors.destructive,
+  },
+  ask: {
+    backgroundColor: colors.warn,
+  },
+});
 
 export const RuleListEditor: FC<RuleListEditorProps> = ({
   label,
@@ -61,86 +136,47 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
     close();
   };
 
-  const openControl = { title: t('addRuleTo', { list: label }) };
-
   return (
-    <section className="grid gap-2" data-rule-list={label}>
-      <header className="grid gap-0.5">
-        <h4 className="
-          flex items-center gap-1.5 text-xs font-semibold text-foreground
-        "
-        >
-          <span className={cn('size-1.5 shrink-0 rounded-full', MARK_TONES[tone])} />
-          <span>{label}</span>
-          <span className="
-            font-mono text-figure font-normal text-muted-foreground
-          "
-          >
-            {rules.length}
-          </span>
-          {/*
-            The field lives behind this: four empty inputs read as a blank form.
-            Hidden while the field is open so only one Add is on screen.
-          */}
-          {!adding && (
-            <span className="ms-auto">
-              <Button
-                size="sm"
-                variant="ghost"
-                control={openControl}
-                onClick={() => {
-                  setAdding(true);
-                }}
-              >
-                <PlusIcon className="size-3.5" />
-                {t('addRule')}
-              </Button>
-            </span>
-          )}
-        </h4>
-        <p className="text-body text-muted-foreground">{hint}</p>
-      </header>
+    <section {...stylex.props(styles.section)} data-rule-list={label}>
+      <EditorHeader
+        title={label}
+        hint={hint}
+        count={rules.length}
+        mark={<span {...stylex.props(styles.mark, markTones[tone])} />}
+        adding={adding}
+        addLabel={t('addRule')}
+        addTitle={t('addRuleTo', { list: label })}
+        onAdd={() => {
+          setAdding(true);
+        }}
+      />
       {rules.length > 0 && (
-        <ul className="grid gap-1">
+        <ul {...stylex.props(styles.rules)}>
           {rules
             .map((rule) => {
               return (
                 <li
                   key={rule}
-                  className={cn(
-                    'flex items-center gap-2 rounded-md border px-2 py-1',
-                    ROW_TONES[tone],
-                  )}
+                  {...stylex.props(styles.row, rowTones[tone])}
                 >
-                  <span className="
-                    min-w-0 flex-1 truncate font-mono text-body text-foreground
-                  "
-                  >
-                    {rule}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={t('removeRule', { rule })}
-                    onClick={() => {
+                  <span {...stylex.props(styles.rule)}>{rule}</span>
+                  <RemoveButton
+                    compact
+                    label={t('removeRule', { rule })}
+                    onRemove={() => {
                       onChange(rules
                         .filter((entry) => {
                           return entry !== rule;
                         }));
                     }}
-                    className="
-                      rounded-sm p-0.5 text-muted-foreground
-                      hover:bg-accent hover:text-destructive
-                    "
-                  >
-                    <CloseIcon className="size-3" />
-                  </button>
+                  />
                 </li>
               );
             })}
         </ul>
       )}
       {adding && (
-        <div className="flex items-center gap-2">
+        <div {...stylex.props(styles.form)}>
           <Input
             value={draft}
             onValueChange={setDraft}
@@ -148,7 +184,7 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
             label={t('addRuleTo', { list: label })}
             hideLabel
             placeholder={placeholder}
-            className="min-w-0 flex-1"
+            {...stylex.props(styles.field)}
           />
           {canAdd && (
             <Button

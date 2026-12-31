@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 import { Panel } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { LockIcon } from '@ui/index';
 
@@ -14,17 +17,46 @@ export interface ReadOnlyScopeCardProps {
   readonly scope: ScopeSettings;
 }
 
+const styles = stylex.create({
+  card: {
+    display: 'grid',
+    gap: '0.75rem',
+  },
+  notice: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'flex-start',
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: colors.mutedForeground,
+  },
+  icon: {
+    flexShrink: 0,
+    marginTop: '0.125rem',
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  readOnly: {
+    fontWeight: 500,
+    color: colors.foreground,
+  },
+  nothing: {
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+  },
+});
+
 export const ReadOnlyScopeCard: FC<ReadOnlyScopeCardProps> = ({ scope }) => {
   const { t } = useTranslation('settings');
 
   return (
-    <Panel className="grid gap-3">
+    <Panel {...stylex.props(styles.card)}>
       <SettingsFilePath scope={scope} />
       {/* One quiet line, not a warning banner: nothing has gone wrong. */}
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <LockIcon className="mt-0.5 size-3.5 shrink-0" />
+      <p {...stylex.props(styles.notice)}>
+        <LockIcon {...stylex.props(styles.icon)} />
         <span>
-          <span className="font-medium text-foreground">{t('readOnly')}</span>
+          <span {...stylex.props(styles.readOnly)}>{t('readOnly')}</span>
           {` ${t('readOnlyHint')}`}
         </span>
       </p>
@@ -35,7 +67,7 @@ export const ReadOnlyScopeCard: FC<ReadOnlyScopeCardProps> = ({ scope }) => {
         */}
         {scope.preservedKeys.length === 0
           ? (
-              <p className="text-body text-muted-foreground">
+              <p {...stylex.props(styles.nothing)}>
                 {scope.exists ? t('holdsNothing') : t('notPresentHint')}
               </p>
             )
