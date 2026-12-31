@@ -6,7 +6,11 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { IconButton, Input } from '@burni-ui/react';
+import {
+  IconButton,
+  Input,
+  SectionHeader,
+} from '@burni-ui/react';
 import {
   FolderClosed,
   Layers,
@@ -14,8 +18,6 @@ import {
 } from 'lucide-react';
 
 import { toggleInArray } from '@utils/arrayUtils';
-
-import { SectionHeader } from '@ui/index';
 
 import { buildProjectTree, countProjects } from '../utils/projectTreeUtils';
 

@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { Panel } from '@burni-ui/react';
 import { Lock } from 'lucide-react';
-
-import { Panel } from '@ui/index';
 
 import { KeyChips } from './KeyChips';
 import { SettingsFilePath } from './SettingsFilePath';

@@ -7,7 +7,11 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { IconButton, Input } from '@burni-ui/react';
+import {
+  IconButton,
+  Input,
+  SectionHeader,
+} from '@burni-ui/react';
 import {
   ListChecks,
   MessagesSquare,
@@ -19,11 +23,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { sessionLabel, type SessionSummary } from '@services/history/historyService';
 import { toggleInArray } from '@utils/arrayUtils';
 
-import {
-  collapseTransition,
-  SectionHeader,
-  useReducedMotion,
-} from '@ui/index';
+import { collapseTransition, useReducedMotion } from '@ui/index';
 
 import { useBulkActions } from '../hooks/useBulkActions';
 import { groupSessionsByRecency, type RecencyBucket } from '../utils/sessionGroupUtils';

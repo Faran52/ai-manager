@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { Alert, Spinner } from '@burni-ui/react';
 import { FileText, X } from 'lucide-react';
-
-import { Notice, Spinner } from '@ui/index';
 
 import { EditedFileList } from './EditedFileList';
 
@@ -80,12 +79,12 @@ export const FileEditsPanel: FC<FileEditsPanelProps> = ({
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {status === 'loading' && (
           <div className="flex justify-center py-4" data-edits-loading>
-            <Spinner />
+            <Spinner size="sm" label={t('loading', { ns: 'common' })} />
           </div>
         )}
 
         {status === 'error' && (
-          <Notice>{error}</Notice>
+          <Alert tone="error">{error}</Alert>
         )}
 
         {status === 'ready' && files.length === 0 && (

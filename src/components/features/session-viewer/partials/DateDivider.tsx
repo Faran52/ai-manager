@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { formatDayLabel } from '@utils/formatUtils';
+import { DividerLabel } from '@burni-ui/react';
 
-import { DividerLabel } from '@ui/index';
+import { formatDayLabel } from '@utils/formatUtils';
 
 import type { FC } from 'react';
 

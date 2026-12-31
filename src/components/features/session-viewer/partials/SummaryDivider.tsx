@@ -1,4 +1,4 @@
-import { DividerLabel } from '@ui/index';
+import { DividerLabel } from '@burni-ui/react';
 
 import type { FC } from 'react';
 

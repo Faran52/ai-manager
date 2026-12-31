@@ -1,18 +1,18 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Dialog } from '@burni-ui/react';
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  Loader,
+} from '@burni-ui/react';
 import { HeartPulse } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { agentBadgeLabel, settingsAgents } from '@config/agents';
 
-import {
-  EmptyState,
-  fadeTransition,
-  Loader,
-  useMinLoad,
-} from '@ui/index';
+import { fadeTransition, useMinLoad } from '@ui/index';
 
 import { type AsyncStatus, useSettings } from '../history-data';
 import { SettingsView } from '../settings';

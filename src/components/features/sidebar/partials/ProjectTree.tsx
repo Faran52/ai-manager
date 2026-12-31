@@ -5,6 +5,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { EmptyState, Spinner } from '@burni-ui/react';
 import { FolderSearch } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -13,11 +14,7 @@ import { agentBadgeLabel, type AgentId } from '@config/agents';
 import { formatTimeAgo, tildePath } from '@utils/formatUtils';
 import { initialsOf } from '@utils/initialsUtils';
 
-import {
-  arriveInSequence,
-  EmptyState,
-  Spinner,
-} from '@ui/index';
+import { arriveInSequence } from '@ui/index';
 
 import { buildProjectTree } from '../utils/projectTreeUtils';
 
@@ -79,7 +76,7 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
   if (projectsStatus === 'loading') {
     return (
       <div className="flex justify-center py-8" data-projects-loading>
-        <Spinner />
+        <Spinner size="sm" label={t('loading', { ns: 'common' })} />
       </div>
     );
   }

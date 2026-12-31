@@ -6,13 +6,17 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Dialog } from '@burni-ui/react';
+import {
+  Button,
+  Dialog,
+  Eyebrow,
+} from '@burni-ui/react';
 import { Search as SearchIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { projectKeyOf } from '@services/history/historyService';
 
-import { arriveInSequence, Eyebrow } from '@ui/index';
+import { arriveInSequence } from '@ui/index';
 
 import { groupBySession } from './utils/hitGroupUtils';
 

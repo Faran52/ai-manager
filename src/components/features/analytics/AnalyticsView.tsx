@@ -1,16 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
+import { EmptyState, Loader } from '@burni-ui/react';
 import {
   BarChart3,
   CircleAlert,
   History,
 } from 'lucide-react';
 
-import {
-  EmptyState,
-  Loader,
-  useMinLoad,
-} from '@ui/index';
+import { useMinLoad } from '@ui/index';
 
 import { AnalyticsReport } from './partials';
 
@@ -64,7 +61,7 @@ export const AnalyticsView: FC<AnalyticsViewProps> = ({
         <div className="flex flex-1 items-center justify-center">
           <EmptyState
             icon={status === 'error' ? <CircleAlert /> : <BarChart3 />}
-            tone={status === 'error' ? 'error' : 'accent'}
+            tone={status === 'error' ? 'error' : 'neutral'}
             title={status === 'error'
               ? t('loadFailedFor', { project: projectName })
               : t('noAnalyticsFor', { project: projectName })}

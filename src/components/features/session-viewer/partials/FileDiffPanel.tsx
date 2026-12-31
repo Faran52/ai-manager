@@ -1,9 +1,9 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@burni-ui/react';
+import { Button, Spinner } from '@burni-ui/react';
 
-import { PatchView, Spinner } from '@ui/index';
+import { PatchView } from '@ui/index';
 
 import { useFileHistory } from '../../history-data';
 
@@ -24,7 +24,7 @@ export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
   if (snapshot.status === 'loading') {
     return (
       <div className="flex justify-center py-3">
-        <Spinner />
+        <Spinner size="sm" label={t('loading', { ns: 'common' })} />
       </div>
     );
   }

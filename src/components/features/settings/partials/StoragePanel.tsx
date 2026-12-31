@@ -1,16 +1,17 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AlertDialog, Button } from '@burni-ui/react';
+import {
+  Alert,
+  AlertDialog,
+  Button,
+  Spinner,
+} from '@burni-ui/react';
 
 import { reclaimStorage } from '@lib/apis/apiClient';
 import { sizeLabel } from '@utils/formatUtils';
 
-import {
-  Notice,
-  Spinner,
-  useMutationRunner,
-} from '@ui/index';
+import { useMutationRunner } from '@ui/index';
 
 import { heldBy } from '../utils/storageHeldUtils';
 
@@ -61,12 +62,12 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
     <div className="grid gap-2 text-body" data-storage-panel>
       {storage.status === 'loading' && (
         <div className="flex justify-center py-2" data-storage-loading>
-          <Spinner />
+          <Spinner size="sm" label={t('loading', { ns: 'common' })} />
         </div>
       )}
 
       {storage.status === 'error' && (
-        <Notice>{storage.error}</Notice>
+        <Alert tone="error">{storage.error}</Alert>
       )}
 
       {report != null && shown.length === 0 && (

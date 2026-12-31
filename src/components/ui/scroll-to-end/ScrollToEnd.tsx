@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Spinner } from '@burni-ui/react';
 import { ArrowDown } from 'lucide-react';
 
 import { scrollDockStorageKey } from '@config/storageKeys';
@@ -22,7 +23,6 @@ import {
   SCROLL_END_MARGIN_PX,
   SETTLE_MS,
 } from '../constants';
-import { Spinner } from '../spinner/Spinner';
 
 export interface ScrollToEndProps {
   readonly scrollElement: HTMLElement | null;
@@ -235,7 +235,11 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
         hover:text-foreground
       `, dragging ? 'cursor-grabbing' : 'cursor-grab')}
     >
-      {loading ? <Spinner /> : <ArrowDown className="size-4" />}
+      {loading
+        ? <Spinner size="sm" label={t('loading', { ns: 'common' })} />
+        : (
+            <ArrowDown className="size-4" />
+          )}
     </button>
   );
 };

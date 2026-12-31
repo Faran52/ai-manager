@@ -1,6 +1,7 @@
 import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { EmptyState, Spinner } from '@burni-ui/react';
 import {
   ChevronDown,
   FolderClosed,
@@ -14,8 +15,6 @@ import {
 } from 'motion/react';
 
 import { cn } from '@utils/cnUtils';
-
-import { EmptyState, Spinner } from '@ui/index';
 
 import { groupThreadRuns, type SessionRow } from '../utils/sessionThreadUtils';
 
@@ -155,7 +154,7 @@ export const SessionList: FC<SessionListProps> = ({
         })}
       {status === 'loading' && (
         <li className="flex justify-center py-4">
-          <Spinner />
+          <Spinner size="sm" label={t('loading', { ns: 'common' })} />
         </li>
       )}
       {status === 'ready' && !scoped && (

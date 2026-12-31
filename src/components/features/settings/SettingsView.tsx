@@ -1,18 +1,18 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import {
+  Alert,
+  EmptyState,
+  Spinner,
+} from '@burni-ui/react';
 import { SlidersHorizontal } from 'lucide-react';
 
 import { type AgentId, projectScopedSettingsAgents } from '@config/agents';
 
 import { writeSettings } from '@lib/apis/apiClient';
 
-import {
-  EmptyState,
-  Notice,
-  Spinner,
-  useMutationRunner,
-} from '@ui/index';
+import { useMutationRunner } from '@ui/index';
 
 import {
   EditableScopeCard,
@@ -115,12 +115,12 @@ export const SettingsView: FC<SettingsViewProps> = ({
         <div className="mx-auto grid max-w-3xl gap-4">
           {settings.status === 'loading' && (
             <div className="flex justify-center py-8" data-settings-loading>
-              <Spinner />
+              <Spinner size="sm" label={t('loading', { ns: 'common' })} />
             </div>
           )}
 
           {settings.status === 'error' && (
-            <Notice>{settings.error}</Notice>
+            <Alert tone="error">{settings.error}</Alert>
           )}
 
           {settings.status === 'ready' && scopes.length === 1

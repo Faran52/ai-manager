@@ -1,17 +1,17 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@burni-ui/react';
+import {
+  Alert,
+  Button,
+  Eyebrow,
+  Panel,
+} from '@burni-ui/react';
 import {
   Check,
   Save,
 } from 'lucide-react';
 
-import {
-  Eyebrow,
-  Notice,
-  Panel,
-  useMutationRunner,
-} from '@ui/index';
+import { useMutationRunner } from '@ui/index';
 
 import { EnvEditor } from './EnvEditor';
 import { KeyChips } from './KeyChips';
@@ -68,7 +68,7 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
       <SettingsFilePath scope={scope} />
 
       {!scope.readable && (
-        <Notice tone="warn">{t('unreadable')}</Notice>
+        <Alert tone="warn">{t('unreadable')}</Alert>
       )}
 
       <Eyebrow size="figure">{t('groupPermissions')}</Eyebrow>
@@ -142,7 +142,7 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
       )}
 
       {mutation.error.length > 0 && (
-        <Notice>{mutation.error}</Notice>
+        <Alert tone="error">{mutation.error}</Alert>
       )}
 
       {/*
@@ -150,8 +150,8 @@ export const EditableScopeCard: FC<EditableScopeCardProps> = ({
         -bottom-4 cancels the scroller pb-4 so the bar reaches the true edge.
       */}
       <div className="
-        sticky -bottom-4 -mx-4 -mb-4 flex items-center gap-3 rounded-b-lg
-        border-t border-border bg-card px-4 py-3
+        sticky -bottom-4 -mx-3.75 -mb-3.75 flex items-center gap-3 rounded-b-lg
+        border-t border-border bg-card px-3.75 py-3
       "
       >
         {scope.readable && (
