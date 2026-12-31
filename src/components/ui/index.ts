@@ -1,5 +1,4 @@
 export * from './agent-mark/AgentMark';
-export * from './badge/Badge';
 export * from './bar-row/BarRow';
 export * from './button/Button';
 export * from './code-block/CodeBlock';
@@ -34,10 +33,7 @@ export * from './panel/Panel';
 export * from './patch-view/PatchView';
 export * from './scroll-to-end/ScrollToEnd';
 export * from './section-header/SectionHeader';
-export * from './segmented-control/SegmentedControl';
 export * from './spinner/Spinner';
-export * from './switch/Switch';
-export * from './text-input/TextInput';
 export * from './toast/Toast';
 export * from './toast/ToastProvider';
 export * from './tooltip/Tooltip';

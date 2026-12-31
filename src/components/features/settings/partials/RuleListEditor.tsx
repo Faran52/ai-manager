@@ -1,11 +1,12 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Input } from '@burni-ui/react';
 import { Plus, X } from 'lucide-react';
 
 import { cn } from '@utils/cnUtils';
 
-import { Button, TextInput } from '@ui/index';
+import { Button } from '@ui/index';
 
 export type RuleTone = 'neutral' | 'allow' | 'deny' | 'ask';
 
@@ -140,11 +141,12 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
       )}
       {adding && (
         <div className="flex items-center gap-2">
-          <TextInput
+          <Input
             value={draft}
-            onInput={setDraft}
+            onValueChange={setDraft}
             onEnter={add}
             label={t('addRuleTo', { list: label })}
+            hideLabel
             placeholder={placeholder}
             className="min-w-0 flex-1"
           />

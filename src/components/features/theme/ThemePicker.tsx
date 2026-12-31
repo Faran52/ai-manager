@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { SegmentedControl } from '@ui/index';
+import { SegmentedControl } from '@burni-ui/react';
 
 import type { FC } from 'react';
 import type { ThemeMode } from './hooks/useTheme';
@@ -38,7 +38,7 @@ export const ThemePicker: FC<ThemePickerProps> = ({ mode, onChange }) => {
           };
           return entry;
         })}
-      onChange={onChange}
+      onValueChange={onChange}
     />
   );
 };

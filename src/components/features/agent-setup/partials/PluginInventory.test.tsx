@@ -32,10 +32,10 @@ const noToggle = (): Promise<void> => {
   return Promise.resolve();
 };
 
-const names = (): readonly (string | null)[] => {
+const names = (): readonly (string | undefined)[] => {
   return screen.getAllByRole('switch')
     .map((control) => {
-      return control.getAttribute('aria-label');
+      return control.closest('label')?.textContent;
     });
 };
 

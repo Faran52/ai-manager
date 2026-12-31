@@ -1,9 +1,11 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Switch } from '@burni-ui/react';
+
 import { cn } from '@utils/cnUtils';
 
-import { Switch, useMutationRunner } from '@ui/index';
+import { useMutationRunner } from '@ui/index';
 
 import { versionIn } from '../utils/pluginTableUtils';
 
@@ -79,11 +81,12 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
                 </span>
                 <Switch
                   checked={plugin.enabled}
-                  disabled={busyId === plugin.id}
-                  onChange={() => {
+                  busy={busyId === plugin.id}
+                  onCheckedChange={() => {
                     void toggle(plugin);
                   }}
                   label={name}
+                  hideLabel
                 />
               </li>
             );

@@ -10,7 +10,6 @@
 @import "../components/ui/agent-mark/AgentMark.css";
 @import "../components/features/sidebar/Sidebar.css";
 @import "../components/ui/menu/Menu.css";
-@import "../components/ui/segmented-control/SegmentedControl.css";
 @import "../components/features/language/LanguagePicker.css";
 @import "../components/ui/toast/Toast.css";
 @import "./look.css";

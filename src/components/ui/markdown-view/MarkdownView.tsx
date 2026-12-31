@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { SegmentedControl } from '@burni-ui/react';
 import { AnimatePresence, motion } from 'motion/react';
 
 import { cn } from '@utils/cnUtils';
@@ -15,7 +16,6 @@ import { CodeLine } from '../code-line/CodeLine';
 import { collapseTransition, fadeTransition } from '../constants';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { MarkdownText } from '../markdown-text/MarkdownText';
-import { SegmentedControl } from '../segmented-control/SegmentedControl';
 
 type View = 'parsed' | 'raw';
 
@@ -96,7 +96,7 @@ export const MarkdownView: FC<MarkdownViewProps> = ({
               };
               return entry;
             })}
-          onChange={selectView}
+          onValueChange={selectView}
         />
       </div>
       {/*

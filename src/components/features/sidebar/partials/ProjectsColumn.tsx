@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Input } from '@burni-ui/react';
 import {
   FolderClosed,
   Layers,
@@ -14,11 +15,7 @@ import {
 
 import { toggleInArray } from '@utils/arrayUtils';
 
-import {
-  IconButton,
-  SectionHeader,
-  TextInput,
-} from '@ui/index';
+import { IconButton, SectionHeader } from '@ui/index';
 
 import { buildProjectTree, countProjects } from '../utils/projectTreeUtils';
 
@@ -192,10 +189,11 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         )}
       />
       <div className="flex shrink-0 items-center gap-1.5 px-3 pb-2">
-        <TextInput
+        <Input
           value={textFilter}
-          onInput={setTextFilter}
+          onValueChange={setTextFilter}
           label={t('filterProjects')}
+          hideLabel
           placeholder={t('filterProjects')}
           className="min-w-0 flex-1"
         />

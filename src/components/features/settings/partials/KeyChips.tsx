@@ -1,4 +1,4 @@
-import { Badge } from '@ui/index';
+import { Badge } from '@burni-ui/react';
 
 import type { PreservedKey } from '@services/settings/settingsService';
 import type { FC } from 'react';

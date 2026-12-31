@@ -1,12 +1,13 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Input } from '@burni-ui/react';
+
 import { agentBadgeLabel } from '@config/agents';
 
 import {
   Button,
   Modal,
-  TextInput,
   useLastPresent,
 } from '@ui/index';
 
@@ -61,10 +62,11 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
                 {`Rename in ${agentBadgeLabel(target.agent, target.profile)}`}
               </h2>
               <div className="mt-4">
-                <TextInput
+                <Input
                   value={title}
-                  onInput={setTitle}
+                  onValueChange={setTitle}
                   label={t('sessionTitle')}
+                  hideLabel
                   placeholder={t('sessionTitle')}
                 />
               </div>

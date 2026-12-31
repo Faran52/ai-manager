@@ -613,10 +613,10 @@ test('opens a profile card\'s own plugins, not the default root\'s', async () =>
   await expand(/Claude Code Personal/u);
   await userEvent.click(screen.getByRole('button', { name: 'Plugins' }));
 
-  const personalText = await screen.findByText('personal');
-  expect(personalText).toBeDefined();
-  const defaultText = screen.queryByText('default');
-  expect(defaultText).toBeNull();
+  const personalSwitch = await screen.findByRole('switch', { name: 'personal' });
+  expect(personalSwitch).toBeDefined();
+  const defaultSwitch = screen.queryByRole('switch', { name: 'default' });
+  expect(defaultSwitch).toBeNull();
 });
 
 const TRUST = [

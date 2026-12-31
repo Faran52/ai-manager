@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { SegmentedControl } from '@ui/index';
+import { SegmentedControl } from '@burni-ui/react';
 
 import {
   type Look,
@@ -30,7 +30,7 @@ export const LookPicker: FC = () => {
         };
         return entry;
       })}
-      onChange={setLook}
+      onValueChange={setLook}
     />
   );
 };

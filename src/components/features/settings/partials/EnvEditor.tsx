@@ -1,9 +1,10 @@
 import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Input } from '@burni-ui/react';
 import { Plus, X } from 'lucide-react';
 
-import { Button, TextInput } from '@ui/index';
+import { Button } from '@ui/index';
 
 import type { EnvEntry } from '@services/settings/settingsService';
 
@@ -89,9 +90,9 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
                   >
                     {entry.name}
                   </span>
-                  <TextInput
+                  <Input
                     value={entry.value}
-                    onInput={(next) => {
+                    onValueChange={(next) => {
                       onChange(entries
                         .map((current) => {
                           const nextEntry = current.name === entry.name
@@ -104,6 +105,7 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
                         }));
                     }}
                     label={t('envValueFor', { name: entry.name })}
+                    hideLabel
                     className="min-w-0 flex-1"
                   />
                   <button
@@ -129,19 +131,21 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
       )}
       {adding && (
         <div className="flex items-center gap-2">
-          <TextInput
+          <Input
             value={name}
-            onInput={setName}
+            onValueChange={setName}
             onEnter={add}
             label={t('envName')}
+            hideLabel
             placeholder="ANTHROPIC_MODEL"
             className="w-40 shrink-0"
           />
-          <TextInput
+          <Input
             value={value}
-            onInput={setValue}
+            onValueChange={setValue}
             onEnter={add}
             label={t('envValue')}
+            hideLabel
             placeholder={t('envValuePlaceholder')}
             className="min-w-0 flex-1"
           />

@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Input } from '@burni-ui/react';
 import {
   ListChecks,
   MessagesSquare,
@@ -22,7 +23,6 @@ import {
   collapseTransition,
   IconButton,
   SectionHeader,
-  TextInput,
   useReducedMotion,
 } from '@ui/index';
 
@@ -265,10 +265,11 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
         )}
       </AnimatePresence>
       <div className="flex shrink-0 items-center gap-1.5 px-3 pb-2">
-        <TextInput
+        <Input
           value={filters.text}
-          onInput={filters.setText}
+          onValueChange={filters.setText}
           label={t('filterSessions')}
+          hideLabel
           placeholder={t('filterSessions')}
           disabled={!scoped}
           className="min-w-0 flex-1"

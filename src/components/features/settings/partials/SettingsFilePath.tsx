@@ -1,9 +1,10 @@
 import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Badge } from '@burni-ui/react';
 import { FileCode2 } from 'lucide-react';
 
-import { Badge, Eyebrow } from '@ui/index';
+import { Eyebrow } from '@ui/index';
 
 import type { ScopeSettings } from '@services/settings/settingsService';
 

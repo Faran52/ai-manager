@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { SegmentedControl } from '@ui/index';
+import { SegmentedControl } from '@burni-ui/react';
 
 import {
   type FontSize,
@@ -32,7 +32,7 @@ export const FontSizePicker: FC = () => {
         };
         return entry;
       })}
-      onChange={setFontSize}
+      onValueChange={setFontSize}
     />
   );
 };
