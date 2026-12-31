@@ -38,6 +38,9 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
+    "@burni-ui/design": "0.2.1",
+    "@burni-ui/react": "0.2.1",
+    "@burni-ui/tokens": "0.2.1",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint-react/eslint-plugin": "^5.30.10",

@@ -3,9 +3,10 @@ const root = document.documentElement;
 const theme = localStorage.getItem('acm-theme');
 const accent = localStorage.getItem('acm-accent') || 'cobalt';
 
-if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
-  root.classList.add('dark');
-}
+const isDark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+root.classList.toggle('dark', isDark);
+root.dataset.theme = isDark ? 'dark' : 'light';
 
 // A custom accent is a hex the token file knows nothing about, so it rides an inline --primary.
 if (accent.startsWith('#')) {

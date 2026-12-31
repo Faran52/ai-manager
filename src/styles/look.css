@@ -18,7 +18,7 @@
 [data-look="glass"] .glass-float {
   background: color-mix(in srgb, var(--popover) var(--glass-float), transparent);
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 12px 40px rgb(0 0 0 / 34%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
 }
 
 @media (prefers-reduced-transparency: reduce) {

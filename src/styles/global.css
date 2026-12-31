@@ -1,6 +1,8 @@
 @import "tailwindcss" source("..");
 @import "@fontsource-variable/geist/wght.css";
 @import "@fontsource-variable/geist-mono/wght.css";
+@import "@burni-ui/tokens/tokens.css";
+@import "@burni-ui/design/styles.css";
 @import "./tokens.css";
 @import "../components/features/app-header/AppHeader.css";
 @import "../components/ui/loader/Loader.css";
@@ -19,8 +21,8 @@
   /* transition-colors and friends inherit the same timing as the stylesheets. */
   --default-transition-duration: var(--motion-fast);
   --default-transition-timing-function: var(--motion-ease);
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", menlo, consolas, monospace;
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
   --color-background: var(--background);
   --color-card: var(--card);
   --color-popover: var(--popover);
@@ -40,27 +42,23 @@
   --color-hair: var(--hair);
   --color-input: var(--input);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-ring: var(--ring);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
 
   /*
    * Named by role, and in rem so the Compact and Large settings reach them.
    * [data-font-size] scales the root, which a px size ignores.
    */
-  --text-eyebrow: 0.594rem;
-  --text-figure: 0.656rem;
-  --text-body: 0.719rem;
-  --text-ui: 0.781rem;
-  --text-value: 0.875rem;
-  --text-metric: 1.063rem;
+  --text-eyebrow: var(--text-eyebrow);
+  --text-figure: var(--text-figure);
+  --text-body: var(--text-body);
+  --text-ui: var(--text-ui);
+  --text-value: var(--text-value);
+  --text-metric: var(--text-metric);
   --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

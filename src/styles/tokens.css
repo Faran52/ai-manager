@@ -1,4 +1,4 @@
-/* shadcn reserves --accent for hover surfaces, so the brand accent rides --primary. */
+/* What burni-ui does not name. Every other role comes from @burni-ui/tokens, loaded before this. */
 
 /* Registered so the accent can cross-fade; an unregistered custom property cannot transition. */
 @property --primary {
@@ -8,66 +8,12 @@
 }
 
 :root {
-  /* The CSS side of constants.ts: hover and colour transitions read these,
-     no stylesheet writes its own milliseconds. */
-  --motion-fast: 160ms;
-  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
-  --background: #fbfbfa;
-  --card: #fff;
-  --popover: #fff;
-  --foreground: #1a1c20;
-  --muted: #f2f0ec;
-  --muted-foreground: #6b6862;
-  --border: #e6e4e0;
-
-  /*
-   * Between foreground and muted-foreground. The revamp needed four steps of
-   * text where there were two, and without names every card invented its own.
-   */
-  --foreground-2: #3f3c38;
-  --faint: #85817a;
-  --dim: #a5a09a;
-
-  /* One notch subtler than --border: the rule between transcript turns and the
-     lines beside a date separator, where a full border would divide too hard. */
-  --hair: #efedea;
-
-  /* Inset depth for bar tracks and pressed controls. Black reads as a hole.
-     It doubles as the canvas the shell's cards float on. */
-  --recess: #e4e1dc;
-
   /* The surface a command or a block of tool output sits on, and the ink on it.
-     Terminal-dark in both themes for now: the syntax highlighter ships one dark
-     palette, and a light code surface is part of the unfinished light mode.
-     ponytail: one token to retint when light mode is designed. */
+     Terminal-dark in both themes: the syntax highlighter ships one dark palette. */
   --code: #1d2026;
   --code-foreground: #c6c3bf;
 
-  /* The drawer and its folded strips, one step back from --card. */
-  --sidebar: #f6f5f3;
-
-  /* The titlebar and command bar above the body. */
-  --chrome: #f3f1ee;
-
-  /* A surface floating above the pane. Sharing --border makes it disappear. */
-  --raised: #d5d2cd;
-  --input: #e6e4e0;
-  --accent: #e8e4dd;
-  --accent-foreground: #1a1c20;
-  --primary: #17457c;
-  --primary-foreground: #fff;
-  --secondary: #f2f0ec;
-  --secondary-foreground: #1a1c20;
-  --ring: var(--primary);
-  --ok: #1f7a6d;
-  --warn: #b26a15;
-  --destructive: #b23a32;
-  --destructive-foreground: #fff;
-
-  /*
-   * The custom-accent swatch before a colour is picked: the six that ship, in
-   * order, so the control shows what it is offering rather than a grey circle.
-   */
+  /* The custom-accent swatch before a colour is picked: the six that ship, in order. */
   --accent-wheel: conic-gradient(
     from 0deg,
     #17457c,
@@ -78,51 +24,11 @@
     #2a7fa6,
     #17457c
   );
-
-  /*
-   * One scale, by what a thing is rather than by size name. The old --radius
-   * was 0.375rem, which is 6px and matched nothing any surface actually drew.
-   */
-  --radius-xs: 4px;  /* small marks: checkboxes and tags */
-  --radius-sm: 5px;  /* a control nested inside another control */
-  --radius-md: 7px;  /* controls: buttons, inputs, menu rows, icon buttons */
-  --radius-lg: 9px;  /* surfaces: cards, panes, menus */
-  --radius-xl: 11px; /* the window frame and the pill chip, off-scale by intent */
 }
 
-/*
- * Sampled from the reference shot on the Notion backlog. The drawer is raised
- * above the canvas there, rather than set back into it.
- */
 .dark {
-  --background: #13171c;
-  --card: #1c2025;
-  --popover: #23272c;
-  --foreground: #e9edf2;
-  --muted: #282c31;
-  --muted-foreground: #949aa1;
-  --border: #373b40;
-  --hair: #262a2f;
-  --foreground-2: #c5cbd2;
-  --faint: #757a80;
-  --dim: #585d63;
-  --recess: #0d1116;
   --code: #0f1318;
   --code-foreground: #c5cbd2;
-  --sidebar: #171b20;
-  --chrome: #13171c;
-  --raised: #484c51;
-  --input: #373b40;
-  --accent: #2f3338;
-  --accent-foreground: #e9edf2;
-  --primary: #34639f;
-  --primary-foreground: #e9edf2;
-  --secondary: #282c31;
-  --secondary-foreground: #e9edf2;
-  --ok: #2f9e8f;
-  --warn: #d98a2b;
-  --destructive: #d2544b;
-  --destructive-foreground: #1d0f0e;
   --accent-wheel: conic-gradient(
     from 0deg,
     #34639f,
@@ -162,8 +68,6 @@
 
 /* The glass look. The accent washes the canvas and the chrome lets it through. */
 [data-look="glass"] {
-  --glass-blur: 40px;
-  --glass-saturation: 200%;
   --glass-pane: 54%;
   --glass-float: 72%;
   --glass-card: rgb(255 255 255 / 62%);

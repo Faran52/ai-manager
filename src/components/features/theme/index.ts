@@ -1,4 +1,5 @@
 export * from './AccentPicker';
+export * from './AppMaterial';
 export * from './FontSizePicker';
 export * from './hooks/useAccent';
 export * from './hooks/useFontSize';

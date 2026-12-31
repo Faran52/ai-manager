@@ -51,6 +51,7 @@ describe('useTheme', () => {
     expect(result.current.isDark).toBe(true);
     const contains = document.documentElement.classList.contains('dark');
     expect(contains).toBe(true);
+    expect(document.documentElement.dataset.theme).toBe('dark');
   });
 
   test('persists an explicit mode and reflects it on the document', () => {
@@ -87,6 +88,7 @@ describe('useTheme', () => {
 
     const contains = document.documentElement.classList.contains('dark');
     expect(contains).toBe(false);
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 });
 

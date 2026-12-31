@@ -26,7 +26,7 @@ const VARIANTS: Record<NonNullable<IconButtonProps['variant']>, string> = {
   `,
   toolbar: `
     h-7 rounded-lg px-2 text-muted-foreground
-    hover:bg-accent hover:text-accent-foreground
+    hover:bg-accent hover:text-foreground
   `,
   segment: `
     h-5.25 w-6.5 rounded-sm text-muted-foreground
