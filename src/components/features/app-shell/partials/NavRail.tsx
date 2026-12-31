@@ -1,9 +1,16 @@
 import { useTranslation } from 'react-i18next';
 
 import { useTooltip } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  fonts,
+  motion as timing,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import {
   BubbleIcon,
@@ -30,6 +37,88 @@ interface Destination {
   readonly icon: ReactNode;
 }
 
+const styles = stylex.create({
+  rail: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    gap: '0.375rem',
+    alignItems: 'center',
+    paddingBlock: '0.75rem',
+    borderInlineEndColor: colors.border,
+    borderInlineEndStyle: 'solid',
+    borderInlineEndWidth: '1px',
+    width: '3.5rem',
+    backgroundColor: colors.recess,
+  },
+  destination: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.lg,
+    width: '2.5rem',
+    height: '2.5rem',
+    color: {
+      'default': colors.faint,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': colors.foreground,
+      },
+    },
+    boxShadow: {
+      'default': null,
+      ':focus-visible': `0 0 0 2px ${colors.ring}`,
+    },
+    transitionDuration: timing.fast,
+    transitionProperty: 'color',
+    transitionTimingFunction: timing.ease,
+  },
+  active: {
+    color: {
+      'default': colors.primary,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': colors.foreground,
+      },
+    },
+  },
+  mark: {
+    position: 'absolute',
+    inset: 0,
+    zIndex: -10,
+    borderRadius: radii.lg,
+    backgroundColor: colors.accent,
+  },
+  icon: {
+    width: '1rem',
+    height: '1rem',
+  },
+  badge: {
+    position: 'absolute',
+    insetInlineEnd: '0.125rem',
+    top: '-0.125rem',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingInline: '0.25rem',
+    borderRadius: '9999px',
+    minWidth: '1rem',
+    fontFamily: fonts.mono,
+    fontSize: textSizes.eyebrow,
+    fontWeight: 600,
+    color: colors.background,
+    backgroundColor: colors.warn,
+  },
+  version: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 'auto',
+    height: '1.5rem',
+  },
+});
+
 /*
  * Health sits last: it is where you go when something is wrong, not where you
  * work.
@@ -38,29 +127,22 @@ const DESTINATIONS: readonly Destination[] = [
   {
     id: 'sessions',
     labelKey: 'navSessions',
-    icon: <BubbleIcon className="size-4" />,
+    icon: <BubbleIcon {...stylex.props(styles.icon)} />,
   },
   {
     id: 'analytics',
     labelKey: 'navAnalytics',
-    icon: <ChartIcon className="size-4" />,
+    icon: <ChartIcon {...stylex.props(styles.icon)} />,
   },
   {
     id: 'health',
     labelKey: 'navHealth',
-    icon: <PulseIcon className="size-4" />,
+    icon: <PulseIcon {...stylex.props(styles.icon)} />,
   },
 ];
 
 // Reduced motion gets the end state with no travel, same as Disclosure.
 const INSTANT = { duration: 0 };
-
-const RAIL_BUTTON = `
-  relative flex size-10 items-center justify-center rounded-lg text-faint
-  transition-colors
-  hover:text-foreground
-  focus-visible:ring-2 focus-visible:ring-ring
-`;
 
 export const NavRail: FC<NavRailProps> = ({
   view,
@@ -88,11 +170,8 @@ export const NavRail: FC<NavRailProps> = ({
   return (
     <nav
       aria-label={t('navPrimary')}
+      {...stylex.props(styles.rail)}
       data-nav-rail
-      className="
-        glass-pane flex w-14 shrink-0 flex-col items-center gap-1.5 border-e
-        border-border bg-recess py-3
-      "
     >
       {DESTINATIONS
         .map((destination) => {
@@ -103,6 +182,7 @@ export const NavRail: FC<NavRailProps> = ({
             <button
               key={destination.id}
               {...tip.controlFor(destination.id)}
+              {...stylex.props(styles.destination, active && styles.active)}
               type="button"
               aria-current={active ? 'page' : undefined}
               aria-label={label}
@@ -110,13 +190,12 @@ export const NavRail: FC<NavRailProps> = ({
               onClick={() => {
                 onViewChange(destination.id);
               }}
-              className={cn(RAIL_BUTTON, active && 'text-primary')}
             >
               {/* One mark for the whole rail, so it glides to the new view
                   rather than vanishing here and appearing there. */}
               {active && (
                 <motion.span
-                  className="absolute inset-0 -z-10 rounded-lg bg-accent"
+                  {...stylex.props(styles.mark)}
                   layoutId="rail-active"
                   transition={reduceMotion ? INSTANT : controlTransition}
                 />
@@ -124,12 +203,8 @@ export const NavRail: FC<NavRailProps> = ({
               {destination.icon}
               {destination.id === 'health' && flagged > 0 && (
                 <span
+                  {...stylex.props(styles.badge)}
                   data-nav-badge
-                  className="
-                    absolute inset-e-0.5 -top-0.5 flex min-w-4 items-center
-                    justify-center rounded-full bg-warn px-1 font-mono
-                    text-eyebrow font-semibold text-background
-                  "
                 >
                   {flagged}
                 </span>
@@ -139,7 +214,7 @@ export const NavRail: FC<NavRailProps> = ({
         })}
 
       {versionMark != null && (
-        <span className="mt-auto flex h-6 items-center justify-center">{versionMark}</span>
+        <span {...stylex.props(styles.version)}>{versionMark}</span>
       )}
       {tip.surface}
     </nav>

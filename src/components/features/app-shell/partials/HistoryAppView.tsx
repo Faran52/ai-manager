@@ -5,7 +5,10 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
 import { motion, MotionConfig } from 'motion/react';
+
+import { colors, radii } from '@styles/tokens.stylex';
 
 import { fadeTransition } from '@ui/index';
 
@@ -35,6 +38,46 @@ import { AppMenu } from './AppMenu';
 import { HistoryAppDialogs } from './HistoryAppDialogs';
 import { HistoryAppPane } from './HistoryAppPane';
 import { NavRail } from './NavRail';
+
+const styles = stylex.create({
+  shell: {
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100dvh',
+    color: colors.foreground,
+    backgroundColor: colors.recess,
+    overflow: 'hidden',
+  },
+  body: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexGrow: 1,
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+  columns: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexGrow: 1,
+    padding: '0.5rem',
+    minWidth: 0,
+    minHeight: 0,
+  },
+  pane: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexDirection: 'column',
+    flexGrow: 1,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    minWidth: 0,
+    minHeight: 0,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+  },
+});
 
 // The whole window: titlebar, rail, the sidebar pane and the view beside it,
 // plus the dialogs that float over all of them.
@@ -117,11 +160,7 @@ export const HistoryAppView: FC = () => {
   };
   return (
     <MotionConfig reducedMotion="user">
-      <div className="
-        glass-canvas flex h-dvh flex-col overflow-hidden bg-recess
-        text-foreground
-      "
-      >
+      <div {...stylex.props(styles.shell)} data-app-canvas>
         {/* The titlebar runs the full width, above the rail: the chrome
             frames the window, the rail is a control inside it. */}
         <AppHeader
@@ -137,7 +176,7 @@ export const HistoryAppView: FC = () => {
             a fixed point in the window and only that row reserves room for them. */}
         <UpdateBanner />
 
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div {...stylex.props(styles.body)}>
           {/*
             * The rail sits at the window edge, ahead of the columns, so where
             * you are never scrolls away with what you are looking at.
@@ -152,7 +191,7 @@ export const HistoryAppView: FC = () => {
             * The sidebar sizes itself from the columns it holds open, so folding
             * one gives width back to the pane. The dividers are the gaps, so no gap class.
             */}
-          <div className="flex min-h-0 min-w-0 flex-1 p-2">
+          <div {...stylex.props(styles.columns)}>
             <SidebarPane
               scope={scope}
               showSessions={view === 'sessions'}
@@ -171,13 +210,10 @@ export const HistoryAppView: FC = () => {
             />
             <motion.div
               key={view}
+              {...stylex.props(styles.pane)}
               initial={initial}
               animate={animate}
               transition={fadeTransition}
-              className="
-                flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg
-                border border-border bg-background
-              "
             >
               <HistoryAppPane
                 view={view}

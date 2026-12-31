@@ -145,13 +145,14 @@ washes the canvas and **the chrome takes the glass while the content stays solid
 rail and the sidebar columns let the wash through, menus and dialogs blur what is behind them, and
 the transcript, the reports and the settings rows keep an opaque surface because they are read.
 
-Three classes carry it, all in `look.css`, and none does anything in flat.
+`look.css` carries it, and none of it does anything in flat. The title bar (`data-app-header`) and the
+rail (`data-nav-rail`) are panes by their own attribute.
 
-| Class          | Goes on                                                         |
-|----------------|-----------------------------------------------------------------|
-| `glass-canvas` | the window's outermost element, which holds the wash             |
-| `glass-pane`   | chrome resting on the canvas. No blur: a blurred gradient is the same gradient |
-| `glass-float`  | a surface above content: menu, tooltip, dialog. This one blurs   |
+| Hook              | Goes on                                                         |
+|-------------------|-----------------------------------------------------------------|
+| `data-app-canvas` | the window's outermost element, which holds the wash             |
+| `glass-pane`      | chrome resting on the canvas. No blur: a blurred gradient is the same gradient |
+| `glass-float`     | a surface above content: menu, tooltip, dialog. This one blurs   |
 
 A reader who asks the system for less transparency gets solid surfaces in either look.
 

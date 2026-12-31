@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex';
+
 import { AgentSetupPanel } from '../../agent-setup';
 import { AnalyticsView } from '../../analytics';
 import { editsInSession, SessionViewer } from '../../session-viewer';
@@ -31,6 +33,22 @@ export interface HistoryAppPaneProps {
   readonly onPluginToggle: ComponentProps<typeof AgentSetupPanel>['onPluginToggle'];
 }
 
+const styles = stylex.create({
+  session: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+  health: {
+    padding: '1rem',
+    height: '100%',
+    overflowY: 'auto',
+  },
+});
+
 const NO_TRUST: ComponentProps<typeof AgentSetupPanel>['trust'] = {
   known: false,
   trusted: false,
@@ -52,7 +70,7 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
 }) => {
   if (view === 'sessions') {
     return (
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div {...stylex.props(styles.session)}>
         <SessionViewer
           filePath={workspace.selectedFilePath}
           agent={open.agent}
@@ -92,7 +110,7 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   }
 
   return (
-    <div className="h-full overflow-y-auto p-4">
+    <div {...stylex.props(styles.health)}>
       <AgentSetupPanel
         projectSelected={selectedProject != null}
         projectPath={selectedProject?.actualPath ?? ''}
