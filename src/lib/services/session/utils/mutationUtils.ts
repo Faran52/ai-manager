@@ -15,7 +15,11 @@ import {
 } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { compact, filterAsync } from 'es-toolkit';
+import {
+  compact,
+  filterAsync,
+  partition,
+} from 'es-toolkit';
 
 import {
   type AgentId,
@@ -271,34 +275,14 @@ const deleteCursorSessions = async (
   await deleteCursorChats(deletion, listProcesses);
 };
 
-// Deletion is permanent everywhere: the confirmation dialog is the safety net.
-export const deleteSession = async (
+const deleteSessionFiles = async (
   roots: AgentRoots,
   target: SessionMutationTarget,
   home?: string,
-  listProcesses: ListProcesses = processesOn(process.platform),
 ): Promise<void> => {
-  const option = agentOption(target.agent);
-
-  if (target.agent === 'cursor') {
-    await deleteCursorSessions(roots, [target], listProcesses);
-
-    return;
-  }
-
-  if (option.artifact !== 'file') {
+  if (agentOption(target.agent).artifact !== 'file') {
     const sessionDirectory = await safeSessionDirectory(roots, target);
     await rm(sessionDirectory, { recursive: true });
-
-    return;
-  }
-
-  if (target.agent === 'codex') {
-    const isGone = await isCodexSessionGone(roots, target);
-
-    if (!isGone) {
-      await deleteCodexSessions(roots, [target]);
-    }
 
     return;
   }
@@ -318,6 +302,37 @@ export const deleteSession = async (
   // Only Claude Code keeps a prompt record, and only its own sessions appear in it.
   if (target.agent === 'claude') {
     await forgetSessionPrompts(target.actualSessionId, home);
+  }
+};
+
+// Deletion is permanent everywhere: the confirmation dialog is the safety net.
+export const deleteSessions = async (
+  roots: AgentRoots,
+  targets: readonly SessionMutationTarget[],
+  home?: string,
+  listProcesses: ListProcesses = processesOn(process.platform),
+): Promise<void> => {
+  const [codex, notCodex] = partition(targets, (target) => {
+    return target.agent === 'codex';
+  });
+  const [cursor, others] = partition(notCodex, (target) => {
+    return target.agent === 'cursor';
+  });
+  const codexLeft = await filterAsync(codex, async (target) => {
+    const isGone = await isCodexSessionGone(roots, target);
+    return !isGone;
+  });
+
+  // Codex and Cursor chats depend on each other, so each agent judges its whole selection at once.
+  await deleteCodexSessions(roots, codexLeft);
+
+  if (cursor.length > 0) {
+    await deleteCursorSessions(roots, cursor, listProcesses);
+  }
+
+  // Sequential, so a failure stops the rest.
+  for (const target of others) {
+    await deleteSessionFiles(roots, target, home);
   }
 };
 
@@ -373,20 +388,5 @@ export const deleteProject = async (
       return mutation;
     });
 
-  if (target.agent === 'codex') {
-    await deleteCodexSessions(roots, targets);
-
-    return;
-  }
-
-  if (target.agent === 'cursor') {
-    await deleteCursorSessions(roots, targets, listProcesses);
-
-    return;
-  }
-
-  // Sequential, so a failure stops the rest.
-  for (const session of targets) {
-    await deleteSession(roots, session);
-  }
+  await deleteSessions(roots, targets, undefined, listProcesses);
 };

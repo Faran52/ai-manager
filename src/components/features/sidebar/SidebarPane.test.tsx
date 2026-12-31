@@ -57,7 +57,7 @@ const Pane: FC<PaneProps> = ({
   onSelectReportAgent,
   onDeleteProject,
   onRenameSession,
-  onDeleteSession,
+  onDeleteSessions,
   ...rest
 }) => {
   const scope: ProjectScope = {
@@ -71,7 +71,7 @@ const Pane: FC<PaneProps> = ({
   const mutations: SidebarMutations = {
     onDeleteProject,
     onRenameSession,
-    onDeleteSession,
+    onDeleteSessions,
   };
 
   return (
@@ -139,7 +139,7 @@ const base = {
   onRenameSession: () => {
     return Promise.resolve();
   },
-  onDeleteSession: () => {
+  onDeleteSessions: () => {
     return Promise.resolve();
   },
 } satisfies Omit<PaneProps, 'projects' | 'sessions'>;
@@ -659,7 +659,7 @@ describe('SidebarPane agent and mutation actions', () => {
     const onRenameSession = vi.fn(() => {
       return Promise.resolve();
     });
-    const onDeleteSession = vi.fn(() => {
+    const onDeleteSessions = vi.fn(() => {
       return Promise.resolve();
     });
 
@@ -672,7 +672,7 @@ describe('SidebarPane agent and mutation actions', () => {
         projects={projects}
         sessions={sessions}
         onRenameSession={onRenameSession}
-        onDeleteSession={onDeleteSession}
+        onDeleteSessions={onDeleteSessions}
       />,
     );
 
@@ -692,7 +692,7 @@ describe('SidebarPane agent and mutation actions', () => {
     fireEvent.contextMenu(screen.getByText('Old title'));
     await userEvent.click(screen.getByText('Delete session'));
     await userEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
-    expect(onDeleteSession).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+    expect(onDeleteSessions).toHaveBeenCalledWith([expect.objectContaining({ id: 'a' })]);
 
     await waitFor(() => {
       const dialog = screen.queryByRole('alertdialog');
@@ -701,7 +701,7 @@ describe('SidebarPane agent and mutation actions', () => {
   });
 
   test('selects multiple sessions and only offers bulk deletion', async () => {
-    const onDeleteSession = vi.fn(() => {
+    const onDeleteSessions = vi.fn(() => {
       return Promise.resolve();
     });
 
@@ -716,7 +716,7 @@ describe('SidebarPane agent and mutation actions', () => {
         {...base}
         projects={projects}
         sessions={sessions}
-        onDeleteSession={onDeleteSession}
+        onDeleteSessions={onDeleteSessions}
       />,
     );
 
@@ -749,8 +749,13 @@ describe('SidebarPane agent and mutation actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete 2 permanently' }));
 
     await waitFor(() => {
-      expect(onDeleteSession).toHaveBeenCalledTimes(2);
+      expect(onDeleteSessions).toHaveBeenCalledTimes(1);
     });
+
+    expect(onDeleteSessions).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'a' }),
+      expect.objectContaining({ id: 'b' }),
+    ]);
 
     await waitFor(() => {
       const dialog = screen.queryByRole('alertdialog');
@@ -785,7 +790,7 @@ describe('SidebarPane agent and mutation actions', () => {
         sessions={sessions}
         onDeleteProject={failingProjectDelete}
         onRenameSession={failingRename}
-        onDeleteSession={failingDelete}
+        onDeleteSessions={failingDelete}
       />,
     );
 

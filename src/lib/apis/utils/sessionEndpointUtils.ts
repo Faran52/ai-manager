@@ -1,7 +1,11 @@
+import { compact } from 'es-toolkit';
+
 import {
+  hasKey,
   hasNumber,
   hasString,
   hasText,
+  isObject,
 } from '@lib/utils/jsonUtils';
 import {
   listAgentProjects,
@@ -13,7 +17,7 @@ import { readFileHistory, readVersionDiff } from '@services/file-history/fileHis
 import { searchAgentHistory } from '@services/search/searchService';
 import {
   deleteProject,
-  deleteSession,
+  deleteSessions,
   loadSessionPage,
   renameSession,
 } from '@services/session/sessionService';
@@ -62,6 +66,19 @@ const parseMutationBody = (body: object): SessionMutationBody | undefined => {
   };
 
   return mutation;
+};
+
+const parseMutationBodies = (body: object): readonly SessionMutationBody[] => {
+  if (!hasKey(body, 'sessions') || !Array.isArray(body.sessions)) {
+    return [];
+  }
+
+  const targets = body.sessions
+    .map((entry) => {
+      return isObject(entry) ? parseMutationBody(entry) : undefined;
+    });
+
+  return targets.includes(undefined) ? [] : compact(targets);
 };
 
 const parseProjectMutationBody = (body: object): ProjectMutationBody | undefined => {
@@ -190,14 +207,14 @@ export const handleFileHistory = async (body: object, deps?: EndpointDeps): Prom
   return response;
 };
 
-export const handleDeleteSession = async (body: object, deps?: EndpointDeps): Promise<MutationResponse> => {
-  const target = parseMutationBody(body);
+export const handleDeleteSessions = async (body: object, deps?: EndpointDeps): Promise<MutationResponse> => {
+  const targets = parseMutationBodies(body);
 
-  if (target == null) {
-    throw new RequestError('A valid session target is required.');
+  if (targets.length === 0) {
+    throw new RequestError('At least one session target is required, and every one must be valid.');
   }
 
-  await deleteSession(resolveEndpointRoots(deps), target, deps?.home);
+  await deleteSessions(resolveEndpointRoots(deps), targets, deps?.home);
 
   return DONE;
 };

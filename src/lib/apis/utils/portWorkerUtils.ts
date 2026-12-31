@@ -2,7 +2,7 @@ import { RequestError } from '../apiHandler';
 import {
   handleAgentSetup,
   handleDeleteProject,
-  handleDeleteSession,
+  handleDeleteSessions,
   handleFileHistory,
   handleListProjects,
   handleListSessions,
@@ -46,7 +46,7 @@ const HANDLERS: Readonly<Record<RequestName, RequestHandler>> = {
   'projects': handleListProjects,
   'recent-edits': handleRecentEdits,
   'search': handleSearch,
-  'session-delete': handleDeleteSession,
+  'session-delete': handleDeleteSessions,
   'session-rename': handleRenameSession,
   'sessions': handleListSessions,
   'settings': handleReadSettings,

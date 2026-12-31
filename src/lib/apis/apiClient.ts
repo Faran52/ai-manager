@@ -1,7 +1,7 @@
 import {
   AGENT_SETUP,
   DELETE_PROJECT,
-  DELETE_SESSION,
+  DELETE_SESSIONS,
   type EndpointDefinition,
   FILE_HISTORY,
   MESSAGES,
@@ -21,6 +21,7 @@ import {
 import type {
   AgentSetupBody,
   AgentSetupResponse,
+  DeleteSessionsBody,
   FileHistoryBody,
   FileHistoryResponse,
   ListSessionsBody,
@@ -38,7 +39,6 @@ import type {
   RenameSessionBody,
   SearchBody,
   SearchResponse,
-  SessionMutationBody,
   SessionsResponse,
   SettingsBody,
   SettingsResponse,
@@ -78,8 +78,8 @@ export const fetchStats = (body: ProjectStatsBody): Promise<StatsResponse> => {
   return requestEndpoint(STATS, body);
 };
 
-export const deleteSession = (body: SessionMutationBody): Promise<MutationResponse> => {
-  return requestEndpoint(DELETE_SESSION, body);
+export const deleteSessions = (body: DeleteSessionsBody): Promise<MutationResponse> => {
+  return requestEndpoint(DELETE_SESSIONS, body);
 };
 
 export const fetchStorage = (): Promise<StorageResponse> => {

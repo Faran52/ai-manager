@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -31,7 +32,7 @@ import { encodeReference } from '../../history/utils/cursorStoreUtils';
 
 import {
   deleteProject,
-  deleteSession,
+  deleteSessions,
   renameSession,
   type SessionMutationTarget,
 } from './mutationUtils';
@@ -56,6 +57,17 @@ interface StoreFixture {
   readonly roots: AgentRoots;
   readonly databasePath: string;
 }
+
+type ChainFile = keyof Awaited<ReturnType<typeof codexChain>>['files'];
+
+const deleteSession = (
+  roots: AgentRoots,
+  target: SessionMutationTarget,
+  home?: string,
+  listProcesses?: ListProcesses,
+): Promise<void> => {
+  return deleteSessions(roots, [target], home, listProcesses);
+};
 
 /*
  * Every case builds a real temp tree and a real SQLite file, so on a busy machine
@@ -932,6 +944,139 @@ test('deletes a Codex project whose chats build on each other in one go', async 
   await expect(parentStat).rejects.toThrow('ENOENT');
   const forkStat = stat(fork);
   await expect(forkStat).rejects.toThrow('ENOENT');
+});
+
+const codexChain = async () => {
+  const { roots, fileOf } = await codexProject();
+  const parent = await fileOf('parent');
+  const fork = await fileOf('fork', { history_base: { thread_id: 'parent' } });
+  const forkOfFork = await fileOf('fork-of-fork', { history_base: { thread_id: 'fork' } });
+  const child = await fileOf('child');
+  const childFork = await fileOf('child-fork', { history_base: { thread_id: 'child' } });
+  const files = {
+    parent,
+    fork,
+    forkOfFork,
+    child,
+    childFork,
+  };
+  const statePath = join(roots.codex[0], 'state_5.sqlite');
+  const database = new DatabaseSync(statePath);
+  database.exec('CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT)');
+  database.exec("INSERT INTO thread_spawn_edges VALUES ('parent', 'child')");
+  database.close();
+
+  const targetOf = (filePath: string): SessionMutationTarget => {
+    const target: SessionMutationTarget = {
+      agent: 'codex',
+      filePath,
+      actualSessionId: basename(filePath, '.jsonl').slice('rollout-2026-01-02T03-04-05-'.length),
+    };
+    return target;
+  };
+
+  const chain = {
+    roots,
+    files,
+    targetOf,
+  };
+  return chain;
+};
+
+const PARENT_FIRST: readonly ChainFile[] = [
+  'parent',
+  'child',
+  'fork',
+  'childFork',
+  'forkOfFork',
+];
+
+test.each([
+  ['the parent first', PARENT_FIRST],
+  ['the parent last', PARENT_FIRST.toReversed()],
+  ['the forks around their parent', [
+    'forkOfFork',
+    'parent',
+    'childFork',
+    'fork',
+  ]],
+] satisfies readonly (readonly [string, readonly ChainFile[]])[])(
+  'deletes a selected Codex chat with its forks and sub-chats, %s',
+  async (_, order) => {
+    const {
+      roots,
+      files,
+      targetOf,
+    } = await codexChain();
+    const targets = order
+      .map((name) => {
+        return targetOf(files[name]);
+      });
+
+    await deleteSessions(roots, targets);
+
+    const left = Object.values(files).filter(existsSync);
+    expect(left).toEqual([]);
+  },
+);
+
+test.each([
+  [
+    'a fork of a fork',
+    [
+      'parent',
+      'fork',
+      'childFork',
+    ],
+    'fork-of-fork',
+  ],
+  [
+    'a fork of a sub-chat',
+    [
+      'forkOfFork',
+      'fork',
+      'parent',
+    ],
+    'child-fork',
+  ],
+] satisfies readonly (readonly [string, readonly ChainFile[], string])[])(
+  'deletes nothing in a Codex selection that leaves out %s, in either order',
+  async (_, names, needed) => {
+    const {
+      roots,
+      files,
+      targetOf,
+    } = await codexChain();
+    const selected = names
+      .map((name) => {
+        return targetOf(files[name]);
+      });
+    const orders = [selected, selected.toReversed()];
+
+    for (const targets of orders) {
+      const deletion = deleteSessions(roots, targets);
+      await expect(deletion).rejects.toThrow(`the forked chat ${needed} still needs`);
+    }
+
+    const all = Object.values(files);
+    const left = all.filter(existsSync);
+    expect(left).toEqual(all);
+  },
+);
+
+test('deletes a Codex selection whose sub-chat already went', async () => {
+  const {
+    roots,
+    files,
+    targetOf,
+  } = await codexChain();
+  await rm(files.childFork);
+  await rm(files.child);
+
+  await deleteSessions(roots, [targetOf(files.child), targetOf(files.forkOfFork)]);
+
+  const left = Object.values(files).filter(existsSync);
+  expect(left).toEqual([files.parent, files.fork]);
 });
 
 test('accepts a Codex sub-chat that already went with its parent, and nothing else missing', async () => {

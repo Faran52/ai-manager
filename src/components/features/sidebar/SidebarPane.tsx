@@ -36,7 +36,7 @@ import type { AsyncStatus } from '../history-data';
 export interface SidebarMutations {
   readonly onDeleteProject: (project: ProjectSummary) => Promise<void>;
   readonly onRenameSession: (session: SessionSummary, title: string) => Promise<void>;
-  readonly onDeleteSession: (session: SessionSummary) => Promise<void>;
+  readonly onDeleteSessions: (sessions: readonly SessionSummary[]) => Promise<void>;
 }
 
 export interface SidebarPaneProps {
@@ -158,10 +158,8 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
 
   const runDelete = async (targets: readonly SessionSummary[]): Promise<void> => {
     const done = await mutation
-      .run(async () => {
-        for (const session of targets) {
-          await mutations.onDeleteSession(session);
-        }
+      .run(() => {
+        return mutations.onDeleteSessions(targets);
       });
 
     if (done) {

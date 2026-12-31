@@ -2,10 +2,11 @@ import { useCallback } from 'react';
 
 import {
   deleteProject,
-  deleteSession,
+  deleteSessions,
   renameSession,
 } from '@lib/apis/apiClient';
 
+import type { SessionMutationBody } from '@lib/apis/contracts';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 import type { SidebarMutations } from '../../sidebar';
 import type { WorkspaceSelection } from './useWorkspaceSelection';
@@ -55,19 +56,34 @@ export const useWorkspaceMutations = (
     reloadSessions();
   }, [reloadSessions]);
 
-  const onDeleteSession = useCallback(async (session: SessionSummary) => {
-    await deleteSession({
-      agent: session.agent,
-      filePath: session.filePath,
-      actualSessionId: session.actualSessionId,
-    });
+  const onDeleteSessions = useCallback(async (sessions: readonly SessionSummary[]) => {
+    const targets = sessions
+      .map((session) => {
+        const target: SessionMutationBody = {
+          agent: session.agent,
+          filePath: session.filePath,
+          actualSessionId: session.actualSessionId,
+        };
+        return target;
+      });
 
-    if (selectedFilePath === session.filePath) {
-      setSelectedFilePath(null);
+    try {
+      await deleteSessions({ sessions: targets });
+
+      const isOpenDeleted = sessions
+        .some((session) => {
+          return session.filePath === selectedFilePath;
+        });
+
+      if (isOpenDeleted) {
+        setSelectedFilePath(null);
+      }
     }
-
-    reloadSessions();
-    reloadProjects();
+    finally {
+      // A deletion that stops partway has still removed the chats before it.
+      reloadSessions();
+      reloadProjects();
+    }
   }, [
     reloadProjects,
     reloadSessions,
@@ -78,7 +94,7 @@ export const useWorkspaceMutations = (
   const mutations: SidebarMutations = {
     onDeleteProject,
     onRenameSession,
-    onDeleteSession,
+    onDeleteSessions,
   };
   return mutations;
 };

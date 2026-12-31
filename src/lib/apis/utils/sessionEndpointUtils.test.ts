@@ -23,7 +23,7 @@ import {
 
 import {
   handleDeleteProject,
-  handleDeleteSession,
+  handleDeleteSessions,
   handleFileHistory,
   handleListProjects,
   handleListSessions,
@@ -74,7 +74,7 @@ describe('session mutation endpoints', () => {
       title: 'Native title',
     }, deps);
 
-    await handleDeleteSession(target, deps);
+    await handleDeleteSessions({ sessions: [target] }, deps);
 
     await handleDeleteProject({
       agent: 'claude',
@@ -86,23 +86,33 @@ describe('session mutation endpoints', () => {
   });
 
   test('rejects malformed mutation targets and titles', async () => {
-    const refusals = await refusalsOf([
-      handleDeleteSession({}),
-      handleDeleteSession({
+    const valid = {
+      agent: 'claude',
+      filePath: '/x',
+      actualSessionId: 's',
+    };
+    const malformed = [
+      {
+        ...valid,
         agent: 'other',
-        filePath: '/x',
-        actualSessionId: 's',
-      }),
-      handleDeleteSession({
-        agent: 'claude',
+      },
+      {
+        ...valid,
         filePath: '',
-        actualSessionId: 's',
-      }),
-      handleDeleteSession({
-        agent: 'claude',
-        filePath: '/x',
+      },
+      {
+        ...valid,
         actualSessionId: '',
-      }),
+      },
+    ];
+    const refusals = await refusalsOf([
+      handleDeleteSessions({}),
+      handleDeleteSessions({ sessions: [] }),
+      handleDeleteSessions({ sessions: ['s'] }),
+      ...malformed
+        .map((target) => {
+          return handleDeleteSessions({ sessions: [valid, target] });
+        }),
       handleRenameSession({
         agent: 'claude',
         filePath: '/x',
@@ -112,7 +122,7 @@ describe('session mutation endpoints', () => {
       handleDeleteProject({}),
     ]);
 
-    expect(refusals).toHaveLength(6);
+    expect(refusals).toHaveLength(8);
   });
 });
 

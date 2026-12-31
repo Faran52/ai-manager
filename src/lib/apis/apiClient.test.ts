@@ -8,7 +8,7 @@ import { failWith, stubRequests } from '@mocks/desktopBindings';
 
 import {
   deleteProject,
-  deleteSession,
+  deleteSessions,
   fetchAgentSetup,
   fetchFileHistory,
   fetchMessages,
@@ -182,7 +182,7 @@ const cases: readonly ClientCase[] = [
   {
     name: 'session-delete',
     send: () => {
-      return deleteSession(session);
+      return deleteSessions({ sessions: [session] });
     },
     answer: done,
   },
