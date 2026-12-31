@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { Menu } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { LinesIcon } from '@ui/index';
 
@@ -12,6 +13,13 @@ import type { FC } from 'react';
 export interface AppMenuProps {
   readonly onCommand: (command: AppCommand) => void;
 }
+
+const styles = stylex.create({
+  icon: {
+    width: '1rem',
+    height: '1rem',
+  },
+});
 
 export const AppMenu: FC<AppMenuProps> = ({ onCommand }) => {
   const { t } = useTranslation('common');
@@ -34,7 +42,7 @@ export const AppMenu: FC<AppMenuProps> = ({ onCommand }) => {
       size="sm"
       variant="ghost"
       label={t('appMenu')}
-      trigger={<LinesIcon className="size-4" />}
+      trigger={<LinesIcon {...stylex.props(styles.icon)} />}
       items={items}
       onSelect={(value) => {
         items

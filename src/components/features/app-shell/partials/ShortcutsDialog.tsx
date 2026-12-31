@@ -1,12 +1,19 @@
 import { useTranslation } from 'react-i18next';
 
 import { Dialog } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import {
   appShortcuts,
   type ShortcutId,
   shortcutOrder,
 } from '@config/shortcuts';
+import {
+  colors,
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { isApplePlatform } from '@utils/platformUtils';
 import { shortcutLabel } from '@utils/shortcutUtils';
@@ -17,6 +24,43 @@ export interface ShortcutsDialogProps {
   readonly open: boolean;
   readonly onClose: () => void;
 }
+
+const styles = stylex.create({
+  list: {
+    display: 'grid',
+    gap: '0.25rem',
+  },
+  row: {
+    display: 'flex',
+    gap: '1rem',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBlock: '0.375rem',
+    paddingInline: '0.5rem',
+    borderRadius: radii.md,
+    backgroundColor: {
+      'default': null,
+      ':nth-child(odd)': `color-mix(in oklab, ${colors.muted} 40%, transparent)`,
+    },
+  },
+  action: {
+    fontSize: '0.875rem',
+    lineHeight: '1.25rem',
+    color: colors.foreground,
+  },
+  shortcut: {
+    paddingBlock: '0.125rem',
+    paddingInline: '0.375rem',
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    fontFamily: fonts.mono,
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+    backgroundColor: colors.background,
+  },
+});
 
 // Keys, not text, the map lives outside the component where t is unavailable.
 const LABEL_KEYS: Record<ShortcutId, string> = {
@@ -41,24 +85,17 @@ export const ShortcutsDialog: FC<ShortcutsDialogProps> = ({ open, onClose }) => 
       title={t('shortcuts')}
       note={t('shortcutsHint')}
     >
-      <dl className="grid gap-1" data-shortcut-list>
+      <dl {...stylex.props(styles.list)} data-shortcut-list>
         {shortcutOrder
           .map((id) => {
             return (
               <div
                 key={id}
-                className="
-                  flex items-center justify-between gap-4 rounded-md px-2 py-1.5
-                  odd:bg-muted/40
-                "
+                {...stylex.props(styles.row)}
               >
-                <dt className="text-sm text-foreground">{t(LABEL_KEYS[id])}</dt>
+                <dt {...stylex.props(styles.action)}>{t(LABEL_KEYS[id])}</dt>
                 <dd>
-                  <kbd className="
-                    rounded-sm border border-border bg-background px-1.5 py-0.5
-                    font-mono text-body text-muted-foreground
-                  "
-                  >
+                  <kbd {...stylex.props(styles.shortcut)}>
                     {shortcutLabel(appShortcuts[id], apple)}
                   </kbd>
                 </dd>
