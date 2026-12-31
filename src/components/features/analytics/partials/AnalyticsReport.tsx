@@ -1,11 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
+
 import { WEEKS_SHOWN } from '../constants';
 
 import { ActivityHeatmap } from './ActivityHeatmap';
 import { DayBars } from './DayBars';
 import { ModelDistribution } from './ModelDistribution';
 import { ReportMetrics } from './ReportMetrics';
+import { ReportNote } from './ReportNote';
 import { ReportSection } from './ReportSection';
 import { ToolUsageList } from './ToolUsageList';
 import { TopSessions } from './TopSessions';
@@ -19,6 +22,19 @@ export interface AnalyticsReportProps {
   readonly range: StatsRange;
   readonly onOpenSession: (session: SessionTokenTotals) => void;
 }
+
+const styles = stylex.create({
+  report: {
+    display: 'grid',
+    gap: '1.75rem',
+  },
+  pair: {
+    display: 'grid',
+    columnGap: '2.25rem',
+    gridTemplateColumns: { 'default': null, '@media (width >= 64rem)': 'repeat(2, minmax(0, 1fr))' },
+    rowGap: '1.75rem',
+  },
+});
 
 export const AnalyticsReport: FC<AnalyticsReportProps> = ({
   stats,
@@ -39,7 +55,7 @@ export const AnalyticsReport: FC<AnalyticsReportProps> = ({
       );
 
   return (
-    <div className="grid gap-7">
+    <div {...stylex.props(styles.report)}>
       <ReportMetrics stats={stats} />
 
       <ReportSection
@@ -50,17 +66,11 @@ export const AnalyticsReport: FC<AnalyticsReportProps> = ({
         {usageRecorded
           ? chart
           : (
-              <p className="text-body text-muted-foreground">
-                {t('tokenActivityMissing')}
-              </p>
+              <ReportNote>{t('tokenActivityMissing')}</ReportNote>
             )}
       </ReportSection>
 
-      <div className="
-        grid gap-x-9 gap-y-7
-        lg:grid-cols-2
-      "
-      >
+      <div {...stylex.props(styles.pair)}>
         <ReportSection
           title={t('models')}
           aside={t('unitTokensCost')}

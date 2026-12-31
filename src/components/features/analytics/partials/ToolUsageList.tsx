@@ -6,6 +6,8 @@ import { formatTokens } from '@utils/formatUtils';
 
 import { ROWS_SHOWN } from '../constants';
 
+import { ReportNote } from './ReportNote';
+
 import type { ToolUsage } from '@services/stats/statsService';
 import type { FC } from 'react';
 
@@ -17,7 +19,7 @@ export const ToolUsageList: FC<ToolUsageListProps> = ({ tools }) => {
   const { t } = useTranslation('common');
 
   if (tools.length === 0) {
-    return <p className="text-body text-muted-foreground">{t('nothingRecorded')}</p>;
+    return <ReportNote>{t('nothingRecorded')}</ReportNote>;
   }
 
   const rows = tools

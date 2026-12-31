@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { SegmentedControl } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentBadgeLabel } from '@config/agents';
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import type { ProjectSummary } from '@services/history/historyService';
 import type { FC } from 'react';
@@ -20,6 +22,31 @@ const RANGES: readonly (readonly [range: StatsRange, labelKey: string])[] = [
   ['all', 'rangeAll'],
 ];
 
+const styles = stylex.create({
+  header: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '0.75rem',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  identity: {
+    minWidth: 0,
+  },
+  name: {
+    overflow: 'hidden',
+    fontSize: '1.125rem',
+    fontWeight: 600,
+    lineHeight: '1.75rem',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  agent: {
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+  },
+});
+
 export const ReportHeader: FC<ReportHeaderProps> = ({
   project,
   range,
@@ -36,10 +63,10 @@ export const ReportHeader: FC<ReportHeaderProps> = ({
     });
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="truncate text-lg font-semibold">{project.name}</h2>
-        <p className="text-body text-muted-foreground">
+    <header {...stylex.props(styles.header)}>
+      <div {...stylex.props(styles.identity)}>
+        <h2 {...stylex.props(styles.name)}>{project.name}</h2>
+        <p {...stylex.props(styles.agent)}>
           {agentBadgeLabel(project.agent, project.profile)}
         </p>
       </div>

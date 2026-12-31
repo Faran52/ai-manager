@@ -12,6 +12,8 @@ import { formatCost, formatTokens } from '@utils/formatUtils';
 
 import { ROWS_SHOWN } from '../constants';
 
+import { ReportNote } from './ReportNote';
+
 import type { StatsModelUsage } from '@services/stats/statsService';
 
 export interface ModelDistributionProps {
@@ -33,7 +35,7 @@ export const ModelDistribution: FC<ModelDistributionProps> = ({ models }) => {
   const shown = expanded ? used : used.slice(0, ROWS_SHOWN);
 
   if (used.length === 0) {
-    return <p className="text-body text-muted-foreground">{t('noModels')}</p>;
+    return <ReportNote>{t('noModels')}</ReportNote>;
   }
 
   const rows = shown

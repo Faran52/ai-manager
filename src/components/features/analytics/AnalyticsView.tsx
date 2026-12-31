@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Loader } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import {
   ChartIcon,
@@ -28,6 +29,38 @@ export interface AnalyticsViewProps {
   readonly onOpenSession: (session: SessionTokenTotals) => void;
 }
 
+const styles = stylex.create({
+  centered: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  blank: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  view: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minHeight: 0,
+    overflowY: 'auto',
+  },
+  page: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1.5rem',
+    marginInline: 'auto',
+    maxWidth: '56rem',
+    minHeight: '100%',
+    padding: '1.5rem',
+  },
+});
+
 export const AnalyticsView: FC<AnalyticsViewProps> = ({
   stats,
   status,
@@ -40,18 +73,18 @@ export const AnalyticsView: FC<AnalyticsViewProps> = ({
   const waiting = useMinLoad(status === 'loading');
 
   const loader = (
-    <div className="flex flex-1 items-center justify-center" data-analytics-loading>
+    <div {...stylex.props(styles.centered)} data-analytics-loading>
       <Loader icon={<ClockIcon />} label={t('loadingAnalytics')} />
     </div>
   );
 
   if (project == null) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div {...stylex.props(styles.blank)}>
         {waiting
           ? loader
           : (
-              <div className="flex flex-1 items-center justify-center">
+              <div {...stylex.props(styles.centered)}>
                 <EmptyState
                   icon={<ChartIcon />}
                   title={t('noProjectSelected', { ns: 'sidebar' })}
@@ -74,7 +107,7 @@ export const AnalyticsView: FC<AnalyticsViewProps> = ({
         />
       )
     : (
-        <div className="flex flex-1 items-center justify-center">
+        <div {...stylex.props(styles.centered)}>
           <ReportNotice
             reason={status === 'error' ? 'failed' : missing}
             projectName={project.name}
@@ -84,8 +117,8 @@ export const AnalyticsView: FC<AnalyticsViewProps> = ({
 
   // The header stays through every state, so the period can always be changed.
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto" data-analytics-view>
-      <div className="mx-auto flex min-h-full max-w-4xl flex-col gap-6 p-6">
+    <div {...stylex.props(styles.view)} data-analytics-view>
+      <div {...stylex.props(styles.page)}>
         <ReportHeader
           project={project}
           range={range}

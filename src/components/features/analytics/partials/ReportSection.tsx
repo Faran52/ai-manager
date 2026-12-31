@@ -1,4 +1,7 @@
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { arriveInSequence } from '@ui/index';
 
@@ -13,6 +16,29 @@ export interface ReportSectionProps {
   readonly children: ReactNode;
 }
 
+const styles = stylex.create({
+  section: {
+    display: 'grid',
+    gap: '0.75rem',
+    alignContent: 'start',
+    minWidth: 0,
+  },
+  heading: {
+    display: 'flex',
+    gap: '0.75rem',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  title: {
+    fontSize: textSizes.ui,
+    fontWeight: 600,
+  },
+  aside: {
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+  },
+});
+
 export const ReportSection: FC<ReportSectionProps> = ({
   title,
   aside,
@@ -21,13 +47,13 @@ export const ReportSection: FC<ReportSectionProps> = ({
 }) => {
   return (
     <motion.section
-      className="grid min-w-0 content-start gap-3"
+      {...stylex.props(styles.section)}
       {...arriveInSequence(index)}
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-ui font-semibold">{title}</h3>
+      <div {...stylex.props(styles.heading)}>
+        <h3 {...stylex.props(styles.title)}>{title}</h3>
         {aside != null && (
-          <span className="text-body text-muted-foreground">{aside}</span>
+          <span {...stylex.props(styles.aside)}>{aside}</span>
         )}
       </div>
       {children}

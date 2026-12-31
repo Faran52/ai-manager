@@ -3,6 +3,7 @@ export * from './AnalyticsReport';
 export * from './ModelDistribution';
 export * from './ReportHeader';
 export * from './ReportMetrics';
+export * from './ReportNote';
 export * from './ReportNotice';
 export * from './ReportSection';
 export * from './ToolUsageList';
