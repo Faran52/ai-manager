@@ -41,7 +41,7 @@ const openWindow = async (shell: ElectronApplication): Promise<Page> => {
     .find(isMainWindow) ?? await shell.waitForEvent('window', isMainWindow);
 
   await page
-    .locator('.titlebar')
+    .locator('[data-app-header]')
     .waitFor();
 
   return page;

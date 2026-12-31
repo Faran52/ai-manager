@@ -6,6 +6,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { IconButton, useToast } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { ArrowsClockwiseIcon } from '@ui/index';
 
@@ -14,6 +15,13 @@ export interface RefreshButtonProps {
 }
 
 const NOTE_MS = 3000;
+
+const styles = stylex.create({
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+});
 
 export const RefreshButton: FC<RefreshButtonProps> = ({ onReload }) => {
   const { t } = useTranslation('common');
@@ -46,7 +54,7 @@ export const RefreshButton: FC<RefreshButtonProps> = ({ onReload }) => {
         push({ text: t('refreshingToast') });
       }}
     >
-      <ArrowsClockwiseIcon className="size-3.5" />
+      <ArrowsClockwiseIcon {...stylex.props(styles.icon)} />
     </IconButton>
   );
 };

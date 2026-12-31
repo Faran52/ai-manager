@@ -74,7 +74,7 @@ physical left for them: physical because they stay left in Arabic, and `px` beca
 scale with `[data-font-size]`. Both are deliberate exceptions to the logical-properties and rem
 rules below.
 
-**The header is the handle.** `.titlebar` is an `app-region: drag` surface and everything inside it
+**The header is the handle.** `AppHeader` is an `app-region: drag` surface and everything inside it
 that answers a click is `no-drag`. A window with no bar and no drag region cannot be moved at all,
 which is what the first attempt at this shipped.
 

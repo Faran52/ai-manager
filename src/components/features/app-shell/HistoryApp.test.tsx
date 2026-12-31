@@ -179,6 +179,8 @@ describe('HistoryApp menu commands', () => {
 
     const menuButton = screen.queryByRole('button', { name: 'Menu' });
     expect(menuButton).toBeNull();
+    const header = document.querySelector('[data-app-header][data-traffic-lights="true"]');
+    expect(header).not.toBeNull();
 
     delete document.documentElement.dataset.desktop;
   });

@@ -217,7 +217,7 @@ ipcMain.handle('desktop:install', () => {
 /*
  * Every platform drops the system bar, so the app's own first row runs to the top
  * of the window. The system still draws its buttons over that row, which
- * AppHeader.css sets to 42px tall and pads clear of them.
+ * AppHeader.tsx sets to 42px tall and pads clear of them.
  */
 const TITLE_BAR: BrowserWindowConstructorOptions = process.platform === 'darwin'
   ? {

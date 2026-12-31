@@ -1,22 +1,5 @@
 @layer components {
-  /* The window chrome: one titlebar for what you are looking at, search, and
-     what you can do to the open thing. */
-  .titlebar {
-    position: relative;
-    display: flex;
-    flex: none;
-    gap: 0.5rem;
-    align-items: center;
-    height: 42px;
-    padding-inline: 0.75rem;
-    background: var(--chrome);
-    border-bottom: 1px solid var(--border);
-
-    /* The window has no bar of its own to be dragged by, so this row is it. */
-    -webkit-app-region: drag;
-  }
-
-  /* The same, for the windows whose bar is not a titlebar row. */
+  /* What a window without a titlebar row is dragged by. */
   .window-handle {
     -webkit-app-region: drag;
   }
@@ -31,72 +14,8 @@
   }
 
   /* Everything that answers a click has to keep the click. A dragged region
-     swallows one, and the whole row is dragged. */
-  :is(.titlebar, .window-handle) :is(a, button, fieldset, input, label, select, [role="button"]) {
+     swallows one, and the whole handle is dragged. */
+  .window-handle :is(a, button, fieldset, input, label, select, [role="button"]) {
     -webkit-app-region: no-drag;
-  }
-
-  /* macOS draws the traffic lights over this row rather than in a bar above it,
-     so the leading edge reserves the width they take. Physical rather than
-     logical: the buttons stay on the left in Arabic too. Pixels rather than
-     rem: they are the window's furniture, and do not follow the text size. */
-  [data-desktop="darwin"] .titlebar {
-    padding-left: 80px;
-  }
-
-  /* Windows and Linux draw the window buttons over this row too, on whichever
-     side the system keeps them, and report the space they leave. */
-  :is([data-desktop="win32"], [data-desktop="linux"]) .titlebar {
-    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.75rem);
-    padding-left: calc(env(titlebar-area-x, 0px) + 0.75rem);
-  }
-
-  .titlebar-search {
-    position: absolute;
-    left: 50%;
-    display: flex;
-    gap: 0.4375rem;
-    align-items: center;
-    justify-content: center;
-    width: min(380px, 40vw);
-    height: 1.625rem;
-    padding-inline: 0.5625rem;
-    font-size: var(--text-ui);
-    color: var(--muted-foreground);
-    background: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    transform: translateX(-50%);
-    transition: color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
-  }
-
-  .titlebar-search:hover {
-    color: var(--foreground-2);
-    border-color: var(--raised);
-  }
-
-  .titlebar-search:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
-  }
-
-  .context-chip {
-    display: inline-flex;
-    flex: none;
-    gap: 0.375rem;
-    align-items: center;
-    height: 1.625rem;
-    padding-inline: 0.625rem;
-    font-size: var(--text-ui);
-    color: var(--foreground-2);
-    white-space: nowrap;
-    background: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-  }
-
-  .context-chip svg {
-    flex: none;
-    opacity: 0.7;
   }
 }

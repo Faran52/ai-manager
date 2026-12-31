@@ -12,6 +12,7 @@ import { AppHeader, type AppHeaderProps } from './AppHeader';
 
 const mount = (overrides: Partial<AppHeaderProps> = {}): AppHeaderProps => {
   const props: AppHeaderProps = {
+    trafficLights: false,
     projectName: 'alpha',
     onOpenSearch: vi.fn(),
     onReload: vi.fn(),
@@ -48,5 +49,17 @@ describe('AppHeader', () => {
 
     const allProjectsText = screen.getByText('All projects');
     expect(allProjectsText).toBeDefined();
+  });
+
+  test('keeps room for the window buttons only where macOS draws them', () => {
+    mount({ trafficLights: true });
+    mount({ trafficLights: false });
+
+    const marks = screen
+      .getAllByRole('banner')
+      .map((header) => {
+        return header.dataset.trafficLights;
+      });
+    expect(marks).toEqual(['true', 'false']);
   });
 });

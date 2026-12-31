@@ -125,6 +125,7 @@ export const HistoryAppView: FC = () => {
         {/* The titlebar runs the full width, above the rail: the chrome
             frames the window, the rail is a control inside it. */}
         <AppHeader
+          trafficLights={systemMenu}
           menu={systemMenu ? null : <AppMenu onCommand={runCommand} />}
           onOpenSearch={() => {
             dialogs.setSearchOpen(true);
