@@ -15,7 +15,7 @@ import {
 } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { filterAsync } from 'es-toolkit';
+import { compact, filterAsync } from 'es-toolkit';
 
 import {
   type AgentId,
@@ -31,7 +31,7 @@ import {
   listAgentSessions,
   pathsFor,
 } from '../../agents/agentsService';
-import { decodeReference, deleteCursorDatabaseSession } from '../../history/utils/cursorStoreUtils';
+import { decodeReference } from '../../history/utils/cursorStoreUtils';
 import { forgetSessionPrompts } from '../../prompts/promptsService';
 
 import {
@@ -39,6 +39,12 @@ import {
   deleteCodexThreads,
   hasCodexTranscript,
 } from './codexDeleteUtils';
+import {
+  cursorChatCopies,
+  type CursorDeletion,
+  deleteCursorChats,
+} from './cursorDeleteUtils';
+import { type ListProcesses, processesOn } from './cursorProcessUtils';
 
 export interface SessionMutationTarget {
   readonly agent: AgentId;
@@ -217,16 +223,65 @@ const isCodexSessionGone = async (roots: AgentRoots, target: SessionMutationTarg
   return !found.includes(true);
 };
 
+const cursorDatabaseOf = async (
+  roots: AgentRoots,
+  target: SessionMutationTarget,
+): Promise<string | undefined> => {
+  const reference = decodeReference(target.filePath);
+
+  if (reference == null) {
+    const composerIds = new Set([target.actualSessionId]);
+    const copies = await cursorChatCopies(pathsFor(roots, 'cursor'), composerIds);
+
+    // A sub-chat goes with its parent, so a bulk deletion can meet one already gone.
+    if (existsSync(target.filePath) || copies.length > 0) {
+      await safeSessionDirectory(roots, target);
+    }
+
+    return undefined;
+  }
+
+  const isContained = await containedIn(pathsFor(roots, 'cursor'), reference.databasePath);
+
+  if (!isContained) {
+    throw new Error('The session database is outside its agent history directory.');
+  }
+
+  return reference.databasePath;
+};
+
+const deleteCursorSessions = async (
+  roots: AgentRoots,
+  targets: readonly SessionMutationTarget[],
+  listProcesses: ListProcesses,
+): Promise<void> => {
+  const databasePaths = await Promise.all(targets
+    .map((target) => {
+      return cursorDatabaseOf(roots, target);
+    }));
+  const deletion: CursorDeletion = {
+    roots: pathsFor(roots, 'cursor'),
+    databasePaths: compact(databasePaths),
+    composerIds: targets
+      .map((target) => {
+        return decodeReference(target.filePath)?.sessionId ?? target.actualSessionId;
+      }),
+  };
+
+  await deleteCursorChats(deletion, listProcesses);
+};
+
 // Deletion is permanent everywhere: the confirmation dialog is the safety net.
 export const deleteSession = async (
   roots: AgentRoots,
   target: SessionMutationTarget,
   home?: string,
+  listProcesses: ListProcesses = processesOn(process.platform),
 ): Promise<void> => {
   const option = agentOption(target.agent);
 
-  if (decodeReference(target.filePath) != null) {
-    await deleteCursorDatabaseSession(target.filePath, pathsFor(roots, target.agent));
+  if (target.agent === 'cursor') {
+    await deleteCursorSessions(roots, [target], listProcesses);
 
     return;
   }
@@ -299,6 +354,7 @@ const deleteProjectFolder = async (
 export const deleteProject = async (
   roots: AgentRoots,
   target: ProjectMutationTarget,
+  listProcesses: ListProcesses = processesOn(process.platform),
 ): Promise<void> => {
   if (usesClaudeStore(target.agent)) {
     await deleteProjectFolder(roots, target);
@@ -323,7 +379,13 @@ export const deleteProject = async (
     return;
   }
 
-  // Sequential: a shared store takes one writer at a time.
+  if (target.agent === 'cursor') {
+    await deleteCursorSessions(roots, targets, listProcesses);
+
+    return;
+  }
+
+  // Sequential, so a failure stops the rest.
   for (const session of targets) {
     await deleteSession(roots, session);
   }

@@ -1,13 +1,11 @@
 import { createReadStream } from 'node:fs';
 import {
-  readdir,
   readFile,
   rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { PassThrough } from 'node:stream';
 import { createZstdDecompress } from 'node:zlib';
 
@@ -27,6 +25,14 @@ import {
   valueAt,
 } from '@lib/utils/jsonUtils';
 
+import {
+  filesIn,
+  hasColumn,
+  withLockedDatabases,
+} from './databaseDeleteUtils';
+
+import type { DatabaseSync } from 'node:sqlite';
+
 export interface CodexChat {
   readonly filePath: string;
   readonly threadId: string;
@@ -39,7 +45,6 @@ interface Rollout {
   readonly header: JsonObject | undefined;
 }
 
-const DATABASE_WAIT_MS = 5000;
 const RUNTIME_DATABASE = /^(?:state|logs|goals|memories(?:_v2)?|queue|thread_history)_\d+\.sqlite$/u;
 // The desktop app's sidebar reads this one, and `codex delete` leaves it alone.
 const DESKTOP_DATABASE = /^codex(?:-dev)?\.db$/u;
@@ -73,32 +78,6 @@ const THREAD_COLUMNS: readonly (readonly [table: string, column: string])[] = [
   ['local_thread_catalog', 'thread_id'],
   ['threads', 'id'],
 ];
-
-const filesIn = async (folder: string, pattern: RegExp, recursive = false): Promise<readonly string[]> => {
-  try {
-    const dirents = await readdir(folder, {
-      recursive,
-      withFileTypes: true,
-    });
-
-    return dirents
-      .filter((dirent) => {
-        return dirent.isFile() && pattern.test(dirent.name);
-      })
-      .map((dirent) => {
-        return join(dirent.parentPath, dirent.name);
-      });
-  }
-  catch {
-    return [];
-  }
-};
-
-const hasColumn = (database: DatabaseSync, table: string, column: string): boolean => {
-  return database
-    .prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?')
-    .get(table, column) != null;
-};
 
 const deleteRows = (database: DatabaseSync, threadIds: ReadonlySet<string>): void => {
   for (const [table, column] of THREAD_COLUMNS) {
@@ -311,20 +290,12 @@ export const deleteCodexThreads = async (root: string, chats: readonly CodexChat
   ]);
   const rollouts = await mapAsync(paths, readRollout, { concurrency: OPEN_TRANSCRIPTS });
   const databasePaths = [...runtime, ...desktop];
-  const databases: DatabaseSync[] = [];
   const chosenPaths = chats
     .map((chat) => {
       return chat.filePath;
     });
 
-  try {
-    for (const path of databasePaths) {
-      const database = new DatabaseSync(path, { timeout: DATABASE_WAIT_MS });
-
-      databases.push(database);
-      database.exec('BEGIN IMMEDIATE');
-    }
-
+  await withLockedDatabases(databasePaths, async (databases) => {
     const threadIds = new Set(chats
       .flatMap(({ threadId }) => {
         const spawned = databases
@@ -357,15 +328,5 @@ export const deleteCodexThreads = async (root: string, chats: readonly CodexChat
     for (const path of transcripts) {
       await rm(path);
     }
-
-    for (const database of databases) {
-      database.exec('COMMIT');
-    }
-  }
-  finally {
-    // Closing rolls back whatever was not committed.
-    for (const database of databases) {
-      database.close();
-    }
-  }
+  });
 };

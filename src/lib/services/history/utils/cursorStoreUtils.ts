@@ -161,49 +161,6 @@ export const listCursorSessions = async (
     });
 };
 
-export const deleteCursorDatabaseSession = async (
-  filePath: string,
-  allowedRoots: readonly string[],
-): Promise<void> => {
-  const reference = decodeReference(filePath);
-
-  if (reference == null) {
-    throw new Error('This is not a usable session reference.');
-  }
-
-  const allowedRootsIn = await containedIn(allowedRoots, reference.databasePath);
-
-  if (!allowedRootsIn) {
-    throw new Error('The session database is outside its agent history directory.');
-  }
-
-  await stat(reference.databasePath);
-
-  const database = new DatabaseSync(reference.databasePath);
-
-  try {
-    database.exec('BEGIN');
-
-    database
-      .prepare('DELETE FROM cursorDiskKV WHERE key = ?')
-      .run(`composerData:${reference.sessionId}`);
-
-    database
-      .prepare('DELETE FROM cursorDiskKV WHERE key LIKE ?')
-      .run(`bubbleId:${reference.sessionId}:%`);
-
-    database.exec('COMMIT');
-  }
-  catch (error) {
-    database.exec('ROLLBACK');
-
-    throw error;
-  }
-  finally {
-    database.close();
-  }
-};
-
 export const loadCursorEntries = async (
   filePath: string,
   allowedRoots: readonly string[],
