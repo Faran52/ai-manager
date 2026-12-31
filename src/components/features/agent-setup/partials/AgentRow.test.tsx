@@ -330,6 +330,13 @@ test('reports a click and leaves the open state to the panel', async () => {
   expect(onToggle).toHaveBeenCalledTimes(1);
 });
 
+test('says whether the card is open', () => {
+  renderRow(setup(), { open: true });
+
+  const openToggle = screen.getByRole('button', { name: /Claude Code/, expanded: true });
+  expect(openToggle).toBeDefined();
+});
+
 test('hands the plugin table to the panel rather than nesting it', async () => {
   const onOpenPlugins = vi.fn();
 

@@ -50,12 +50,14 @@
   }
 
   /* The palette is keyed on [data-agent] so navigation can reuse it. */
-  .project-provider-dot {
+  .project-provider-dot,
+  [data-provider-dot] {
     color: var(--agent-light);
   }
 
   .dark .agent-dot,
-  .dark .project-provider-dot {
+  .dark .project-provider-dot,
+  .dark [data-provider-dot] {
     color: var(--agent-dark);
   }
 }

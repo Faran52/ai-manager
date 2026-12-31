@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex';
+
+import { colors } from '@styles/tokens.stylex';
+
 import type { FC, ReactNode } from 'react';
 
 export interface SetupGroupProps {
@@ -5,12 +9,26 @@ export interface SetupGroupProps {
   readonly children: ReactNode;
 }
 
+const styles = stylex.create({
+  group: {
+    display: 'grid',
+    gap: '0.75rem',
+    gridTemplateColumns: '7rem minmax(0, 1fr)',
+  },
+  label: {
+    color: colors.mutedForeground,
+  },
+  values: {
+    minWidth: 0,
+  },
+});
+
 // The label column is fixed so the values line up down the page.
 export const SetupGroup: FC<SetupGroupProps> = ({ label, children }) => {
   return (
-    <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
+    <div {...stylex.props(styles.group)}>
+      <dt {...stylex.props(styles.label)}>{label}</dt>
+      <dd {...stylex.props(styles.values)}>{children}</dd>
     </div>
   );
 };
