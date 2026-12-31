@@ -10,7 +10,9 @@ const isPlugin = (value: unknown): value is Plugin => {
   return typeof value === 'object' && value !== null && 'name' in value;
 };
 
-const adapter = [stylex.vite({
+const sourceMapPreset = { sourceMaps: true };
+
+const options = {
   // burni-ui's stylesheet holds StyleX classes too, outside every layer: a shared name would let its rules win here.
   classNamePrefix: 'am-',
   useCSSLayers: {
@@ -23,9 +25,13 @@ const adapter = [stylex.vite({
     ],
     prefix: 'stylex',
   },
+  // The plugin runs Babel without source maps, and coverage then reports the compiled file's lines.
+  babelConfig: { presets: [sourceMapPreset] },
   // StyleX resolves a token file itself, before Vite's aliases apply.
   aliases: { '@styles/*': `${styles}/*` },
-})];
+};
+
+const adapter = [stylex.vite(options)];
 
 // The package types its Vite adapter as `any`.
 export const styleX = adapter.filter(isPlugin);

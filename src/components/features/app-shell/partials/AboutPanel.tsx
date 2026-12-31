@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { appConfig } from '@config/appConfig';
-
-import { cn } from '@utils/cnUtils';
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { versionLine } from '../utils/aboutUtils';
 
@@ -16,6 +16,57 @@ export interface AboutPanelProps {
   readonly version: string | undefined;
   readonly onCheck: () => void;
 }
+
+const styles = stylex.create({
+  panel: {
+    display: 'grid',
+    gap: '1rem',
+    justifyItems: 'center',
+    width: '100%',
+  },
+  icon: {
+    borderRadius: '22%',
+    width: '5rem',
+    height: '5rem',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 30%), 0 4px 6px -4px rgb(0 0 0 / 30%)',
+  },
+  identity: {
+    display: 'grid',
+    gap: '0.125rem',
+    textAlign: 'center',
+  },
+  name: {
+    fontSize: textSizes.metric,
+    fontWeight: 600,
+    color: colors.foreground,
+    letterSpacing: '-0.025em',
+  },
+  version: {
+    fontSize: textSizes.ui,
+    fontVariantNumeric: 'tabular-nums',
+    color: colors.mutedForeground,
+  },
+  updates: {
+    display: 'grid',
+    gap: '0.5rem',
+    justifyItems: 'center',
+    width: '100%',
+  },
+  // The whole window drags, and a dragged region swallows clicks.
+  clickable: {
+    display: 'grid',
+    WebkitAppRegion: 'no-drag',
+  },
+  report: {
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+    textAlign: 'center',
+    minHeight: '1rem',
+  },
+  failed: {
+    color: colors.destructive,
+  },
+});
 
 export const AboutPanel: FC<AboutPanelProps> = ({
   stage,
@@ -38,41 +89,40 @@ export const AboutPanel: FC<AboutPanelProps> = ({
   const built = versionLine(t('version', { version: appConfig.version }), appConfig.buildCommit);
 
   return (
-    <div className="grid w-full justify-items-center gap-4" data-about-panel>
+    <div {...stylex.props(styles.panel)} data-about-panel>
       {/* Decorative: the name below says the same thing, in words. */}
       <img
         alt=""
         src="/icon-180.png"
-        className="size-20 rounded-[22%] shadow-lg shadow-black/30"
+        {...stylex.props(styles.icon)}
       />
 
-      <div className="grid gap-0.5 text-center">
-        <h2 className="text-metric font-semibold tracking-tight text-foreground">AI Manager</h2>
-        <p className="text-ui text-muted-foreground tabular-nums" data-about-version>
+      <div {...stylex.props(styles.identity)}>
+        <h2 {...stylex.props(styles.name)}>AI Manager</h2>
+        <p {...stylex.props(styles.version)} data-about-version>
           {built}
         </p>
       </div>
 
-      <div className="grid w-full justify-items-center gap-2">
-        <Button
-          variant="subtle"
-          size="sm"
-          busy={stage === 'checking'}
-          onClick={onCheck}
-          data-about-check
-        >
-          {t('checkUpdates')}
-        </Button>
+      <div {...stylex.props(styles.updates)}>
+        <div {...stylex.props(styles.clickable)}>
+          <Button
+            variant="subtle"
+            size="sm"
+            busy={stage === 'checking'}
+            onClick={onCheck}
+            data-about-check
+          >
+            {t('checkUpdates')}
+          </Button>
+        </div>
 
         {/* Held open rather than conditional, so an answer does not shift the
             button out from under the cursor that just pressed it. Being
             current is silence; only the failure takes a colour. */}
         <p
           data-about-report
-          className={cn(
-            'min-h-4 text-center text-body',
-            stage === 'failed' ? 'text-destructive' : 'text-muted-foreground',
-          )}
+          {...stylex.props(styles.report, stage === 'failed' && styles.failed)}
         >
           {report[stage]}
         </p>

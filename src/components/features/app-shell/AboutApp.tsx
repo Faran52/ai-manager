@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex';
+
+import { colors } from '@styles/tokens.stylex';
+
 import { initI18n } from '@i18n/index';
 
 import { useUpdateProbe } from '../updates';
@@ -8,6 +12,18 @@ import type { FC } from 'react';
 
 initI18n();
 
+const styles = stylex.create({
+  window: {
+    display: 'grid',
+    placeItems: 'center',
+    padding: '1.5rem',
+    height: '100dvh',
+    color: colors.foreground,
+    backgroundColor: colors.popover,
+    WebkitAppRegion: 'drag',
+  },
+});
+
 /*
  * The whole of the About window. A second window is a second JavaScript context,
  * so this reads the version out of the build and asks the feed itself.
@@ -17,10 +33,7 @@ export const AboutApp: FC = () => {
 
   return (
     <main
-      className="
-        window-handle grid h-dvh place-items-center bg-popover p-6
-        text-foreground
-      "
+      {...stylex.props(styles.window)}
       data-about-window
     >
       <AboutPanel
