@@ -1,9 +1,15 @@
 import { type FC, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  fonts,
+  motion as timing,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { controlTransition } from '@ui/index';
 
@@ -18,6 +24,61 @@ export interface ScopeTabsProps {
   readonly drafts: Readonly<Record<string, Draft>>;
   readonly onSelect: (scope: SettingsScope) => void;
 }
+
+const styles = stylex.create({
+  tabs: {
+    display: 'flex',
+    gap: '0.25rem',
+    alignItems: 'center',
+    borderBottomColor: colors.border,
+    borderBottomStyle: 'solid',
+    borderBottomWidth: '1px',
+  },
+  tab: {
+    position: 'relative',
+    display: 'flex',
+    gap: '0.375rem',
+    alignItems: 'center',
+    paddingBlock: '0.375rem',
+    paddingInline: '0.75rem',
+    fontSize: '0.75rem',
+    fontWeight: 500,
+    lineHeight: '1rem',
+    color: {
+      'default': colors.mutedForeground,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': colors.foreground,
+      },
+    },
+    transitionDuration: timing.fast,
+    transitionProperty: 'color',
+    transitionTimingFunction: timing.ease,
+  },
+  active: {
+    color: colors.foreground,
+  },
+  marker: {
+    position: 'absolute',
+    insetInline: 0,
+    bottom: '-1px',
+    height: '0.125rem',
+    backgroundColor: colors.primary,
+  },
+  count: {
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+    fontWeight: 400,
+    lineHeight: 1.3334,
+    opacity: 0.6,
+  },
+  unsaved: {
+    borderRadius: '9999px',
+    width: '0.375rem',
+    height: '0.375rem',
+    backgroundColor: colors.warn,
+  },
+});
 
 // Keys, not text, the map lives outside the component where t is unavailable.
 const SCOPE_LABELS: Record<SettingsScope, string> = {
@@ -38,12 +99,13 @@ export const ScopeTabs: FC<ScopeTabsProps> = ({
   // vanishing under one tab and appearing under the next.
   const markerId = useId();
 
+  if (scopes.length === 0) {
+    return null;
+  }
+
   return (
     <nav
-      className={cn(
-        'flex items-center gap-1 border-b border-border',
-        scopes.length === 0 && 'hidden',
-      )}
+      {...stylex.props(styles.tabs)}
       aria-label={t('scopes')}
     >
       {scopes
@@ -56,22 +118,11 @@ export const ScopeTabs: FC<ScopeTabsProps> = ({
               onClick={() => {
                 onSelect(scope.scope);
               }}
-              className={cn(
-                `
-                  relative flex items-center gap-1.5 px-3 py-1.5 text-xs
-                  font-medium transition-colors
-                `,
-                scope.scope === active
-                  ? 'text-foreground'
-                  : `
-                    text-muted-foreground
-                    hover:text-foreground
-                  `,
-              )}
+              {...stylex.props(styles.tab, scope.scope === active && styles.active)}
             >
               {scope.scope === active && (
                 <motion.span
-                  className="absolute inset-x-0 -bottom-px h-0.5 bg-primary"
+                  {...stylex.props(styles.marker)}
                   layoutId={markerId}
                   transition={controlTransition}
                 />
@@ -82,13 +133,13 @@ export const ScopeTabs: FC<ScopeTabsProps> = ({
               Not on a read-only surface: it manages no rules, so it would read as empty.
             */}
               {(!scope.exists || scope.editable === true) && (
-                <span className="font-mono text-figure font-normal opacity-60">
+                <span {...stylex.props(styles.count)}>
                   {scope.exists ? managedCount(drafts[scope.path] ?? scope) : t('absent')}
                 </span>
               )}
               {drafts[scope.path] != null && (
                 <span
-                  className="size-1.5 rounded-full bg-warn"
+                  {...stylex.props(styles.unsaved)}
                   title={t('unsaved')}
                 />
               )}

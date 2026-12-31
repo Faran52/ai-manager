@@ -75,9 +75,28 @@ test('counts what each file holds, marks a parked edit and switches on a click',
   expect(user.textContent).toContain('2');
   const titleUnsavedChanges = user.querySelector('[title="Unsaved changes"]');
   expect(titleUnsavedChanges).not.toBeNull();
-  expect(screen.getByRole('button', { name: /Project/u }).textContent).toContain('—');
+  const project = screen.getByRole('button', { name: /Project/u });
+  const projectCurrent = project.getAttribute('aria-current');
+  expect(projectCurrent).toBeNull();
+  const projectUnsaved = project.querySelector('[title="Unsaved changes"]');
+  expect(projectUnsaved).toBeNull();
+  expect(project.textContent).toContain('—');
   expect(screen.getByRole('button', { name: /Local/u }).textContent).not.toContain('0');
 
   await userEvent.click(screen.getByRole('button', { name: /Project/u }));
   expect(onSelect).toHaveBeenCalledWith('project');
+});
+
+test('offers no tabs until a file is known', () => {
+  render(
+    <ScopeTabs
+      scopes={[]}
+      active="user"
+      drafts={{}}
+      onSelect={vi.fn()}
+    />,
+  );
+
+  const tabs = screen.queryByRole('navigation');
+  expect(tabs).toBeNull();
 });

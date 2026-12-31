@@ -6,8 +6,10 @@ import {
   EmptyState,
   Spinner,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { type AgentId, projectScopedSettingsAgents } from '@config/agents';
+import { colors } from '@styles/tokens.stylex';
 
 import { writeSettings } from '@lib/apis/apiClient';
 
@@ -30,6 +32,61 @@ export interface SettingsViewProps {
   // Which Claude profile is being edited, so a save lands in that root.
   readonly profile?: string | undefined;
 }
+
+const styles = stylex.create({
+  sheet: {
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
+  },
+  top: {
+    display: 'grid',
+    gap: '1rem',
+    marginInline: 'auto',
+    paddingInline: '1rem',
+    paddingTop: '1rem',
+    width: '100%',
+    maxWidth: '48rem',
+  },
+  header: {
+    display: 'grid',
+    gap: '0.25rem',
+  },
+  heading: {
+    fontSize: '1rem',
+    fontWeight: 600,
+    lineHeight: '1.5rem',
+    color: colors.foreground,
+  },
+  intro: {
+    fontSize: '0.875rem',
+    lineHeight: '1.25rem',
+    color: colors.mutedForeground,
+  },
+  scroller: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    padding: '1rem',
+    minHeight: 0,
+    overflowY: 'auto',
+  },
+  content: {
+    display: 'grid',
+    gap: '1rem',
+    marginInline: 'auto',
+    maxWidth: '48rem',
+  },
+  loading: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '2rem',
+  },
+  projectHint: {
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: colors.mutedForeground,
+  },
+});
 
 export const SettingsView: FC<SettingsViewProps> = ({
   settings,
@@ -92,11 +149,11 @@ export const SettingsView: FC<SettingsViewProps> = ({
   return (
     // The heading and the file tabs stay put; only the file's own content
     // scrolls, so the tab you are on never leaves the top of the sheet.
-    <div className="flex h-full flex-col" data-settings-view>
-      <div className="mx-auto grid w-full max-w-3xl gap-4 px-4 pt-4">
-        <header className="grid gap-1">
-          <h2 className="text-base font-semibold text-foreground">{t('heading')}</h2>
-          <p className="text-sm text-muted-foreground">{t('intro')}</p>
+    <div {...stylex.props(styles.sheet)} data-settings-view>
+      <div {...stylex.props(styles.top)}>
+        <header {...stylex.props(styles.header)}>
+          <h2 {...stylex.props(styles.heading)}>{t('heading')}</h2>
+          <p {...stylex.props(styles.intro)}>{t('intro')}</p>
         </header>
 
         <ScopeTabs
@@ -110,10 +167,10 @@ export const SettingsView: FC<SettingsViewProps> = ({
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mx-auto grid max-w-3xl gap-4">
+      <div {...stylex.props(styles.scroller)}>
+        <div {...stylex.props(styles.content)}>
           {settings.status === 'loading' && (
-            <div className="flex justify-center py-8" data-settings-loading>
+            <div {...stylex.props(styles.loading)} data-settings-loading>
               <Spinner size="sm" label={t('loading', { ns: 'common' })} />
             </div>
           )}
@@ -124,7 +181,7 @@ export const SettingsView: FC<SettingsViewProps> = ({
 
           {settings.status === 'ready' && scopes.length === 1
             && projectScopedSettingsAgents.includes(agent) && (
-            <p className="text-xs text-muted-foreground" data-settings-project-hint>
+            <p {...stylex.props(styles.projectHint)} data-settings-project-hint>
               {t('projectHint')}
             </p>
           )}

@@ -7,6 +7,13 @@ import {
   Button,
   Spinner,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  fonts,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { reclaimStorage } from '@lib/apis/apiClient';
 import { sizeLabel } from '@utils/formatUtils';
@@ -24,6 +31,50 @@ import type { AsyncResource } from '../../history-data';
 export interface StoragePanelProps {
   readonly storage: AsyncResource<StorageReport>;
 }
+
+const styles = stylex.create({
+  panel: {
+    display: 'grid',
+    gap: '1.5rem',
+    fontSize: textSizes.body,
+  },
+  loading: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '0.5rem',
+  },
+  note: {
+    color: colors.mutedForeground,
+  },
+  held: {
+    fontSize: textSizes.ui,
+    fontVariantNumeric: 'tabular-nums',
+    color: colors.mutedForeground,
+  },
+  entries: {
+    display: 'grid',
+    gap: '0.125rem',
+  },
+  entry: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'center',
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+  },
+  path: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    fontFamily: fonts.mono,
+    whiteSpace: 'nowrap',
+  },
+  size: {
+    fontVariantNumeric: 'tabular-nums',
+  },
+});
 
 export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
   const { t } = useTranslation('settings');
@@ -62,9 +113,9 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
   };
 
   return (
-    <div className="grid gap-6 text-body" data-storage-panel>
+    <div {...stylex.props(styles.panel)} data-storage-panel>
       {storage.status === 'loading' && (
-        <div className="flex justify-center py-2" data-storage-loading>
+        <div {...stylex.props(styles.loading)} data-storage-loading>
           <Spinner size="sm" label={t('loading', { ns: 'common' })} />
         </div>
       )}
@@ -74,7 +125,7 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
       )}
 
       {report != null && shown.length === 0 && (
-        <p className="text-muted-foreground">{t('storageNone')}</p>
+        <p {...stylex.props(styles.note)}>{t('storageNone')}</p>
       )}
 
       {shown.length > 0 && (
@@ -87,7 +138,7 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
             .map((held) => {
               return (
                 <SettingRow key={held.agent} label={held.label}>
-                  <span className="text-ui text-muted-foreground tabular-nums">
+                  <span {...stylex.props(styles.held)}>
                     {sizeLabel(held.bytes)}
                   </span>
                 </SettingRow>
@@ -113,7 +164,7 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
       )}
 
       {notice != null && (
-        <p className="text-muted-foreground" data-reclaim-notice>{notice}</p>
+        <p {...stylex.props(styles.note)} data-reclaim-notice>{notice}</p>
       )}
 
       <AlertDialog
@@ -132,15 +183,15 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
         cancelLabel={t('cancel', { ns: 'common' })}
         intent="destructive"
       >
-        <ul className="grid gap-0.5">
+        <ul {...stylex.props(styles.entries)}>
           {disposable
             .map((entry) => {
               return (
-                <li key={entry.path} className="flex items-center gap-2 text-xs">
-                  <span className="min-w-0 flex-1 truncate font-mono" title={entry.path}>
+                <li key={entry.path} {...stylex.props(styles.entry)}>
+                  <span {...stylex.props(styles.path)} title={entry.path}>
                     {entry.path}
                   </span>
-                  <span className="tabular-nums">{sizeLabel(entry.bytes)}</span>
+                  <span {...stylex.props(styles.size)}>{sizeLabel(entry.bytes)}</span>
                 </li>
               );
             })}

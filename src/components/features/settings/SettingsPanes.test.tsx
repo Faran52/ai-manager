@@ -13,11 +13,12 @@ import { SettingsPanes } from './SettingsPanes';
 
 const user = userEvent.setup({ pointerEventsCheck: 0 });
 
-const mount = (): ReturnType<typeof render> => {
+const mount = (trafficLights = false): ReturnType<typeof render> => {
   return render(
     <SettingsPanes
       themeMode="dark"
       onThemeChange={vi.fn()}
+      trafficLights={trafficLights}
     />,
   );
 };
@@ -73,6 +74,18 @@ describe('SettingsPanes', () => {
     expect(cobaltButton).toBeDefined();
     const combobox = screen.getByRole('combobox');
     expect(combobox).toBeDefined();
+  });
+
+  test('keeps room for the window buttons only where macOS draws them', () => {
+    mount(true);
+    mount(false);
+
+    const marks = screen
+      .getAllByRole('navigation', { name: 'Settings' })
+      .map((rail) => {
+        return rail.dataset.trafficLights;
+      });
+    expect(marks).toEqual(['true', 'false']);
   });
 
   test('leaves the build and its updates to the about window that carries them', () => {

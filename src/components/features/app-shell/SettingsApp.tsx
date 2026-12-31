@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 import { colors } from '@styles/tokens.stylex';
 
+import { isApplePlatform } from '@utils/platformUtils';
 import { initI18n } from '@i18n/index';
 
 import { SettingsPanes } from '../settings';
@@ -29,7 +30,11 @@ export const SettingsApp: FC = () => {
 
   return (
     <main {...stylex.props(styles.window)} data-settings-window>
-      <SettingsPanes themeMode={theme.mode} onThemeChange={theme.setMode} />
+      <SettingsPanes
+        themeMode={theme.mode}
+        onThemeChange={theme.setMode}
+        trafficLights={isApplePlatform()}
+      />
     </main>
   );
 };

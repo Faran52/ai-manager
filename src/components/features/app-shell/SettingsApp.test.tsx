@@ -10,8 +10,27 @@ import { themeStorageKey } from '@config/storageKeys';
 
 import { SettingsApp } from './SettingsApp';
 
+const platform = (value: string): void => {
+  Object.defineProperty(navigator, 'platform', {
+    configurable: true,
+    value,
+  });
+};
+
 afterEach(() => {
   localStorage.clear();
+  platform('');
+});
+
+test.each([
+  ['MacIntel', 'true'],
+  ['Win32', 'false'],
+])('on %s, room for the window buttons is %s', (value, room) => {
+  platform(value);
+  render(<SettingsApp />);
+
+  const rail = screen.getByRole('navigation', { name: 'Settings' });
+  expect(rail.dataset.trafficLights).toBe(room);
 });
 
 test('fills its own window with the panes', () => {

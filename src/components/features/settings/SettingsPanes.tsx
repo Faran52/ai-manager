@@ -5,7 +5,14 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@utils/cnUtils';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  motion,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { ArchiveIcon, PaintbrushIcon } from '@ui/index';
 
@@ -30,52 +37,160 @@ type SettingsPane = 'appearance' | 'storage';
 export interface SettingsPanesProps {
   readonly themeMode: ThemeMode;
   readonly onThemeChange: (mode: ThemeMode) => void;
+  readonly trafficLights: boolean;
 }
 
 interface Destination {
   readonly id: SettingsPane;
   readonly labelKey: string;
   readonly icon: ReactNode;
-  readonly tile: string;
 }
+
+const styles = stylex.create({
+  panes: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  rail: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    gap: '0.25rem',
+    margin: '0.5rem',
+    paddingInline: '0.5rem',
+    paddingBottom: '0.5rem',
+    paddingTop: {
+      'default': '0.5rem',
+      ':is([data-traffic-lights="true"])': '44px',
+    },
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    width: '12rem',
+    backgroundColor: colors.background,
+    WebkitAppRegion: 'drag',
+  },
+  destination: {
+    display: 'flex',
+    gap: '0.625rem',
+    alignItems: 'center',
+    padding: '0.375rem',
+    borderRadius: radii.md,
+    width: '100%',
+    fontSize: textSizes.ui,
+    color: colors.foreground,
+    backgroundColor: {
+      'default': null,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': `color-mix(in oklab, ${colors.accent} 50%, transparent)`,
+      },
+    },
+    boxShadow: {
+      'default': null,
+      ':focus-visible': `0 0 0 2px ${colors.ring}`,
+    },
+    transitionDuration: motion.fast,
+    transitionProperty: 'color, background-color',
+    transitionTimingFunction: motion.ease,
+    // A dragged region swallows clicks.
+    WebkitAppRegion: 'no-drag',
+  },
+  active: {
+    fontWeight: 500,
+    backgroundColor: {
+      'default': colors.accent,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': `color-mix(in oklab, ${colors.accent} 50%, transparent)`,
+      },
+    },
+  },
+  tile: {
+    display: 'grid',
+    flexShrink: 0,
+    placeItems: 'center',
+    borderRadius: radii.md,
+    width: '1.5rem',
+    height: '1.5rem',
+    color: 'white',
+    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%)',
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  main: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  title: {
+    display: 'grid',
+    flexShrink: 0,
+    placeItems: 'center',
+    height: '3rem',
+    fontSize: textSizes.ui,
+    fontWeight: 600,
+    WebkitAppRegion: 'drag',
+  },
+  content: {
+    display: 'grid',
+    flexBasis: '0%',
+    flexGrow: 1,
+    gap: '1.5rem',
+    alignContent: 'start',
+    paddingInline: '1.5rem',
+    paddingBottom: '1.5rem',
+    minHeight: 0,
+    overflowY: 'auto',
+  },
+});
+
+const tiles = stylex.create({
+  appearance: {
+    backgroundImage: 'var(--tile-appearance)',
+  },
+  storage: {
+    backgroundImage: 'var(--tile-storage)',
+  },
+});
 
 const PANES: readonly Destination[] = [
   {
     id: 'appearance',
     labelKey: 'settingsAppearance',
-    icon: <PaintbrushIcon className="size-3.5" />,
-    tile: 'bg-(image:--tile-appearance)',
+    icon: <PaintbrushIcon {...stylex.props(styles.icon)} />,
   },
   {
     id: 'storage',
     labelKey: 'settingsStorage',
-    icon: <ArchiveIcon className="size-3.5" />,
-    tile: 'bg-(image:--tile-storage)',
+    icon: <ArchiveIcon {...stylex.props(styles.icon)} />,
   },
 ];
 
-const ROW = `
-  flex w-full items-center gap-2.5 rounded-md p-1.5 text-ui text-foreground
-  transition-colors
-  hover:bg-accent/50
-  focus-visible:ring-2 focus-visible:ring-ring
-`;
-
-export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange }) => {
+export const SettingsPanes: FC<SettingsPanesProps> = ({
+  themeMode,
+  onThemeChange,
+  trafficLights,
+}) => {
   const { t } = useTranslation('common');
   const [pane, setPane] = useState<SettingsPane>('appearance');
   const storage = useStorage(pane === 'storage');
   const title = pane === 'appearance' ? t('settingsAppearance') : t('settingsStorage');
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div {...stylex.props(styles.panes)}>
       <nav
         aria-label={t('navSettings')}
         data-settings-rail
-        className="
-          window-handle window-lead glass-pane m-2 flex w-48 shrink-0 flex-col
-          gap-1 rounded-xl border border-border bg-background px-2 pb-2
-        "
+        data-traffic-lights={trafficLights}
+        {...stylex.props(styles.rail)}
       >
         {PANES
           .map((destination) => {
@@ -90,16 +205,9 @@ export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange
                 onClick={() => {
                   setPane(destination.id);
                 }}
-                className={cn(ROW, active && 'bg-accent font-medium')}
+                {...stylex.props(styles.destination, active && styles.active)}
               >
-                <span className={cn(
-                  `
-                    grid size-6 shrink-0 place-items-center rounded-md
-                    text-white shadow-sm
-                  `,
-                  destination.tile,
-                )}
-                >
+                <span {...stylex.props(styles.tile, tiles[destination.id])}>
                   {destination.icon}
                 </span>
                 {t(destination.labelKey)}
@@ -108,18 +216,9 @@ export const SettingsPanes: FC<SettingsPanesProps> = ({ themeMode, onThemeChange
           })}
       </nav>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h2 className="
-          window-handle grid h-12 shrink-0 place-items-center text-ui
-          font-semibold
-        "
-        >
-          {title}
-        </h2>
-        <div className="
-          grid min-h-0 flex-1 content-start gap-6 overflow-y-auto px-6 pb-6
-        "
-        >
+      <div {...stylex.props(styles.main)}>
+        <h2 {...stylex.props(styles.title)}>{title}</h2>
+        <div {...stylex.props(styles.content)}>
           {pane === 'appearance'
             ? (
                 <>
