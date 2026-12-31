@@ -1,6 +1,10 @@
 import { linteljs } from '@linteljs/eslint-config';
 import { stylex } from '@linteljs/eslint-config/stylex';
 
+interface StyleOptions {
+  readonly propLimits: object;
+}
+
 const config = await linteljs({
   root: import.meta.dirname,
   framework: 'react',
@@ -55,9 +59,57 @@ const placement = {
   },
 };
 
+const VALID_STYLES = '@stylexjs/valid-styles';
+
+// Chromium knows match-parent only by its prefixed name, which the rule's own list lacks.
+const textAlign = {
+  limit: [
+    'start',
+    'end',
+    'left',
+    'right',
+    'center',
+    'justify',
+    '-webkit-match-parent',
+  ],
+  reason: 'Use a text-align value Chromium supports.',
+};
+
+const isStyleOptions = (value: unknown): value is StyleOptions => {
+  return typeof value === 'object' && value !== null && 'propLimits' in value;
+};
+
+const styleRules = stylex()
+  .map((entry) => {
+    const setting = entry.rules?.[VALID_STYLES];
+    const options = Array.isArray(setting) ? setting.find(isStyleOptions) : undefined;
+
+    if (options == null) {
+      return entry;
+    }
+
+    const propLimits = {
+      ...options.propLimits,
+      textAlign,
+    };
+    const extended = {
+      ...options,
+      propLimits,
+    };
+    const rules = {
+      ...entry.rules,
+      [VALID_STYLES]: ['error', extended],
+    };
+    const taught = {
+      ...entry,
+      rules,
+    };
+    return taught;
+  });
+
 const rules = [
   ...config,
-  ...stylex(),
+  ...styleRules,
   placement,
 ];
 

@@ -11,7 +11,14 @@ import {
   Dialog,
   Eyebrow,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
+
+import {
+  colors,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { projectKeyOf } from '@services/history/historyService';
 
@@ -31,6 +38,99 @@ export interface SearchDialogProps {
 }
 
 const SEARCH_DELAY_MS = 250;
+
+const styles = stylex.create({
+  bar: {
+    paddingBlockEnd: '0.75rem',
+    borderBottomColor: colors.border,
+    borderBottomStyle: 'solid',
+    borderBottomWidth: '1px',
+  },
+  query: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'center',
+  },
+  icon: {
+    width: '1rem',
+    height: '1rem',
+    color: colors.mutedForeground,
+  },
+  input: {
+    'outlineStyle': 'none',
+    'width': '100%',
+    'minWidth': 0,
+    'fontSize': '0.875rem',
+    'lineHeight': '1.25rem',
+    'color': colors.foreground,
+    'backgroundColor': 'transparent',
+    '::placeholder': {
+      color: colors.mutedForeground,
+    },
+  },
+  results: {
+    paddingBlockStart: '0.5rem',
+    maxHeight: '55vh',
+    overflowY: 'auto',
+  },
+  note: {
+    paddingBlock: '1.5rem',
+    paddingInline: '0.75rem',
+    fontSize: '0.875rem',
+    lineHeight: '1.25rem',
+    color: colors.mutedForeground,
+    textAlign: 'center',
+  },
+  failed: {
+    color: colors.destructive,
+  },
+  group: {
+    marginBlockEnd: '0.5rem',
+  },
+  groupName: {
+    paddingBlock: '0.25rem',
+    paddingInline: '0.5rem',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  hit: {
+    paddingBlock: '0.375rem',
+    paddingInline: '0.5rem',
+    borderRadius: radii.md,
+    width: '100%',
+    textAlign: 'start',
+    backgroundColor: {
+      'default': null,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': colors.accent,
+      },
+    },
+  },
+  role: {
+    display: 'block',
+    marginBlockEnd: '0.125rem',
+    fontSize: textSizes.figure,
+    color: colors.mutedForeground,
+    textTransform: 'uppercase',
+    letterSpacing: '0.025em',
+  },
+  line: {
+    display: 'block',
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: colors.mutedForeground,
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+  },
+  match: {
+    color: 'inherit',
+    backgroundColor: `color-mix(in oklab, ${colors.primary} 25%, transparent)`,
+  },
+});
 
 export const SearchDialog: FC<SearchDialogProps> = ({
   open,
@@ -95,9 +195,9 @@ export const SearchDialog: FC<SearchDialogProps> = ({
         return inputRef.current;
       }}
     >
-      <div className="border-b border-border pb-3">
-        <div className="flex items-center gap-2">
-          <SearchIcon className="size-4 text-muted-foreground" />
+      <div {...stylex.props(styles.bar)}>
+        <div {...stylex.props(styles.query)}>
+          <SearchIcon {...stylex.props(styles.icon)} />
           <input
             ref={inputRef}
             data-search-input
@@ -107,10 +207,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
             onChange={(event) => {
               setTerm(event.currentTarget.value);
             }}
-            className="
-              w-full min-w-0 bg-transparent text-sm text-foreground outline-none
-              placeholder:text-muted-foreground
-            "
+            {...stylex.props(styles.input)}
           />
           <Button
             size="sm"
@@ -127,17 +224,17 @@ export const SearchDialog: FC<SearchDialogProps> = ({
         </div>
       </div>
 
-      <div className="max-h-[55vh] overflow-y-auto pt-2" data-search-results>
+      <div {...stylex.props(styles.results)} data-search-results>
         {!hasQuery && (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+          <p {...stylex.props(styles.note)}>
             {t('typeTwoCharacters')}
           </p>
         )}
         {hasQuery && search.phase === 'loading' && (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('searching')}</p>
+          <p {...stylex.props(styles.note)}>{t('searching')}</p>
         )}
         {hasQuery && search.phase === 'error' && (
-          <p className="px-3 py-6 text-center text-sm text-destructive">{search.error}</p>
+          <p {...stylex.props(styles.note, styles.failed)}>{search.error}</p>
         )}
         {groups
           .map((group) => {
@@ -146,8 +243,8 @@ export const SearchDialog: FC<SearchDialogProps> = ({
               ?? group.first.projectId;
 
             return (
-              <div key={group.filePath} className="mb-2">
-                <Eyebrow as="p" className="truncate px-2 py-1">
+              <div key={group.filePath} {...stylex.props(styles.group)}>
+                <Eyebrow as="p" {...stylex.props(styles.groupName)}>
                   {`${projectName} · ${new Date(group.first.timestampMs).toLocaleDateString('en-GB')}`}
                 </Eyebrow>
                 {group.hits
@@ -162,27 +259,17 @@ export const SearchDialog: FC<SearchDialogProps> = ({
                         }}
                         data-search-hit
                         {...arriveInSequence(index)}
-                        className="
-                          w-full rounded-md px-2 py-1.5 text-start
-                          hover:bg-accent
-                        "
+                        {...stylex.props(styles.hit)}
                       >
-                        <span className="
-                          mb-0.5 block text-figure tracking-wide
-                          text-muted-foreground uppercase
-                        "
-                        >
+                        <span {...stylex.props(styles.role)}>
                           {hit.role}
                         </span>
                         <span
                           dir="auto"
-                          className="
-                            block truncate foreign-line text-xs
-                            text-muted-foreground
-                          "
+                          {...stylex.props(styles.line)}
                         >
                           {hit.before}
-                          <mark className="bg-primary/25 text-inherit">{hit.match}</mark>
+                          <mark {...stylex.props(styles.match)}>{hit.match}</mark>
                           {hit.after}
                         </span>
                       </motion.button>
@@ -192,7 +279,7 @@ export const SearchDialog: FC<SearchDialogProps> = ({
             );
           })}
         {hasQuery && search.phase === 'ready' && groups.length === 0 && (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('noMatches')}</p>
+          <p {...stylex.props(styles.note)}>{t('noMatches')}</p>
         )}
       </div>
     </Dialog>
