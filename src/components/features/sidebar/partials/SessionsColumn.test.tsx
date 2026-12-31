@@ -1,3 +1,4 @@
+import { ToastProvider } from '@burni-ui/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -6,8 +7,6 @@ import {
   test,
   vi,
 } from 'vitest';
-
-import { ToastProvider } from '@ui/index';
 
 import { render as rtlRender } from '@mocks/render';
 import { fixtureSession } from '@mocks/sessionRowFixtures';

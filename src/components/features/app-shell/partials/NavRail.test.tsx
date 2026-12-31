@@ -1,3 +1,4 @@
+import { ToastProvider } from '@burni-ui/react';
 import {
   act,
   fireEvent,
@@ -11,8 +12,6 @@ import {
   test,
   vi,
 } from 'vitest';
-
-import { ToastProvider } from '@ui/index';
 
 import { render } from '@mocks/render';
 
@@ -127,6 +126,11 @@ describe('NavRail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh conversation history' }));
 
     expect(onReload).toHaveBeenCalledOnce();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+
     expect(screen.getByRole('status').textContent).toBe('Refreshing conversation history…');
 
     const attribute = screen.getByRole('button', { name: 'Refreshing conversation history' })

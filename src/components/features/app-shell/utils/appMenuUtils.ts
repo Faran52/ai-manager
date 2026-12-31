@@ -1,5 +1,10 @@
 import type { AppCommand } from '@config/appCommands';
 
+export interface MenuSection {
+  readonly group?: string;
+  readonly commands: readonly AppCommand[];
+}
+
 // Translates one of the keys below into the reader's own language.
 type Label = (key: string) => string;
 
@@ -21,15 +26,21 @@ export const menuKeys: Record<AppCommand, string> = {
 
 // The same commands for the title bar menu. The editing and window roles are left
 // out: Chromium answers those keys, and the window buttons do the rest.
-export const menuSections: readonly (readonly AppCommand[])[] = [
-  ['about', 'settings'],
-  [
-    'viewSessions',
-    'viewAnalytics',
-    'viewHealth',
-    'reload',
-  ],
-  ['showShortcuts'],
+export const menuSections: readonly MenuSection[] = [
+  { commands: ['about', 'settings'] },
+  {
+    group: 'menuView',
+    commands: [
+      'viewSessions',
+      'viewAnalytics',
+      'viewHealth',
+      'reload',
+    ],
+  },
+  {
+    group: 'menuHelp',
+    commands: ['showShortcuts'],
+  },
 ];
 
 const entry = (label: Label, id: AppCommand, accelerator?: string): AppMenuItem => {

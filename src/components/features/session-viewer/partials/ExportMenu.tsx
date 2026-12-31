@@ -1,6 +1,6 @@
-import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Menu } from '@burni-ui/react';
 import {
   FileCode,
   FileJson,
@@ -16,11 +16,10 @@ import {
 } from '@services/export/exportService';
 import { saveTextFile } from '@utils/browserFilesUtils';
 
-import { Menu, MenuItem } from '@ui/index';
-
 import { slugOf } from '../utils/slugUtils';
 
 import type { HistoryEntry } from '@services/history/historyService';
+import type { FC } from 'react';
 
 export interface ExportMenuProps {
   readonly entries: readonly HistoryEntry[];
@@ -38,7 +37,6 @@ export const ExportMenu: FC<ExportMenuProps> = ({
   title,
 }) => {
   const { t } = useTranslation('session');
-  const [open, setOpen] = useState(false);
 
   // Both writers take the same header, so the meta is built once per action.
   const meta = (): ExportMeta => {
@@ -50,50 +48,54 @@ export const ExportMenu: FC<ExportMenuProps> = ({
     return exportMeta;
   };
 
+  const formats = [
+    {
+      value: 'markdown',
+      label: t('exportMarkdown'),
+      icon: <FileText className="size-3.5" />,
+      save: () => {
+        const exportMeta = meta();
+        saveTextFile(`${slugOf(title)}.md`, entriesToMarkdown(exportMeta, entries), 'text/markdown');
+      },
+    },
+    {
+      value: 'html',
+      label: t('exportHtml'),
+      icon: <FileCode className="size-3.5" />,
+      save: () => {
+        const exportMeta = meta();
+        saveTextFile(`${slugOf(title)}.html`, entriesToHtml(exportMeta, entries), 'text/html');
+      },
+    },
+    {
+      value: 'json',
+      label: t('exportJson'),
+      icon: <FileJson className="size-3.5" />,
+      save: () => {
+        saveTextFile(`${slugOf(title)}.json`, entriesToJson(entries), 'application/json');
+      },
+    },
+  ];
+
   return (
     <div data-export-menu>
       <Menu
         align="end"
+        size="sm"
+        variant="ghost"
         label={t('export')}
-        open={open}
-        onOpenChange={setOpen}
-        trigger={(
-          <button
-            type="button"
-            className="command-action"
-            aria-label={t('export')}
-          >
-            <MoreHorizontal className="size-3.5" />
-          </button>
-        )}
-      >
-        <MenuItem
-          icon={<FileText className="size-3.5" />}
-          onSelect={() => {
-            const exportMeta = meta();
-            saveTextFile(`${slugOf(title)}.md`, entriesToMarkdown(exportMeta, entries), 'text/markdown');
-          }}
-        >
-          {t('exportMarkdown')}
-        </MenuItem>
-        <MenuItem
-          icon={<FileCode className="size-3.5" />}
-          onSelect={() => {
-            const exportMeta = meta();
-            saveTextFile(`${slugOf(title)}.html`, entriesToHtml(exportMeta, entries), 'text/html');
-          }}
-        >
-          {t('exportHtml')}
-        </MenuItem>
-        <MenuItem
-          icon={<FileJson className="size-3.5" />}
-          onSelect={() => {
-            saveTextFile(`${slugOf(title)}.json`, entriesToJson(entries), 'application/json');
-          }}
-        >
-          {t('exportJson')}
-        </MenuItem>
-      </Menu>
+        trigger={<MoreHorizontal className="size-3.5" />}
+        items={formats}
+        onSelect={(value) => {
+          formats
+            .filter((format) => {
+              return format.value === value;
+            })
+            .forEach((format) => {
+              format.save();
+            });
+        }}
+      />
     </div>
   );
 };

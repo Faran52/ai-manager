@@ -1,6 +1,6 @@
-import { initI18n } from '@i18n/index';
+import { ToastProvider } from '@burni-ui/react';
 
-import { ToastProvider } from '@ui/index';
+import { initI18n } from '@i18n/index';
 
 import { HistoryAppView } from './partials/HistoryAppView';
 
@@ -9,10 +9,10 @@ import type { FC } from 'react';
 initI18n();
 
 // The one Toast stack the whole app shares lives above everything that can
-// report through it, so two unrelated notices never land on top of each other.
+// report through it. At the bottom: the title bar's drag region takes the clicks at the top.
 export const HistoryApp: FC = () => {
   return (
-    <ToastProvider>
+    <ToastProvider position="bottom-end">
       <HistoryAppView />
     </ToastProvider>
   );

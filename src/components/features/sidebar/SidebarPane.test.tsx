@@ -1,3 +1,4 @@
+import { ToastProvider } from '@burni-ui/react';
 import {
   fireEvent,
   screen,
@@ -18,8 +19,6 @@ import {
   projectsPaneStorageKey,
   sessionsListStorageKey,
 } from '@config/storageKeys';
-
-import { ToastProvider } from '@ui/index';
 
 import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { render as rtlRender } from '@mocks/render';

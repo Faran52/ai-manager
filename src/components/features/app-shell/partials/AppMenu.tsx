@@ -1,17 +1,12 @@
-import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Menu } from '@burni-ui/react';
 import { Menu as MenuIcon } from 'lucide-react';
-
-import {
-  Menu,
-  MenuItem,
-  MenuSeparator,
-} from '@ui/index';
 
 import { menuKeys, menuSections } from '../utils/appMenuUtils';
 
 import type { AppCommand } from '@config/appCommands';
+import type { FC } from 'react';
 
 export interface AppMenuProps {
   readonly onCommand: (command: AppCommand) => void;
@@ -20,41 +15,35 @@ export interface AppMenuProps {
 export const AppMenu: FC<AppMenuProps> = ({ onCommand }) => {
   const { t } = useTranslation('common');
 
+  const items = menuSections
+    .flatMap(({ group, commands }) => {
+      return commands
+        .map((command) => {
+          const item = {
+            value: command,
+            label: t(menuKeys[command]),
+            group: group == null ? undefined : t(group),
+          };
+          return item;
+        });
+    });
+
   return (
     <Menu
-      align="start"
+      size="sm"
+      variant="ghost"
       label={t('appMenu')}
-      trigger={(
-        <button
-          type="button"
-          aria-label={t('appMenu')}
-          className="chrome-icon-button"
-        >
-          <MenuIcon className="size-4" />
-        </button>
-      )}
-    >
-      {menuSections
-        .map((commands, index) => {
-          return (
-            <Fragment key={commands[0]}>
-              {index > 0 && <MenuSeparator />}
-              {commands
-                .map((command) => {
-                  return (
-                    <MenuItem
-                      key={command}
-                      onSelect={() => {
-                        onCommand(command);
-                      }}
-                    >
-                      {t(menuKeys[command])}
-                    </MenuItem>
-                  );
-                })}
-            </Fragment>
-          );
-        })}
-    </Menu>
+      trigger={<MenuIcon className="size-4" />}
+      items={items}
+      onSelect={(value) => {
+        items
+          .filter((item) => {
+            return item.value === value;
+          })
+          .forEach((item) => {
+            onCommand(item.value);
+          });
+      }}
+    />
   );
 };

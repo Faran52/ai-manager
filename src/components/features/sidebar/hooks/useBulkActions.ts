@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
+import { useToast } from '@burni-ui/react';
+
 import { saveTextFile } from '@utils/browserFilesUtils';
 
-import { useMutationRunner, useToast } from '@ui/index';
+import { useMutationRunner } from '@ui/index';
 
 import { exportSessions } from '../utils/bulkExportUtils';
 
@@ -20,7 +22,10 @@ export const useBulkActions = (
   const { t } = useTranslation('sidebar');
   const { push: pushToast } = useToast();
   const mutation = useMutationRunner((message) => {
-    pushToast(message, 'error');
+    pushToast({
+      text: message,
+      tone: 'error',
+    });
   });
 
   const exportSelected = (): void => {
@@ -33,7 +38,10 @@ export const useBulkActions = (
         }
 
         if (result.failed > 0) {
-          pushToast(t('bulkExportFailed'), 'error');
+          pushToast({
+            text: t('bulkExportFailed'),
+            tone: 'error',
+          });
         }
       });
   };

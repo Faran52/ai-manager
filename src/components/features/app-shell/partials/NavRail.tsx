@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useToast } from '@burni-ui/react';
 import {
   BarChart3,
   HeartPulse,
@@ -20,7 +21,6 @@ import {
   controlTransition,
   Tooltip,
   useReducedMotion,
-  useToast,
 } from '@ui/index';
 
 import type { AppView } from '../../app-header';
@@ -165,7 +165,7 @@ export const NavRail: FC<NavRailProps> = ({
           onClick={() => {
             setRefreshing(true);
             onReload();
-            push(t('refreshingToast'));
+            push({ text: t('refreshingToast') });
           }}
           aria-label={refreshing ? t('refreshing') : t('refresh')}
           className={cn(RAIL_BUTTON, 'mt-auto')}

@@ -30,8 +30,6 @@ export * from './patch-view/PatchView';
 export * from './scroll-to-end/ScrollToEnd';
 export * from './section-header/SectionHeader';
 export * from './spinner/Spinner';
-export * from './toast/Toast';
-export * from './toast/ToastProvider';
 export * from './tooltip/Tooltip';
 export * from './tooltip/TooltipProvider';
 export * from './utils/patchUtils';
