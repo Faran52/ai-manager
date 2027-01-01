@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@utils/cnUtils';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  fonts,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import {
   ClockIcon,
@@ -19,24 +25,51 @@ export interface StatusBadgeProps {
 interface StatusLook {
   readonly icon: ReactNode;
   readonly labelKey: string;
-  readonly className: string;
 }
+
+const styles = stylex.create({
+  badge: {
+    borderRadius: '9999px',
+    gap: '0.25rem',
+    paddingBlock: '0.125rem',
+    paddingInline: '0.375rem',
+    alignItems: 'center',
+    display: 'inline-flex',
+    flexShrink: 0,
+    fontFamily: fonts.sans,
+    fontSize: textSizes.figure,
+    fontWeight: 500,
+  },
+  pending: {
+    backgroundColor: `color-mix(in oklab, ${colors.warn} 15%, transparent)`,
+    color: colors.warn,
+  },
+  error: {
+    backgroundColor: `color-mix(in oklab, ${colors.destructive} 15%, transparent)`,
+    color: colors.destructive,
+  },
+  interrupted: {
+    backgroundColor: colors.muted,
+    color: colors.mutedForeground,
+  },
+  icon: {
+    width: '0.75rem',
+    height: '0.75rem',
+  },
+});
 
 const LOOKS: Record<Exclude<ToolStatus, 'ok'> | 'pending', StatusLook> = {
   pending: {
-    icon: <ClockIcon className="size-3" />,
+    icon: <ClockIcon {...stylex.props(styles.icon)} />,
     labelKey: 'statusPending',
-    className: 'bg-warn/15 text-warn',
   },
   error: {
-    icon: <WarningIcon className="size-3" />,
+    icon: <WarningIcon {...stylex.props(styles.icon)} />,
     labelKey: 'statusError',
-    className: 'bg-destructive/15 text-destructive',
   },
   interrupted: {
-    icon: <ProhibitedIcon className="size-3" />,
+    icon: <ProhibitedIcon {...stylex.props(styles.icon)} />,
     labelKey: 'statusInterrupted',
-    className: 'bg-muted text-muted-foreground',
   },
 };
 
@@ -52,11 +85,8 @@ export const StatusBadge: FC<StatusBadgeProps> = ({ status, pending }) => {
 
   return (
     <span
-      className={cn(`
-        inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5
-        font-sans text-figure font-medium
-      `, look.className)}
       data-status-badge={state}
+      {...stylex.props(styles.badge, styles[state])}
     >
       {look.icon}
       {t(look.labelKey)}

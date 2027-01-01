@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 import { Disclosure } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import { colors } from '@styles/tokens.stylex';
 
 import { runSteps } from '../utils/runSummaryUtils';
 
@@ -13,6 +16,25 @@ export interface ToolRunProps {
   readonly calls: readonly ToolCall[];
   readonly outcomeFor: (toolUseId: string) => ToolOutcome | undefined;
 }
+
+const styles = stylex.create({
+  run: {
+    marginInlineStart: '-0.5rem',
+  },
+  summary: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    minWidth: 0,
+  },
+  cards: {
+    borderInlineStartColor: colors.border,
+    borderInlineStartStyle: 'solid',
+    borderInlineStartWidth: '1px',
+    marginInlineStart: '0.375rem',
+    paddingInlineStart: '0.75rem',
+  },
+});
 
 export const ToolRun: FC<ToolRunProps> = ({ calls, outcomeFor }) => {
   const { t, i18n } = useTranslation('session');
@@ -48,10 +70,10 @@ export const ToolRun: FC<ToolRunProps> = ({ calls, outcomeFor }) => {
       <Disclosure
         lazy
         size="sm"
-        className="-ms-2"
-        summary={<span className="min-w-0 truncate" title={summary}>{summary}</span>}
+        summary={<span title={summary} {...stylex.props(styles.summary)}>{summary}</span>}
+        {...stylex.props(styles.run)}
       >
-        <div className="ms-1.5 border-s border-border ps-3">
+        <div {...stylex.props(styles.cards)}>
           {cards}
         </div>
       </Disclosure>

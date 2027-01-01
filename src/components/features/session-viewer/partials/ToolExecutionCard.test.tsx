@@ -56,6 +56,8 @@ describe('ToolExecutionCard', () => {
   test('opens immediately when the result failed and shows streams', () => {
     render(<ToolExecutionCard call={bashCall} outcome={errorOutcome} />);
 
+    const toolCardStatus = document.querySelector('[data-tool-card][data-status="error"]');
+    expect(toolCardStatus).not.toBeNull();
     const errorText = screen.getByText('Error');
     expect(errorText).toBeDefined();
     const stackTraceText = screen.getByText('stack trace');

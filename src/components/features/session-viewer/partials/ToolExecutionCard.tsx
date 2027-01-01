@@ -6,8 +6,14 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Diff, Disclosure } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import {
   CodeIcon,
@@ -22,6 +28,7 @@ import {
 import { mcpToolIdentity } from '../utils/mcpToolUtils';
 import { toolSummary, type ToolTone } from '../utils/toolSummaryUtils';
 
+import { CardStack } from './CardStack';
 import { OutcomeBody } from './OutcomeBody';
 import { StatusBadge } from './StatusBadge';
 import { ToolInputBody } from './ToolInputBody';
@@ -37,13 +44,59 @@ export interface ToolExecutionCardProps {
   readonly outcome?: ToolOutcome | undefined;
 }
 
+const styles = stylex.create({
+  card: {
+    borderRadius: radii.md,
+  },
+  // The only step with a box of its own, so a failure is found at a glance.
+  failed: {
+    borderColor: `color-mix(in oklab, ${colors.destructive} 40%, transparent)`,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    backgroundColor: `color-mix(in oklab, ${colors.destructive} 7%, transparent)`,
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  tone: {
+    color: colors.faint,
+    flexShrink: 0,
+  },
+  label: {
+    color: colors.foreground2,
+    flexShrink: 0,
+    fontSize: textSizes.body,
+  },
+  detail: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    overflow: 'hidden',
+    color: colors.mutedForeground,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.body,
+    fontWeight: 400,
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    minWidth: 0,
+  },
+  silent: {
+    gap: '0.25rem',
+    alignItems: 'center',
+    color: colors.destructive,
+    display: 'flex',
+    fontSize: textSizes.body,
+  },
+});
+
 const TONE_ICONS: Record<ToolTone, ReactNode> = {
-  code: <CodeIcon className="size-3.5" />,
-  search: <SearchIcon className="size-3.5" />,
-  shell: <TerminalIcon className="size-3.5" />,
-  web: <GlobeIcon className="size-3.5" />,
-  plug: <PluginIcon className="size-3.5" />,
-  plain: <WrenchIcon className="size-3.5" />,
+  code: <CodeIcon {...stylex.props(styles.icon)} />,
+  search: <SearchIcon {...stylex.props(styles.icon)} />,
+  shell: <TerminalIcon {...stylex.props(styles.icon)} />,
+  web: <GlobeIcon {...stylex.props(styles.icon)} />,
+  plug: <PluginIcon {...stylex.props(styles.icon)} />,
+  plain: <WrenchIcon {...stylex.props(styles.icon)} />,
 };
 
 export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome }) => {
@@ -69,14 +122,10 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
 
   return (
     <div
-      className={cn(
-        'rounded-md',
-        // The only step with a box of its own, so a failure is found at a glance.
-        failed && 'border border-destructive/40 bg-destructive/[0.07]',
-      )}
       data-tool-card
       data-tool-kind={outcomeKind}
       data-status={status}
+      {...stylex.props(styles.card, failed && styles.failed)}
     >
       <Disclosure
         lazy
@@ -85,20 +134,17 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
         onOpenChange={setOpen}
         summary={(
           <>
-            <span className="shrink-0 text-faint" data-tool-tone={summary.tone}>
+            <span data-tool-tone={summary.tone} {...stylex.props(styles.tone)}>
               {TONE_ICONS[summary.tone]}
             </span>
-            <span className="shrink-0 text-body text-foreground-2">
+            <span {...stylex.props(styles.label)}>
               {summary.label}
             </span>
             <span
               dir="auto"
-              className="
-                min-w-0 flex-1 truncate foreign-line font-mono text-body
-                font-normal text-muted-foreground
-              "
               title={summary.detail}
               data-tool-detail
+              {...stylex.props(styles.detail)}
             >
               {summary.detail}
             </span>
@@ -106,7 +152,7 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
         )}
         meta={<StatusBadge status={status} pending={outcome == null && !isChecklist} />}
       >
-        <div className="space-y-2">
+        <CardStack>
           <ToolInputBody call={call} changeRecorded={outcome?.patch != null} />
           {/* A recorded diff wins over the outcome text either way: Codex reports
               apply_patch as a generic call, not a file-edit, but still hands its
@@ -114,13 +160,13 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
           {showOutcome && outcome.patch != null && <Diff data-patch-view hunks={outcome.patch} />}
           {showOutcome && outcome.patch == null && <OutcomeBody outcome={outcome} kind={outcomeKind} />}
           {showOutcome && silentFailure && (
-            <p className="flex items-center gap-1 text-body text-destructive">
-              <WarningIcon className="size-3.5" />
+            <p {...stylex.props(styles.silent)}>
+              <WarningIcon {...stylex.props(styles.icon)} />
               {' '}
               {t('toolErrorNoDetails')}
             </p>
           )}
-        </div>
+        </CardStack>
       </Disclosure>
     </div>
   );

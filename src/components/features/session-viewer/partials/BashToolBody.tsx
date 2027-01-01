@@ -1,4 +1,10 @@
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
+
 import { CodeLine } from '@ui/index';
+
+import { CardStack } from './CardStack';
 
 import type { FC } from 'react';
 
@@ -6,6 +12,14 @@ export interface BashToolBodyProps {
   readonly command: string;
   readonly description?: string | undefined;
 }
+
+const styles = stylex.create({
+  description: {
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+    fontStyle: 'italic',
+  },
+});
 
 export const BashToolBody: FC<BashToolBodyProps> = ({ command, description }) => {
   // Codex records some shell calls with the command on the outcome alone, so an
@@ -15,13 +29,13 @@ export const BashToolBody: FC<BashToolBodyProps> = ({ command, description }) =>
   }
 
   return (
-    <div className="space-y-2">
+    <CardStack>
       {description != null && (
-        <p className="text-body text-muted-foreground italic">
+        <p {...stylex.props(styles.description)}>
           {description}
         </p>
       )}
       {command.length > 0 && <CodeLine text={command} />}
-    </div>
+    </CardStack>
   );
 };

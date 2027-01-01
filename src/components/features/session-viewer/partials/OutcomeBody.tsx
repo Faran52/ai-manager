@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { CardStack } from './CardStack';
 import { OutcomeImages } from './OutcomeImages';
 import { ToolOutput } from './ToolOutput';
 import { WebOutcomeBody } from './WebOutcomeBody';
@@ -21,7 +22,7 @@ export const OutcomeBody: FC<OutcomeBodyProps> = ({ outcome, kind = 'default' })
   }
 
   return (
-    <div className="space-y-2">
+    <CardStack>
       {hasText && (kind === 'web-search' || kind === 'web-fetch'
         ? (
             <WebOutcomeBody
@@ -39,6 +40,6 @@ export const OutcomeBody: FC<OutcomeBodyProps> = ({ outcome, kind = 'default' })
         <ToolOutput label={t('stderr')} text={outcome.stderr} />
       )}
       {outcome.images.length > 0 && <OutcomeImages images={outcome.images} />}
-    </div>
+    </CardStack>
   );
 };
