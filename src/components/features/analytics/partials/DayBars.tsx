@@ -52,9 +52,13 @@ const styles = stylex.create({
     borderStartEndRadius: radii.sm,
     borderStartStartRadius: radii.sm,
     width: '100%',
+    minHeight: '0.25rem',
     maxWidth: '1.5rem',
     backgroundColor: colors.primary,
     transformOrigin: 'bottom',
+  },
+  idle: {
+    backgroundColor: `color-mix(in oklab, ${colors.mutedForeground} 35%, transparent)`,
   },
   grown: (height: string) => ({
     height,
@@ -113,9 +117,10 @@ export const DayBars: FC<DayBarsProps> = ({
                 {...tip.controlFor(day.date)}
                 {...stylex.props(styles.day)}
                 data-date={day.date}
+                data-idle={day.tokens === 0 ? '' : undefined}
               >
                 <motion.span
-                  {...stylex.props(styles.bar, grown)}
+                  {...stylex.props(styles.bar, day.tokens === 0 && styles.idle, grown)}
                   initial={initial}
                   animate={animate}
                   transition={fillTransition}

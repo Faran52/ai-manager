@@ -49,6 +49,29 @@ test('scales each day against the busiest one and names both ends', () => {
   expect(to).toBeDefined();
 });
 
+test('marks the days with nothing in them, so they still show', () => {
+  render(
+    <DayBars
+      days={7}
+      today={TODAY}
+      activity={ACTIVITY}
+    />,
+  );
+
+  const idle = [...document.querySelectorAll('[data-idle]')]
+    .map((day) => {
+      return day.getAttribute('data-date');
+    });
+
+  expect(idle).toEqual([
+    '2026-12-25',
+    '2026-12-26',
+    '2026-12-27',
+    '2026-12-28',
+    '2026-12-29',
+  ]);
+});
+
 test('tells the tokens of a day on hover, a quiet one too', async () => {
   const user = userEvent.setup();
 
