@@ -147,7 +147,8 @@ normally seen. These never move with the accent. `--ok` is teal even when the ac
 ### Flat or glass
 
 `[data-look]` on the root picks one of two materials, and flat is the default. In glass, the accent
-washes the canvas from one side to the other and **every pane lets it through**: the title bar, the
+washes the canvas from one side to the other, darker towards the far side (`--glass-shade`), and
+**every pane lets it through**: the title bar, the
 rail, the sidebar columns and the view beside them. Menus and dialogs blur what is behind them.
 
 `look.css` carries it, and none of it does anything in flat. The title bar (`data-app-header`) and the

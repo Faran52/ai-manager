@@ -69,6 +69,7 @@
   --glass-card: rgb(255 255 255 / 62%);
   --glass-edge: rgb(255 255 255 / 70%);
   --glass-wash: 30%;
+  --glass-shade: 12%;
   --glass-canvas: var(--background);
   --glass-tint: #fff;
 }
@@ -77,6 +78,7 @@
   --glass-card: rgb(255 255 255 / 5.5%);
   --glass-edge: rgb(255 255 255 / 10%);
   --glass-wash: 46%;
+  --glass-shade: 40%;
   --glass-canvas: var(--recess);
   --glass-tint: var(--sidebar);
 }
