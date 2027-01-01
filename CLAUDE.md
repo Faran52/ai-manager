@@ -10,7 +10,7 @@
 - No workarounds. Fix the layer that owns the behaviour, using the API that owns it. A nudge that
   makes a symptom go away in the layer you happen to be looking at is not a fix, and every one of
   them so far has moved the bug rather than removed it.
-- Run `pnpm check` before declaring implementation work complete.
+- A commit runs the quick checks on the staged files. The full `pnpm check` runs in CI on every push, so do not run it before a commit.
 - Run `pnpm lint:fix`, not lint without fixes.
 - Never use `git stash`, `git reset`, `--no-verify`, `--amend`, `git add -A`, or `git add .`.
 - Commit messages carry no `Co-Authored-By` or tool-attribution trailers.
