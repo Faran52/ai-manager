@@ -14,16 +14,15 @@ concurrency:
 
 jobs:
   mutants:
-    name: mutants, ${{ matrix.part }}
+    name: mutants, shard ${{ matrix.shard }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        # The parts of stryker.config.mjs.
-        part: [history, agents-session, lib, viewer-partials, viewer, sidebar, shell-data, settings-setup, rest]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     env:
-      STRYKER_PART: ${{ matrix.part }}
+      STRYKER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v7
 
@@ -48,7 +47,7 @@ jobs:
           ' reports/mutation/mutation.json > unkilled.txt
           count=$(wc -l < unkilled.txt)
           {
-            echo "### $STRYKER_PART: $count not killed"
+            echo "### Shard $STRYKER_SHARD: $count not killed"
             echo '```'
             head --lines 2000 unkilled.txt
             echo '```'
@@ -59,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: '!cancelled()'
         with:
-          name: audit-${{ matrix.part }}
+          name: audit-${{ matrix.shard }}
           path: |
             unkilled.txt
             reports/mutation/mutation.json

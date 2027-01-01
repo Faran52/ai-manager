@@ -1,36 +1,59 @@
-// A file goes to the first part matching it, so each part excludes every earlier one.
-const PARTS = {
-  'history': ['src/lib/services/history/**/*.{ts,tsx}'],
-  'agents-session': ['src/lib/services/{agents,session}/**/*.{ts,tsx}'],
-  'lib': ['src/lib/**/*.{ts,tsx}'],
-  'viewer-partials': ['src/components/features/session-viewer/partials/**/*.{ts,tsx}'],
-  'viewer': ['src/components/features/session-viewer/**/*.{ts,tsx}'],
-  'sidebar': ['src/components/features/sidebar/**/*.{ts,tsx}'],
-  'shell-data': ['src/components/features/{app-shell,app-header,history-data}/**/*.{ts,tsx}'],
-  'settings-setup': ['src/components/features/{settings,agent-setup,analytics}/**/*.{ts,tsx}'],
-  'rest': ['src/**/*.{ts,tsx}'],
-};
+import { globSync, statSync } from 'node:fs';
 
-const partNames = Object.keys(PARTS);
-const part = process.env.STRYKER_PART ?? '';
+const shard = process.env.STRYKER_SHARD ?? '1/1';
+const [index = 0, total = 0] = shard
+  .split('/')
+  .map(Number);
 
-if (part !== '' && !partNames.includes(part)) {
-  throw new Error(`STRYKER_PART "${part}" is not one of ${partNames.join(', ')}.`);
+if (!(index >= 1 && index <= total)) {
+  throw new Error(`STRYKER_SHARD "${shard}" is not a shard such as 2/8.`);
 }
 
-const chosen = part === '' ? partNames : [part];
-const mutated = chosen
-  .flatMap((name) => {
-    return PARTS[name];
-  });
-const earlier = partNames
-  .slice(0, part === '' ? 0 : partNames.indexOf(part))
-  .flatMap((name) => {
-    return PARTS[name];
+const sized = globSync('src/**/*.{ts,tsx}', {
+  exclude: [
+    '**/*.test.*',
+    '**/*.d.ts',
+    'src/**/index.ts',
+    'src/typings/**',
+    'src/windows/**',
+    'src/lib/services/history/utils/claudeRawUtils.ts',
+    'src/lib/services/history/types.ts',
+    'src/lib/apis/contracts.ts',
+    'src/lib/apis/messages.ts',
+    'src/styles/**',
+  ],
+})
+  .map((path) => {
+    const file = {
+      path: path.replaceAll('\\', '/'),
+      size: statSync(path).size,
+    };
+
+    return file;
   })
-  .map((glob) => {
-    return `!${glob}`;
+  .sort((one, other) => {
+    return other.size - one.size || one.path.localeCompare(other.path);
   });
+
+const shards = Array.from({ length: total }, () => {
+  const empty = {
+    size: 0,
+    paths: [],
+  };
+
+  return empty;
+});
+
+// The largest file left goes to the lightest shard, which keeps their run times close.
+for (const { path, size } of sized) {
+  const lightest = shards
+    .reduce((light, candidate) => {
+      return candidate.size < light.size ? candidate : light;
+    });
+
+  lightest.size += size;
+  lightest.paths.push(path);
+}
 
 const config = {
   packageManager: 'pnpm',
@@ -50,20 +73,7 @@ const config = {
     'release',
     'coverage',
   ],
-  mutate: [
-    ...mutated,
-    ...earlier,
-    '!**/*.test.*',
-    '!**/*.d.ts',
-    '!src/**/index.ts',
-    '!src/typings/**',
-    '!src/windows/**',
-    '!src/lib/services/history/utils/claudeRawUtils.ts',
-    '!src/lib/services/history/types.ts',
-    '!src/lib/apis/contracts.ts',
-    '!src/lib/apis/messages.ts',
-    '!src/styles/**',
-  ],
+  mutate: shards[index - 1].paths,
   timeoutMS: 60_000,
 };
 
