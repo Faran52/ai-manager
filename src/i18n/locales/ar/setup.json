@@ -55,5 +55,7 @@
   "problemCount_many": "{{count}} مشكلة",
   "problemCount_other": "{{count}} مشكلة",
   "noneSetUp": "لا يوجد وكلاء مُعدّون بعد",
-  "noneSetUpHint": "يظهر الوكيل هنا عندما يكون لديه خادم MCP أو ملف قواعد أو إضافة."
+  "noneSetUpHint": "يظهر الوكيل هنا عندما يكون لديه خادم MCP أو ملف قواعد أو إضافة.",
+  "setupReadFailed": "تعذّرت قراءة إعداد الوكلاء",
+  "tryAgain": "إعادة المحاولة"
 }

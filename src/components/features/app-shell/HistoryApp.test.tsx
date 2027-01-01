@@ -423,6 +423,51 @@ describe('HistoryApp', () => {
     expect(trustUnknownText).toBeNull();
   });
 
+  test('reads health again after a failed read, and only then says nothing is set up', async () => {
+    let failing = true;
+
+    const fetchMock = vi.fn((name: RequestName) => {
+      if (name === 'projects') {
+        return projectPayload;
+      }
+
+      if (name === 'agent-setup') {
+        if (failing) {
+          throw new Error('EACCES: permission denied');
+        }
+
+        const answer = { setups: [] };
+        return answer;
+      }
+
+      const answer = {
+        sessions: [],
+        hits: [],
+        truncated: false,
+      };
+      return answer;
+    });
+
+    stubRequests(fetchMock);
+    render(<HistoryApp />);
+    await screen.findByText('alpha');
+
+    await userEvent.click(screen.getByRole('button', { name: /Health/ }));
+
+    const reason = await screen.findByText('EACCES: permission denied');
+    expect(reason).toBeDefined();
+    const emptyBefore = screen.queryByText('No agents set up yet');
+    expect(emptyBefore).toBeNull();
+
+    failing = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    const emptyAfter = await screen.findByText('No agents set up yet');
+    expect(emptyAfter).toBeDefined();
+    const reasonAfter = screen.queryByText('EACCES: permission denied');
+    expect(reasonAfter).toBeNull();
+  });
+
   test('shows agent health for the selected project', async () => {
     const fetchMock = vi.fn((name: RequestName) => {
       if (name === 'projects') {

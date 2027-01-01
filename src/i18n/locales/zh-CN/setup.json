@@ -35,5 +35,7 @@
   "problemCount_one": "{{count}} 个问题",
   "problemCount_other": "{{count}} 个问题",
   "noneSetUp": "还没有已配置的智能体",
-  "noneSetUpHint": "智能体有了 MCP 服务器、规则文件或插件后，就会显示在这里。"
+  "noneSetUpHint": "智能体有了 MCP 服务器、规则文件或插件后，就会显示在这里。",
+  "setupReadFailed": "无法读取智能体配置",
+  "tryAgain": "重试"
 }

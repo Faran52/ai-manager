@@ -35,5 +35,7 @@
   "problemCount_one": "문제 {{count}}개",
   "problemCount_other": "문제 {{count}}개",
   "noneSetUp": "아직 설정된 에이전트가 없습니다",
-  "noneSetUpHint": "MCP 서버, 규칙 파일 또는 플러그인이 있는 에이전트가 여기에 표시됩니다."
+  "noneSetUpHint": "MCP 서버, 규칙 파일 또는 플러그인이 있는 에이전트가 여기에 표시됩니다.",
+  "setupReadFailed": "에이전트 설정을 불러오지 못했습니다",
+  "tryAgain": "다시 시도"
 }

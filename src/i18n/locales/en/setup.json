@@ -35,5 +35,7 @@
   "problemCount_one": "{{count}} problem",
   "problemCount_other": "{{count}} problems",
   "noneSetUp": "No agents set up yet",
-  "noneSetUpHint": "An agent shows here once it has an MCP server, a rules file or a plugin."
+  "noneSetUpHint": "An agent shows here once it has an MCP server, a rules file or a plugin.",
+  "setupReadFailed": "Couldn't read the agent setup",
+  "tryAgain": "Try again"
 }

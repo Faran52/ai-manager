@@ -22,6 +22,7 @@ import {
   AgentRow,
   HealthHeader,
   PluginInventory,
+  SetupReadFailed,
 } from './partials';
 import {
   agentIsConfigured,
@@ -42,11 +43,13 @@ export interface AgentSetupPanelProps {
   readonly projectPath: string;
   // The read behind the panel, for the loader's wait.
   readonly status: AsyncStatus;
+  readonly error?: string | undefined;
   readonly setups: readonly AgentSetup[];
   readonly findings: readonly SetupFinding[];
   readonly trust: ProjectTrust;
   readonly nowMs: number;
   readonly onPluginToggle: (plugin: InstalledPlugin, profile?: string) => Promise<void>;
+  readonly onRetry: () => void;
 }
 
 const styles = stylex.create({
@@ -81,11 +84,13 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
   projectSelected,
   projectPath,
   status,
+  error,
   setups,
   findings,
   trust,
   nowMs,
   onPluginToggle,
+  onRetry,
 }) => {
   const { t } = useTranslation('setup');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -120,6 +125,10 @@ export const AgentSetupPanel: FC<AgentSetupPanelProps> = ({
         <Loader icon={<PulseIcon />} label={t('loadingHealth')} />
       </div>
     );
+  }
+
+  if (status === 'error') {
+    return <SetupReadFailed error={error} onRetry={onRetry} />;
   }
 
   const hasFinding = (setup: AgentSetup): boolean => {

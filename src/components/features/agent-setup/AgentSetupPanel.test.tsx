@@ -34,6 +34,10 @@ const noToggle = (): Promise<void> => {
   return Promise.resolve();
 };
 
+const noRetry = (): void => {
+  return undefined;
+};
+
 const expand = async (label: RegExp): Promise<void> => {
   await userEvent.click(screen.getByRole('button', { name: label }));
 };
@@ -93,6 +97,7 @@ test('lists every configured agent with its servers and rules', async () => {
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
       setups={setups}
     />,
   );
@@ -133,6 +138,7 @@ test('reports every project with none selected, and claims no trust for them', (
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
     />,
   );
 
@@ -162,6 +168,7 @@ test('says the location is unknown when the project has no folder', () => {
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
     />,
   );
 
@@ -189,6 +196,7 @@ test('waits on the read behind the panel', () => {
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
     />,
   );
 
@@ -216,6 +224,7 @@ test('says so where no agent is set up, and names none', () => {
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
     />,
   );
 
@@ -255,6 +264,7 @@ test('orders flagged agents first, then healthy, and leaves out the rest', () =>
       findings={findings}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
     />,
   );
 
@@ -296,6 +306,7 @@ test('flags an agent that a setup finding names', () => {
       findings={findings}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
     />,
   );
 
@@ -327,6 +338,7 @@ test('leads with each problem and the way to its settings', async () => {
       projectPath={PROJECT}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
       findings={findings}
       setups={setups}
     />,
@@ -374,6 +386,7 @@ test('opens the plugin table in a dialog and closes it again', async () => {
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
       setups={setups}
     />,
   );
@@ -416,6 +429,7 @@ test('opens an agent\'s configuration in a dialog and closes it again', async ()
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
       setups={setups}
     />,
   );
@@ -453,6 +467,7 @@ test('shuts a card that is already open instead of leaving it stuck', async () =
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
       setups={setups}
     />,
   );
@@ -503,6 +518,7 @@ test('shows one card per Claude profile, each with its own findings', () => {
       findings={findings}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
       setups={setups}
     />,
   );
@@ -562,6 +578,7 @@ test('opens a profile card\'s own plugins, not the default root\'s', async () =>
       findings={[]}
       nowMs={0}
       onPluginToggle={noToggle}
+      onRetry={noRetry}
       setups={setups}
     />,
   );
@@ -618,6 +635,7 @@ test.each(TRUST)(
         findings={[]}
         nowMs={0}
         onPluginToggle={noToggle}
+        onRetry={noRetry}
         setups={setups}
       />,
     );
@@ -625,3 +643,38 @@ test.each(TRUST)(
     expect(screen.queryByText('Claude Code does not trust this project yet') != null).toBe(warned);
   },
 );
+
+test('says what failed and tries again when the setup could not be read', async () => {
+  const onRetry = vi.fn();
+  const trust: ComponentProps<typeof AgentSetupPanel>['trust'] = {
+    known: false,
+    trusted: false,
+    onboarded: false,
+  };
+
+  render(
+    <AgentSetupPanel
+      projectSelected={false}
+      status="error"
+      error="EACCES: permission denied"
+      trust={trust}
+      projectPath=""
+      findings={[]}
+      nowMs={0}
+      onPluginToggle={noToggle}
+      onRetry={onRetry}
+      setups={[]}
+    />,
+  );
+
+  const empty = screen.queryByText('No agents set up yet');
+  expect(empty).toBeNull();
+  const title = screen.getByText('Couldn\'t read the agent setup');
+  expect(title).toBeDefined();
+  const reason = screen.getByText('EACCES: permission denied');
+  expect(reason).toBeDefined();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+  expect(onRetry).toHaveBeenCalledOnce();
+});

@@ -35,5 +35,7 @@
   "problemCount_one": "{{count}} 個問題",
   "problemCount_other": "{{count}} 個問題",
   "noneSetUp": "尚無已設定的代理",
-  "noneSetUpHint": "代理有了 MCP 伺服器、規則檔案或外掛程式後，就會顯示在這裡。"
+  "noneSetUpHint": "代理有了 MCP 伺服器、規則檔案或外掛程式後，就會顯示在這裡。",
+  "setupReadFailed": "無法讀取代理設定",
+  "tryAgain": "重試"
 }

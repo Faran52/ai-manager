@@ -119,11 +119,13 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
         projectSelected={selectedProject != null}
         projectPath={selectedProject?.actualPath ?? ''}
         status={agentSetup.status}
+        error={agentSetup.error}
         setups={agentSetup.data?.setups ?? []}
         findings={agentSetup.data?.findings ?? []}
         trust={agentSetup.data?.trust ?? NO_TRUST}
         nowMs={nowMs}
         onPluginToggle={onPluginToggle}
+        onRetry={agentSetup.reload}
       />
     </div>
   );

@@ -35,5 +35,7 @@
   "problemCount_one": "{{count}} 件の問題",
   "problemCount_other": "{{count}} 件の問題",
   "noneSetUp": "設定済みのエージェントはまだありません",
-  "noneSetUpHint": "MCP サーバー、ルールファイル、プラグインのいずれかがあるエージェントがここに表示されます。"
+  "noneSetUpHint": "MCP サーバー、ルールファイル、プラグインのいずれかがあるエージェントがここに表示されます。",
+  "setupReadFailed": "エージェントの設定を読み込めませんでした",
+  "tryAgain": "再試行"
 }
