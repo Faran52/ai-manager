@@ -255,7 +255,8 @@ const sessionMetaFor = async (filePath: string): Promise<SessionMeta | undefined
     return undefined;
   }
 
-  const meta = extractSessionMeta(content);
+  // Cloned because a slice of the text would keep the whole file in memory for as long as it is cached.
+  const meta = structuredClone(extractSessionMeta(content));
 
   cache.set(filePath, {
     facts,

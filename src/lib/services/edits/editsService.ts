@@ -167,21 +167,15 @@ export const listRecentEdits = async (
     })
     .slice(0, SESSION_SCAN_LIMIT);
   const files = new Map<string, FileAccumulator>();
-  const loaded = await Promise.all(sessions
-    .map(async (session) => {
-      const agentEntries = await loadAgentEntries(
-        session.filePath,
-        session.agent,
-        pathsFor(roots, session.agent),
-      );
-      const entry = {
-        session,
-        entries: agentEntries ?? [],
-      };
-      return entry;
-    }));
 
-  for (const { session, entries } of loaded) {
+  // One at a time: a parsed chat is many times its file, and forty at once ran the worker out of memory.
+  for (const session of sessions) {
+    const loaded = await loadAgentEntries(
+      session.filePath,
+      session.agent,
+      pathsFor(roots, session.agent),
+    );
+    const entries = loaded ?? [];
     const title = sessionLabel(session);
 
     for (const entry of entries) {
