@@ -1,5 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
+
 import { formatDayLabel } from '@utils/formatUtils';
 
 import type { FC } from 'react';
@@ -9,6 +13,33 @@ export interface FloatingDateProps {
   readonly timestampMs: number;
   readonly nowMs: number;
 }
+
+const styles = stylex.create({
+  strip: {
+    position: 'sticky',
+    top: 0,
+    zIndex: 10,
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    height: 0,
+    pointerEvents: 'none',
+  },
+  day: {
+    paddingBlock: '0.125rem',
+    paddingInline: '0.625rem',
+    fontSize: textSizes.figure,
+    fontWeight: 500,
+    color: colors.mutedForeground,
+    backgroundColor: `color-mix(in oklab, ${colors.card} 90%, transparent)`,
+    borderColor: colors.border,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    borderRadius: '9999px',
+    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+    backdropFilter: 'blur(8px)',
+  },
+});
 
 export const FloatingDate: FC<FloatingDateProps> = ({ timestampMs, nowMs }) => {
   const { i18n } = useTranslation('session');
@@ -20,15 +51,9 @@ export const FloatingDate: FC<FloatingDateProps> = ({ timestampMs, nowMs }) => {
   return (
     /* Zero height: the pill floats over the transcript rather than sitting in
        it, so the rows below keep their offset whether or not it is showing. */
-    <div className="
-      pointer-events-none sticky top-0 z-10 flex h-0 items-start justify-center
-    "
-    >
+    <div {...stylex.props(styles.strip)}>
       <span
-        className="
-          rounded-full border border-border bg-card/90 px-2.5 py-0.5 text-figure
-          font-medium text-muted-foreground shadow-sm backdrop-blur-sm
-        "
+        {...stylex.props(styles.day)}
         data-floating-date
       >
         {formatDayLabel(timestampMs, nowMs, i18n.language)}

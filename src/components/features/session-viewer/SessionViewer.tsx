@@ -11,6 +11,7 @@ import {
   EmptyState,
   Loader,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import {
   type AgentId,
@@ -19,6 +20,7 @@ import {
 import {
   messageFiltersStorageKey,
 } from '@config/storageKeys';
+import { colors } from '@styles/tokens.stylex';
 
 import {
   AlertIcon,
@@ -82,6 +84,66 @@ const modelOf = (entries: readonly HistoryEntry[]): string | undefined => {
     }, undefined);
 };
 
+const styles = stylex.create({
+  viewer: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexGrow: 1,
+    flexBasis: '0%',
+    minWidth: 0,
+    minHeight: 0,
+    overflow: 'hidden',
+    backgroundColor: colors.background,
+  },
+  nothing: {
+    display: 'flex',
+    flexGrow: 1,
+    flexBasis: '0%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  columns: {
+    display: 'flex',
+    flexGrow: 1,
+    flexBasis: '0%',
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+  chat: {
+    position: 'relative',
+    display: 'flex',
+    flexGrow: 1,
+    flexBasis: '0%',
+    minWidth: 0,
+    minHeight: 0,
+  },
+  scroller: {
+    flexGrow: 1,
+    flexBasis: '0%',
+    minWidth: 0,
+    minHeight: 0,
+    paddingTop: '0.375rem',
+    paddingInline: '1.125rem',
+    overflowY: 'auto',
+    overscrollBehavior: 'contain',
+  },
+  measure: {
+    maxWidth: '44rem',
+    marginInline: 'auto',
+  },
+  waiting: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '4rem',
+  },
+  more: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingTop: '1rem',
+    paddingBottom: '0.5rem',
+  },
+});
+
 const NO_EDITS: NonNullable<SessionViewerProps['editedFiles']> = [];
 
 export const SessionViewer: FC<SessionViewerProps> = ({
@@ -141,7 +203,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
 
   if (filePath == null) {
     return (
-      <div className="flex flex-1 items-center justify-center" data-viewer-empty>
+      <div {...stylex.props(styles.nothing)} data-viewer-empty>
         <EmptyState
           icon={<DocumentIcon />}
           title={t('noSessionSelected')}
@@ -166,7 +228,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
 
   if (waiting) {
     body = (
-      <div className="flex justify-center py-16" data-viewer-loading>
+      <div {...stylex.props(styles.waiting)} data-viewer-loading>
         <Loader icon={<BubbleIcon />} label={t('loadingSessions')} />
       </div>
     );
@@ -196,7 +258,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
         />
         {feed.hasMore && (
           <div
-            className="flex justify-center pt-4 pb-2"
+            {...stylex.props(styles.more)}
             data-load-more
             ref={setEndMarker}
           >
@@ -211,9 +273,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
 
   return (
     <section
-      className="
-        flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background
-      "
+      {...stylex.props(styles.viewer)}
       data-session-viewer
     >
       <SessionHeader
@@ -242,16 +302,13 @@ export const SessionViewer: FC<SessionViewerProps> = ({
         onToggleDetails={details.toggle}
       />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+      <div {...stylex.props(styles.columns)}>
+        <div {...stylex.props(styles.chat)}>
           <div
             ref={setScrollElement}
-            className="
-              min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4.5
-              pt-1.5
-            "
+            {...stylex.props(styles.scroller)}
           >
-            <div className="mx-auto max-w-176">
+            <div {...stylex.props(styles.measure)}>
               {body}
             </div>
           </div>

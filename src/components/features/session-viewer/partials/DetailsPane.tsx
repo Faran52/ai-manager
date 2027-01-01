@@ -6,6 +6,7 @@ import {
   Tabs,
   TabsPanel,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { AnimatePresence, motion } from 'motion/react';
 
 import { drawerTransition } from '@ui/index';
@@ -42,6 +43,30 @@ export interface DetailsPaneProps {
   readonly onToggleSidechain: (() => void)
     | undefined;
 }
+
+const styles = stylex.create({
+  pane: {
+    display: 'flex',
+    flexShrink: 0,
+    height: '100%',
+    overflow: 'hidden',
+  },
+  tabs: {
+    flexGrow: 1,
+    flexBasis: '0%',
+    minHeight: 0,
+  },
+  panel: {
+    display: {
+      'default': null,
+      ':not([hidden])': 'flex',
+    },
+    flexDirection: 'column',
+    flexGrow: 1,
+    flexBasis: '0%',
+    minHeight: 0,
+  },
+});
 
 // The resize handle's own width, added so the slide-in reveals the panel flush.
 const HANDLE_WIDTH = 9;
@@ -98,7 +123,7 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
       {open && (
         <motion.div
           key="details"
-          className="flex h-full shrink-0 overflow-hidden"
+          {...stylex.props(styles.pane)}
           initial={CLOSED}
           animate={opened}
           exit={CLOSED}
@@ -124,9 +149,9 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
               value={tab}
               onValueChange={setTab}
               label={t('details')}
-              className="details-tabs"
+              {...stylex.props(styles.tabs)}
             >
-              <TabsPanel value="outline" className="details-panel">
+              <TabsPanel value="outline" {...stylex.props(styles.panel)}>
                 <ChatOutline
                   entries={entries}
                   agent={agent}
@@ -135,7 +160,7 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
                   onNavigate={onNavigate}
                 />
               </TabsPanel>
-              <TabsPanel value="files" className="details-panel">
+              <TabsPanel value="files" {...stylex.props(styles.panel)}>
                 <ChatFiles
                   files={editedFiles}
                   projectPath={projectPath}
@@ -145,7 +170,7 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
                   onOpenEdit={onOpenEdit}
                 />
               </TabsPanel>
-              <TabsPanel value="agents" className="details-panel">
+              <TabsPanel value="agents" {...stylex.props(styles.panel)}>
                 <ChatAgents
                   entries={entries}
                   filters={filters}

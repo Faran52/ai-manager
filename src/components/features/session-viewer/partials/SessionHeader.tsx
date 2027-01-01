@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { IconButton } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentBadgeLabel, type AgentId } from '@config/agents';
-
-import { cn } from '@utils/cnUtils';
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { SidebarRightIcon } from '@ui/index';
 
@@ -30,6 +30,81 @@ export interface SessionHeaderProps {
   readonly onFiltersChange: (filters: MessageFilters) => void;
   readonly onToggleDetails: () => void;
 }
+
+const pulse = stylex.keyframes({
+  '50%': {
+    opacity: 0.5,
+  },
+});
+
+const styles = stylex.create({
+  header: {
+    display: 'flex',
+    flexShrink: 0,
+    gap: '0.375rem',
+    alignItems: 'center',
+    paddingBlock: '0.625rem',
+    paddingInline: '1.125rem',
+    borderBottomColor: colors.border,
+    borderBottomStyle: 'solid',
+    borderBottomWidth: '1px',
+  },
+  heading: {
+    display: 'grid',
+    flexGrow: 1,
+    flexBasis: '0%',
+    minWidth: 0,
+  },
+  cut: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  title: {
+    fontSize: '15px',
+    fontWeight: 600,
+    color: colors.foreground,
+    textAlign: '-webkit-match-parent',
+  },
+  meta: {
+    display: 'flex',
+    gap: '0.25rem',
+    minWidth: 0,
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+  },
+  count: {
+    flexShrink: 0,
+  },
+  narrowed: {
+    color: colors.primary,
+  },
+  live: {
+    display: 'inline-flex',
+    flexShrink: 0,
+    gap: '0.375rem',
+    alignItems: 'center',
+    marginInlineEnd: '0.375rem',
+    fontSize: textSizes.body,
+    color: colors.mutedForeground,
+  },
+  dot: {
+    width: '0.375rem',
+    height: '0.375rem',
+    backgroundColor: colors.ok,
+    borderRadius: '9999px',
+  },
+  beating: {
+    animationName: pulse,
+    animationDuration: '2s',
+    animationTimingFunction: 'cubic-bezier(0.4, 0, 0.6, 1)',
+    animationIterationCount: 'infinite',
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+});
 
 export const SessionHeader: FC<SessionHeaderProps> = ({
   title,
@@ -59,28 +134,23 @@ export const SessionHeader: FC<SessionHeaderProps> = ({
     });
 
   return (
-    <header className="
-      flex shrink-0 items-center gap-1.5 border-b border-border px-4.5 py-2.5
-    "
-    >
-      <div className="grid min-w-0 flex-1">
+    <header {...stylex.props(styles.header)}>
+      <div {...stylex.props(styles.heading)}>
         <h2
           dir="auto"
-          className="
-            truncate foreign-line text-[15px] font-semibold text-foreground
-          "
+          {...stylex.props(styles.cut, styles.title)}
           data-session-title
         >
           {title}
         </h2>
         <p
-          className="flex min-w-0 gap-1 text-body text-muted-foreground"
+          {...stylex.props(styles.meta)}
           data-session-meta
         >
-          <span className="truncate">{facts.join(' · ')}</span>
+          <span {...stylex.props(styles.cut)}>{facts.join(' · ')}</span>
           <span aria-hidden="true">·</span>
           <span
-            className={cn('shrink-0', filtered && 'text-primary')}
+            {...stylex.props(styles.count, filtered && styles.narrowed)}
             data-message-count
           >
             {filtered
@@ -93,17 +163,11 @@ export const SessionHeader: FC<SessionHeaderProps> = ({
         </p>
       </div>
       <span
-        className="
-          me-1.5 inline-flex shrink-0 items-center gap-1.5 text-body
-          text-muted-foreground
-        "
+        {...stylex.props(styles.live)}
         title={syncing ? t('checkingUpdates') : t('liveUpdates')}
         data-live
       >
-        <span className={cn('size-1.5 rounded-full bg-ok', syncing && `
-          animate-pulse
-        `)}
-        />
+        <span {...stylex.props(styles.dot, syncing && styles.beating)} />
         {t('live')}
       </span>
       <MessageFilterMenu filters={filters} onChange={onFiltersChange} />
@@ -112,7 +176,7 @@ export const SessionHeader: FC<SessionHeaderProps> = ({
         pressed={detailsOpen}
         onClick={onToggleDetails}
       >
-        <SidebarRightIcon className="size-3.5" />
+        <SidebarRightIcon {...stylex.props(styles.icon)} />
       </IconButton>
       {menu}
     </header>

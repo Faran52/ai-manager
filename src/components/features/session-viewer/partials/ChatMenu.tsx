@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { Menu } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentOption } from '@config/agents';
 
@@ -32,6 +33,16 @@ export interface ChatMenuProps extends ChatExportSource {
   readonly onDelete: (session: SessionSummary) => void;
 }
 
+const styles = stylex.create({
+  menu: {
+    flexShrink: 0,
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+});
+
 export const ChatMenu: FC<ChatMenuProps> = ({
   chat,
   project,
@@ -54,7 +65,7 @@ export const ChatMenu: FC<ChatMenuProps> = ({
         ? [{
             value: 'rename',
             label: t('renameChat'),
-            icon: <PencilIcon className="size-3.5" />,
+            icon: <PencilIcon {...stylex.props(styles.icon)} />,
             run: () => {
               onRename(target);
             },
@@ -65,7 +76,7 @@ export const ChatMenu: FC<ChatMenuProps> = ({
         : [{
             value: 'copy-resume',
             label: t('copyResumeCommand', { ns: 'sidebar' }),
-            icon: <PlayIcon className="size-3.5" />,
+            icon: <PlayIcon {...stylex.props(styles.icon)} />,
             run: () => {
               output.copyText(resumeCommand, t('resumeCommandCopied', { ns: 'sidebar' }));
             },
@@ -73,7 +84,7 @@ export const ChatMenu: FC<ChatMenuProps> = ({
       {
         value: 'delete',
         label: t('deleteChat'),
-        icon: <TrashIcon className="size-3.5" />,
+        icon: <TrashIcon {...stylex.props(styles.icon)} />,
         intent: 'destructive',
         run: () => {
           onDelete(target);
@@ -87,18 +98,18 @@ export const ChatMenu: FC<ChatMenuProps> = ({
     {
       value: 'copy-markdown',
       label: t('copyMarkdown'),
-      icon: <CopyIcon className="size-3.5" />,
+      icon: <CopyIcon {...stylex.props(styles.icon)} />,
       run: output.copyMarkdown,
     },
     {
       value: 'export',
       label: t('exportAction'),
-      icon: <ExportIcon className="size-3.5" />,
+      icon: <ExportIcon {...stylex.props(styles.icon)} />,
       items: [
         {
           value: 'markdown',
           label: t('exportMarkdown'),
-          icon: <DocumentIcon className="size-3.5" />,
+          icon: <DocumentIcon {...stylex.props(styles.icon)} />,
           run: () => {
             output.save('markdown');
           },
@@ -106,7 +117,7 @@ export const ChatMenu: FC<ChatMenuProps> = ({
         {
           value: 'html',
           label: t('exportHtml'),
-          icon: <CodeIcon className="size-3.5" />,
+          icon: <CodeIcon {...stylex.props(styles.icon)} />,
           run: () => {
             output.save('html');
           },
@@ -114,7 +125,7 @@ export const ChatMenu: FC<ChatMenuProps> = ({
         {
           value: 'json',
           label: t('exportJson'),
-          icon: <ListIndentIcon className="size-3.5" />,
+          icon: <ListIndentIcon {...stylex.props(styles.icon)} />,
           run: () => {
             output.save('json');
           },
@@ -125,12 +136,12 @@ export const ChatMenu: FC<ChatMenuProps> = ({
   ];
 
   return (
-    <div className="shrink-0" data-chat-menu>
+    <div {...stylex.props(styles.menu)} data-chat-menu>
       <Menu
         align="end"
         variant="ghost"
         label={t('chatActions')}
-        trigger={<EllipsisIcon className="size-3.5" />}
+        trigger={<EllipsisIcon {...stylex.props(styles.icon)} />}
         items={rows}
         onSelect={(value) => {
           runMenuRow(rows, value);

@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
 import { cn } from '@utils/cnUtils';
@@ -44,6 +45,12 @@ export interface MessageTimelineProps {
 export interface TimelineNavigation {
   readonly index: number;
 }
+
+const styles = stylex.create({
+  timeline: {
+    position: 'relative',
+  },
+});
 
 const DEFAULT_FILTERS = defaultMessageFilters();
 
@@ -156,7 +163,7 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
   return (
     <motion.div
       ref={ownScrollRef}
-      className="relative"
+      {...stylex.props(styles.timeline)}
       data-message-timeline
       initial={initial}
       animate={animate}

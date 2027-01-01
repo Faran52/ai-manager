@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 import { Menu } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { cn } from '@utils/cnUtils';
+import { colors } from '@styles/tokens.stylex';
 
 import {
   BubblesIcon,
@@ -27,6 +28,19 @@ export interface MessageFilterMenuProps {
   readonly filters: MessageFilters;
   readonly onChange: (filters: MessageFilters) => void;
 }
+
+const styles = stylex.create({
+  menu: {
+    flexShrink: 0,
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  narrowed: {
+    color: colors.primary,
+  },
+});
 
 const ROLE_ROWS = [
   {
@@ -102,7 +116,7 @@ export const MessageFilterMenu: FC<MessageFilterMenuProps> = ({ filters, onChang
       value: 'participants',
       label: t('participants'),
       hint: countOn(roleRows),
-      icon: <BubblesIcon className="size-3.5" />,
+      icon: <BubblesIcon {...stylex.props(styles.icon)} />,
       group,
       items: roleRows,
     },
@@ -110,7 +124,7 @@ export const MessageFilterMenu: FC<MessageFilterMenuProps> = ({ filters, onChang
       value: 'content',
       label: t('contentHeading'),
       hint: countOn(contentRows),
-      icon: <SlidersIcon className="size-3.5" />,
+      icon: <SlidersIcon {...stylex.props(styles.icon)} />,
       group,
       items: contentRows,
     },
@@ -118,7 +132,7 @@ export const MessageFilterMenu: FC<MessageFilterMenuProps> = ({ filters, onChang
       ? [{
           value: 'reset',
           label: t('resetFilters'),
-          icon: <UndoIcon className="size-3.5" />,
+          icon: <UndoIcon {...stylex.props(styles.icon)} />,
           run: () => {
             onChange(defaultMessageFilters());
           },
@@ -127,13 +141,13 @@ export const MessageFilterMenu: FC<MessageFilterMenuProps> = ({ filters, onChang
   ];
 
   return (
-    <div className="shrink-0" data-message-filter-menu>
+    <div {...stylex.props(styles.menu)} data-message-filter-menu>
       <Menu
         align="end"
         variant="ghost"
         label={t('filterMessages')}
         data-active={active}
-        trigger={<FilterIcon className={cn('size-3.5', active && 'text-primary')} />}
+        trigger={<FilterIcon {...stylex.props(styles.icon, active && styles.narrowed)} />}
         items={rows}
         onSelect={(value) => {
           runMenuRow(rows, value);
