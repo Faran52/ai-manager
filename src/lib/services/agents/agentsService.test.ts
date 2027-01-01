@@ -7,7 +7,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  describe,
   expect,
   test,
   vi,
@@ -19,7 +18,6 @@ import {
   type AgentRoots,
   listAgentProjects,
   listAgentSessions,
-  listNewestSessions,
   loadAgentEntries,
   resolveAgentPaths,
 } from './agentsService';
@@ -280,58 +278,4 @@ test('asks the Cursor store for the sessions of one project', async () => {
   await listAgentSessions(roots, 'cursor', '/repo/app');
 
   expect(listCursorSessions).toHaveBeenCalledWith([store], '/repo/app');
-});
-
-describe('listNewestSessions', () => {
-  const homeWithTwo = async (): Promise<string> => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'newest-'));
-    const claude = join(home, '.claude', 'projects', 'p');
-
-    await mkdir(claude, { recursive: true });
-
-    const items = [['old', '01'], ['new', '09']];
-
-    for (const [name, day] of items) {
-      await writeFile(join(claude, `${String(name)}.jsonl`), JSON.stringify({
-        type: 'user',
-        uuid: String(name),
-        timestamp: `2026-01-${String(day)}T00:00:00Z`,
-        message: {
-          role: 'user',
-          content: 'Hi',
-        },
-      }));
-    }
-
-    return home;
-  };
-
-  test('gathers sessions from every project, newest first', async () => {
-    const home = await homeWithTwo();
-    const sessions = await listNewestSessions(resolveAgentPaths({
-      env: {},
-      home,
-    }), 10);
-
-    const mapped = sessions
-      .map((session) => {
-        return session.id;
-      });
-    expect(mapped).toEqual(['new', 'old']);
-  });
-
-  test('stops at the cap it was given', async () => {
-    const home = await homeWithTwo();
-    const sessions = await listNewestSessions(resolveAgentPaths({
-      env: {},
-      home,
-    }), 1);
-
-    const mapped = sessions
-      .map((session) => {
-        return session.id;
-      });
-    expect(mapped).toEqual(['new']);
-  });
 });

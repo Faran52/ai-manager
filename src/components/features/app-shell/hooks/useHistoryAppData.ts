@@ -75,8 +75,6 @@ export const useHistoryAppData = (
   const data = {
     stats: useProjectStats(view === 'analytics' ? shownProject : null),
     togglePlugin: usePluginToggle(projectPath, agentSetup.reload),
-    // The transcript's edits panel reads this list, narrowed to the open session.
-    edits: useRecentEdits(selectedProject, view === 'sessions'),
     search: useSearch(),
   };
 
@@ -86,6 +84,8 @@ export const useHistoryAppData = (
         return session.filePath === selectedFilePath;
       }) ?? null;
   }, [sessions.data, selectedFilePath]);
+
+  const edits = useRecentEdits(view === 'sessions' ? selectedSession : null);
 
   const projectNames = useMemo(() => {
     const mapped = visibleProjects
@@ -98,6 +98,7 @@ export const useHistoryAppData = (
 
   const historyAppData: HistoryAppData = {
     ...data,
+    edits,
     projects,
     visibleProjects,
     shownProject,

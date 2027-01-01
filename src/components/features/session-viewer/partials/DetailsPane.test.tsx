@@ -38,7 +38,6 @@ const files: readonly EditedFile[] = [{
   path: '/repo/alpha/src/a.ts',
   edits: 1,
   writes: 0,
-  sessionCount: 1,
   lastEditedMs: 1,
   recent: [{
     kind: 'edit',

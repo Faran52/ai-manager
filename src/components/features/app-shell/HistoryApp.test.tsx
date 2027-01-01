@@ -68,22 +68,6 @@ const projectPayload: ProjectPayload = {
   ],
 };
 
-// The agents are only offered where there is a choice of them.
-const twoAgentPayload: ProjectPayload = {
-  projects: [
-    ...projectPayload.projects,
-    {
-      agent: 'codex',
-      id: 'proj-c',
-      name: 'gamma',
-      actualPath: '/repo/gamma',
-      sessionCount: 1,
-      messageCount: 1,
-      lastActivityMs: Date.UTC(2025, 0, 1),
-    },
-  ],
-};
-
 const sessionsPayload = (name: string, agent = 'claude') => {
   const value = {
     sessions: [
@@ -107,12 +91,27 @@ const sessionsPayload = (name: string, agent = 'claude') => {
   return value;
 };
 
+const projectCard = (name: string): HTMLElement => {
+  const card = screen.getAllByText(name)
+    .map((label) => {
+      return label.closest<HTMLElement>('[data-menu-row] button');
+    })
+    .find((button) => {
+      return button != null;
+    });
+
+  if (card == null) {
+    throw new Error(`no card for ${name}`);
+  }
+
+  return card;
+};
+
 const openProject = async (name: string): Promise<void> => {
   const label = screen.getByText(name);
 
   await userEvent.click(label);
 
-  // A folder with one agent lists none: the click on its name opened it.
   const item = label.closest('li');
   const branch = item == null ? null : within(item).queryByText('Claude Code');
 
@@ -817,7 +816,7 @@ describe('HistoryApp cross-view flows', () => {
   test("shows a report agent's sessions across every project on the Sessions tab", async () => {
     const fetchMock = vi.fn((name: RequestName, body: object) => {
       if (name === 'projects') {
-        return twoAgentPayload;
+        return projectPayload;
       }
 
       if (name === 'sessions') {
@@ -1011,7 +1010,7 @@ describe('HistoryApp project and session mutations', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    fireEvent.contextMenu(screen.getByRole('button', { name: /^alpha/u }));
+    fireEvent.contextMenu(projectCard('alpha'));
     await chooseRow('Delete project chats');
     await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
 
@@ -1048,7 +1047,7 @@ describe('HistoryApp project and session mutations', () => {
     stubRequests(fetchMock);
     render(<HistoryApp />);
     await screen.findByText('alpha');
-    fireEvent.contextMenu(screen.getByRole('button', { name: /^beta/u }));
+    fireEvent.contextMenu(projectCard('beta'));
     await chooseRow('Delete project chats');
     await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
 
@@ -1065,7 +1064,7 @@ describe('HistoryApp project and session mutations', () => {
       expect(dialog).toBeNull();
     });
 
-    fireEvent.contextMenu(screen.getByRole('button', { name: /^beta/u }));
+    fireEvent.contextMenu(projectCard('beta'));
     await chooseRow('Delete project chats');
     await userEvent.click(screen.getByRole('button', { name: /^Delete \d+ chat/u }));
 
@@ -1306,8 +1305,8 @@ describe('HistoryApp file edits', () => {
       }
 
       if (name === 'sessions') {
-        const alphaSessionsPayload = sessionsPayload('alpha');
-        return alphaSessionsPayload;
+        const chats = sessionsPayload('a');
+        return chats;
       }
 
       if (name === 'recent-edits') {
@@ -1316,13 +1315,12 @@ describe('HistoryApp file edits', () => {
             path: '/repo/alpha/src/a.ts',
             edits: 1,
             writes: 0,
-            sessionCount: 1,
             lastEditedMs: 1,
             recent: [{
               kind: 'edit',
               sessionId: 's1',
               sessionTitle: 'Login fix',
-              sessionFilePath: '/r/alpha/s1.jsonl',
+              sessionFilePath: '/r/a/s1.jsonl',
               timestampMs: Date.parse('2026-05-05T10:00:00Z'),
               changes: 1,
             }],
@@ -1376,13 +1374,12 @@ describe('HistoryApp file edits', () => {
             path: '/repo/alpha/src/a.ts',
             edits: 1,
             writes: 0,
-            sessionCount: 1,
             lastEditedMs: 1,
             recent: [{
               kind: 'edit',
               sessionId: 's1',
               sessionTitle: 'Login fix',
-              sessionFilePath: '/r/alpha/s1.jsonl',
+              sessionFilePath: '/r/a/s1.jsonl',
               timestampMs: Date.parse('2026-05-05T10:00:00Z'),
               changes: 1,
             }],
@@ -1579,7 +1576,7 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    const attribute = screen.getByRole('button', { name: /^alpha/u })
+    const attribute = projectCard('alpha')
       .closest('[data-active]')
       ?.getAttribute('data-active');
 
@@ -1588,7 +1585,7 @@ describe('HistoryApp settings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
-    const after = screen.getByRole('button', { name: /^alpha/u })
+    const after = projectCard('alpha')
       .closest('[data-active]')
       ?.getAttribute('data-active');
     expect(after).toBe('false');
@@ -1597,7 +1594,7 @@ describe('HistoryApp settings', () => {
   test('deselects the previous project once a report agent chip is chosen', async () => {
     stubRequests(vi.fn((name: RequestName) => {
       if (name === 'projects') {
-        return twoAgentPayload;
+        return projectPayload;
       }
 
       const answer = {
@@ -1612,7 +1609,7 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    const attribute = screen.getByRole('button', { name: /^alpha/u })
+    const attribute = projectCard('alpha')
       .closest('[data-active]')
       ?.getAttribute('data-active');
 
@@ -1623,7 +1620,7 @@ describe('HistoryApp settings', () => {
     const claudeCodeSessionsButton = await screen.findByRole('button', { name: 'Claude Code, 2 chats' });
     await userEvent.click(claudeCodeSessionsButton);
 
-    const after = screen.getByRole('button', { name: /^alpha/u })
+    const after = projectCard('alpha')
       .closest('[data-active]')
       ?.getAttribute('data-active');
     expect(after).toBe('false');

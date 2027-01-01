@@ -18,7 +18,7 @@ import {
 
 import { type AgentRoots, resolveAgentPaths } from '../agents/agentsService';
 
-import { listRecentEdits } from './editsService';
+import { type EditedSession, listSessionEdits } from './editsService';
 
 import type { RawHistoryLine } from '../history/utils/claudeRawUtils';
 
@@ -81,7 +81,20 @@ const rootsFor = (home: string): AgentRoots => {
   });
 };
 
-describe('listRecentEdits', () => {
+const MODIFIED = Date.parse('2026-06-04T10:00:00Z');
+
+const sessionAt = (home: string, id: string): EditedSession => {
+  const session: EditedSession = {
+    agent: 'claude',
+    id,
+    filePath: join(home, '.claude', 'projects', 'proj', `${id}.jsonl`),
+    title: 'Login fix',
+    modifiedMs: MODIFIED,
+  };
+  return session;
+};
+
+describe('listSessionEdits', () => {
   test('groups edits and writes by file, newest first', { timeout: 20_000 }, async () => {
     const tempDir = tmpdir();
     const home = await mkdtemp(join(tempDir, 'edits-home-'));
@@ -111,7 +124,7 @@ describe('listRecentEdits', () => {
       }),
     ]);
 
-    const files = await listRecentEdits(rootsFor(home), 'claude', 'proj');
+    const files = await listSessionEdits(rootsFor(home), sessionAt(home, 'one'));
 
     const mapped = files
       .map((file) => {
@@ -123,34 +136,10 @@ describe('listRecentEdits', () => {
 
     expect(first?.edits).toBe(3);
     expect(first?.writes).toBe(0);
-    expect(first?.sessionCount).toBe(1);
     expect(first?.recent).toHaveLength(2);
     expect(first?.recent[0]?.timestampMs).toBe(Date.parse('2026-06-02T10:00:00Z'));
     expect(files[1]?.writes).toBe(1);
     expect(files[1]?.recent[0]?.kind).toBe('write');
-  });
-
-  test('counts a file touched from two sessions once', { timeout: 20_000 }, async () => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'edits-home-shared-'));
-
-    await writeSession(home, 'one', [assistantWith('a1', '2026-06-01T10:00:00Z', 'Edit', {
-      file_path: '/repo/shared.ts',
-      old_string: 'x',
-      new_string: 'y',
-    })]);
-
-    await writeSession(home, 'two', [assistantWith('b1', '2026-06-03T10:00:00Z', 'Edit', {
-      file_path: '/repo/shared.ts',
-      old_string: 'y',
-      new_string: 'z',
-    })]);
-
-    const files = await listRecentEdits(rootsFor(home), 'claude', 'proj');
-
-    expect(files).toHaveLength(1);
-    expect(files[0]?.sessionCount).toBe(2);
-    expect(files[0]?.edits).toBe(2);
   });
 
   test('ignores tools, empty paths and turns that change no file', { timeout: 20_000 }, async () => {
@@ -191,7 +180,7 @@ describe('listRecentEdits', () => {
       }),
     ]);
 
-    const recentEdits = await listRecentEdits(rootsFor(home), 'claude', 'proj');
+    const recentEdits = await listSessionEdits(rootsFor(home), sessionAt(home, 'one'));
     expect(recentEdits).toEqual([]);
   });
 
@@ -205,9 +194,9 @@ describe('listRecentEdits', () => {
       new_string: 'y',
     })]);
 
-    const files = await listRecentEdits(rootsFor(home), 'claude', 'proj');
+    const files = await listSessionEdits(rootsFor(home), sessionAt(home, 'one'));
 
-    expect(files[0]?.recent[0]?.timestampMs).not.toBeNaN();
+    expect(files[0]?.recent[0]?.timestampMs).toBe(MODIFIED);
   });
 
   test('skips a transcript that resolves outside the agent history folder', { timeout: 20_000 }, async () => {
@@ -217,11 +206,7 @@ describe('listRecentEdits', () => {
     const outside = await mkdtemp(join(secondTempDir, 'edits-outside-'));
     const smuggled = join(outside, 'smuggled.jsonl');
 
-    await writeSession(home, 'one', [assistantWith('a1', '2026-06-01T10:00:00Z', 'Edit', {
-      file_path: '/repo/a.ts',
-      old_string: 'x',
-      new_string: 'y',
-    })]);
+    await writeSession(home, 'one', []);
 
     const b1AssistantWith = assistantWith('b1', '2026-06-02T10:00:00Z', 'Edit', {
       file_path: '/repo/secret.ts',
@@ -232,21 +217,8 @@ describe('listRecentEdits', () => {
 
     await symlink(smuggled, join(home, '.claude', 'projects', 'proj', 'linked.jsonl'));
 
-    const files = await listRecentEdits(rootsFor(home), 'claude', 'proj');
-
-    const mapped = files
-      .map((file) => {
-        return file.path;
-      });
-    expect(mapped).toEqual(['/repo/a.ts']);
-  });
-
-  test('reports nothing for a project with no sessions', async () => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'edits-home-empty-'));
-
-    const recentEdits = await listRecentEdits(rootsFor(home), 'claude', 'missing');
-    expect(recentEdits).toEqual([]);
+    const files = await listSessionEdits(rootsFor(home), sessionAt(home, 'linked'));
+    expect(files).toEqual([]);
   });
 });
 
@@ -311,7 +283,13 @@ describe('changes an agent reported after the fact', () => {
 
     await writeCodexSession(home);
 
-    const files = await listRecentEdits(rootsFor(home), 'codex', '/repo');
+    const files = await listSessionEdits(rootsFor(home), {
+      agent: 'codex',
+      id: 'x',
+      filePath: join(home, '.codex', 'sessions', '2026', '06', '01', 'rollout-x.jsonl'),
+      title: 'Codex chat',
+      modifiedMs: 1,
+    });
     const byPath = new Map(files
       .map((file) => {
         const pair = [file.path, file] as const;

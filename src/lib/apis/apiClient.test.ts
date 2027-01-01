@@ -134,7 +134,13 @@ const cases: readonly ClientCase[] = [
   {
     name: 'recent-edits',
     send: () => {
-      return fetchRecentEdits({});
+      return fetchRecentEdits({
+        agent: 'claude',
+        id: 's',
+        filePath: '/r/s.jsonl',
+        title: 'Login fix',
+        modifiedMs: 1,
+      });
     },
     answer: { files: [] },
   },

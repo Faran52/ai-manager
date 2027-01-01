@@ -1,11 +1,5 @@
-import {
-  type AgentRoots,
-  listAgentSessions,
-  listNewestSessions,
-  loadAgentEntries,
-  pathsFor,
-} from '../agents/agentsService';
-import { sessionLabel } from '../history/utils/lookupUtils';
+import { type AgentRoots, pathsFor } from '../agents/agentsService';
+import { loadSessionEntriesOrEmpty } from '../session/sessionService';
 
 import type { AgentId } from '@config/agents';
 import type { HistoryEntry, ToolCallInput } from '../history/types';
@@ -25,9 +19,16 @@ export interface EditedFile {
   readonly path: string;
   readonly edits: number;
   readonly writes: number;
-  readonly sessionCount: number;
   readonly lastEditedMs: number;
   readonly recent: readonly FileEdit[];
+}
+
+export interface EditedSession {
+  readonly agent: AgentId;
+  readonly id: string;
+  readonly filePath: string;
+  readonly title: string;
+  readonly modifiedMs: number;
 }
 
 interface EditTarget {
@@ -40,14 +41,10 @@ interface FileAccumulator {
   path: string;
   edits: number;
   writes: number;
-  sessions: Set<string>;
   lastEditedMs: number;
   recent: FileEdit[];
 }
 
-// A project's whole history can be thousands of transcripts, and this view only
-// answers "what changed lately", so the newest sessions are enough.
-const SESSION_SCAN_LIMIT = 40;
 const RECENT_PER_FILE = 8;
 const MAX_FILES = 200;
 
@@ -136,61 +133,40 @@ const record = (
     path: target.path,
     edits: 0,
     writes: 0,
-    sessions: new Set<string>(),
     lastEditedMs: 0,
     recent: [],
   };
 
   existing.edits += target.kind === 'edit' ? target.changes : 0;
   existing.writes += target.kind === 'write' ? 1 : 0;
-  existing.sessions.add(edit.sessionId);
   existing.lastEditedMs = Math.max(existing.lastEditedMs, edit.timestampMs);
   existing.recent.push(edit);
   files.set(target.path, existing);
 };
 
-/*
- * Without a project this answers for the whole machine, from the same newest few
- * sessions the board draws, so the two views never disagree.
- */
-export const listRecentEdits = async (
+export const listSessionEdits = async (
   roots: AgentRoots,
-  agent?: AgentId,
-  projectId?: string,
+  session: EditedSession,
 ): Promise<readonly EditedFile[]> => {
-  const found = agent == null || projectId == null
-    ? await listNewestSessions(roots, SESSION_SCAN_LIMIT)
-    : await listAgentSessions(roots, agent, projectId);
-  const sessions = [...found]
-    .sort((left, right) => {
-      return right.lastTimestampMs - left.lastTimestampMs;
-    })
-    .slice(0, SESSION_SCAN_LIMIT);
+  const entries = await loadSessionEntriesOrEmpty(
+    session.filePath,
+    session.agent,
+    pathsFor(roots, session.agent),
+  );
   const files = new Map<string, FileAccumulator>();
 
-  // One at a time: a parsed chat is many times its file, and forty at once ran the worker out of memory.
-  for (const session of sessions) {
-    const loaded = await loadAgentEntries(
-      session.filePath,
-      session.agent,
-      pathsFor(roots, session.agent),
-    );
-    const entries = loaded ?? [];
-    const title = sessionLabel(session);
+  for (const entry of entries) {
+    const timestampMs = entry.kind === 'summary' ? 0 : Date.parse(entry.timestamp);
 
-    for (const entry of entries) {
-      const timestampMs = entry.kind === 'summary' ? 0 : Date.parse(entry.timestamp);
-
-      for (const target of editsInEntry(entry)) {
-        record(files, target, {
-          kind: target.kind,
-          sessionId: session.id,
-          sessionTitle: title,
-          sessionFilePath: session.filePath,
-          timestampMs: Number.isNaN(timestampMs) ? session.lastTimestampMs : timestampMs,
-          changes: target.changes,
-        });
-      }
+    for (const target of editsInEntry(entry)) {
+      record(files, target, {
+        kind: target.kind,
+        sessionId: session.id,
+        sessionTitle: session.title,
+        sessionFilePath: session.filePath,
+        timestampMs: Number.isNaN(timestampMs) ? session.modifiedMs : timestampMs,
+        changes: target.changes,
+      });
     }
   }
 
@@ -206,7 +182,6 @@ export const listRecentEdits = async (
         path: file.path,
         edits: file.edits,
         writes: file.writes,
-        sessionCount: file.sessions.size,
         lastEditedMs: file.lastEditedMs,
         recent: [...file.recent]
           .sort((left, right) => {

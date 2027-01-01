@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import { clamp } from 'es-toolkit';
 
 import { LruCache } from '@utils/lruCacheUtils';
+import { createSharedLoad } from '@utils/sharedLoadUtils';
 
 import { loadAgentEntries } from '../../agents/agentsService';
 import { decodeReference } from '../../history/utils/cursorStoreUtils';
@@ -40,6 +41,8 @@ interface SessionView {
 const loadedSessions = new LruCache<LoadedSession>(SESSION_CACHE_BYTES, (session) => {
   return session.sizeBytes;
 });
+
+const shareEntries = createSharedLoad<readonly HistoryEntry[] | undefined>();
 
 const isSidechained = (entry: HistoryEntry): boolean => {
   return entry.kind === 'summary' ? false : entry.sidechain;
@@ -94,7 +97,9 @@ const readEntries = async (
       return cached.entries;
     }
 
-    const entries = await loadAgentEntries(filePath, agent, allowedRoots);
+    const entries = await shareEntries(`${filePath}:${String(info.mtimeMs)}:${String(info.size)}`, () => {
+      return loadAgentEntries(filePath, agent, allowedRoots);
+    });
 
     if (entries == null) {
       return undefined;

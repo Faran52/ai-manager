@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 
 import { AgentSetupPanel } from '../../agent-setup';
 import { AnalyticsView } from '../../analytics';
-import { editsInSession, SessionViewer } from '../../session-viewer';
+import { SessionViewer } from '../../session-viewer';
 
 import type {
   ProjectSummary,
@@ -83,7 +83,7 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
           gitBranch={selectedSession?.gitBranch}
           highlightTimestamp={workspace.highlightTimestamp}
           sourceModifiedMs={selectedSession?.modifiedMs ?? 0}
-          editedFiles={editsInSession(edits.data ?? [], workspace.selectedFilePath ?? undefined)}
+          editedFiles={edits.data}
           editsStatus={edits.status}
           editsError={edits.error}
           projectPath={selectedProject?.actualPath}

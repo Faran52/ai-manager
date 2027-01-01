@@ -1,6 +1,7 @@
+import { createReadStream, type Dirent } from 'node:fs';
 import {
+  open,
   readdir,
-  readFile,
   stat,
 } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -12,14 +13,18 @@ import { appConfig } from '@config/appConfig';
 import { maxOf } from '@utils/arrayUtils';
 import { parseJsonContainer, textAt } from '@utils/jsonUtils';
 import { LruCache } from '@utils/lruCacheUtils';
+import { createSharedLoad } from '@utils/sharedLoadUtils';
 import { humanPreview, humanTitle } from '@utils/titleUtils';
 
 import { parseHistoryLine } from '../../session/utils/parserUtils';
 import {
+  ANCHOR_BYTES,
   ASSISTANT_MARKER,
   BRANCH_PREFIX,
   CWD_PREFIX,
   JSONL_SUFFIX,
+  NEWLINE,
+  READ_BYTES,
   SIDECHAIN_MARKER,
   SUMMARY_MARKER,
   TIMESTAMP_PREFIX,
@@ -30,7 +35,6 @@ import {
 
 import { isConversationMessage } from './outcomeUtils';
 
-import type { Dirent } from 'node:fs';
 import type { ProjectSummary, SessionSummary } from '../types';
 
 interface SessionMeta {
@@ -51,11 +55,6 @@ interface FileFacts {
   readonly sizeBytes: number;
 }
 
-interface CacheEntry {
-  readonly facts: FileFacts;
-  readonly meta: SessionMeta;
-}
-
 interface MetaScan {
   messageCount: number;
   turnCount: number;
@@ -69,8 +68,27 @@ interface MetaScan {
   rootUuid?: string | undefined;
 }
 
+// How far a transcript has been read, and the bytes just before that point.
+interface ScanProgress {
+  readonly scan: MetaScan;
+  readonly offset: number;
+  readonly anchor: Uint8Array;
+}
+
+interface CacheEntry {
+  readonly facts: FileFacts;
+  readonly meta: SessionMeta;
+  readonly progress: ScanProgress;
+}
+
+interface ScanResult {
+  readonly meta: SessionMeta;
+  readonly progress: ScanProgress;
+}
+
 const MAX_CACHED = 512;
 const cache = new LruCache<CacheEntry>(MAX_CACHED);
+const shareMeta = createSharedLoad<SessionMeta | undefined>();
 
 const nonEmpty = (value: string | undefined): string | undefined => {
   return value != null && value.length > 0 ? value : undefined;
@@ -194,13 +212,7 @@ const absorbLine = (scan: MetaScan, rawLine: string): void => {
   }
 };
 
-const extractSessionMeta = (content: string): SessionMeta => {
-  const scan = newScan();
-
-  for (const rawLine of content.split('\n')) {
-    absorbLine(scan, rawLine);
-  }
-
+const metaOf = (scan: MetaScan): SessionMeta => {
   const sessionMeta: SessionMeta = {
     customTitle: scan.customTitle,
     summary: scan.summary,
@@ -233,7 +245,77 @@ const genuineUserPreview = (rawLine: string): string | undefined => {
   return humanPreview(replaced, appConfig.previewLength);
 };
 
-const sessionMetaFor = async (filePath: string): Promise<SessionMeta | undefined> => {
+// A transcript only grows at its end, so matching bytes there mean the rest was already read.
+const canResume = async (filePath: string, progress: ScanProgress): Promise<boolean> => {
+  const { anchor, offset } = progress;
+  const handle = await open(filePath);
+
+  try {
+    const room = Buffer.alloc(anchor.length);
+    await handle.read(room, 0, anchor.length, offset - anchor.length);
+    return room.equals(anchor);
+  }
+  finally {
+    await handle.close();
+  }
+};
+
+const scanFrom = async (filePath: string, from?: ScanProgress): Promise<ScanResult> => {
+  const scan: MetaScan = from == null ? newScan() : { ...from.scan };
+  let offset = from?.offset ?? 0;
+  let anchor = from?.anchor ?? new Uint8Array();
+  let pending: Buffer = Buffer.alloc(0);
+
+  const chunks: AsyncIterable<Buffer> = createReadStream(filePath, {
+    start: offset,
+    highWaterMark: READ_BYTES,
+  });
+
+  for await (const chunk of chunks) {
+    const bytes = Buffer.concat([pending, chunk]);
+    let lineStart = 0;
+    let lineEnd = bytes.indexOf(NEWLINE);
+
+    while (lineEnd >= 0) {
+      const rawLine = bytes.toString('utf8', lineStart, lineEnd);
+
+      absorbLine(scan, rawLine);
+      lineStart = lineEnd + 1;
+      lineEnd = bytes.indexOf(NEWLINE, lineStart);
+    }
+
+    if (lineStart > 0) {
+      offset += lineStart;
+      const anchorStart = Math.max(0, lineStart - ANCHOR_BYTES);
+      const beforeStop = bytes.subarray(anchorStart, lineStart);
+
+      // A copy of its own, since a view would keep the whole chunk.
+      anchor = new Uint8Array(beforeStop);
+    }
+
+    pending = bytes.subarray(lineStart);
+  }
+
+  // The last line may still be being written, so it counts now and is read again next time.
+  const shown = { ...scan };
+
+  const lastLine = pending.toString('utf8');
+
+  absorbLine(shown, lastLine);
+
+  // Cloned because a slice of a line would keep the whole line in memory for as long as it is cached.
+  const result: ScanResult = structuredClone({
+    meta: metaOf(shown),
+    progress: {
+      scan,
+      offset,
+      anchor,
+    },
+  });
+  return result;
+};
+
+const readSessionMeta = async (filePath: string): Promise<SessionMeta | undefined> => {
   const facts = await fileFacts(filePath);
 
   if (facts == null) {
@@ -246,24 +328,29 @@ const sessionMetaFor = async (filePath: string): Promise<SessionMeta | undefined
     return cached.meta;
   }
 
-  let content = '';
-
   try {
-    content = await readFile(filePath, 'utf8');
+    const grown = cached != null && facts.sizeBytes > cached.facts.sizeBytes;
+    const resumable = grown && await canResume(filePath, cached.progress);
+    const resumed = resumable ? cached.progress : undefined;
+    const { meta, progress } = await scanFrom(filePath, resumed);
+
+    cache.set(filePath, {
+      facts,
+      meta,
+      progress,
+    });
+
+    return meta;
   }
   catch {
     return undefined;
   }
+};
 
-  // Cloned because a slice of the text would keep the whole file in memory for as long as it is cached.
-  const meta = structuredClone(extractSessionMeta(content));
-
-  cache.set(filePath, {
-    facts,
-    meta,
+const sessionMetaFor = (filePath: string): Promise<SessionMeta | undefined> => {
+  return shareMeta(filePath, () => {
+    return readSessionMeta(filePath);
   });
-
-  return meta;
 };
 
 export const listSessions = async (

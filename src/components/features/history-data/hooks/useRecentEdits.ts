@@ -5,7 +5,7 @@ import {
 } from 'react';
 
 import { fetchRecentEdits } from '@lib/apis/apiClient';
-import { projectKeyOf, type ProjectSummary } from '@services/history/historyService';
+import { sessionLabel, type SessionSummary } from '@services/history/historyService';
 
 import {
   type AsyncResource,
@@ -16,23 +16,19 @@ import {
 import type { EditedFile } from '@services/edits/editsService';
 
 const EMPTY: readonly EditedFile[] = [];
+const NO_SESSION: AsyncSnapshot<readonly EditedFile[]> = {
+  status: 'ready',
+  data: EMPTY,
+};
 
-/*
- * A null project asks about the whole machine rather than nothing at all, so
- * the board answers in both scopes; `enabled` is what decides whether to ask.
- */
-export const useRecentEdits = (
-  project: ProjectSummary | null,
-  enabled = true,
-): AsyncResource<readonly EditedFile[]> => {
+export const useRecentEdits = (session: SessionSummary | null): AsyncResource<readonly EditedFile[]> => {
   const [snapshot, setSnapshot] = useState<AsyncSnapshot<readonly EditedFile[]>>({ status: 'loading' });
   const [nonce, setNonce] = useState(0);
-  const chosen = project == null ? '' : projectKeyOf(project.agent, project.id);
-  const projectKey = `${String(enabled)} ${chosen}`;
-  const [prevProjectKey, setPrevProjectKey] = useState(projectKey);
+  const sessionKey = session?.filePath;
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
 
-  if (projectKey !== prevProjectKey) {
-    setPrevProjectKey(projectKey);
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
     setSnapshot({ status: 'loading' });
   }
 
@@ -41,17 +37,17 @@ export const useRecentEdits = (
 
     void runLoad(
       async () => {
-        if (!enabled) {
+        if (session == null) {
           return EMPTY;
         }
 
-        const value = project == null
-          ? {}
-          : {
-              agent: project.agent,
-              projectId: project.id,
-            };
-        const recentEdits = (await fetchRecentEdits(value));
+        const recentEdits = await fetchRecentEdits({
+          agent: session.agent,
+          id: session.id,
+          filePath: session.filePath,
+          title: sessionLabel(session),
+          modifiedMs: session.modifiedMs,
+        });
         return recentEdits.files;
       },
       (next) => {
@@ -65,9 +61,8 @@ export const useRecentEdits = (
       active = false;
     };
   }, [
-    enabled,
     nonce,
-    project,
+    session,
   ]);
 
   const reload = useCallback(() => {
@@ -77,7 +72,7 @@ export const useRecentEdits = (
   }, []);
 
   const asyncResource: AsyncResource<readonly EditedFile[]> = {
-    ...snapshot,
+    ...(session == null ? NO_SESSION : snapshot),
     reload,
   };
   return asyncResource;

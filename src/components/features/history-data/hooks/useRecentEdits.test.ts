@@ -15,53 +15,37 @@ import { failWith, stubRequests } from '@mocks/desktopBindings';
 
 import { useRecentEdits } from './useRecentEdits';
 
-import type { ProjectSummary } from '@services/history/historyService';
+import type { SessionSummary } from '@services/history/historyService';
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const PROJECT: ProjectSummary = {
+const SESSION: SessionSummary = {
   agent: 'claude',
-  id: 'proj',
-  name: 'Project',
-  sessionCount: 1,
+  id: 's1',
+  actualSessionId: 's1',
+  filePath: '/r/s1.jsonl',
+  projectId: 'proj',
+  title: 'Login fix',
   messageCount: 3,
-  lastActivityMs: 5,
+  firstTimestampMs: 1,
+  lastTimestampMs: 5,
+  modifiedMs: 5,
+  sizeBytes: 10,
 };
 
 const file = {
   path: '/repo/a.ts',
   edits: 2,
   writes: 0,
-  sessionCount: 1,
   lastEditedMs: 5,
   recent: [],
 };
 
 describe('useRecentEdits', () => {
-  test('resolves empty without fetching while the view is not asking', async () => {
+  test('resolves empty without fetching while no chat is open', async () => {
     const fetchMock = vi.fn();
-
-    stubRequests(fetchMock);
-
-    const { result } = renderHook(() => {
-      return useRecentEdits(null, false);
-    });
-
-    await waitFor(() => {
-      expect(result.current.status).toBe('ready');
-    });
-
-    expect(result.current.data).toEqual([]);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  test('asks about the whole machine when no project is chosen', async () => {
-    const fetchMock = vi.fn(() => {
-      const answer = { files: [] };
-      return answer;
-    });
 
     stubRequests(fetchMock);
 
@@ -73,10 +57,11 @@ describe('useRecentEdits', () => {
       expect(result.current.status).toBe('ready');
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.data).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test('loads a project and reloads on request', async () => {
+  test('loads a chat and reloads on request', async () => {
     const fetchMock = vi.fn(() => {
       const answer = { files: [file] };
       return answer;
@@ -85,7 +70,7 @@ describe('useRecentEdits', () => {
     stubRequests(fetchMock);
 
     const { result } = renderHook(() => {
-      return useRecentEdits(PROJECT);
+      return useRecentEdits(SESSION);
     });
 
     await waitFor(() => {
@@ -101,17 +86,17 @@ describe('useRecentEdits', () => {
     });
   });
 
-  test('goes back to loading when the project changes', async () => {
+  test('goes back to loading when the chat changes', async () => {
     stubRequests(vi.fn(() => {
       const answer = { files: [file] };
       return answer;
     }));
 
     const { result, rerender } = renderHook(
-      (project: ProjectSummary) => {
-        return useRecentEdits(project);
+      (session: SessionSummary) => {
+        return useRecentEdits(session);
       },
-      { initialProps: PROJECT },
+      { initialProps: SESSION },
     );
 
     await waitFor(() => {
@@ -119,8 +104,8 @@ describe('useRecentEdits', () => {
     });
 
     rerender({
-      ...PROJECT,
-      id: 'other',
+      ...SESSION,
+      filePath: '/r/s2.jsonl',
     });
 
     await waitFor(() => {
@@ -134,7 +119,7 @@ describe('useRecentEdits', () => {
     }));
 
     const { result } = renderHook(() => {
-      return useRecentEdits(PROJECT);
+      return useRecentEdits(SESSION);
     });
 
     await waitFor(() => {
@@ -158,7 +143,7 @@ describe('useRecentEdits', () => {
     }));
 
     const { result, unmount } = renderHook(() => {
-      return useRecentEdits(PROJECT);
+      return useRecentEdits(SESSION);
     });
 
     unmount();

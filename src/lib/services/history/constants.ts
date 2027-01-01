@@ -9,6 +9,10 @@ export const CWD_PREFIX = '"cwd":"';
 export const BRANCH_PREFIX = '"gitBranch":"';
 // The leading quote keeps this off `"parentUuid":"` and `"leafUuid":"`.
 export const UUID_PREFIX = '"uuid":"';
+export const NEWLINE = 10;
+// Enough of the text before a stopping point to tell a grown transcript from a replaced one.
+export const ANCHOR_BYTES = 256;
+export const READ_BYTES = 4 * 1024 * 1024;
 export const JSONL_SUFFIX = '.jsonl';
 
 /*

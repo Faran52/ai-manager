@@ -24,7 +24,6 @@ const file: EditedFile = {
   path: '/repo/src/a.ts',
   edits: 3,
   writes: 1,
-  sessionCount: 2,
   lastEditedMs: NOW - 60_000,
   recent: [
     {

@@ -7,7 +7,7 @@ import type {
   SetupFinding,
   SetupScope,
 } from '@services/agents/agentsService';
-import type { EditedFile } from '@services/edits/editsService';
+import type { EditedFile, EditedSession } from '@services/edits/editsService';
 import type { FileHistory, FileVersionDiff } from '@services/file-history/fileHistoryService';
 import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 import type { SearchOutcome } from '@services/search/searchService';
@@ -84,11 +84,7 @@ export interface MutationResponse {
   readonly ok: true;
 }
 
-/* Both absent means the whole machine rather than one project. */
-export interface RecentEditsBody {
-  readonly agent?: AgentId | undefined;
-  readonly projectId?: string | undefined;
-}
+export type RecentEditsBody = EditedSession;
 
 export interface RecentEditsResponse {
   readonly files: readonly EditedFile[];

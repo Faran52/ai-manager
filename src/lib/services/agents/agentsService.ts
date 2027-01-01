@@ -329,29 +329,6 @@ export const listAgentProjects = async (roots: AgentRoots): Promise<readonly Pro
   return projectSummaries;
 };
 
-/*
- * The newest sessions across every project on the machine. Capped because this
- * answers "what has been happening lately", drawn as one square per session.
- */
-export const listNewestSessions = async (
-  roots: AgentRoots,
-  limit: number,
-): Promise<readonly SessionSummary[]> => {
-  const projects = await listAgentProjects(roots);
-  const found = await Promise.all(projects
-    .map(async (project) => {
-      return ROUTES[project.agent].sessions(project.agent, roots[project.agent], project.id);
-    }));
-
-  const newestFirst = found
-    .flat()
-    .sort((left, right) => {
-      return right.lastTimestampMs - left.lastTimestampMs;
-    });
-
-  return newestFirst.slice(0, limit);
-};
-
 export const listSessionsUnder = (
   agent: AgentId,
   paths: readonly string[],

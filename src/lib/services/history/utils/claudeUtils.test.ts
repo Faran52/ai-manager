@@ -461,6 +461,55 @@ describe('reader caching and odd cwd values', () => {
   });
 });
 
+describe('a transcript that changes between listings', () => {
+  const countsAfter = async (contents: readonly string[]): Promise<readonly (number | undefined)[]> => {
+    const dir = await newDir();
+    const counts: (number | undefined)[] = [];
+
+    for (const content of contents) {
+      await writeSession(dir, 'p', 'a.jsonl', content);
+      const sessions = await listSessions(dir, 'p');
+      counts.push(sessions.at(0)?.messageCount);
+    }
+
+    return counts;
+  };
+
+  test('counts what was added at the end, a half-written line included once whole', async () => {
+    const one = jsonl([turn('one')]);
+    const two = jsonl([turn('one'), turn('two')]);
+    const three = jsonl([
+      turn('one'),
+      turn('two'),
+      turn('three'),
+    ]);
+    const counts = await countsAfter([
+      one,
+      two,
+      `${two}\n`,
+      three.slice(0, -5),
+      three,
+    ]);
+
+    expect(counts).toEqual([
+      1,
+      2,
+      2,
+      2,
+      3,
+    ]);
+  });
+
+  test('starts over when a longer file took its place', async () => {
+    const opening = 'a much longer opening message than the two it replaces'.repeat(20);
+    const before = jsonl([turn('one'), turn('two')]);
+    const after = jsonl([turn(opening)]);
+    const counts = await countsAfter([`${before}\n`, after]);
+
+    expect(counts).toEqual([2, 1]);
+  });
+});
+
 describe('reader stat failures', () => {
   test('skips broken symlinks that cannot be stat-ed', async () => {
     const dir = await newDir();

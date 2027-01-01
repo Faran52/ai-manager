@@ -12,7 +12,7 @@ import {
   listAgentSessions,
   pathsFor,
 } from '@services/agents/agentsService';
-import { listRecentEdits } from '@services/edits/editsService';
+import { listSessionEdits } from '@services/edits/editsService';
 import { readFileHistory, readVersionDiff } from '@services/file-history/fileHistoryService';
 import { searchAgentHistory } from '@services/search/searchService';
 import {
@@ -95,7 +95,8 @@ const parseProjectMutationBody = (body: object): ProjectMutationBody | undefined
 };
 
 const isRecentEditsBody = (body: object): body is RecentEditsBody => {
-  return (isAbsent(body, 'projectId') || hasString(body, 'projectId')) && (isAbsent(body, 'agent') || hasAgent(body));
+  const placed = hasText(body, 'id') && hasText(body, 'filePath');
+  return placed && hasAgent(body) && hasString(body, 'title') && hasNumber(body, 'modifiedMs');
 };
 
 const isFileHistoryBody = (body: object): body is FileHistoryBody => {
@@ -178,12 +179,12 @@ export const handleSearch = async (body: object, deps?: EndpointDeps): Promise<S
 
 export const handleRecentEdits = async (body: object, deps?: EndpointDeps): Promise<RecentEditsResponse> => {
   if (!isRecentEditsBody(body)) {
-    throw new RequestError('A projectId must be a string and an agent must be known.');
+    throw new RequestError('A chat and a known agent are required.');
   }
 
-  const recentEdits = await listRecentEdits(resolveEndpointRoots(deps), body.agent, body.projectId);
+  const files = await listSessionEdits(resolveEndpointRoots(deps), body);
   const response = {
-    files: recentEdits,
+    files,
   };
   return response;
 };

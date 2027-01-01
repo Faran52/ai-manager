@@ -334,7 +334,7 @@ describe('read-path containment', () => {
 });
 
 describe('recent edits endpoint', () => {
-  test('lists the files a project changed', { timeout: 30_000 }, async () => {
+  test('lists the files a chat changed', { timeout: 30_000 }, async () => {
     const tempDir = tmpdir();
     const home = await mkdtemp(join(tempDir, 'edits-api-'));
     const projectDir = join(home, '.claude', 'projects', 'proj');
@@ -362,7 +362,10 @@ describe('recent edits endpoint', () => {
 
     const json = await handleRecentEdits({
       agent: 'claude',
-      projectId: 'proj',
+      id: 's',
+      filePath: join(projectDir, 's.jsonl'),
+      title: 'Login fix',
+      modifiedMs: 1,
     }, { home });
 
     expect(json).toMatchObject({
@@ -373,16 +376,9 @@ describe('recent edits endpoint', () => {
     });
   });
 
-  test('answers for the whole machine when no project is named', async () => {
-    const tempDir = tmpdir();
-    const home = await mkdtemp(join(tempDir, 'edits-api-'));
-    const json = await handleRecentEdits({}, { home });
-    expect(json).toMatchObject({ files: [] });
-  });
-
   test('rejects a request it cannot make sense of', async () => {
     const refusals = await refusalsOf([
-      handleRecentEdits({ projectId: 4 }),
+      handleRecentEdits({ agent: 'claude' }),
       handleRecentEdits({ agent: 'nope' }),
     ]);
 
