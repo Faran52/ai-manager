@@ -1,7 +1,6 @@
 import { ResizeHandle } from '@burni-ui/react';
 import * as stylex from '@stylexjs/stylex';
 
-import type { WidthRange } from '@ui/index';
 import type { FC } from 'react';
 
 export interface ColumnGapProps {
@@ -10,7 +9,8 @@ export interface ColumnGapProps {
   readonly resizable: boolean;
   readonly label: string;
   readonly value: number;
-  readonly range: WidthRange;
+  readonly min: number;
+  readonly max: number;
   readonly onResize: (width: number) => void;
 }
 
@@ -33,7 +33,8 @@ export const ColumnGap: FC<ColumnGapProps> = ({
   resizable,
   label,
   value,
-  range,
+  min,
+  max,
   onResize,
 }) => {
   if (!resizable) {
@@ -44,8 +45,8 @@ export const ColumnGap: FC<ColumnGapProps> = ({
     <ResizeHandle
       label={label}
       size={value}
-      minSize={range.min}
-      maxSize={range.max}
+      minSize={min}
+      maxSize={max}
       keyboardResizeBy={24}
       onResize={onResize}
       {...stylex.props(styles.handle)}

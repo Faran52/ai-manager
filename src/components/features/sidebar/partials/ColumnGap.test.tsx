@@ -5,8 +5,6 @@ import {
   vi,
 } from 'vitest';
 
-import { PROJECTS_WIDTH } from '../hooks/usePaneLayout';
-
 import { ColumnGap } from './ColumnGap';
 
 test('is a drag handle while the column is open and a spacer once folded', () => {
@@ -16,7 +14,8 @@ test('is a drag handle while the column is open and a spacer once folded', () =>
       resizable
       label="Resize"
       value={260}
-      range={PROJECTS_WIDTH}
+      min={200}
+      max={480}
       onResize={onResize}
     />,
   );
@@ -29,7 +28,8 @@ test('is a drag handle while the column is open and a spacer once folded', () =>
       resizable={false}
       label="Resize"
       value={260}
-      range={PROJECTS_WIDTH}
+      min={200}
+      max={480}
       onResize={onResize}
     />,
   );

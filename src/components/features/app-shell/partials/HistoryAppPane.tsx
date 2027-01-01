@@ -15,12 +15,14 @@ import type {
   useProjectStats,
   useRecentEdits,
 } from '../../history-data';
+import type { PaneLayout } from '../../pane-layout';
 import type { ChatRequests } from '../../sidebar';
 import type { WorkspaceSelection } from '../hooks/useWorkspaceSelection';
 import type { OpenSessionFacts } from '../utils/openSessionUtils';
 
 export interface HistoryAppPaneProps {
   readonly view: AppView;
+  readonly layout: PaneLayout;
   readonly nowMs: number;
   readonly selectedProject: ProjectSummary | null;
   readonly selectedSession: SessionSummary | null;
@@ -57,6 +59,7 @@ const NO_TRUST: ComponentProps<typeof AgentSetupPanel>['trust'] = {
 
 export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
   view,
+  layout,
   nowMs,
   selectedProject,
   selectedSession,
@@ -72,6 +75,7 @@ export const HistoryAppPane: FC<HistoryAppPaneProps> = ({
     return (
       <div {...stylex.props(styles.session)}>
         <SessionViewer
+          layout={layout}
           filePath={workspace.selectedFilePath}
           agent={open.agent}
           profile={open.profile}

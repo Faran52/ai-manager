@@ -17,7 +17,11 @@ import {
 } from 'vitest';
 
 import { appMenuEvent } from '@config/appCommands';
-import { messageNavigatorOpenStorageKey, sidebarWidthStorageKey } from '@config/storageKeys';
+import {
+  messageNavigatorOpenStorageKey,
+  projectsDrawerStorageKey,
+  sidebarWidthStorageKey,
+} from '@config/storageKeys';
 
 import { findAgentProject, type ProjectSummary } from '@services/history/historyService';
 
@@ -28,6 +32,7 @@ import {
   stubRequests,
 } from '@mocks/desktopBindings';
 import { chooseRow } from '@mocks/menu';
+import { resizeWindow } from '@mocks/windowSize';
 
 import { HistoryApp } from './HistoryApp';
 
@@ -1347,6 +1352,123 @@ describe('HistoryApp file edits', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('The chosen one');
+  });
+});
+
+describe('HistoryApp in a narrow window', () => {
+  const resize = (width: number): void => {
+    act(() => {
+      resizeWindow(width);
+    });
+  };
+
+  const isShown = (role: 'button' | 'complementary', name: string): boolean => {
+    return screen.queryByRole(role, { name }) != null;
+  };
+
+  const detailsPressed = (): string | null => {
+    return screen.getByRole('button', { name: 'Details' }).getAttribute('aria-pressed');
+  };
+
+  const openChat = async (): Promise<void> => {
+    localStorage.setItem(messageNavigatorOpenStorageKey, 'true');
+
+    stubRequests(vi.fn((name: RequestName) => {
+      const answers: Partial<Record<RequestName, object>> = {
+        'projects': projectPayload,
+        'sessions': sessionsPayload('alpha'),
+        'messages': messagesPayload,
+        'recent-edits': { files: [] },
+      };
+      return answers[name] ?? NO_STATS;
+    }));
+
+    render(<HistoryApp />);
+    await screen.findByText('alpha');
+    await openProject('alpha');
+    await userEvent.click(screen.getByRole('button', { name: /^Chats/u }));
+    const chat = await screen.findByText('The chosen one');
+    await userEvent.click(chat);
+    await screen.findByRole('complementary', { name: 'Details' });
+  };
+
+  test('closes the details, then folds the projects, and brings both back', async () => {
+    await openChat();
+    const pressedAtFirst = detailsPressed();
+    expect(pressedAtFirst).toBe('true');
+
+    resize(1320);
+
+    await waitFor(() => {
+      const details = isShown('complementary', 'Details');
+      expect(details).toBe(false);
+    });
+
+    const pressed = detailsPressed();
+    expect(pressed).toBe('false');
+    const projectsOpen = isShown('button', 'Hide projects');
+    expect(projectsOpen).toBe(true);
+
+    resize(960);
+
+    await waitFor(() => {
+      const projectsStillOpen = isShown('button', 'Hide projects');
+      expect(projectsStillOpen).toBe(false);
+    });
+
+    const chatsOpen = isShown('button', 'Hide chats');
+    expect(chatsOpen).toBe(true);
+    const storedDetails = localStorage.getItem(messageNavigatorOpenStorageKey);
+    expect(storedDetails).toBe('true');
+    const storedProjects = localStorage.getItem(projectsDrawerStorageKey);
+    expect(storedProjects).toBe('true');
+
+    resize(1440);
+
+    await screen.findByRole('complementary', { name: 'Details' });
+    await screen.findByRole('button', { name: 'Hide projects' });
+    const pressedAgain = detailsPressed();
+    expect(pressedAgain).toBe('true');
+  });
+
+  test('opens the details by hand at once, and gives their room back on closing', async () => {
+    await openChat();
+    resize(960);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
+    await screen.findByRole('complementary', { name: 'Details' });
+    await screen.findByRole('button', { name: 'Show chats' });
+
+    fireEvent.keyDown(window, {
+      key: 'm',
+      metaKey: true,
+      shiftKey: true,
+    });
+
+    await screen.findByRole('button', { name: 'Hide chats' });
+    const pressed = detailsPressed();
+    expect(pressed).toBe('false');
+  });
+
+  test('stops a divider where the chat is at its minimum', async () => {
+    await openChat();
+    fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize sidebar' }), { key: 'End' });
+
+    const divider = screen.getByRole('separator', { name: 'Resize sidebar' });
+    const chats = divider.getAttribute('aria-valuenow');
+    expect(chats).toBe('439');
+    const details = isShown('complementary', 'Details');
+    expect(details).toBe(true);
+  });
+
+  test('shows the projects in full beside a report, which has no chat to leave room for', async () => {
+    await openChat();
+    resize(960);
+    await screen.findByRole('button', { name: 'Show projects' });
+    await userEvent.click(screen.getByRole('button', { name: /^Analytics/u }));
+
+    const hideProjects = await screen.findByRole('button', { name: 'Hide projects' });
+    expect(hideProjects).toBeDefined();
   });
 });
 

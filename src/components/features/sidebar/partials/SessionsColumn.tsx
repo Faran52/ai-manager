@@ -44,12 +44,12 @@ import { SessionSelectionBar } from './SessionSelectionBar';
 import { TickBox } from './TickBox';
 
 import type { AsyncStatus } from '../../history-data';
-import type { ColumnLayout } from '../hooks/usePaneLayout';
+import type { PaneState } from '../../pane-layout';
 import type { SessionFilters } from '../hooks/useSessionFilters';
 import type { SessionSelection } from '../hooks/useSessionSelection';
 
 export interface SessionsColumnProps {
-  readonly column: ColumnLayout;
+  readonly column: PaneState;
   readonly sessions: readonly SessionSummary[];
   readonly sessionsStatus: AsyncStatus;
   // A project or a report agent is picked; without one there is nothing to list.

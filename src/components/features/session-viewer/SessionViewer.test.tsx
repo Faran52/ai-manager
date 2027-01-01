@@ -20,18 +20,27 @@ import { messageNavigatorOpenStorageKey, messageNavigatorWidthStorageKey } from 
 
 import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { intersect } from '@mocks/intersectionObserver';
+import { resizeWindow } from '@mocks/windowSize';
+
+import { usePaneLayout } from '../pane-layout';
 
 import { SessionViewer, type SessionViewerProps } from './SessionViewer';
 
 import type { FC } from 'react';
 
-type ViewerProps = Omit<SessionViewerProps, 'onRename' | 'onDelete'>;
+type ViewerProps = Omit<SessionViewerProps, 'layout' | 'onRename' | 'onDelete'>;
 
 const Viewer: FC<ViewerProps> = (props) => {
+  const layout = usePaneLayout({
+    showsChats: true,
+    chatOpen: props.filePath != null,
+  });
+
   return (
     <ToastProvider>
       <SessionViewer
         {...props}
+        layout={layout}
         onRename={vi.fn()}
         onDelete={vi.fn()}
       />
@@ -669,6 +678,7 @@ describe('SessionViewer message navigator', () => {
   test('restores, clamps and remembers the navigator width', async () => {
     localStorage.setItem(messageNavigatorOpenStorageKey, 'true');
     localStorage.setItem(messageNavigatorWidthStorageKey, '9999');
+    resizeWindow(1600);
     stubPage();
     openViewer();
 

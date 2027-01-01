@@ -33,7 +33,7 @@ import {
 
 import { type AsyncStatus, useMessages } from '../history-data';
 
-import { useDetailsPane } from './hooks/useDetailsPane';
+import { useDetailsShortcut } from './hooks/useDetailsShortcut';
 import { useLoadAhead } from './hooks/useLoadAhead';
 import { MessageTimeline, type TimelineNavigation } from './MessageTimeline';
 import {
@@ -49,8 +49,10 @@ import {
 
 import type { EditedFile, FileEdit } from '@services/edits/editsService';
 import type { HistoryEntry, SessionSummary } from '@services/history/historyService';
+import type { PaneLayout } from '../pane-layout';
 
 export interface SessionViewerProps {
+  readonly layout: PaneLayout;
   readonly filePath: string | null;
   readonly agent?: AgentId | undefined;
   readonly profile?: string | undefined;
@@ -117,6 +119,10 @@ const styles = stylex.create({
     minWidth: 0,
     minHeight: 0,
   },
+  // Held while the panes beside it are still on their way out.
+  atLeast: (minWidth: string) => ({
+    minWidth,
+  }),
   scroller: {
     flexGrow: 1,
     flexBasis: '0%',
@@ -147,6 +153,7 @@ const styles = stylex.create({
 const NO_EDITS: NonNullable<SessionViewerProps['editedFiles']> = [];
 
 export const SessionViewer: FC<SessionViewerProps> = ({
+  layout,
   filePath,
   agent = 'claude',
   profile,
@@ -171,7 +178,8 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     const stored = localStorage.getItem(messageFiltersStorageKey);
     return decodeMessageFilters(stored);
   });
-  const details = useDetailsPane();
+  const { details, chatMinWidth } = layout;
+  const toggleDetails = details.open ? details.onClose : details.onOpen;
   const [navigation, setNavigation] = useState<TimelineNavigation | null>(null);
   const supportsSidechains = agentOption(agent).supportsSidechains === true;
   const feed = useMessages(
@@ -192,6 +200,8 @@ export const SessionViewer: FC<SessionViewerProps> = ({
       return !included;
     });
   };
+
+  useDetailsShortcut(filePath == null ? undefined : toggleDetails);
 
   useSmoothScroll(scrollElement);
 
@@ -223,6 +233,8 @@ export const SessionViewer: FC<SessionViewerProps> = ({
     filePath,
     includeSidechain: supportsSidechains && includeSidechain,
   };
+
+  const atLeast = styles.atLeast(`${String(chatMinWidth)}px`);
 
   let body: ReactNode;
 
@@ -273,7 +285,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
 
   return (
     <section
-      {...stylex.props(styles.viewer)}
+      {...stylex.props(styles.viewer, atLeast)}
       data-session-viewer
     >
       <SessionHeader
@@ -299,11 +311,11 @@ export const SessionViewer: FC<SessionViewerProps> = ({
           />
         )}
         onFiltersChange={setFilters}
-        onToggleDetails={details.toggle}
+        onToggleDetails={toggleDetails}
       />
 
       <div {...stylex.props(styles.columns)}>
-        <div {...stylex.props(styles.chat)}>
+        <div {...stylex.props(styles.chat, atLeast)}>
           <div
             ref={setScrollElement}
             {...stylex.props(styles.scroller)}
@@ -320,8 +332,7 @@ export const SessionViewer: FC<SessionViewerProps> = ({
           />
         </div>
         <DetailsPane
-          open={details.open}
-          width={details.width}
+          pane={details}
           agent={agent}
           profile={profile}
           entries={feed.entries}
@@ -337,7 +348,6 @@ export const SessionViewer: FC<SessionViewerProps> = ({
           }}
           includeSidechain={includeSidechain}
           onToggleSidechain={supportsSidechains ? toggleSidechain : undefined}
-          onResize={details.resize}
         />
       </div>
     </section>

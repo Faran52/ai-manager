@@ -7,6 +7,7 @@ import { initI18n } from '@i18n/index';
 
 import { installBindings } from './desktopBindings';
 import { installIntersectionObserver } from './intersectionObserver';
+import { DEFAULT_WINDOW_WIDTH, resizeWindow } from './windowSize';
 
 interface AnimationCancel {
   cancel: (this: Animation) => void;
@@ -28,6 +29,7 @@ installIntersectionObserver();
 
 beforeEach(() => {
   installBindings();
+  resizeWindow(DEFAULT_WINDOW_WIDTH);
 });
 
 /**

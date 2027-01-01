@@ -50,18 +50,25 @@ const files: readonly EditedFile[] = [{
   }],
 }];
 
+const OPEN: DetailsPaneProps['pane'] = {
+  open: true,
+  width: 280,
+  maxWidth: 420,
+  onOpen: vi.fn(),
+  onClose: vi.fn(),
+  onResize: vi.fn(),
+};
+
 const pane = async (tab: string, overrides: Partial<DetailsPaneProps> = {}): Promise<void> => {
   render(
     <DetailsPane
-      open
-      width={280}
+      pane={OPEN}
       agent="claude"
       entries={[]}
       filters={filters}
       editedFiles={files}
       projectPath="/repo/alpha"
       nowMs={2}
-      onResize={vi.fn()}
       onNavigate={vi.fn()}
       onOpenEdit={vi.fn()}
       includeSidechain={false}
@@ -79,7 +86,12 @@ const pane = async (tab: string, overrides: Partial<DetailsPaneProps> = {}): Pro
 };
 
 test('draws nothing at all while it is closed', async () => {
-  await pane('Outline', { open: false });
+  await pane('Outline', {
+    pane: {
+      ...OPEN,
+      open: false,
+    },
+  });
 
   const complementary = screen.queryByRole('complementary');
   expect(complementary).toBeNull();

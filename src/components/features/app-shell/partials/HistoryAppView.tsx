@@ -14,6 +14,7 @@ import { fadeTransition } from '@ui/index';
 
 import { AppHeader, type AppView } from '../../app-header';
 import { useProjects } from '../../history-data';
+import { usePaneLayout } from '../../pane-layout';
 import {
   type ProjectScope,
   SidebarPane,
@@ -116,6 +117,10 @@ export const HistoryAppView: FC = () => {
     selectedProject,
     selectedFilePath,
   } = workspace;
+  const layout = usePaneLayout({
+    showsChats: view === 'sessions',
+    chatOpen: selectedFilePath != null,
+  });
   const requests = useChatRequests();
   const {
     visibleProjects,
@@ -193,6 +198,7 @@ export const HistoryAppView: FC = () => {
             */}
           <div {...stylex.props(styles.columns)}>
             <SidebarPane
+              layout={layout}
               scope={scope}
               showSessions={view === 'sessions'}
               showAllProjects={view === 'sessions'}
@@ -217,6 +223,7 @@ export const HistoryAppView: FC = () => {
             >
               <HistoryAppPane
                 view={view}
+                layout={layout}
                 nowMs={nowMs}
                 selectedProject={shownProject}
                 selectedSession={selectedSession}

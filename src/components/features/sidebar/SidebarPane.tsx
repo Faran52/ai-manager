@@ -13,11 +13,8 @@ import { agentBadgeLabel } from '@config/agents';
 
 import { ScreenReaderText, useMutationRunner } from '@ui/index';
 
-import {
-  PROJECTS_WIDTH,
-  SESSIONS_WIDTH,
-  usePaneLayout,
-} from './hooks/usePaneLayout';
+import { PANE_WIDTHS, type PaneLayout } from '../pane-layout';
+
 import { useSessionFilters } from './hooks/useSessionFilters';
 import { useSessionSelection } from './hooks/useSessionSelection';
 import {
@@ -56,6 +53,7 @@ export interface SidebarPaneProps {
   // Looked up for a session row's project badge, shown only once sessions can
   // span more than one project (a report agent's own, across every project).
   readonly projectNames: ReadonlyMap<string, string>;
+  readonly layout: PaneLayout;
   readonly scope: ProjectScope;
   readonly sessions: readonly SessionSummary[];
   readonly sessionsStatus: AsyncStatus;
@@ -89,6 +87,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   projects,
   projectsStatus,
   projectNames,
+  layout,
   scope,
   sessions,
   sessionsStatus,
@@ -109,7 +108,6 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
     onRename,
     onDelete,
   } = requests;
-  const layout = usePaneLayout();
   const filters = useSessionFilters(sessions, nowMs);
   const { push: pushToast } = useToast();
   const mutation = useMutationRunner((message) => {
@@ -251,7 +249,8 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
           resizable={layout.projects.open}
           label={t('resize')}
           value={layout.projects.width}
-          range={PROJECTS_WIDTH}
+          min={PANE_WIDTHS.projects.min}
+          max={layout.projects.maxWidth}
           onResize={layout.projects.onResize}
         />
         {/* The session list rides with the Sessions view alone: Health
@@ -287,7 +286,8 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
             resizable={layout.sessions.open}
             label={t('resizeSidebar')}
             value={layout.sessions.width}
-            range={SESSIONS_WIDTH}
+            min={PANE_WIDTHS.sessions.min}
+            max={layout.sessions.maxWidth}
             onResize={layout.sessions.onResize}
           />
         )}

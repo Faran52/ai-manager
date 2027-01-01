@@ -31,7 +31,7 @@ import { ProjectTree, type ProjectTreeProps } from './ProjectTree';
 import type { AgentId } from '@config/agents';
 import type { ProjectSummary } from '@services/history/historyService';
 import type { AsyncStatus, ReportScope } from '../../history-data';
-import type { ColumnLayout } from '../hooks/usePaneLayout';
+import type { PaneState } from '../../pane-layout';
 import type { DateFilter } from '../utils/dateFilterUtils';
 
 // What the lists beside the transcript are narrowed to, and the ways to change it.
@@ -47,7 +47,7 @@ export interface ProjectScope {
 }
 
 export interface ProjectsColumnProps {
-  readonly column: ColumnLayout;
+  readonly column: PaneState;
   readonly projects: readonly ProjectSummary[];
   readonly projectsStatus: AsyncStatus;
   readonly scope: ProjectScope;

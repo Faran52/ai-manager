@@ -11,7 +11,11 @@ import { AnimatePresence, motion } from 'motion/react';
 
 import { drawerTransition } from '@ui/index';
 
-import { DETAILS_WIDTH } from '../hooks/useDetailsPane';
+import {
+  HANDLE_WIDTH,
+  PANE_WIDTHS,
+  type PaneState,
+} from '../../pane-layout';
 
 import { ChatAgents } from './ChatAgents';
 import { ChatFiles } from './ChatFiles';
@@ -24,8 +28,7 @@ import type { AsyncStatus } from '../../history-data';
 import type { MessageFilters } from '../utils/messageFilterUtils';
 
 export interface DetailsPaneProps {
-  readonly open: boolean;
-  readonly width: number;
+  readonly pane: PaneState;
   readonly agent: AgentId;
   readonly profile?: string | undefined;
   readonly entries: readonly HistoryEntry[];
@@ -36,7 +39,6 @@ export interface DetailsPaneProps {
   readonly editsError?: string | undefined;
   readonly projectPath: string | undefined;
   readonly nowMs: number;
-  readonly onResize: (width: number) => void;
   readonly onNavigate: (index: number) => void;
   readonly onOpenEdit: ((edit: FileEdit) => void)
     | undefined;
@@ -79,9 +81,6 @@ const styles = stylex.create({
   },
 });
 
-// The resize handle's own width, added so the slide-in reveals the panel flush.
-const HANDLE_WIDTH = 9;
-
 const CLOSED = {
   width: 0,
   opacity: 0,
@@ -89,8 +88,7 @@ const CLOSED = {
 
 // What the chat holds, beside it: its messages, the files it changed, the agents it started.
 export const DetailsPane: FC<DetailsPaneProps> = ({
-  open,
-  width,
+  pane,
   agent,
   profile,
   entries,
@@ -101,11 +99,16 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
   editsError,
   projectPath,
   nowMs,
-  onResize,
   onNavigate,
   onOpenEdit,
   onToggleSidechain,
 }) => {
+  const {
+    open,
+    width,
+    maxWidth,
+    onResize,
+  } = pane;
   const { t } = useTranslation('session');
   const [tab, setTab] = useState('outline');
 
@@ -144,8 +147,8 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
           <ResizeHandle
             label={t('resizeDetails')}
             size={width}
-            minSize={DETAILS_WIDTH.min}
-            maxSize={DETAILS_WIDTH.max}
+            minSize={PANE_WIDTHS.details.min}
+            maxSize={maxWidth}
             side="end"
             keyboardResizeBy={24}
             onResize={onResize}

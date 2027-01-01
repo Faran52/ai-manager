@@ -24,6 +24,8 @@ import {
 import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { chooseRow } from '@mocks/menu';
 
+import { usePaneLayout } from '../pane-layout';
+
 import { useChatRequests } from './hooks/useChatRequests';
 import {
   type SidebarMutations,
@@ -44,7 +46,10 @@ interface OpenChatProps {
   readonly openChat?: SessionSummary;
 }
 
-type PaneProps = Omit<SidebarPaneProps, 'scope' | 'mutations' | 'requests'>
+type PaneProps = Omit<SidebarPaneProps, 'layout'
+  | 'scope'
+  | 'mutations'
+  | 'requests'>
   & ProjectScope & SidebarMutations & OpenChatProps;
 
 const render = (ui: ReactElement): ReturnType<typeof rtlRender> => {
@@ -77,6 +82,10 @@ const Pane: FC<PaneProps> = ({
     onSelectAllProjects,
     onSelectReportAgent,
   };
+  const layout = usePaneLayout({
+    showsChats: true,
+    chatOpen: false,
+  });
   const requests = useChatRequests();
   const mutations: SidebarMutations = {
     onDeleteProject,
@@ -88,6 +97,7 @@ const Pane: FC<PaneProps> = ({
     <>
       <SidebarPane
         {...rest}
+        layout={layout}
         scope={scope}
         mutations={mutations}
         requests={requests}

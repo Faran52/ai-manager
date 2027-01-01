@@ -9,7 +9,7 @@ import { colors, radii } from '@styles/tokens.stylex';
 
 import { fadeTransition, foldTransition } from '@ui/index';
 
-import { COLLAPSED_WIDTH } from '../hooks/usePaneLayout';
+import { COLLAPSED_WIDTH } from '../../pane-layout';
 
 import type { FC, ReactNode } from 'react';
 

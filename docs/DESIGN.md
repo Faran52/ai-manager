@@ -90,6 +90,11 @@ the page sends `--chrome` and `--foreground` whenever the theme turns so the but
 **About and Settings are windows of their own, on every platform.** Neither has a
 second, in-app version.
 
+**The chat never goes under 22.5rem; the panes beside it give way.** The details close first, then the
+projects fold, then the chat list narrows and folds, and each comes back with the room. A pane opened by
+hand in a narrow window gives way last. `fitPanes` works it out from the window's width on every render,
+and only what the user opened or sized is stored.
+
 ## Colour
 
 The roles come from `@burni-ui/tokens`, which is where a colour, a radius or a type step is changed.

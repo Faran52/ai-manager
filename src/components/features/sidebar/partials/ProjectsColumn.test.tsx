@@ -35,6 +35,7 @@ const base: ProjectsColumnProps = {
   column: {
     open: true,
     width: 260,
+    maxWidth: 480,
     onOpen: noop,
     onClose: noop,
     onResize: noop,

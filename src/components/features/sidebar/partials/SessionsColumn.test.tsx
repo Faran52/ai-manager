@@ -42,6 +42,7 @@ const NO_SESSIONS: readonly SessionSummary[] = [];
 const COLUMN: SessionsColumnProps['column'] = {
   open: true,
   width: 320,
+  maxWidth: 520,
   onOpen: noop,
   onClose: noop,
   onResize: noop,
