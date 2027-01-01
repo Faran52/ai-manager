@@ -17,3 +17,15 @@ minimumReleaseAgeExclude:
 peerDependencyRules:
   allowedVersions:
     'eslint-plugin-import>eslint': '10'
+
+# The audit tool pins an older minimatch and typed-rest-client, both with known flaws.
+overrides:
+  '@stryker-mutator/core>minimatch': ^11.0.1
+  'typed-rest-client>qs': ^6.16.1
+  # So do the packager and the updater.
+  '@electron/universal>minimatch': ^11.0.8
+  'app-builder-lib>minimatch': ^11.0.8
+  'app-builder-lib>semver': ^7.8.6
+  'app-builder-lib>tar': ^8.2.3
+  'electron-updater>semver': ^7.8.6
+  '@electron/rebuild>node-gyp': ^13.2.0
