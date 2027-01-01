@@ -6,7 +6,7 @@
 }
 
 /* Only the wash is behind a pane, and a blurred gradient is the same gradient: no backdrop filter. */
-[data-look="glass"] .glass-pane,
+[data-look="glass"] [data-glass-pane],
 [data-look="glass"] [data-nav-rail],
 [data-look="glass"] [data-settings-rail],
 [data-look="glass"] [data-app-header] {
@@ -24,7 +24,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  [data-look="glass"] .glass-pane,
+  [data-look="glass"] [data-glass-pane],
   [data-look="glass"] [data-nav-rail],
   [data-look="glass"] [data-settings-rail],
   [data-look="glass"] [data-app-header] {

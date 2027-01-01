@@ -10,6 +10,7 @@ import {
   Input,
   SectionHeader,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { toggleInArray } from '@utils/arrayUtils';
 
@@ -56,6 +57,26 @@ export interface ProjectsColumnProps {
   readonly onOpenMenu: ProjectTreeProps['onOpenMenu'];
   readonly onDeleteProject: ProjectTreeProps['onDelete'];
 }
+
+const styles = stylex.create({
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  tools: {
+    display: 'flex',
+    flexShrink: 0,
+    gap: '0.375rem',
+    alignItems: 'center',
+    paddingBottom: '0.5rem',
+    paddingInline: '0.75rem',
+  },
+  search: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+});
 
 // The left column: the project tree, its filters, and the scope card pinned above it.
 export const ProjectsColumn: FC<ProjectsColumnProps> = ({
@@ -122,7 +143,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
         ? [{
             id: 'all-projects',
             label: t('allProjects'),
-            mark: <LayersIcon className="size-3.5" />,
+            mark: <LayersIcon {...stylex.props(styles.icon)} />,
             selected: wholeMachine,
             onSelect: onSelectAllProjects,
           }]
@@ -169,7 +190,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
     <FoldingColumn
       open={column.open}
       width={column.width}
-      className="glass-pane bg-sidebar"
+      surface="sidebar"
       strip={(
         <CollapsedStrip
           expandLabel={t('showProjects')}
@@ -180,7 +201,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
       )}
     >
       <SectionHeader
-        icon={<FolderIcon className="size-3.5" />}
+        icon={<FolderIcon {...stylex.props(styles.icon)} />}
         label={t('projects')}
         count={projectCount}
         casing="plain"
@@ -190,18 +211,18 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
             onClick={column.onClose}
             size="sm"
           >
-            <SidebarLeftIcon className="size-3.5" />
+            <SidebarLeftIcon {...stylex.props(styles.icon)} />
           </IconButton>
         )}
       />
-      <div className="flex shrink-0 items-center gap-1.5 px-3 pb-2">
+      <div {...stylex.props(styles.tools)}>
         <Input
           value={textFilter}
           onValueChange={setTextFilter}
           label={t('filterProjects')}
           hideLabel
           placeholder={t('filterProjects')}
-          className="min-w-0 flex-1"
+          {...stylex.props(styles.search)}
         />
         <FunnelMenu
           label={t('filterAndSortProjects')}

@@ -1,6 +1,13 @@
 import { IconButton, useTooltip } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  motion,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
+
 import { initialsOf } from '@utils/initialsUtils';
 
 import { AgentMark, SidebarLeftIcon } from '@ui/index';
@@ -24,6 +31,92 @@ export interface CollapsedStripProps {
   readonly items: readonly StripItem[];
   readonly onExpand: () => void;
 }
+
+const styles = stylex.create({
+  strip: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    width: '100%',
+    overflow: 'hidden',
+  },
+  head: {
+    display: 'flex',
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomColor: colors.border,
+    borderBottomStyle: 'solid',
+    borderBottomWidth: '1px',
+    height: '2.25rem',
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  list: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    paddingBlock: '0.5rem',
+    minHeight: 0,
+    overflowY: 'auto',
+  },
+  item: {
+    position: 'relative',
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '0.25rem',
+    width: '100%',
+    backgroundColor: {
+      'default': null,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': `color-mix(in oklab, ${colors.accent} 60%, transparent)`,
+      },
+    },
+    outlineStyle: {
+      'default': null,
+      ':focus-visible': 'none',
+    },
+    boxShadow: {
+      'default': null,
+      ':focus-visible': `0 0 0 2px ${colors.ring}`,
+    },
+    transitionDuration: motion.fast,
+    transitionProperty: 'background-color',
+    transitionTimingFunction: motion.ease,
+  },
+  selected: {
+    backgroundColor: {
+      'default': colors.accent,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': `color-mix(in oklab, ${colors.accent} 60%, transparent)`,
+      },
+    },
+  },
+  bar: {
+    position: 'absolute',
+    insetBlock: '0.25rem',
+    insetInlineStart: 0,
+    borderEndEndRadius: '9999px',
+    borderStartEndRadius: '9999px',
+    width: '0.125rem',
+    backgroundColor: colors.primary,
+  },
+  mark: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.md,
+    width: '2rem',
+    height: '2rem',
+    fontSize: textSizes.figure,
+    fontWeight: 600,
+    color: colors.mutedForeground,
+    backgroundColor: colors.muted,
+  },
+});
 
 // A session folds to the agent circle its open row carries; a project with no
 // agent folds to a square of the first letters of its folder name.
@@ -49,20 +142,17 @@ export const CollapsedStrip: FC<CollapsedStripProps> = ({
   });
 
   return (
-    <div className="flex w-full shrink-0 flex-col overflow-hidden">
-      <div className="
-        flex h-9 shrink-0 items-center justify-center border-b border-border
-      "
-      >
+    <div {...stylex.props(styles.strip)}>
+      <div {...stylex.props(styles.head)}>
         <IconButton
           label={expandLabel}
           onClick={onExpand}
           size="sm"
         >
-          <SidebarLeftIcon className="size-3.5" />
+          <SidebarLeftIcon {...stylex.props(styles.icon)} />
         </IconButton>
       </div>
-      <ul aria-label={listLabel} className="min-h-0 flex-1 overflow-y-auto py-2">
+      <ul aria-label={listLabel} {...stylex.props(styles.list)}>
         {items
           .map((item) => {
             return (
@@ -73,39 +163,12 @@ export const CollapsedStrip: FC<CollapsedStripProps> = ({
                   aria-label={item.label}
                   aria-current={item.selected}
                   onClick={item.onSelect}
-                  className={cn(`
-                    relative flex w-full justify-center py-1 transition-colors
-                    hover:bg-accent/60
-                    focus-visible:ring-2 focus-visible:ring-ring
-                    focus-visible:outline-none
-                  `, item.selected && 'bg-accent')}
+                  {...stylex.props(styles.item, item.selected && styles.selected)}
                 >
-                  {item.selected && (
-                    <span
-                      aria-hidden="true"
-                      className="
-                        absolute inset-y-1 inset-s-0 w-0.5 rounded-e-full
-                        bg-primary
-                      "
-                    />
-                  )}
+                  {item.selected && <span aria-hidden="true" {...stylex.props(styles.bar)} />}
                   {item.agent == null
-                    ? (
-                        <span className="
-                          flex size-8 items-center justify-center rounded-md
-                          bg-muted text-figure font-semibold
-                          text-muted-foreground
-                        "
-                        >
-                          {projectMark(item)}
-                        </span>
-                      )
-                    : (
-                        <AgentMark
-                          agent={item.agent}
-                          className="size-8 text-figure"
-                        />
-                      )}
+                    ? <span {...stylex.props(styles.mark)}>{projectMark(item)}</span>
+                    : <AgentMark agent={item.agent} />}
                 </button>
               </li>
             );

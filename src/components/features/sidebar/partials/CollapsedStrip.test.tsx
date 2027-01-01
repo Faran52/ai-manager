@@ -46,10 +46,16 @@ describe('CollapsedStrip', () => {
   test('keeps the selection on the mark and moves on a click', async () => {
     const onSelect = vi.fn();
 
-    const items = [item({
-      selected: true,
-      onSelect,
-    })];
+    const items = [
+      item({
+        selected: true,
+        onSelect,
+      }),
+      item({
+        id: 'p2',
+        label: 'other',
+      }),
+    ];
 
     render(
       <CollapsedStrip
@@ -66,6 +72,13 @@ describe('CollapsedStrip', () => {
 
     const attribute = tile.getAttribute('aria-current');
     expect(attribute).toBe('true');
+    const other = screen.getByRole('button', { name: 'other' });
+    const otherAttribute = other.getAttribute('aria-current');
+    expect(otherAttribute).toBe('false');
+    const bar = tile.querySelector('[aria-hidden]');
+    expect(bar).not.toBeNull();
+    const otherBar = other.querySelector('[aria-hidden]');
+    expect(otherBar).toBeNull();
     const weText = screen.getByText('we');
     expect(weText).toBeDefined();
 

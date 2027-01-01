@@ -458,7 +458,7 @@ describe('SidebarPane context actions', () => {
     expect(writeText).toHaveBeenNthCalledWith(5, "cd '/repo/team'\\''s-app' && claude --resume 'a'");
     expect(writeText).toHaveBeenNthCalledWith(6, '/r/a.jsonl');
     expect(writeText).toHaveBeenNthCalledWith(7, "claude --resume 'b'");
-    expect(document.querySelector('.sr-only[role="status"]')?.textContent).toBe('Resume command copied');
+    expect(document.querySelector('[data-sidebar] > [role="status"]')?.textContent).toBe('Resume command copied');
   });
 
   test('does not announce a rejected clipboard write', async () => {
@@ -484,7 +484,7 @@ describe('SidebarPane context actions', () => {
     fireEvent.contextMenu(screen.getByText('webapp'));
     await chooseRow('Copy project ID');
 
-    const srOnlyRole = document.querySelector('.sr-only[role="status"]');
+    const srOnlyRole = document.querySelector('[data-sidebar] > [role="status"]');
     expect(srOnlyRole).toBeNull();
   });
 

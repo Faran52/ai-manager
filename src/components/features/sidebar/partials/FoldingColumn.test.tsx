@@ -8,7 +8,7 @@ test('shows its content while open and its strip once folded', () => {
     <FoldingColumn
       open
       width={260}
-      className="bg-sidebar"
+      surface="sidebar"
       strip={<span>strip</span>}
     >
       <span>content</span>
@@ -24,7 +24,7 @@ test('shows its content while open and its strip once folded', () => {
     <FoldingColumn
       open={false}
       width={260}
-      className="bg-sidebar"
+      surface="sidebar"
       strip={<span>strip</span>}
     >
       <span>content</span>

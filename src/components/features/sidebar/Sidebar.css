@@ -241,11 +241,6 @@
 }
 
 @layer components {
-  /* The cards have edges of their own, so the line between them waits to be pointed at. */
-  .column-gap:not(:hover, :focus-visible, [data-dragging]) > * {
-    opacity: 0;
-  }
-
   .project-navigator {
     min-height: 0;
     padding: 0 0.75rem 0.75rem;

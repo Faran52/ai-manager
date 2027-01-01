@@ -1,10 +1,11 @@
+import * as stylex from '@stylexjs/stylex';
 import {
   AnimatePresence,
   motion,
   type TargetAndTransition,
 } from 'motion/react';
 
-import { cn } from '@utils/cnUtils';
+import { colors, radii } from '@styles/tokens.stylex';
 
 import { fadeTransition, foldTransition } from '@ui/index';
 
@@ -19,10 +20,37 @@ export interface FoldingColumnProps {
   readonly strip: ReactNode;
   readonly children: ReactNode;
   // The surface colour: the projects column sits on the sidebar tone, the sessions on the background.
-  readonly className: string;
+  readonly surface: 'sidebar' | 'background';
   // Set on the column that can leave the pane altogether, so it slides shut when it does.
   readonly exit?: TargetAndTransition | undefined;
 }
+
+const styles = stylex.create({
+  column: {
+    position: 'relative',
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+  sidebar: {
+    backgroundColor: colors.sidebar,
+  },
+  background: {
+    backgroundColor: colors.background,
+  },
+  strip: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexGrow: 1,
+    minHeight: 0,
+  },
+});
 
 /*
  * A column is never swapped for its strip: the width springs and the content
@@ -33,7 +61,7 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
   width,
   strip,
   children,
-  className,
+  surface,
   exit,
 }) => {
   const animate = { width: open ? width : COLLAPSED_WIDTH };
@@ -48,10 +76,8 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
       animate={animate}
       {...exitProps}
       transition={foldTransition}
-      className={cn(`
-        relative flex min-h-0 shrink-0 flex-col overflow-hidden rounded-lg
-        border border-border
-      `, className)}
+      data-glass-pane
+      {...stylex.props(styles.column, styles[surface])}
     >
       <AnimatePresence initial={false} mode="popLayout">
         {open
@@ -75,7 +101,7 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
                 animate={columnAnimate}
                 exit={columnExit}
                 transition={fadeTransition}
-                className="flex min-h-0 flex-1"
+                {...stylex.props(styles.strip)}
               >
                 {strip}
               </motion.div>

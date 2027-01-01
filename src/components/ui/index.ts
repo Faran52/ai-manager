@@ -10,6 +10,7 @@ export * from './hooks/useSmoothScroll';
 export * from './icons';
 export * from './markdown-text/MarkdownText';
 export * from './markdown-view/MarkdownView';
+export * from './screen-reader-text/ScreenReaderText';
 export * from './scroll-to-end/ScrollToEnd';
 export * from './utils/menuRowUtils';
 export * from './utils/storedWidthUtils';

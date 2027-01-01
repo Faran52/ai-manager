@@ -36,6 +36,6 @@ test('is a drag handle while the column is open and a spacer once folded', () =>
 
   const slider = screen.queryByRole('separator');
   expect(slider).toBeNull();
-  const wElement = container.querySelector('.shrink-0');
-  expect(wElement).not.toBeNull();
+  const spacer = container.querySelector('[data-column-spacer]');
+  expect(spacer).not.toBeNull();
 });

@@ -6,11 +6,12 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { AnimatePresence } from 'motion/react';
 
 import { agentBadgeLabel } from '@config/agents';
 
-import { useMutationRunner } from '@ui/index';
+import { ScreenReaderText, useMutationRunner } from '@ui/index';
 
 import {
   PROJECTS_WIDTH,
@@ -71,6 +72,15 @@ export interface SidebarPaneProps {
   // Health reads a project as one folder, so its cards carry no agents or session counts.
   readonly showActivity?: boolean;
 }
+
+const styles = stylex.create({
+  pane: {
+    display: 'flex',
+    flexShrink: 0,
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+});
 
 /*
  * The two folding columns, and the menus, dialogs and live regions above them.
@@ -210,7 +220,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   };
 
   return (
-    <aside className="flex min-h-0 shrink-0 overflow-hidden" data-sidebar>
+    <aside data-sidebar {...stylex.props(styles.pane)}>
       <SidebarContextMenu
         target={menuTarget}
         onCopied={setCopiedLabel}
@@ -316,7 +326,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
           void runDelete(targets);
         }}
       />
-      {copiedLabel.length > 0 && <span className="sr-only" role="status">{copiedLabel}</span>}
+      {copiedLabel.length > 0 && <ScreenReaderText role="status">{copiedLabel}</ScreenReaderText>}
     </aside>
   );
 };
