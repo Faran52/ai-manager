@@ -96,17 +96,18 @@ No port is opened; a domain is reached only through its
 
 ## Features
 
-- Projects and sessions browsing with filters, previews, custom titles
+- Projects and chats browsing with filters and custom titles
 - Rich transcript rendering: markdown, syntax-highlighted code, collapsible
   thinking, per-tool cards with unified diffs, todo lists, images, stdout/stderr
 - Agent-sidechain toggle, incremental paging
 - Cross-project full-text search with jump-to-message
-- Token analytics per project: activity heatmap, models, tools, biggest sessions
-  and an estimated cost
+- Token analytics per project: activity by day, models, tools, biggest chats and
+  an estimated cost
 - See the disk space agents hold, and free what they can rebuild
 - Agent health: hooks, plugins, MCP servers, rules and trust
 - Export sessions as Markdown or JSON
 - Six UI languages including right-to-left Arabic with a mirrored layout
+- Flat or glass look, six accent colours and one of your own
 - Dark / light / system theme, keyboard search (`/`, ⌘K)
 - Update checks against a signed release feed ([RELEASE.md](RELEASE.md))
 
@@ -114,8 +115,8 @@ No port is opened; a domain is reached only through its
 
 A language is a folder under `src/i18n/locales/<lang>/` plus one line in
 `src/i18n/config.ts`. Set `dir: 'rtl'` and the layout mirrors itself, because
-the styles use logical properties (`ms`/`me`, `ps`/`pe`, `text-start`). A test
-asserts every language ships the same keys with nothing blank.
+the styles use logical properties (`marginInlineStart`, `paddingInlineEnd`,
+`textAlign: 'start'`). A test asserts every language ships the same keys with nothing blank.
 
 ## License
 

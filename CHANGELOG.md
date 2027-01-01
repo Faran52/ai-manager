@@ -70,8 +70,12 @@ version is missing here rather than shipping empty notes.
 
 - A run of tool calls folds into one line that opens. Failed, interrupted and
   waiting calls stay visible, and a call that worked carries no badge
-- A session row is its title, time, agent dot and message count
-- Agent chips show on the selected project only
+- Sessions are called chats throughout, and a row is its title, time, agent and
+  message count
+- A project opens to the agents used in it
+- Ticking several chats is a mode of its own, and the boxes show only there
+- Large histories open without running out of memory, and a growing chat reads
+  only its new end
 
 ### Clearer Health
 
