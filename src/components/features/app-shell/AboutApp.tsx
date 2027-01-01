@@ -34,6 +34,7 @@ export const AboutApp: FC = () => {
   return (
     <main
       {...stylex.props(styles.window)}
+      data-app-canvas
       data-about-window
     >
       <AboutPanel

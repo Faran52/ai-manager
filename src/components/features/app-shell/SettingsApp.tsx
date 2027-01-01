@@ -29,7 +29,11 @@ export const SettingsApp: FC = () => {
   const theme = useTheme();
 
   return (
-    <main {...stylex.props(styles.window)} data-settings-window>
+    <main
+      {...stylex.props(styles.window)}
+      data-app-canvas
+      data-settings-window
+    >
       <SettingsPanes
         themeMode={theme.mode}
         onThemeChange={theme.setMode}

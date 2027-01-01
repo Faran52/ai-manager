@@ -11,6 +11,8 @@ import {
   test,
 } from 'vitest';
 
+import { accentStorageKey, fontSizeStorageKey } from '@config/storageKeys';
+
 import { AppMaterial } from './AppMaterial';
 import { useLook } from './hooks/useLook';
 
@@ -61,5 +63,21 @@ describe('AppMaterial', () => {
     });
 
     expect(material?.getAttribute('dir')).toBe('rtl');
+  });
+
+  test('follows an accent and a text size changed in another window', () => {
+    render(<AppMaterial>text</AppMaterial>);
+
+    localStorage.setItem(accentStorageKey, 'rose');
+    localStorage.setItem(fontSizeStorageKey, 'large');
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: accentStorageKey }));
+      window.dispatchEvent(new StorageEvent('storage', { key: fontSizeStorageKey }));
+    });
+
+    const { accent, fontSize } = document.documentElement.dataset;
+    expect(accent).toBe('rose');
+    expect(fontSize).toBe('large');
   });
 });
