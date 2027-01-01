@@ -46,6 +46,7 @@ const styles = stylex.create({
     minWidth: 0,
   },
   path: {
+    textAlign: '-webkit-match-parent',
     fontFamily: fonts.mono,
     fontSize: textSizes.body,
     color: colors.foreground,
@@ -65,7 +66,7 @@ export const SettingsFilePath: FC<SettingsFilePathProps> = ({ scope }) => {
       <span {...stylex.props(styles.value)}>
         {/* A break opportunity after each slash, so a long path wraps at a
             segment boundary instead of splitting settings.local.json in two. */}
-        <span {...stylex.props(styles.path)}>
+        <span dir="ltr" {...stylex.props(styles.path)}>
           {scope.path
             .split('/')
             .map((segment, index, segments) => {

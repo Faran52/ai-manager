@@ -111,7 +111,7 @@ export const PluginInventory: FC<PluginInventoryProps> = ({ plugins, onToggle })
               >
                 <span
                   {...stylex.props(styles.truncate, styles.name, !plugin.enabled && styles.off)}
-                  title={plugin.marketplace}
+                  title={plugin.id}
                 >
                   {name}
                 </span>

@@ -48,3 +48,10 @@ test('prints the path with a break after each slash and says when the file is mi
   const notOnDiskText = screen.getByText(/not on disk/u);
   expect(notOnDiskText).toBeDefined();
 });
+
+test('the path reads left to right on any page', () => {
+  const { container } = render(<SettingsFilePath scope={scope({})} />);
+
+  const path = container.querySelector('[dir="ltr"]');
+  expect(path?.textContent).toBe('/home/me/.claude/settings.json');
+});

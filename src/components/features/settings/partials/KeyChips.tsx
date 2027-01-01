@@ -23,11 +23,15 @@ const styles = stylex.create({
     gap: '0.25rem',
   },
   value: {
+    maxWidth: '16rem',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
     fontFamily: fonts.mono,
     opacity: 0.7,
   },
   labelled: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '0.375rem',
   },
   label: {
@@ -47,7 +51,13 @@ export const KeyChips: FC<KeyChipsProps> = ({ keys, label }) => {
             <Badge key={key.name}>
               {key.name}
               {key.value != null && key.value.length > 0 && (
-                <span {...stylex.props(styles.value)}>{key.value}</span>
+                <span
+                  dir="ltr"
+                  title={key.value}
+                  {...stylex.props(styles.value)}
+                >
+                  {key.value}
+                </span>
               )}
             </Badge>
           );

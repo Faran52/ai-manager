@@ -138,3 +138,11 @@ test('shows a failure from the toggle handler', async () => {
   const theCliRefusedText = await screen.findByText('the cli refused');
   expect(theCliRefusedText).toBeDefined();
 });
+
+test('a cut plugin name keeps its full text in a title', () => {
+  const plugins = [plugin()];
+  render(<PluginInventory plugins={plugins} onToggle={noToggle} />);
+
+  const named = screen.getAllByTitle(/^review@/u);
+  expect(named).toHaveLength(1);
+});

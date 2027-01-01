@@ -28,6 +28,7 @@ export interface RuleListEditorProps {
 const styles = stylex.create({
   section: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '0.5rem',
   },
   mark: {
@@ -38,6 +39,7 @@ const styles = stylex.create({
   },
   rules: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '0.25rem',
   },
   row: {
@@ -59,6 +61,7 @@ const styles = stylex.create({
     fontFamily: fonts.mono,
     fontSize: textSizes.body,
     color: colors.foreground,
+    textAlign: '-webkit-match-parent',
     whiteSpace: 'nowrap',
   },
   form: {
@@ -159,7 +162,13 @@ export const RuleListEditor: FC<RuleListEditorProps> = ({
                   key={rule}
                   {...stylex.props(styles.row, rowTones[tone])}
                 >
-                  <span {...stylex.props(styles.rule)}>{rule}</span>
+                  <span
+                    dir="ltr"
+                    title={rule}
+                    {...stylex.props(styles.rule)}
+                  >
+                    {rule}
+                  </span>
                   <RemoveButton
                     compact
                     label={t('removeRule', { rule })}

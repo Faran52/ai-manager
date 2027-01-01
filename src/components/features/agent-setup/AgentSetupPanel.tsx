@@ -70,6 +70,8 @@ const styles = stylex.create({
     gap: '0.75rem',
   },
   plugins: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     overflowY: 'auto',
     maxHeight: '65vh',
   },

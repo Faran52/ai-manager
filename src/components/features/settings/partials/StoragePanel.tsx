@@ -53,6 +53,7 @@ const styles = stylex.create({
   },
   entries: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '0.125rem',
   },
   entry: {
@@ -67,6 +68,7 @@ const styles = stylex.create({
     flexGrow: 1,
     minWidth: 0,
     overflow: 'hidden',
+    textAlign: '-webkit-match-parent',
     textOverflow: 'ellipsis',
     fontFamily: fonts.mono,
     whiteSpace: 'nowrap',
@@ -188,7 +190,11 @@ export const StoragePanel: FC<StoragePanelProps> = ({ storage }) => {
             .map((entry) => {
               return (
                 <li key={entry.path} {...stylex.props(styles.entry)}>
-                  <span {...stylex.props(styles.path)} title={entry.path}>
+                  <span
+                    dir="ltr"
+                    {...stylex.props(styles.path)}
+                    title={entry.path}
+                  >
                     {entry.path}
                   </span>
                   <span {...stylex.props(styles.size)}>{sizeLabel(entry.bytes)}</span>

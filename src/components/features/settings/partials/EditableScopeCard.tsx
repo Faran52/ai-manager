@@ -39,6 +39,7 @@ export interface EditableScopeCardProps {
 const styles = stylex.create({
   card: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '1rem',
   },
   icon: {

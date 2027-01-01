@@ -26,3 +26,12 @@ test('shows one chip per key, under a label when given one', () => {
   const secondAreasText = screen.getByText('Areas');
   expect(secondAreasText).toBeDefined();
 });
+
+test('a cut value keeps its full text in a title', () => {
+  const value = 'a-long-value-'.repeat(20);
+  const keys = [{ name: 'model', value }];
+  render(<KeyChips keys={keys} />);
+
+  const { dir } = screen.getByTitle(value);
+  expect(dir).toBe('ltr');
+});

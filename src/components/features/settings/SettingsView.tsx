@@ -72,6 +72,7 @@ const styles = stylex.create({
   },
   content: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '1rem',
     marginInline: 'auto',
     maxWidth: '48rem',

@@ -20,6 +20,7 @@ export interface ReadOnlyScopeCardProps {
 const styles = stylex.create({
   card: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '0.75rem',
   },
   notice: {

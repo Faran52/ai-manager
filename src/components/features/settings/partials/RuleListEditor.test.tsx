@@ -81,3 +81,11 @@ test('removes the rule it is asked to', async () => {
 
   expect(onChange).toHaveBeenCalledWith(['Bash(ls:*)']);
 });
+
+test('a cut rule reads left to right and keeps its full text in a title', () => {
+  const rule = `Bash(${'long-'.repeat(40)})`;
+  renderEditor([rule]);
+
+  const { dir } = screen.getByTitle(rule);
+  expect(dir).toBe('ltr');
+});

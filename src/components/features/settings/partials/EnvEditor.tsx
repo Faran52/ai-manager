@@ -23,10 +23,12 @@ export interface EnvEditorProps {
 const styles = stylex.create({
   section: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '0.5rem',
   },
   entries: {
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: '0.25rem',
   },
   row: {
@@ -43,6 +45,7 @@ const styles = stylex.create({
     fontSize: textSizes.body,
     fontWeight: 500,
     color: colors.foreground,
+    textAlign: '-webkit-match-parent',
     whiteSpace: 'nowrap',
   },
   nameField: {
@@ -105,7 +108,13 @@ export const EnvEditor: FC<EnvEditorProps> = ({ entries, onChange }) => {
             .map((entry) => {
               return (
                 <li key={entry.name} {...stylex.props(styles.row)}>
-                  <span {...stylex.props(styles.name)}>{entry.name}</span>
+                  <span
+                    dir="ltr"
+                    title={entry.name}
+                    {...stylex.props(styles.name)}
+                  >
+                    {entry.name}
+                  </span>
                   <Input
                     value={entry.value}
                     onValueChange={(next) => {
