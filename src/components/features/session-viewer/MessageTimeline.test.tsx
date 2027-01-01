@@ -74,7 +74,17 @@ describe('MessageTimeline', () => {
 
     const wrappers = document.querySelectorAll('[data-message-timeline] [data-index]');
 
-    expect(wrappers[2]?.className).toContain('opacity-60');
+    const dimmed = [...wrappers]
+      .map((wrapper) => {
+        return wrapper.hasAttribute('data-dimmed');
+      });
+
+    expect(dimmed).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
   });
 
   test('passes the profile through to an assistant turn', () => {

@@ -78,6 +78,15 @@ const styles = stylex.create({
     userSelect: 'none',
     zIndex: 10,
   },
+  picture: {
+    borderRadius: radii.md,
+    boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.25)',
+    maxHeight: '100%',
+    maxWidth: '100%',
+    objectFit: 'contain',
+    transform: 'var(--picture-transform)',
+    willChange: 'transform',
+  },
   toolbar: {
     padding: '0.25rem',
     borderColor: 'color-mix(in oklab, currentcolor 10%, transparent)',
@@ -270,7 +279,13 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
   const initial = { opacity: 0 };
   const animate = { opacity: 1 };
   const exit = { opacity: 0 };
-  const style = { transform: `translate(${String(offset.x)}px, ${String(offset.y)}px) scale(${String(zoom)})` };
+  const placement = {
+    'display': 'grid',
+    'width': '100%',
+    'height': '100%',
+    'placeItems': 'center',
+    '--picture-transform': `translate(${String(offset.x)}px, ${String(offset.y)}px) scale(${String(zoom)})`,
+  };
   const rounded = Math.round(zoom * PERCENT);
   return createPortal(
     <motion.div
@@ -310,16 +325,14 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
         data-pan={zoom > MIN_ZOOM ? panState : undefined}
         {...stylex.props(styles.surface)}
       >
-        <img
-          src={src}
-          alt={t('imageViewer')}
-          draggable={false}
-          className="
-            max-h-full max-w-full rounded-md object-contain shadow-2xl
-            will-change-transform
-          "
-          style={style}
-        />
+        <div style={placement}>
+          <img
+            src={src}
+            alt={t('imageViewer')}
+            draggable={false}
+            {...stylex.props(styles.picture)}
+          />
+        </div>
       </div>
       <div {...stylex.props(styles.toolbar)}>
         <button

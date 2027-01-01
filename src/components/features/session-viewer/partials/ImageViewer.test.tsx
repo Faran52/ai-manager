@@ -97,7 +97,7 @@ test('toggles zoom by double click', () => {
 test('pans only once zoomed in', () => {
   render(<ImageViewer src="https://example.com/a.png" onClose={noop} />);
 
-  const image = screen.getByRole('img');
+  const placement = screen.getByRole('img').parentElement;
   const pan = surface();
 
   pan.setPointerCapture = noop;
@@ -113,7 +113,7 @@ test('pans only once zoomed in', () => {
     clientY: 30,
   });
 
-  expect(image.style.transform).toContain('translate(0px, 0px)');
+  expect(placement?.style.getPropertyValue('--picture-transform')).toContain('translate(0px, 0px)');
 
   fireEvent.keyDown(window, { key: '+' });
 
@@ -128,7 +128,7 @@ test('pans only once zoomed in', () => {
     clientY: 30,
   });
 
-  expect(image.style.transform).toContain('translate(30px, 20px)');
+  expect(placement?.style.getPropertyValue('--picture-transform')).toContain('translate(30px, 20px)');
 
   fireEvent.pointerUp(pan);
 
@@ -137,10 +137,10 @@ test('pans only once zoomed in', () => {
     clientY: 90,
   });
 
-  expect(image.style.transform).toContain('translate(30px, 20px)');
+  expect(placement?.style.getPropertyValue('--picture-transform')).toContain('translate(30px, 20px)');
 
   fireEvent.keyDown(window, { key: '0' });
-  expect(image.style.transform).toContain('translate(0px, 0px)');
+  expect(placement?.style.getPropertyValue('--picture-transform')).toContain('translate(0px, 0px)');
 });
 
 test('offers to pan only while zoomed in, and says when it is panning', () => {

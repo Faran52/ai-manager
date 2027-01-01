@@ -10,7 +10,7 @@ import {
 import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
-import { cn } from '@utils/cnUtils';
+import { motion as motionTokens } from '@styles/tokens.stylex';
 
 import { fadeTransition, useReducedMotion } from '@ui/index';
 
@@ -56,6 +56,30 @@ const styles = stylex.create({
   },
   tall: (height: string) => ({
     height,
+  }),
+  row: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    paddingBottom: '0.875rem',
+    paddingTop: '0.875rem',
+    width: '100%',
+    opacity: {
+      'default': null,
+      ':is([data-dimmed])': 0.6,
+    },
+    transitionDuration: motionTokens.fast,
+    transitionProperty: 'opacity',
+    transitionTimingFunction: motionTokens.ease,
+  },
+  openTight: {
+    paddingTop: '0.375rem',
+  },
+  closeTight: {
+    paddingBottom: '0.375rem',
+  },
+  placed: (translate: string) => ({
+    translate,
   }),
 });
 
@@ -192,19 +216,19 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
             const openTight = row.kind === 'entry' && row.continues;
             const closeTight = next?.kind === 'entry' && next.continues;
 
-            const rowStyle = { transform: `translateY(${String(item.start - scrollMargin)}px)` };
+            const placed = styles.placed(`0 ${String(item.start - scrollMargin)}px`);
             return (
               <div
                 key={item.key}
                 ref={measureElement}
                 data-index={item.index}
-                className={cn(
-                  'absolute top-0 left-0 w-full transition-opacity',
-                  openTight ? 'pt-1.5' : 'pt-3.5',
-                  closeTight ? 'pb-1.5' : 'pb-3.5',
-                  row.kind === 'entry' && row.dimmed && 'opacity-60',
+                data-dimmed={row.kind === 'entry' && row.dimmed ? '' : undefined}
+                {...stylex.props(
+                  styles.row,
+                  openTight && styles.openTight,
+                  closeTight && styles.closeTight,
+                  placed,
                 )}
-                style={rowStyle}
               >
                 <TimelineRowBody
                   row={row}
