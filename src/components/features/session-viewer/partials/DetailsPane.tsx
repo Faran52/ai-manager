@@ -51,6 +51,17 @@ const styles = stylex.create({
     height: '100%',
     overflow: 'hidden',
   },
+  content: {
+    display: 'flex',
+    flexDirection: 'column',
+    flexShrink: 0,
+    paddingInline: '0.75rem',
+    paddingTop: '0.75rem',
+    height: '100%',
+  },
+  sized: (width: string) => ({
+    width,
+  }),
   tabs: {
     flexGrow: 1,
     flexBasis: '0%',
@@ -116,7 +127,7 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
     width: width + HANDLE_WIDTH,
     opacity: 1,
   };
-  const style = { width };
+  const sized = styles.sized(`${String(width)}px`);
 
   return (
     <AnimatePresence initial={false}>
@@ -140,8 +151,7 @@ export const DetailsPane: FC<DetailsPaneProps> = ({
             onResize={onResize}
           />
           <aside
-            className="flex h-full shrink-0 flex-col p-3 pb-0"
-            style={style}
+            {...stylex.props(styles.content, sized)}
             aria-label={t('details')}
           >
             <Tabs

@@ -44,6 +44,17 @@ const styles = stylex.create({
   background: {
     backgroundColor: colors.background,
   },
+  content: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minWidth: 0,
+    minHeight: 0,
+  },
+  sized: (width: string) => ({
+    width,
+  }),
   strip: {
     display: 'flex',
     flexBasis: '0%',
@@ -69,7 +80,7 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
   const initial = { opacity: 0 };
   const columnAnimate = { opacity: 1 };
   const columnExit = { opacity: 0 };
-  const style = { width };
+  const sized = styles.sized(`${String(width)}px`);
   return (
     <motion.section
       initial={false}
@@ -88,8 +99,7 @@ export const FoldingColumn: FC<FoldingColumnProps> = ({
                 animate={columnAnimate}
                 exit={columnExit}
                 transition={fadeTransition}
-                className="flex min-h-0 min-w-0 flex-1 flex-col"
-                style={style}
+                {...stylex.props(styles.content, sized)}
               >
                 {children}
               </motion.div>

@@ -673,12 +673,12 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(pane()?.style.width).toBe('420px');
+      expect(pane()?.style.getPropertyValue('--x-width')).toBe('420px');
     });
 
     fireEvent.keyDown(screen.getByRole('separator', { name: 'Resize details' }), { key: 'ArrowRight' });
 
-    expect(pane()?.style.width).toBe('396px');
+    expect(pane()?.style.getPropertyValue('--x-width')).toBe('396px');
     const stored = localStorage.getItem(messageNavigatorWidthStorageKey);
     expect(stored).toBe('396');
   });
@@ -690,7 +690,7 @@ describe('SessionViewer message navigator', () => {
     openViewer();
 
     await waitFor(() => {
-      expect(pane()?.style.width).toBe('280px');
+      expect(pane()?.style.getPropertyValue('--x-width')).toBe('280px');
     });
   });
 });

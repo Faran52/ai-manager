@@ -50,6 +50,13 @@ const styles = stylex.create({
   timeline: {
     position: 'relative',
   },
+  list: {
+    position: 'relative',
+    width: '100%',
+  },
+  tall: (height: string) => ({
+    height,
+  }),
 });
 
 const DEFAULT_FILTERS = defaultMessageFilters();
@@ -159,7 +166,7 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
 
   const initial = { opacity: 0 };
   const animate = { opacity: 1 };
-  const style = { height: `${String(totalSize)}px` };
+  const tall = styles.tall(`${String(totalSize)}px`);
   return (
     <motion.div
       ref={ownScrollRef}
@@ -172,8 +179,7 @@ export const MessageTimeline: FC<MessageTimelineProps> = ({
       <FloatingDate timestampMs={floatingDay} nowMs={nowMs} />
       <div
         ref={attachList}
-        className="relative w-full"
-        style={style}
+        {...stylex.props(styles.list, tall)}
       >
         {placeRows(model.rows, items)
           .map(({
