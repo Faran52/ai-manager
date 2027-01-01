@@ -6,6 +6,7 @@ import {
   Dialog,
   Input,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentBadgeLabel } from '@config/agents';
 
@@ -20,6 +21,15 @@ export interface RenameSessionDialogProps {
   readonly onClose: () => void;
   readonly onConfirm: (session: SessionSummary, title: string) => void;
 }
+
+const styles = stylex.create({
+  actions: {
+    display: 'flex',
+    gap: '0.5rem',
+    justifyContent: 'flex-end',
+    marginTop: '1.25rem',
+  },
+});
 
 export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
   open,
@@ -69,7 +79,7 @@ export const RenameSessionDialog: FC<RenameSessionDialogProps> = ({
                   placeholder={t('sessionTitle')}
                 />
               </div>
-              <div className="mt-5 flex justify-end gap-2">
+              <div {...stylex.props(styles.actions)}>
                 {!busy && (
                   <Button variant="ghost" onClick={onClose}>
                     {t('cancel', { ns: 'common' })}

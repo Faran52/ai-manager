@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { ContextMenu } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentBadgeLabel, agentOption } from '@config/agents';
 
@@ -65,6 +66,16 @@ interface TargetMenu {
   readonly rows: readonly MenuRow[];
 }
 
+const styles = stylex.create({
+  bare: {
+    display: 'contents',
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+});
+
 const NO_MENU: TargetMenu = {
   label: '',
   title: '',
@@ -121,7 +132,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
           : [{
               value: 'copy-path',
               label: t('copyProjectPath'),
-              icon: <FolderIcon className="size-3.5" />,
+              icon: <FolderIcon {...stylex.props(styles.icon)} />,
               run: () => {
                 void copy(actualPath, 'projectPathCopied');
               },
@@ -129,7 +140,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
         {
           value: 'copy-id',
           label: t('copyProjectId'),
-          icon: <CopyIcon className="size-3.5" />,
+          icon: <CopyIcon {...stylex.props(styles.icon)} />,
           run: () => {
             void copy(project.id, 'projectIdCopied');
           },
@@ -139,7 +150,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
           : [{
               value: 'reveal',
               label: t(REVEAL_LABELS[browserPlatform()]),
-              icon: <FolderIcon className="size-3.5" />,
+              icon: <FolderIcon {...stylex.props(styles.icon)} />,
               run: () => {
                 void window.bindings.revealInFolder(actualPath);
               },
@@ -147,7 +158,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
         {
           value: 'delete',
           label: t('deleteProjectHistory'),
-          icon: <FolderMissingIcon className="size-3.5" />,
+          icon: <FolderMissingIcon {...stylex.props(styles.icon)} />,
           intent: 'destructive',
           run: () => {
             onDeleteProject(deletion);
@@ -170,7 +181,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
         {
           value: 'select',
           label: t('select'),
-          icon: <CheckCircleIcon className="size-3.5" />,
+          icon: <CheckCircleIcon {...stylex.props(styles.icon)} />,
           run: () => {
             onSelectSession(row);
           },
@@ -178,7 +189,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
         {
           value: 'copy-id',
           label: t('copySessionId'),
-          icon: <CopyIcon className="size-3.5" />,
+          icon: <CopyIcon {...stylex.props(styles.icon)} />,
           run: () => {
             void copy(session.actualSessionId, 'sessionIdCopied');
           },
@@ -188,7 +199,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
           : [{
               value: 'copy-resume',
               label: t('copyResumeCommand'),
-              icon: <PlayIcon className="size-3.5" />,
+              icon: <PlayIcon {...stylex.props(styles.icon)} />,
               run: () => {
                 void copy(resumeCommand, 'resumeCommandCopied');
               },
@@ -196,7 +207,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
         {
           value: 'copy-path',
           label: t('copySessionPath'),
-          icon: <DocumentIcon className="size-3.5" />,
+          icon: <DocumentIcon {...stylex.props(styles.icon)} />,
           run: () => {
             void copy(session.filePath, 'sessionPathCopied');
           },
@@ -205,7 +216,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
           ? [{
               value: 'rename',
               label: t('renameSessionIn', { agent: agentBadgeLabel(session.agent, session.profile) }),
-              icon: <PencilIcon className="size-3.5" />,
+              icon: <PencilIcon {...stylex.props(styles.icon)} />,
               run: () => {
                 onRenameSession(session);
               },
@@ -214,7 +225,7 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
         {
           value: 'delete',
           label: t('deleteSession'),
-          icon: <TrashIcon className="size-3.5" />,
+          icon: <TrashIcon {...stylex.props(styles.icon)} />,
           intent: 'destructive',
           run: () => {
             onDeleteSessions(row.sessions);
@@ -247,14 +258,14 @@ export const SidebarContextMenu: FC<SidebarContextMenuProps> = ({
 
   return (
     <ContextMenu
-      className="contents"
+      {...stylex.props(styles.bare)}
       label={label}
       items={items}
       onSelect={(value) => {
         runMenuRow(items, value);
       }}
     >
-      <div className="contents" onContextMenu={keepToRows}>{children}</div>
+      <div {...stylex.props(styles.bare)} onContextMenu={keepToRows}>{children}</div>
     </ContextMenu>
   );
 };

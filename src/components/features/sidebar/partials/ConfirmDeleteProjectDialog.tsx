@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { AlertDialog } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentBadgeLabel, usesClaudeStore } from '@config/agents';
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { tildePath } from '@utils/formatUtils';
 
@@ -10,11 +12,12 @@ import {
   CheckIcon,
   CloseIcon,
   useLastPresent,
-  WarningIcon,
 } from '@ui/index';
 
 import { RECENT_MS } from '../constants';
 import { chatsIn, type ProjectDeletion } from '../utils/projectDeletionUtils';
+
+import { RecentUseWarning } from './RecentUseWarning';
 
 import type { FC } from 'react';
 
@@ -25,6 +28,49 @@ export interface ConfirmDeleteProjectDialogProps {
   readonly onClose: () => void;
   readonly onConfirm: (deletion: ProjectDeletion) => void;
 }
+
+const styles = stylex.create({
+  lines: {
+    display: 'grid',
+    gap: '0.5rem',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    fontSize: textSizes.ui,
+  },
+  line: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'flex-start',
+  },
+  stays: {
+    color: colors.mutedForeground,
+  },
+  icon: {
+    flexShrink: 0,
+    marginTop: '0.125rem',
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  goes: {
+    color: colors.destructive,
+  },
+  text: {
+    minWidth: 0,
+  },
+  path: {
+    overflowWrap: 'anywhere',
+  },
+  agents: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    columnGap: '0.75rem',
+    rowGap: '0.125rem',
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+  },
+  tally: {
+    fontVariantNumeric: 'tabular-nums',
+  },
+});
 
 const NOTHING: ProjectDeletion = {
   name: '',
@@ -79,21 +125,18 @@ export const ConfirmDeleteProjectDialog: FC<ConfirmDeleteProjectDialogProps> = (
         }
       }}
     >
-      <ul className="grid grid-cols-1 gap-2 text-ui">
-        <li className="flex items-start gap-2">
-          <CloseIcon className="mt-0.5 size-3.5 shrink-0 text-destructive" />
-          <div className="min-w-0">
+      <ul {...stylex.props(styles.lines)}>
+        <li {...stylex.props(styles.line)}>
+          <CloseIcon {...stylex.props(styles.icon, styles.goes)} />
+          <div {...stylex.props(styles.text)}>
             <p>{t('chatTally', { count })}</p>
-            <ul className="
-              flex flex-wrap gap-x-3 gap-y-0.5 text-body text-muted-foreground
-            "
-            >
+            <ul {...stylex.props(styles.agents)}>
               {projects
                 .map((project) => {
                   return (
                     <li
                       key={`${project.agent}:${project.id}`}
-                      className="tabular-nums"
+                      {...stylex.props(styles.tally)}
                     >
                       {`${agentBadgeLabel(project.agent, project.profile)} ${String(project.sessionCount)}`}
                     </li>
@@ -103,24 +146,19 @@ export const ConfirmDeleteProjectDialog: FC<ConfirmDeleteProjectDialogProps> = (
           </div>
         </li>
         {hasMemories && (
-          <li className="flex items-start gap-2">
-            <CloseIcon className="mt-0.5 size-3.5 shrink-0 text-destructive" />
-            <span className="min-w-0">{t('deleteProjectDetail')}</span>
+          <li {...stylex.props(styles.line)}>
+            <CloseIcon {...stylex.props(styles.icon, styles.goes)} />
+            <span {...stylex.props(styles.text)}>{t('deleteProjectDetail')}</span>
           </li>
         )}
-        <li className="flex items-start gap-2 text-muted-foreground">
-          <CheckIcon className="mt-0.5 size-3.5 shrink-0" />
-          <span className="min-w-0 wrap-anywhere">
+        <li {...stylex.props(styles.line, styles.stays)}>
+          <CheckIcon {...stylex.props(styles.icon)} />
+          <span {...stylex.props(styles.text, styles.path)}>
             {path == null ? t('codeStays') : t('codeInStays', { path: tildePath(path) })}
           </span>
         </li>
       </ul>
-      {recent && (
-        <p className="mt-3 flex items-start gap-2 text-body text-warn">
-          <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
-          {t('deleteWhileRunning', { title: name })}
-        </p>
-      )}
+      {recent && <RecentUseWarning title={name} />}
     </AlertDialog>
   );
 };

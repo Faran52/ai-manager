@@ -1,16 +1,20 @@
 import { useTranslation } from 'react-i18next';
 
 import { AlertDialog } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentBadgeLabel } from '@config/agents';
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { sessionLabel, type SessionSummary } from '@services/history/historyService';
 import { singleLine } from '@utils/formatUtils';
 
-import { useLastPresent, WarningIcon } from '@ui/index';
+import { AgentDot, useLastPresent } from '@ui/index';
 
 import { RECENT_MS } from '../constants';
 import { buildSessionThreads } from '../utils/sessionThreadUtils';
+
+import { RecentUseWarning } from './RecentUseWarning';
 
 import type { FC } from 'react';
 
@@ -21,6 +25,35 @@ export interface ConfirmDeleteDialogProps {
   readonly onClose: () => void;
   readonly onConfirm: (sessions: readonly SessionSummary[]) => void;
 }
+
+const styles = stylex.create({
+  chats: {
+    display: 'grid',
+    gap: '0.375rem',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    fontSize: textSizes.ui,
+  },
+  chat: {
+    display: 'flex',
+    gap: '0.5rem',
+    alignItems: 'center',
+  },
+  title: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+    color: colors.foreground,
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+  },
+  aside: {
+    flexShrink: 0,
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+  },
+});
 
 const LISTED = 4;
 
@@ -65,43 +98,32 @@ export const ConfirmDeleteDialog: FC<ConfirmDeleteDialogProps> = ({
         }
       }}
     >
-      <ul className="grid grid-cols-1 gap-1.5 text-ui">
+      <ul {...stylex.props(styles.chats)}>
         {threads
           .slice(0, LISTED)
           .map(({ key, head }) => {
             return (
-              <li key={key} className="flex items-center gap-2">
-                <span
-                  className="agent-dot size-1.5 shrink-0 rounded-full"
-                  data-agent={head.agent}
-                  aria-hidden="true"
-                />
+              <li key={key} {...stylex.props(styles.chat)}>
+                <AgentDot agent={head.agent} />
                 <span
                   dir="auto"
-                  className="
-                    min-w-0 flex-1 truncate foreign-line text-foreground
-                  "
+                  {...stylex.props(styles.title)}
                 >
                   {titleOf(head)}
                 </span>
-                <span className="shrink-0 text-body text-muted-foreground">
+                <span {...stylex.props(styles.aside)}>
                   {agentBadgeLabel(head.agent, head.profile)}
                 </span>
               </li>
             );
           })}
         {threads.length > LISTED && (
-          <li className="text-body text-muted-foreground">
+          <li {...stylex.props(styles.aside)}>
             {t('andMore', { count: threads.length - LISTED })}
           </li>
         )}
       </ul>
-      {recent != null && (
-        <p className="mt-3 flex items-start gap-2 text-body text-warn">
-          <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
-          {t('deleteWhileRunning', { title: titleOf(recent.head) })}
-        </p>
-      )}
+      {recent != null && <RecentUseWarning title={titleOf(recent.head)} />}
     </AlertDialog>
   );
 };
