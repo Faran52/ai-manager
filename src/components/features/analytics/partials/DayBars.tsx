@@ -4,7 +4,11 @@ import { useTooltip } from '@burni-ui/react';
 import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
-import { colors, textSizes } from '@styles/tokens.stylex';
+import {
+  colors,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { daysBefore, formatDay } from '@lib/utils/dayUtils';
 import { formatTokens, PERCENT } from '@lib/utils/formatUtils';
@@ -44,6 +48,17 @@ const styles = stylex.create({
     justifyContent: 'center',
     height: '100%',
   },
+  bar: {
+    borderStartEndRadius: radii.sm,
+    borderStartStartRadius: radii.sm,
+    width: '100%',
+    maxWidth: '1.5rem',
+    backgroundColor: colors.primary,
+    transformOrigin: 'bottom',
+  },
+  grown: (height: string) => ({
+    height,
+  }),
   ends: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -90,8 +105,8 @@ export const DayBars: FC<DayBarsProps> = ({
       >
         {shown
           .map((day) => {
-            const height = peak === 0 ? 0 : (day.tokens / peak) * PERCENT;
-            const style = { height: `${String(height)}%` };
+            const share = peak === 0 ? 0 : (day.tokens / peak) * PERCENT;
+            const grown = styles.grown(`${String(share)}%`);
             return (
               <span
                 key={day.date}
@@ -100,10 +115,7 @@ export const DayBars: FC<DayBarsProps> = ({
                 data-date={day.date}
               >
                 <motion.span
-                  className="
-                    w-full max-w-6 origin-bottom rounded-t-sm bg-primary
-                  "
-                  style={style}
+                  {...stylex.props(styles.bar, grown)}
                   initial={initial}
                   animate={animate}
                   transition={fillTransition}

@@ -238,8 +238,11 @@ test('comes back where it was left', () => {
 
   const button = screen.getByRole('button');
 
-  expect(button.style.right).toBe('120px');
-  expect(button.style.bottom).toBe('90px');
+  const right = button.style.getPropertyValue('--x-right');
+  const bottom = button.style.getPropertyValue('--x-bottom');
+
+  expect(right).toBe('120px');
+  expect(bottom).toBe('90px');
 });
 
 test('a press that travelled moves the button and not the box', async () => {

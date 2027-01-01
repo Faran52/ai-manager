@@ -26,7 +26,7 @@ const ACTIVITY: readonly DayActivity[] = [
 const heightOf = (date: string): string | undefined => {
   const bar = document.querySelector<HTMLElement>(`[data-date="${date}"] > span`);
 
-  return bar?.style.height;
+  return bar?.style.getPropertyValue('--x-height');
 };
 
 test('scales each day against the busiest one and names both ends', () => {

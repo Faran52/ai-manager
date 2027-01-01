@@ -10,11 +10,12 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Spinner } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { scrollDockStorageKey } from '@config/storageKeys';
+import { colors, radii } from '@styles/tokens.stylex';
 
 import { hasNumber, isObject } from '@lib/utils/jsonUtils';
-import { cn } from '@utils/cnUtils';
 
 import {
   DOCK_SIZE_PX,
@@ -44,6 +45,45 @@ const DEFAULT_DOCK: Dock = {
   x: 24,
   y: 24,
 };
+
+const styles = stylex.create({
+  button: {
+    position: 'absolute',
+    zIndex: 20,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    width: '2.25rem',
+    height: '2.25rem',
+    color: {
+      'default': colors.mutedForeground,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': colors.foreground,
+      },
+    },
+    backgroundColor: `color-mix(in oklab, ${colors.card} 90%, transparent)`,
+    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+    backdropFilter: 'blur(8px)',
+    cursor: 'grab',
+    touchAction: 'none',
+  },
+  dragging: {
+    cursor: 'grabbing',
+  },
+  docked: (right: string, bottom: string) => ({
+    right,
+    bottom,
+  }),
+  icon: {
+    width: '1rem',
+    height: '1rem',
+  },
+});
 
 const isDock = (value: unknown): value is Dock => {
   return isObject(value) && hasNumber(value, 'x') && hasNumber(value, 'y');
@@ -213,10 +253,8 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
     return null;
   }
 
-  const style = {
-    right: `${String(dock.x)}px`,
-    bottom: `${String(dock.y)}px`,
-  };
+  const docked = styles.docked(`${String(dock.x)}px`, `${String(dock.y)}px`);
+
   return (
     <button
       type="button"
@@ -227,18 +265,16 @@ export const ScrollToEnd: FC<ScrollToEndProps> = ({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onClick={onClick}
-      style={style}
-      className={cn(`
-        absolute z-20 flex size-9 touch-none items-center justify-center
-        rounded-md border border-border bg-card/90 text-muted-foreground
-        shadow-sm backdrop-blur-sm
-        hover:text-foreground
-      `, dragging ? 'cursor-grabbing' : 'cursor-grab')}
+      {...stylex.props(
+        styles.button,
+        dragging && styles.dragging,
+        docked,
+      )}
     >
       {loading
         ? <Spinner size="sm" label={t('loading', { ns: 'common' })} />
         : (
-            <ArrowDownIcon className="size-4" />
+            <ArrowDownIcon {...stylex.props(styles.icon)} />
           )}
     </button>
   );

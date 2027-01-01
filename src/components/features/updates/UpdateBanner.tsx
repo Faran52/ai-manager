@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@burni-ui/react';
 import * as stylex from '@stylexjs/stylex';
 
-import { colors } from '@styles/tokens.stylex';
+import { colors, motion } from '@styles/tokens.stylex';
 
 import { PERCENT } from '@lib/utils/formatUtils';
 
@@ -47,6 +47,19 @@ const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
+  bar: {
+    position: 'absolute',
+    bottom: 0,
+    insetInline: 0,
+    height: '0.125rem',
+    backgroundColor: colors.primary,
+    transitionDuration: motion.fast,
+    transitionProperty: 'width',
+    transitionTimingFunction: motion.ease,
+  },
+  taken: (width: string) => ({
+    width,
+  }),
 });
 
 /*
@@ -75,7 +88,7 @@ export const UpdateBanner: FC = () => {
 
   const percent = progress == null ? undefined : Math.round(progress * PERCENT);
 
-  const progressStyle = percent == null ? undefined : { width: `${String(percent)}%` };
+  const taken = percent == null ? undefined : styles.taken(`${String(percent)}%`);
 
   let line = t('available', { version });
 
@@ -114,14 +127,11 @@ export const UpdateBanner: FC = () => {
       )}
       {percent != null && stage === 'downloading' && (
         <span
-          className="
-            absolute inset-x-0 bottom-0 h-0.5 bg-primary transition-[width]
-          "
+          {...stylex.props(styles.bar, taken)}
           role="progressbar"
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
-          style={progressStyle}
         />
       )}
     </div>
