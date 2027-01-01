@@ -25,6 +25,8 @@ import {
   TrashIcon,
 } from '@ui/index';
 
+import { NO_JOINS, type PickedJoins } from '../utils/pickedJoinUtils';
+
 import { ThreadToggle } from './ThreadToggle';
 import { TickBox } from './TickBox';
 
@@ -57,6 +59,7 @@ export interface SessionListRowProps {
   // Position in the list, for the staggered arrival; parts arrive with their head.
   readonly index?: number;
   readonly context: SessionRowContext;
+  readonly joins?: PickedJoins;
 }
 
 const styles = stylex.create({
@@ -104,7 +107,10 @@ const styles = stylex.create({
     minHeight: '3.125rem',
   },
   part: {
-    borderTopColor: colors.border,
+    borderTopColor: {
+      'default': colors.border,
+      ':is([data-joins-above])': 'transparent',
+    },
     borderTopStyle: 'solid',
     borderTopWidth: {
       'default': 0,
@@ -113,7 +119,10 @@ const styles = stylex.create({
     paddingInlineStart: '1.5rem',
   },
   active: {
-    backgroundColor: colors.accent,
+    backgroundColor: {
+      'default': colors.accent,
+      ':is([data-whole-thread-picked] *)': 'transparent',
+    },
   },
   edge: {
     '::before': {
@@ -131,21 +140,19 @@ const styles = stylex.create({
   picked: {
     borderEndEndRadius: {
       'default': null,
-      ':has(+ [data-picked], + li > ul > [data-picked]:first-child)': 0,
-      ':is(li:has(+ [data-picked], + li > ul > [data-picked]:first-child) > ul > :last-child)': 0,
+      ':is([data-joins-below])': 0,
     },
     borderEndStartRadius: {
       'default': null,
-      ':has(+ [data-picked], + li > ul > [data-picked]:first-child)': 0,
-      ':is(li:has(+ [data-picked], + li > ul > [data-picked]:first-child) > ul > :last-child)': 0,
+      ':is([data-joins-below])': 0,
     },
     borderStartEndRadius: {
       'default': null,
-      ':is([data-picked] + *, [data-picked] + li > ul > :first-child, li:has(> ul > [data-picked]:last-child) + *)': 0,
+      ':is([data-joins-above])': 0,
     },
     borderStartStartRadius: {
       'default': null,
-      ':is([data-picked] + *, [data-picked] + li > ul > :first-child, li:has(> ul > [data-picked]:last-child) + *)': 0,
+      ':is([data-joins-above])': 0,
     },
     marginBlock: 0,
   },
@@ -264,6 +271,7 @@ export const SessionListRow: FC<SessionListRowProps> = ({
   continuation,
   index = 0,
   context,
+  joins = NO_JOINS,
 }) => {
   const { t, i18n } = useTranslation('sidebar');
   const { session } = row;
@@ -292,6 +300,8 @@ export const SessionListRow: FC<SessionListRowProps> = ({
   return (
     <motion.li
       data-picked={selection.active && picked !== false ? '' : undefined}
+      data-joins-above={joins.above.has(row) ? '' : undefined}
+      data-joins-below={joins.below.has(row) ? '' : undefined}
       {...arriveInSequence(index)}
       {...stylex.props(
         styles.row,

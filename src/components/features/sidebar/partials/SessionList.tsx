@@ -22,6 +22,7 @@ import {
   SearchIcon,
 } from '@ui/index';
 
+import { pickedJoins } from '../utils/pickedJoinUtils';
 import { groupThreadRuns, type SessionRow } from '../utils/sessionThreadUtils';
 
 import { SessionListRow, type SessionRowContext } from './SessionListRow';
@@ -138,6 +139,11 @@ export const SessionList: FC<SessionListProps> = ({
   const { t } = useTranslation('sidebar');
 
   const listed = status === 'ready' && scoped;
+
+  const isPicked = (row: SessionRow): boolean => {
+    return context.selection.active && context.selection.stateOf(row.sessions) !== false;
+  };
+
   const noneMatch = listed && visible === 0 && (total > 0 || filtering);
 
   return (
@@ -159,6 +165,7 @@ export const SessionList: FC<SessionListProps> = ({
             opacity: 0,
           };
           const inGroup = group.rows.flatMap(sessionsOf);
+          const joins = pickedJoins(group.rows, isPicked);
           return (
             <Fragment key={group.bucket}>
               <li {...stylex.props(styles.head, headMarker)}>
@@ -210,6 +217,7 @@ export const SessionList: FC<SessionListProps> = ({
                                   head={head}
                                   parts={parts}
                                   context={context}
+                                  joins={joins}
                                   collapse={collapse}
                                 />
                               )
@@ -220,6 +228,7 @@ export const SessionList: FC<SessionListProps> = ({
                                   continuation={false}
                                   index={index}
                                   context={context}
+                                  joins={joins}
                                 />
                               );
                         })}
