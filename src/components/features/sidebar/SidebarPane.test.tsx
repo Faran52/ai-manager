@@ -1186,7 +1186,10 @@ describe('SidebarPane session groups', () => {
     const loginFixText = screen.getByText('Login fix');
     expect(loginFixText).toBeDefined();
 
-    const header = screen.getByRole('button', { expanded: true });
+    const header = screen.getByRole('button', {
+      name: /^(?:Today|This week|Earlier)/u,
+      expanded: true,
+    });
 
     await userEvent.click(header);
 

@@ -121,7 +121,7 @@ every tone sits on one hue line (red, red plus four, red plus nine).
 The drawer being lighter than the canvas is the one place this app departs from its reference. The
 reference holds rows in its drawer; this app holds cards, and a card sharing the drawer's exact
 value disappeared into it, so the card takes the next step up. The fill alone separates it: a project card has no border, and the
-selected one is told by its accent fill. It opens only where there is more than one agent to choose.
+selected one is told by its accent fill. It opens on its agents, a single one included.
 
 ### The text ramp
 
@@ -147,9 +147,8 @@ normally seen. These never move with the accent. `--ok` is teal even when the ac
 ### Flat or glass
 
 `[data-look]` on the root picks one of two materials, and flat is the default. In glass, the accent
-washes the canvas and **the chrome takes the glass while the content stays solid**: the title bar, the
-rail and the sidebar columns let the wash through, menus and dialogs blur what is behind them, and
-the transcript, the reports and the settings rows keep an opaque surface because they are read.
+washes the canvas from one side to the other and **every pane lets it through**: the title bar, the
+rail, the sidebar columns and the view beside them. Menus and dialogs blur what is behind them.
 
 `look.css` carries it, and none of it does anything in flat. The title bar (`data-app-header`) and the
 rail (`data-nav-rail`) are panes by their own attribute. Every window is a canvas, Settings and About

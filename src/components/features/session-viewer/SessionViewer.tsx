@@ -20,7 +20,6 @@ import {
 import {
   messageFiltersStorageKey,
 } from '@config/storageKeys';
-import { colors } from '@styles/tokens.stylex';
 
 import {
   AlertIcon,
@@ -95,7 +94,6 @@ const styles = stylex.create({
     minWidth: 0,
     minHeight: 0,
     overflow: 'hidden',
-    backgroundColor: colors.background,
   },
   nothing: {
     display: 'flex',

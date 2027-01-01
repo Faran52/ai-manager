@@ -222,7 +222,7 @@ describe('ProjectTree', () => {
     expect(rest.textContent).not.toContain('selected');
   });
 
-  test('lists the agents of the selected project, and only where there is a choice', async () => {
+  test('lists the agents of the selected project, a single one included', async () => {
     const codexProject: ProjectSummary = {
       ...PROJECT,
       agent: 'codex',
@@ -261,8 +261,8 @@ describe('ProjectTree', () => {
     rerender(<ProjectTree {...base} selectedProject={PROJECT} />);
 
     await waitFor(() => {
-      const single = document.querySelector('[data-project-navigator] button[aria-pressed]');
-      expect(single).toBeNull();
+      const single = document.querySelectorAll('[data-project-navigator] [data-open] button[aria-pressed]');
+      expect(single).toHaveLength(1);
     });
   });
 

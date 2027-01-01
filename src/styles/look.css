@@ -2,7 +2,8 @@
   background-color: var(--glass-canvas);
   background-image:
     radial-gradient(60rem 40rem at 0% 0%, color-mix(in oklab, var(--primary) var(--glass-wash), transparent), transparent),
-    radial-gradient(50rem 36rem at 30% 100%, color-mix(in oklab, var(--primary) var(--glass-wash), transparent), transparent);
+    radial-gradient(50rem 36rem at 30% 100%, color-mix(in oklab, var(--primary) var(--glass-wash), transparent), transparent),
+    radial-gradient(70rem 50rem at 100% 40%, color-mix(in oklab, var(--primary) calc(var(--glass-wash) * 0.7), transparent), transparent);
 }
 
 /* Only the wash is behind a pane, and a blurred gradient is the same gradient: no backdrop filter. */

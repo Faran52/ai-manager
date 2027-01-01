@@ -22,7 +22,7 @@ export interface TurnActionsProps {
 const styles = stylex.create({
   actions: {
     borderRadius: radii.lg,
-    backgroundColor: colors.background,
+    backgroundColor: colors.popover,
     display: 'flex',
     insetInlineEnd: 0,
     opacity: {

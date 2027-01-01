@@ -216,6 +216,7 @@ export const HistoryAppView: FC = () => {
             />
             <motion.div
               key={view}
+              data-glass-pane
               {...stylex.props(styles.pane)}
               initial={initial}
               animate={animate}

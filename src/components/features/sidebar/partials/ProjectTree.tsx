@@ -215,7 +215,7 @@ export const ProjectTree: FC<ProjectTreeProps> = ({
                   onSelectProject(primaryBranch.source);
                 }}
               >
-                {showActivity && group.agents.length > 1
+                {showActivity
                   ? group.agents
                       .map((branch) => {
                         const selected = selectedProject?.agent === branch.agent

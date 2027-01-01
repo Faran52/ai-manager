@@ -27,7 +27,7 @@ export interface ScopeRowProps {
   // Already showing exactly this, so a click has nothing to select and folds instead.
   readonly settled: boolean;
   readonly onSelect: () => void;
-  // The agents under it. Left out when there is no choice to offer.
+  // The agents under it.
   readonly children?: ReactNode;
 }
 
