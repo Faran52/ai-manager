@@ -32,14 +32,10 @@ const pathsOf = (sessions: readonly SessionSummary[]): readonly string[] => {
     });
 };
 
-/*
- * Selection mode over the session list, with Escape to leave it. `paused` holds
- * Escape back while a dialog above the list owns that key.
- */
+// Selection mode over the session list, with Escape to leave it.
 export const useSessionSelection = (
   visibleSessions: readonly SessionSummary[],
   openFilePath: string | null,
-  paused: boolean,
 ): SessionSelection => {
   const [active, setActive] = useState(false);
   const [selectedPaths, setSelectedPaths] = useState<readonly string[]>([]);
@@ -113,25 +109,25 @@ export const useSessionSelection = (
   };
 
   useEffect(() => {
-    if (!active || paused) {
+    if (!active) {
       return undefined;
     }
 
     const cancel = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         setActive(false);
         setSelectedPaths([]);
         setAnchor(null);
       }
     };
 
-    // Capturing, so the Escape that shuts a dialog is over before this one listens.
-    window.addEventListener('keydown', cancel, true);
+    // Not capturing: a menu or dialog above the list marks the Escape it takes first.
+    window.addEventListener('keydown', cancel);
 
     return () => {
-      window.removeEventListener('keydown', cancel, true);
+      window.removeEventListener('keydown', cancel);
     };
-  }, [active, paused]);
+  }, [active]);
 
   const sessionSelection: SessionSelection = {
     active,

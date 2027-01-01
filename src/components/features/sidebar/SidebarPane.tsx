@@ -121,8 +121,7 @@ export const SidebarPane: FC<SidebarPaneProps> = ({
   const [menuTarget, setMenuTarget] = useState<SidebarMenuTarget | null>(null);
   const [copiedLabel, setCopiedLabel] = useState('');
   const [projectDeletion, setProjectDeletion] = useState<ProjectDeletion | null>(null);
-  // Escape belongs to the delete dialog while it is up, not to selection mode.
-  const selection = useSessionSelection(filters.visibleSessions, selectedFilePath, deleting.length > 0);
+  const selection = useSessionSelection(filters.visibleSessions, selectedFilePath);
 
   // "All Projects" plus one report agent scopes the session list the same way
   // a single project does; only picking neither leaves it unscoped.

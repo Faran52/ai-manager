@@ -52,7 +52,7 @@ const Harness: FC<HarnessProps> = ({
   ...overrides
 }) => {
   const filters = useSessionFilters(sessions, NOW);
-  const selection = useSessionSelection(filters.visibleSessions, null, false);
+  const selection = useSessionSelection(filters.visibleSessions, null);
 
   return (
     <SessionsColumn

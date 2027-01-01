@@ -15,10 +15,6 @@ import { useSessionSelection } from './useSessionSelection';
 
 import type { SessionSummary } from '@services/history/historyService';
 
-interface PausedProps {
-  readonly paused: boolean;
-}
-
 interface OpenProps {
   readonly open: string | null;
 }
@@ -55,7 +51,7 @@ const OPEN_ON_THIRD: OpenProps = { open: '/r/c.jsonl' };
 describe('useSessionSelection', () => {
   test('takes what is given as one, and lets it go once all of it is picked', () => {
     const { result } = renderHook(() => {
-      return useSessionSelection(ALL, null, false);
+      return useSessionSelection(ALL, null);
     });
 
     act(() => {
@@ -103,7 +99,7 @@ describe('useSessionSelection', () => {
       third,
     ] = rows;
     const { result, rerender } = renderHook(({ open }: OpenProps) => {
-      return useSessionSelection(ALL, open, false);
+      return useSessionSelection(ALL, open);
     }, { initialProps: OPEN_ON_THIRD });
 
     if (first == null || second == null || third == null) {
@@ -145,7 +141,7 @@ describe('useSessionSelection', () => {
 
   test('never acts on a row the filter has hidden', () => {
     const { result, rerender } = renderHook(({ visible }: VisibleProps) => {
-      return useSessionSelection(visible, null, false);
+      return useSessionSelection(visible, null);
     }, { initialProps: { visible: ALL } });
 
     act(() => {
@@ -157,22 +153,20 @@ describe('useSessionSelection', () => {
     expect(result.current.selectedSessions).toEqual([FIRST]);
   });
 
-  test('leaves on Escape unless a dialog above it holds the key', () => {
-    const { result, rerender } = renderHook(({ paused }: PausedProps) => {
-      return useSessionSelection(ALL, null, paused);
-    }, { initialProps: { paused: true } });
+  test('leaves on Escape alone', () => {
+    const { result } = renderHook(() => {
+      return useSessionSelection(ALL, null);
+    });
 
     act(() => {
       result.current.enter();
     });
 
     act(() => {
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(window, { key: 'Enter' });
     });
 
     expect(result.current.active).toBe(true);
-
-    rerender({ paused: false });
 
     act(() => {
       fireEvent.keyDown(window, { key: 'Escape' });

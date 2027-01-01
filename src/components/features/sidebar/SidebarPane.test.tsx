@@ -39,7 +39,13 @@ import type {
 } from 'react';
 import type { ProjectScope } from './partials';
 
-type PaneProps = Omit<SidebarPaneProps, 'scope' | 'mutations' | 'requests'> & ProjectScope & SidebarMutations;
+interface OpenChatProps {
+  // The chat on show asks for its own new name from outside the pane.
+  readonly openChat?: SessionSummary;
+}
+
+type PaneProps = Omit<SidebarPaneProps, 'scope' | 'mutations' | 'requests'>
+  & ProjectScope & SidebarMutations & OpenChatProps;
 
 const render = (ui: ReactElement): ReturnType<typeof rtlRender> => {
   return rtlRender(<ToastProvider>{ui}</ToastProvider>);
@@ -60,6 +66,7 @@ const Pane: FC<PaneProps> = ({
   onDeleteProject,
   onRenameSession,
   onDeleteSessions,
+  openChat,
   ...rest
 }) => {
   const scope: ProjectScope = {
@@ -78,12 +85,24 @@ const Pane: FC<PaneProps> = ({
   };
 
   return (
-    <SidebarPane
-      {...rest}
-      scope={scope}
-      mutations={mutations}
-      requests={requests}
-    />
+    <>
+      <SidebarPane
+        {...rest}
+        scope={scope}
+        mutations={mutations}
+        requests={requests}
+      />
+      {openChat != null && (
+        <button
+          type="button"
+          onClick={() => {
+            requests.onRename(openChat);
+          }}
+        >
+          Name the open chat
+        </button>
+      )}
+    </>
   );
 };
 
@@ -1663,6 +1682,117 @@ describe('SidebarPane view scope', () => {
 
     const thirdOrder = order();
     expect(thirdOrder).toBe('early-first');
+  });
+});
+
+describe('SidebarPane and Escape while chats are picked', () => {
+  const chat = session('a', 'Login fix');
+
+  const pickOne = async (onDeleteSessions = base.onDeleteSessions): Promise<void> => {
+    const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+    const sessions: ComponentProps<typeof Pane>['sessions'] = [chat, session('b', 'Parser work')];
+
+    render(
+      <Pane
+        {...base}
+        projects={projects}
+        sessions={sessions}
+        openChat={chat}
+        onDeleteSessions={onDeleteSessions}
+      />,
+    );
+
+    fireEvent.contextMenu(screen.getByText('Login fix'));
+    await chooseRow('Select');
+    await screen.findByText('1 selected');
+  };
+
+  const openProjectMenu = (): void => {
+    fireEvent.contextMenu(screen.getByText('webapp'));
+  };
+
+  const press = async (name: string): Promise<void> => {
+    await userEvent.click(screen.getByRole('button', { name }));
+  };
+
+  test.each([
+    [
+      'the context menu of a project',
+      'menu',
+      openProjectMenu,
+    ],
+    [
+      'the funnel menu',
+      'menu',
+      async () => {
+        await press('Filter and sort projects');
+      },
+    ],
+    [
+      'the rename dialog',
+      'dialog',
+      async () => {
+        await press('Name the open chat');
+      },
+    ],
+    [
+      'the delete dialog of the picked chats',
+      'alertdialog',
+      async () => {
+        await press('Delete 1');
+      },
+    ],
+    [
+      'the delete dialog of a project',
+      'alertdialog',
+      async () => {
+        openProjectMenu();
+        await chooseRow('Delete project chats');
+      },
+    ],
+  ] as const)('shuts %s first, and ends picking on the next press', async (_, role, open) => {
+    await pickOne();
+    await open();
+    await screen.findByRole(role);
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => {
+      const layer = screen.queryByRole(role);
+      expect(layer).toBeNull();
+    });
+
+    const stillPicked = screen.queryByText('1 selected');
+    expect(stillPicked).not.toBeNull();
+
+    await userEvent.keyboard('{Escape}');
+
+    const pickedAfter = screen.queryByText('1 selected');
+    expect(pickedAfter).toBeNull();
+  });
+
+  test('keeps the picks while a delete that cannot be called off is under way', async () => {
+    await pickOne(() => {
+      return new Promise(() => {
+        return undefined;
+      });
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 1' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Delete/u }));
+    await userEvent.keyboard('{Escape}');
+
+    const stillPicked = screen.queryByText('1 selected');
+    expect(stillPicked).not.toBeNull();
+  });
+
+  test('ends picking from the search field, which has no use for the key', async () => {
+    await pickOne();
+    await userEvent.click(screen.getByRole('textbox', { name: /chats/iu }));
+    await userEvent.keyboard('{Escape}');
+
+    const picked = screen.queryByText('1 selected');
+    expect(picked).toBeNull();
   });
 });
 
