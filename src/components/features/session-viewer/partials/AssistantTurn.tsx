@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
+
 import { agentBadgeLabel, type AgentId } from '@config/agents';
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { EyeSlashIcon } from '@ui/index';
 
@@ -12,6 +15,7 @@ import { ThinkingCard } from './ThinkingCard';
 import { ToolRun } from './ToolRun';
 import { TurnActions } from './TurnActions';
 import { TurnFrame } from './TurnFrame';
+import { TurnPart } from './TurnPart';
 import { TurnText } from './TurnText';
 
 import type {
@@ -31,6 +35,20 @@ export interface AssistantTurnProps {
   readonly hiddenCount?: number;
   readonly showHeader?: boolean;
 }
+
+const styles = stylex.create({
+  hidden: {
+    gap: '0.375rem',
+    alignItems: 'center',
+    color: `color-mix(in oklab, ${colors.mutedForeground} 80%, transparent)`,
+    display: 'flex',
+    fontSize: textSizes.body,
+  },
+  hiddenIcon: {
+    width: '0.75rem',
+    height: '0.75rem',
+  },
+});
 
 export const AssistantTurn: FC<AssistantTurnProps> = ({
   entry,
@@ -64,7 +82,7 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
             onToggleRaw={toggleRaw}
           />
         )}
-        <div className="space-y-2">
+        <div>
           {entry.blocks.length > 0 && showHeader && (
             <MessageHeader
               roleKey="assistant"
@@ -83,11 +101,9 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
 
               if (part.kind === 'calls') {
                 return (
-                  <ToolRun
-                    key={key}
-                    calls={part.calls}
-                    outcomeFor={outcomeFor}
-                  />
+                  <TurnPart key={key}>
+                    <ToolRun calls={part.calls} outcomeFor={outcomeFor} />
+                  </TurnPart>
                 );
               }
 
@@ -96,27 +112,23 @@ export const AssistantTurn: FC<AssistantTurnProps> = ({
               switch (block.blockType) {
                 case 'text':
                   return (
-                    <TurnText
-                      key={key}
-                      text={block.text}
-                      raw={raw}
-                      trusted
-                    />
+                    <TurnPart key={key}>
+                      <TurnText
+                        text={block.text}
+                        raw={raw}
+                        trusted
+                      />
+                    </TurnPart>
                   );
                 case 'thinking':
-                  return <ThinkingCard key={key} thinking={block.thinking} />;
+                  return <TurnPart key={key}><ThinkingCard thinking={block.thinking} /></TurnPart>;
                 case 'redacted':
-                  return <ThinkingCard key={key} thinking="[redacted]" />;
+                  return <TurnPart key={key}><ThinkingCard thinking="[redacted]" /></TurnPart>;
               }
             })}
           {hiddenCount > 0 && (
-            <p
-              className="
-                flex items-center gap-1.5 text-body text-muted-foreground/80
-              "
-              data-hidden-blocks
-            >
-              <EyeSlashIcon className="size-3" />
+            <p data-hidden-blocks {...stylex.props(styles.hidden)}>
+              <EyeSlashIcon {...stylex.props(styles.hiddenIcon)} />
               {t('hiddenBlocks', { count: hiddenCount })}
             </p>
           )}

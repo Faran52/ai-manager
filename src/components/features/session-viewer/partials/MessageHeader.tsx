@@ -1,11 +1,20 @@
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@utils/cnUtils';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  fonts,
+  textSizes,
+} from '@styles/tokens.stylex';
+
 import {
   formatClock,
   formatCost,
   formatDateTime,
 } from '@utils/formatUtils';
+
+import { AgentDot, ScreenReaderText } from '@ui/index';
 
 import type { AgentId } from '@config/agents';
 import type { TokenUsage } from '@services/history/historyService';
@@ -24,6 +33,36 @@ export interface MessageHeaderProps {
   readonly usage?: TokenUsage | undefined;
   readonly costUsd?: number | undefined;
 }
+
+const styles = stylex.create({
+  header: {
+    gap: '0.5rem',
+    alignItems: 'center',
+    color: colors.mutedForeground,
+    display: 'flex',
+    fontSize: textSizes.body,
+    marginBottom: { 'default': '0.5rem', ':last-child': 0 },
+  },
+  name: {
+    color: colors.foreground,
+    fontWeight: 600,
+  },
+  branch: {
+    borderRadius: '9999px',
+    paddingBlock: '0.125rem',
+    paddingInline: '0.375rem',
+    backgroundColor: `color-mix(in oklab, ${colors.warn} 15%, transparent)`,
+    color: colors.warn,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+  },
+  model: {
+    fontSize: textSizes.figure,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+  },
+});
 
 // The full model id is long enough to crowd the row, and the family is the part being scanned for.
 const shortModel = (model: string): string => {
@@ -71,40 +110,36 @@ export const MessageHeader: FC<MessageHeaderProps> = ({
     return t(key, { count });
   });
 
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-2 text-body text-muted-foreground',
-        agent == null && !sidechain && 'sr-only',
-      )}
-      data-message-header
-    >
-      {agent != null && (
-        <span
-          className="agent-dot size-1.5 shrink-0 rounded-full"
-          data-agent={agent}
-          aria-hidden="true"
-        />
-      )}
-      <span className="font-semibold text-foreground">{name ?? t(roleKey)}</span>
+  const speaker = (
+    <>
+      <span {...stylex.props(styles.name)}>{name ?? t(roleKey)}</span>
+      {' '}
       {readable && (
         <time dateTime={timestamp} title={formatDateTime(timestampMs)}>
           {formatClock(timestampMs)}
         </time>
       )}
+    </>
+  );
+
+  if (agent == null && !sidechain) {
+    return <ScreenReaderText>{speaker}</ScreenReaderText>;
+  }
+
+  return (
+    <div data-message-header {...stylex.props(styles.header)}>
+      {agent != null && <AgentDot agent={agent} />}
+      {speaker}
       {sidechain && (
-        <span className="
-          rounded-full bg-warn/15 px-1.5 py-0.5 font-mono text-figure text-warn
-        "
-        >
+        <span {...stylex.props(styles.branch)}>
           {t('branch')}
         </span>
       )}
       {model != null && (
         <span
-          className="truncate text-figure"
           title={details.length > 0 ? `${model} · ${details}` : model}
           data-message-model
+          {...stylex.props(styles.model)}
         >
           {shortModel(model)}
         </span>

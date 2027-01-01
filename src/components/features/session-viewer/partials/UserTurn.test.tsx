@@ -187,10 +187,9 @@ describe('UserTurn dim meta turns', () => {
       />,
     );
 
-    const closest = screen.getByText('echo text').closest('.text-muted-foreground');
-    expect(closest).not.toBeNull();
-    const userTurnMeta = document.querySelector('[data-user-turn][data-meta="true"]');
-    expect(userTurnMeta).not.toBeNull();
+    const closest = screen.getByText('echo text').closest('[data-user-turn]');
+    const meta = closest?.getAttribute('data-meta');
+    expect(meta).toBe('true');
   });
 });
 
@@ -219,7 +218,7 @@ test('shows a screenshot pasted into the turn', () => {
   const lookAtThisText = screen.getByText('look at this');
   expect(lookAtThisText).toBeDefined();
 
-  const attribute = document.querySelector('[data-user-images] img')?.getAttribute('src');
+  const attribute = document.querySelector('[data-user-turn] img')?.getAttribute('src');
 
   expect(attribute)
     .toBe('data:image/png;base64,QUJD');

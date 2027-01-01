@@ -1,8 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
 import { Disclosure } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { DocumentInIcon, TerminalIcon } from '@ui/index';
 
@@ -15,6 +21,7 @@ import { OutcomeImages } from './OutcomeImages';
 import { ToolOutput } from './ToolOutput';
 import { TurnActions } from './TurnActions';
 import { TurnFrame } from './TurnFrame';
+import { TurnPart } from './TurnPart';
 import { TurnText } from './TurnText';
 
 import type { ToolOutcome, UserTurnEntry } from '@services/history/historyService';
@@ -28,6 +35,41 @@ export interface UserTurnProps {
 }
 
 const DEFAULT_CONTENT = defaultMessageFilters().content;
+
+const styles = stylex.create({
+  command: {
+    gap: '0.25rem',
+    alignItems: 'center',
+    marginBottom: { 'default': '0.5rem', ':last-child': 0 },
+    paddingBlock: '0.25rem',
+    paddingInline: '0.5rem',
+    borderRadius: radii.md,
+    color: colors.primary,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.body,
+    backgroundColor: `color-mix(in oklab, ${colors.primary} 10%, transparent)`,
+    display: 'inline-flex',
+  },
+  icon: {
+    flexShrink: 0,
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  context: {
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    backgroundColor: `color-mix(in oklab, ${colors.muted} 40%, transparent)`,
+  },
+  contextBody: {
+    paddingBlock: '0.5rem',
+    paddingInline: '0.75rem',
+    borderTopColor: colors.border,
+    borderTopStyle: 'solid',
+    borderTopWidth: '1px',
+  },
+});
 
 export const UserTurn: FC<UserTurnProps> = ({
   entry,
@@ -56,7 +98,7 @@ export const UserTurn: FC<UserTurnProps> = ({
             onToggleRaw={toggleRaw}
           />
         )}
-        <div className="space-y-2">
+        <div>
           {showHeader && (
             <MessageHeader
               roleKey="user"
@@ -65,47 +107,42 @@ export const UserTurn: FC<UserTurnProps> = ({
             />
           )}
           {filters.commands && entry.command != null && (
-            <span className="
-              inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1
-              font-mono text-body text-primary
-            "
-            >
-              <TerminalIcon className="size-3.5" />
+            <span {...stylex.props(styles.command)}>
+              <TerminalIcon {...stylex.props(styles.icon)} />
               {entry.command}
             </span>
           )}
           {filters.text && entry.text.length > 0 && (
-            <div className={cn(entry.meta
-              ? 'text-muted-foreground'
-              : 'text-foreground')}
-            >
+            <TurnPart quiet={entry.meta}>
               <TurnText text={entry.text} raw={raw} />
-            </div>
+            </TurnPart>
           )}
           {images.length > 0 && (
-            <div data-user-images>
+            <TurnPart>
               <OutcomeImages images={images} />
-            </div>
+            </TurnPart>
           )}
           {injectedText != null && (
-            <Disclosure
-              lazy
-              size="sm"
-              className="rounded-lg border border-border bg-muted/40"
-              summary={(
-                <>
-                  <DocumentInIcon className="size-3.5 shrink-0" />
-                  <span>{t('injectedContext')}</span>
-                </>
-              )}
-            >
-              <div className="border-t border-border px-3 py-2">
-                <InjectedContextBody text={injectedText} />
-              </div>
-            </Disclosure>
+            <TurnPart>
+              <Disclosure
+                lazy
+                size="sm"
+                summary={(
+                  <>
+                    <DocumentInIcon {...stylex.props(styles.icon)} />
+                    <span>{t('injectedContext')}</span>
+                  </>
+                )}
+                {...stylex.props(styles.context)}
+              >
+                <div {...stylex.props(styles.contextBody)}>
+                  <InjectedContextBody text={injectedText} />
+                </div>
+              </Disclosure>
+            </TurnPart>
           )}
           {filters.tools && orphans.length > 0 && (
-            <div className="space-y-2">
+            <TurnPart>
               {orphans
                 .map((outcome) => {
                   if (outcome.text == null) {
@@ -113,14 +150,12 @@ export const UserTurn: FC<UserTurnProps> = ({
                   }
 
                   return (
-                    <ToolOutput
-                      key={outcome.toolUseId}
-                      label={t('result')}
-                      text={outcome.text}
-                    />
+                    <TurnPart key={outcome.toolUseId}>
+                      <ToolOutput label={t('result')} text={outcome.text} />
+                    </TurnPart>
                   );
                 })}
-            </div>
+            </TurnPart>
           )}
         </div>
       </TurnFrame>

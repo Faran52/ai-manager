@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex';
+
+import { textSizes } from '@styles/tokens.stylex';
+
 import { hasMarkdownMarkup } from '@utils/markdownUtils';
 
 import { CodeLine, MarkdownText } from '@ui/index';
@@ -11,6 +15,14 @@ export interface TurnTextProps {
   readonly trusted?: boolean;
 }
 
+const styles = stylex.create({
+  plain: {
+    fontSize: textSizes.ui,
+    overflowWrap: 'anywhere',
+    whiteSpace: 'pre-wrap',
+  },
+});
+
 export const TurnText: FC<TurnTextProps> = ({
   text,
   raw,
@@ -22,5 +34,5 @@ export const TurnText: FC<TurnTextProps> = ({
 
   return trusted || hasMarkdownMarkup(text)
     ? <MarkdownText text={text} />
-    : <p dir="auto" className="text-ui wrap-anywhere whitespace-pre-wrap">{text}</p>;
+    : <p dir="auto" {...stylex.props(styles.plain)}>{text}</p>;
 };

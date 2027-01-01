@@ -1,6 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
 import { Clipboard, IconButton } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  motion,
+  radii,
+} from '@styles/tokens.stylex';
 
 import { CodeIcon } from '@ui/index';
 
@@ -12,6 +19,30 @@ export interface TurnActionsProps {
   readonly onToggleRaw: () => void;
 }
 
+const styles = stylex.create({
+  actions: {
+    borderRadius: radii.lg,
+    backgroundColor: colors.background,
+    display: 'flex',
+    insetInlineEnd: 0,
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(':hover')]: 1,
+      [stylex.when.ancestor(':focus-within')]: 1,
+    },
+    position: 'absolute',
+    transitionDuration: motion.fast,
+    transitionProperty: 'opacity',
+    transitionTimingFunction: motion.ease,
+    zIndex: 10,
+    top: '-0.25rem',
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+});
+
 // Out of the way until the turn is pointed at or tabbed into.
 export const TurnActions: FC<TurnActionsProps> = ({
   text,
@@ -21,15 +52,7 @@ export const TurnActions: FC<TurnActionsProps> = ({
   const { t } = useTranslation('common');
 
   return (
-    <div
-      className="
-        absolute inset-e-0 -top-1 z-10 flex rounded-lg bg-background opacity-0
-        transition-opacity
-        group-focus-within/turn:opacity-100
-        group-hover/turn:opacity-100
-      "
-      data-turn-actions
-    >
+    <div data-turn-actions {...stylex.props(styles.actions)}>
       <Clipboard
         value={text}
         copyLabel={t('copy')}
@@ -41,7 +64,7 @@ export const TurnActions: FC<TurnActionsProps> = ({
         onClick={onToggleRaw}
         size="sm"
       >
-        <CodeIcon className="size-3.5" />
+        <CodeIcon {...stylex.props(styles.icon)} />
       </IconButton>
     </div>
   );

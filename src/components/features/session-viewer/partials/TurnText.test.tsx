@@ -7,7 +7,7 @@ test('keeps the line breaks of a plain message', () => {
   render(<TurnText text={'one\ntwo'} raw={false} />);
 
   const text = screen.getByText(/one/u);
-  expect(text.className).toContain('whitespace-pre-wrap');
+  expect(text.textContent).toBe('one\ntwo');
 });
 
 test('draws a reply as Markdown, and shows its source on request', () => {

@@ -66,6 +66,7 @@ test('shortens the model and puts its usage in the title', () => {
   render(
     <MessageHeader
       roleKey="assistant"
+      agent="claude"
       timestamp="2026-06-01T14:32:00Z"
       model="openrouter/anthropic/claude-opus-5"
       usage={usage}
@@ -87,6 +88,7 @@ test('titles a model with no usage by its own name alone', () => {
   render(
     <MessageHeader
       roleKey="assistant"
+      agent="claude"
       timestamp="2026-06-01T14:32:00Z"
       model="opus"
     />,
@@ -107,6 +109,7 @@ test('leaves out a cost and cache that were never recorded', () => {
   render(
     <MessageHeader
       roleKey="assistant"
+      agent="claude"
       timestamp="2026-06-01T14:32:00Z"
       model="opus"
       usage={usage}
@@ -118,4 +121,21 @@ test('leaves out a cost and cache that were never recorded', () => {
 
   expect(title).not.toContain('cached');
   expect(title).not.toContain('$');
+});
+
+test('marks the agent of a reply, and nothing on your own message', () => {
+  const { rerender } = render(
+    <MessageHeader
+      roleKey="assistant"
+      agent="claude"
+      timestamp="whenever"
+    />,
+  );
+  const dot = document.querySelector('[data-message-header] [data-provider-dot]');
+  expect(dot?.getAttribute('data-agent')).toBe('claude');
+
+  rerender(<MessageHeader roleKey="user" timestamp="whenever" />);
+
+  const header = document.querySelector('[data-message-header]');
+  expect(header).toBeNull();
 });

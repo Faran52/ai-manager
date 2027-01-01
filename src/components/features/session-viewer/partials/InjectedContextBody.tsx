@@ -1,6 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
 import { Disclosure } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  fonts,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { MarkdownView } from '@ui/index';
 
@@ -14,7 +21,36 @@ export interface InjectedContextBodyProps {
   readonly text: string;
 }
 
-const LABEL_CLASS = 'text-eyebrow font-medium tracking-wide text-dim uppercase';
+const styles = stylex.create({
+  section: {
+    marginBottom: { 'default': '0.75rem', ':last-child': 0 },
+  },
+  label: {
+    color: colors.dim,
+    fontSize: textSizes.eyebrow,
+    fontWeight: 500,
+    letterSpacing: '0.025em',
+    marginBottom: '0.25rem',
+    textTransform: 'uppercase',
+  },
+  plugins: {
+    marginInlineStart: '-0.5rem',
+  },
+  count: {
+    color: colors.dim,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+  },
+  names: {
+    color: colors.mutedForeground,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.body,
+    paddingTop: '0.25rem',
+  },
+  pluginName: {
+    marginBottom: { 'default': '0.125rem', ':last-child': 0 },
+  },
+});
 
 /*
  * A known context shape splits into parts. Anything unrecognised goes to
@@ -29,10 +65,10 @@ export const InjectedContextBody: FC<InjectedContextBodyProps> = ({ text }) => {
   }
 
   return (
-    <div className="space-y-3">
+    <div>
       {parsed.instructions != null && (
-        <div className="space-y-1">
-          <p className={LABEL_CLASS}>{t('injectedInstructions')}</p>
+        <div {...stylex.props(styles.section)}>
+          <p {...stylex.props(styles.label)}>{t('injectedInstructions')}</p>
           <MarkdownView
             text={parsed.instructions}
             trusted
@@ -41,8 +77,8 @@ export const InjectedContextBody: FC<InjectedContextBodyProps> = ({ text }) => {
         </div>
       )}
       {parsed.environment != null && (
-        <div className="space-y-1">
-          <p className={LABEL_CLASS}>{t('injectedEnvironment')}</p>
+        <div {...stylex.props(styles.section)}>
+          <p {...stylex.props(styles.label)}>{t('injectedEnvironment')}</p>
           <RowsList rows={parsed.environment} />
         </div>
       )}
@@ -50,21 +86,18 @@ export const InjectedContextBody: FC<InjectedContextBodyProps> = ({ text }) => {
         <Disclosure
           lazy
           size="sm"
-          className="-ms-2"
           summary={(
             <>
               <span>{t('injectedPlugins')}</span>
-              <span className="font-mono text-figure text-dim">{parsed.plugins.length}</span>
+              <span {...stylex.props(styles.count)}>{parsed.plugins.length}</span>
             </>
           )}
+          {...stylex.props(styles.section, styles.plugins)}
         >
-          <ul className="
-            space-y-0.5 pt-1 font-mono text-body text-muted-foreground
-          "
-          >
+          <ul {...stylex.props(styles.names)}>
             {parsed.plugins
               .map((name) => {
-                return <li key={name}>{name}</li>;
+                return <li key={name} {...stylex.props(styles.pluginName)}>{name}</li>;
               })}
           </ul>
         </Disclosure>

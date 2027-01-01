@@ -29,4 +29,16 @@ test('renders todo statuses and active wording', () => {
   expect(shippingText).toBeDefined();
   const laterText = screen.getByText('later');
   expect(laterText).toBeDefined();
+
+  const ticks = screen
+    .getAllByRole('listitem')
+    .map((item) => {
+      return item.textContent.includes('✓');
+    });
+
+  expect(ticks).toEqual([
+    true,
+    false,
+    false,
+  ]);
 });

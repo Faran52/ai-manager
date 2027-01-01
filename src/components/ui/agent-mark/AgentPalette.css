@@ -1,14 +1,4 @@
 @layer components {
-  /* A bare dot in the agent's hue, for a meta line beside a name. The defaults
-     sit before the [data-agent] rules so a keyed agent still wins them. */
-  .agent-dot {
-    --agent-light: #52525b;
-    --agent-dark: #d4d4d8;
-
-    color: var(--agent-light);
-    background: currentcolor;
-  }
-
   [data-agent="claude"] {
     --agent-light: #0f766e;
     --agent-dark: #2f9e8f;
@@ -54,7 +44,6 @@
     color: var(--agent-light);
   }
 
-  .dark .agent-dot,
   .dark [data-provider-dot] {
     color: var(--agent-dark);
   }
