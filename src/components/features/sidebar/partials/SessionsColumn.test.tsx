@@ -175,6 +175,9 @@ describe('SessionsColumn', () => {
       onDeleteSessions,
     });
 
+    const boxes = screen.queryAllByRole('checkbox');
+    expect(boxes).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Select chats' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Session b' }));
     const oneChat = screen.getByText('1 selected');
     expect(oneChat).toBeDefined();

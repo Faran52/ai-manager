@@ -13,8 +13,6 @@ export interface TickBoxProps {
   readonly onToggle: (event: MouseEvent) => void;
   // Out of the tab order where the row beside it already answers the keyboard.
   readonly pointerOnly?: boolean;
-  // Seen only while the row or heading around it is pointed at or focused.
-  readonly quiet?: boolean;
 }
 
 const styles = stylex.create({
@@ -55,13 +53,6 @@ const styles = stylex.create({
     color: colors.primaryForeground,
     backgroundColor: colors.primary,
   },
-  quiet: {
-    opacity: {
-      default: 0,
-      [stylex.when.ancestor(':focus-within')]: 1,
-      [stylex.when.ancestor(':hover')]: 1,
-    },
-  },
   mark: {
     width: '0.75rem',
     height: '0.75rem',
@@ -73,7 +64,6 @@ export const TickBox: FC<TickBoxProps> = ({
   label,
   onToggle,
   pointerOnly = false,
-  quiet = false,
 }) => {
   const Mark = state === 'mixed' ? MinusIcon : CheckIcon;
 
@@ -85,7 +75,7 @@ export const TickBox: FC<TickBoxProps> = ({
       aria-label={label}
       tabIndex={pointerOnly ? -1 : undefined}
       onClick={onToggle}
-      {...stylex.props(styles.box, state !== false && styles.ticked, quiet && styles.quiet)}
+      {...stylex.props(styles.box, state !== false && styles.ticked)}
     >
       <Mark {...stylex.props(styles.mark)} />
     </button>

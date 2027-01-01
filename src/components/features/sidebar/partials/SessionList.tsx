@@ -68,6 +68,12 @@ const styles = stylex.create({
     paddingBlockEnd: '0.3125rem',
     paddingInline: '0.6875rem',
   },
+  // Held open outside selection mode, so entering it moves nothing.
+  slot: {
+    flexShrink: 0,
+    width: '1.125rem',
+    height: '1.125rem',
+  },
   heading: {
     display: 'flex',
     flexBasis: '0%',
@@ -109,8 +115,6 @@ const styles = stylex.create({
     paddingBlock: '1rem',
   },
 });
-
-const headMarker = stylex.defaultMarker();
 
 const BUCKET_LABEL: Record<RecencyBucket, string> = {
   today: 'recencyToday',
@@ -168,15 +172,18 @@ export const SessionList: FC<SessionListProps> = ({
           const joins = pickedJoins(group.rows, isPicked);
           return (
             <Fragment key={group.bucket}>
-              <li {...stylex.props(styles.head, headMarker)}>
-                <TickBox
-                  quiet={!context.selection.active}
-                  state={context.selection.stateOf(inGroup)}
-                  label={t('selectNamed', { title: t(BUCKET_LABEL[group.bucket]) })}
-                  onToggle={() => {
-                    context.selection.toggle(inGroup);
-                  }}
-                />
+              <li {...stylex.props(styles.head)}>
+                <span {...stylex.props(styles.slot)}>
+                  {context.selection.active && (
+                    <TickBox
+                      state={context.selection.stateOf(inGroup)}
+                      label={t('selectNamed', { title: t(BUCKET_LABEL[group.bucket]) })}
+                      onToggle={() => {
+                        context.selection.toggle(inGroup);
+                      }}
+                    />
+                  )}
+                </span>
                 <button
                   type="button"
                   aria-expanded={!shut}

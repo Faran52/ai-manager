@@ -134,7 +134,37 @@ describe('SessionListRow', () => {
     expect(picked).toBe(marked);
   });
 
-  test('picks from its box or with a modifier, and reaches with Shift, without opening', () => {
+  test('shows its box only in selection mode, where it picks the row', () => {
+    const toggle = vi.fn();
+    const row = fixtureRow('a');
+
+    const list = (active: boolean): ReactElement => {
+      return (
+        <ul>
+          <SessionListRow
+            row={row}
+            continuation={false}
+            context={fixtureContext({
+              selection: fixtureSelection({
+                active,
+                toggle,
+              }),
+            })}
+          />
+        </ul>
+      );
+    };
+
+    const { rerender } = render(list(false));
+    const hidden = screen.queryByRole('checkbox');
+    expect(hidden).toBeNull();
+
+    rerender(list(true));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Session a' }));
+    expect(toggle).toHaveBeenCalledWith(row.sessions);
+  });
+
+  test('picks with a modifier, and reaches with Shift, without opening', () => {
     const toggle = vi.fn();
     const onExtendSelection = vi.fn();
     const onSelect = vi.fn();
@@ -155,10 +185,9 @@ describe('SessionListRow', () => {
     );
 
     const button = screen.getByRole('button', { name: 'Session a' });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Session a' }));
     fireEvent.click(button, { metaKey: true });
     fireEvent.click(button, { ctrlKey: true });
-    expect(toggle).toHaveBeenCalledTimes(3);
+    expect(toggle).toHaveBeenCalledTimes(2);
     expect(toggle).toHaveBeenCalledWith(row.sessions);
 
     fireEvent.click(button, { shiftKey: true });

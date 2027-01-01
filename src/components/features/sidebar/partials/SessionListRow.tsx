@@ -162,14 +162,6 @@ const styles = stylex.create({
     placeItems: 'center',
     width: '1.125rem',
   },
-  dot: {
-    display: 'grid',
-    gridColumnStart: 1,
-    gridRowStart: 1,
-  },
-  gone: {
-    opacity: 0,
-  },
   givesWay: {
     opacity: {
       default: null,
@@ -312,18 +304,18 @@ export const SessionListRow: FC<SessionListRowProps> = ({
       )}
     >
       <span {...stylex.props(styles.slot)}>
-        <span {...stylex.props(styles.dot, selection.active ? styles.gone : styles.givesWay)}>
-          <AgentDot agent={session.agent} />
-        </span>
-        <TickBox
-          pointerOnly
-          quiet={!selection.active}
-          state={picked}
-          label={t('selectNamed', { title: label })}
-          onToggle={(event) => {
-            act(event, false);
-          }}
-        />
+        {selection.active
+          ? (
+              <TickBox
+                pointerOnly
+                state={picked}
+                label={t('selectNamed', { title: label })}
+                onToggle={(event) => {
+                  act(event, false);
+                }}
+              />
+            )
+          : <AgentDot agent={session.agent} />}
       </span>
       <div {...stylex.props(styles.text)}>
         <button
