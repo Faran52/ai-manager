@@ -9,10 +9,12 @@ import { useTranslation } from 'react-i18next';
 import {
   Button,
   IconButton,
-  Input,
   SectionHeader,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { AnimatePresence, motion } from 'motion/react';
+
+import { textSizes } from '@styles/tokens.stylex';
 
 import { sessionLabel, type SessionSummary } from '@services/history/historyService';
 import { toggleInArray } from '@utils/arrayUtils';
@@ -34,6 +36,7 @@ import {
 } from '../utils/sessionThreadUtils';
 
 import { CollapsedStrip, type StripItem } from './CollapsedStrip';
+import { ColumnFilter } from './ColumnFilter';
 import { FoldingColumn } from './FoldingColumn';
 import { FunnelMenu } from './FunnelMenu';
 import { SessionList } from './SessionList';
@@ -63,6 +66,49 @@ export interface SessionsColumnProps {
   readonly onOpenMenu: (event: MouseEvent, row: SessionRow) => void;
   readonly onDeleteSessions: (sessions: readonly SessionSummary[]) => void;
 }
+
+const styles = stylex.create({
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  actions: {
+    display: 'flex',
+    gap: '0.25rem',
+    alignItems: 'center',
+  },
+  picking: {
+    display: 'flex',
+    flexShrink: 0,
+    gap: '0.625rem',
+    alignItems: 'center',
+    paddingBlockStart: '0.375rem',
+    paddingBlockEnd: '0',
+    paddingInlineStart: '1.1875rem',
+    paddingInlineEnd: '0.75rem',
+    minHeight: '2.75rem',
+  },
+  picked: {
+    overflow: 'hidden',
+    flexBasis: '0%',
+    flexGrow: 1,
+    fontSize: textSizes.ui,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 600,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    minWidth: 0,
+  },
+  bar: {
+    position: 'absolute',
+    insetInline: 0,
+    bottom: '0.875rem',
+    zIndex: 2,
+    display: 'flex',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  },
+});
 
 // A reduced-motion reader gets the end state with no travel, same as Disclosure.
 const INSTANT = { duration: 0 };
@@ -218,7 +264,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
     >
       {selection.active
         ? (
-            <div className="selection-head">
+            <div {...stylex.props(styles.picking)}>
               <TickBox
                 state={selection.stateOf(selection.visibleSessions)}
                 label={t('selectAllSessions')}
@@ -226,10 +272,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
                   selection.toggle(selection.visibleSessions);
                 }}
               />
-              <span className="
-                min-w-0 flex-1 truncate text-ui font-semibold tabular-nums
-              "
-              >
+              <span {...stylex.props(styles.picked)}>
                 {pickedCount === 0 ? t('selectAllSessions') : t('selectedCount', { count: pickedCount })}
               </span>
               <Button size="sm" onClick={selection.exit}>{t('selectionDone')}</Button>
@@ -237,19 +280,19 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
           )
         : (
             <SectionHeader
-              icon={<BubblesIcon className="size-3.5" />}
+              icon={<BubblesIcon {...stylex.props(styles.icon)} />}
               label={t('sessions')}
               count={sessions.length > 0 ? sessions.length : undefined}
               casing="plain"
               action={(
-                <span className="flex items-center gap-1">
+                <span {...stylex.props(styles.actions)}>
                   {selection.visibleSessions.length > 0 && (
                     <IconButton
                       label={t('selectSessions')}
                       onClick={selection.enter}
                       size="sm"
                     >
-                      <CheckCircleIcon className="size-3.5" />
+                      <CheckCircleIcon {...stylex.props(styles.icon)} />
                     </IconButton>
                   )}
                   <IconButton
@@ -257,22 +300,18 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
                     onClick={column.onClose}
                     size="sm"
                   >
-                    <SidebarLeftIcon className="size-3.5" />
+                    <SidebarLeftIcon {...stylex.props(styles.icon)} />
                   </IconButton>
                 </span>
               )}
             />
           )}
-      <div className="flex shrink-0 items-center gap-1.5 px-3 pb-2">
-        <Input
-          value={filters.text}
-          onValueChange={filters.setText}
-          label={t('filterSessions')}
-          hideLabel
-          placeholder={t('filterSessions')}
-          disabled={!scoped}
-          className="min-w-0 flex-1"
-        />
+      <ColumnFilter
+        label={t('filterSessions')}
+        value={filters.text}
+        onValueChange={filters.setText}
+        disabled={!scoped}
+      >
         <FunnelMenu
           label={t('filterAndSortSessions')}
           dateFilter={filters.dateFilter}
@@ -280,7 +319,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
           order={filters.order}
           onOrderChange={filters.setOrder}
         />
-      </div>
+      </ColumnFilter>
       <SessionList
         groups={groups}
         collapsedGroups={collapsedGroups}
@@ -301,7 +340,7 @@ export const SessionsColumn: FC<SessionsColumnProps> = ({
             animate={BAR_SHOWN}
             exit={BAR_AWAY}
             transition={collapse}
-            className="selection-float"
+            {...stylex.props(styles.bar)}
           >
             <SessionSelectionBar
               selectedCount={pickedCount}

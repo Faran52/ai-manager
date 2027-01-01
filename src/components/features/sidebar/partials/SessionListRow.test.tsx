@@ -91,6 +91,49 @@ describe('SessionListRow', () => {
     expect(bin).toBeNull();
   });
 
+  test.each([
+    [
+      true,
+      true,
+      true,
+    ],
+    [
+      true,
+      'mixed',
+      true,
+    ],
+    [
+      true,
+      false,
+      false,
+    ],
+    [
+      false,
+      true,
+      false,
+    ],
+  ] as const)('picking %s with its tick %s marks the row as picked: %s', (active, tick, marked) => {
+    const selection = fixtureSelection({
+      active,
+      stateOf: () => {
+        return tick;
+      },
+    });
+
+    render(
+      <ul>
+        <SessionListRow
+          row={fixtureRow('a')}
+          continuation={false}
+          context={fixtureContext({ selection })}
+        />
+      </ul>,
+    );
+
+    const picked = screen.getByRole('listitem').hasAttribute('data-picked');
+    expect(picked).toBe(marked);
+  });
+
   test('picks from its box or with a modifier, and reaches with Shift, without opening', () => {
     const toggle = vi.fn();
     const onExtendSelection = vi.fn();

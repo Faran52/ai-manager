@@ -1,19 +1,29 @@
 import { useTranslation } from 'react-i18next';
 
 import { IconButton } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
 import { agentBadgeLabel } from '@config/agents';
+import {
+  colors,
+  motion as timing,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import {
   projectKeyOf,
   sessionLabel,
   type SessionSummary,
 } from '@services/history/historyService';
-import { cn } from '@utils/cnUtils';
 import { formatTimeAgo } from '@utils/formatUtils';
 
-import { arriveInSequence, TrashIcon } from '@ui/index';
+import {
+  AgentDot,
+  arriveInSequence,
+  TrashIcon,
+} from '@ui/index';
 
 import { ThreadToggle } from './ThreadToggle';
 import { TickBox } from './TickBox';
@@ -48,6 +58,201 @@ export interface SessionListRowProps {
   readonly index?: number;
   readonly context: SessionRowContext;
 }
+
+const styles = stylex.create({
+  row: {
+    position: 'relative',
+    overflow: 'hidden',
+    display: 'flex',
+    gap: '0.625rem',
+    alignItems: 'center',
+    borderRadius: {
+      'default': '0.4375rem',
+      ':is([data-open-thread] *)': radii.sm,
+    },
+    marginBlock: {
+      'default': '0.125rem',
+      ':is([data-open-thread] *)': '0.0625rem',
+    },
+    outlineColor: {
+      'default': null,
+      ':has(button:focus-visible)': colors.ring,
+    },
+    outlineOffset: {
+      'default': null,
+      ':has(button:focus-visible)': '-2px',
+    },
+    outlineStyle: {
+      'default': null,
+      ':has(button:focus-visible)': 'solid',
+    },
+    outlineWidth: {
+      'default': null,
+      ':has(button:focus-visible)': '2px',
+    },
+    paddingBlock: '0.375rem',
+    paddingInline: '0.6875rem',
+    textAlign: 'start',
+    backgroundColor: {
+      'default': null,
+      ':hover': `color-mix(in srgb, ${colors.accent} 60%, transparent)`,
+    },
+    transitionDuration: timing.fast,
+    transitionProperty: 'color, background-color',
+    transitionTimingFunction: timing.ease,
+    width: '100%',
+    minHeight: '3.125rem',
+  },
+  part: {
+    borderTopColor: colors.border,
+    borderTopStyle: 'solid',
+    borderTopWidth: {
+      'default': 0,
+      ':is([data-open-thread] li + li)': '1px',
+    },
+    paddingInlineStart: '1.5rem',
+  },
+  active: {
+    backgroundColor: colors.accent,
+  },
+  edge: {
+    '::before': {
+      position: 'absolute',
+      insetBlock: '0.5625rem',
+      insetInlineStart: 0,
+      borderBottomRightRadius: '3px',
+      borderTopRightRadius: '3px',
+      content: '""',
+      backgroundColor: colors.primary,
+      width: '3px',
+    },
+  },
+  // Picked neighbours read as one block.
+  picked: {
+    borderEndEndRadius: {
+      'default': null,
+      ':has(+ [data-picked], + li > ul > [data-picked]:first-child)': 0,
+      ':is(li:has(+ [data-picked], + li > ul > [data-picked]:first-child) > ul > :last-child)': 0,
+    },
+    borderEndStartRadius: {
+      'default': null,
+      ':has(+ [data-picked], + li > ul > [data-picked]:first-child)': 0,
+      ':is(li:has(+ [data-picked], + li > ul > [data-picked]:first-child) > ul > :last-child)': 0,
+    },
+    borderStartEndRadius: {
+      'default': null,
+      ':is([data-picked] + *, [data-picked] + li > ul > :first-child, li:has(> ul > [data-picked]:last-child) + *)': 0,
+    },
+    borderStartStartRadius: {
+      'default': null,
+      ':is([data-picked] + *, [data-picked] + li > ul > :first-child, li:has(> ul > [data-picked]:last-child) + *)': 0,
+    },
+    marginBlock: 0,
+  },
+  slot: {
+    display: 'grid',
+    flexShrink: 0,
+    placeItems: 'center',
+    width: '1.125rem',
+  },
+  dot: {
+    display: 'grid',
+    gridColumnStart: 1,
+    gridRowStart: 1,
+  },
+  gone: {
+    opacity: 0,
+  },
+  givesWay: {
+    opacity: {
+      default: null,
+      [stylex.when.ancestor(':focus-within')]: 0,
+      [stylex.when.ancestor(':hover')]: 0,
+    },
+  },
+  text: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  title: {
+    '::after': {
+      position: 'absolute',
+      inset: 0,
+      content: '""',
+    },
+    'display': 'block',
+    'textAlign': 'start',
+    'width': '100%',
+  },
+  name: {
+    overflow: 'hidden',
+    display: 'block',
+    color: colors.foreground,
+    fontSize: '0.875rem',
+    fontWeight: 500,
+    lineHeight: '1.25rem',
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  meta: {
+    display: 'flex',
+    gap: '0.25rem',
+    alignItems: 'center',
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+    minWidth: 0,
+  },
+  agent: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  messages: {
+    flexShrink: 0,
+  },
+  project: {
+    overflow: 'hidden',
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    minWidth: 0,
+  },
+  end: {
+    display: 'grid',
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyItems: 'end',
+    minWidth: '1.75rem',
+  },
+  when: {
+    gridColumnStart: 1,
+    gridRowStart: 1,
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+    fontVariantNumeric: 'tabular-nums',
+    whiteSpace: 'nowrap',
+  },
+  bin: {
+    position: 'relative',
+    zIndex: 1,
+    gridColumnStart: 1,
+    gridRowStart: 1,
+    marginInlineEnd: '-0.375rem',
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(':focus-within')]: 1,
+      [stylex.when.ancestor(':hover')]: 1,
+    },
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+});
+
+const rowMarker = stylex.defaultMarker();
 
 // The Delete key on the row does the same, so the bin is for the pointer alone.
 const OUT_OF_TAB_ORDER = { tabIndex: -1 };
@@ -86,20 +291,23 @@ export const SessionListRow: FC<SessionListRowProps> = ({
 
   return (
     <motion.li
-      className={cn('sidebar-row', continuation && 'ps-6', highlighted && `
-        is-active
-      `)}
       data-picked={selection.active && picked !== false ? '' : undefined}
       {...arriveInSequence(index)}
+      {...stylex.props(
+        styles.row,
+        continuation && styles.part,
+        highlighted && styles.active,
+        highlighted && (selection.active ? styles.picked : styles.edge),
+        rowMarker,
+      )}
     >
-      <span className="sidebar-row-slot">
-        <span
-          className="agent-dot size-1.5 rounded-full"
-          data-agent={session.agent}
-          aria-hidden="true"
-        />
+      <span {...stylex.props(styles.slot)}>
+        <span {...stylex.props(styles.dot, selection.active ? styles.gone : styles.givesWay)}>
+          <AgentDot agent={session.agent} />
+        </span>
         <TickBox
           pointerOnly
+          quiet={!selection.active}
           state={picked}
           label={t('selectNamed', { title: label })}
           onToggle={(event) => {
@@ -107,7 +315,7 @@ export const SessionListRow: FC<SessionListRowProps> = ({
           }}
         />
       </span>
-      <div className="min-w-0 flex-1">
+      <div {...stylex.props(styles.text)}>
         <button
           type="button"
           onClick={(event) => {
@@ -131,30 +339,25 @@ export const SessionListRow: FC<SessionListRowProps> = ({
           aria-current={selection.active ? undefined : active}
           aria-pressed={selection.active ? picked : undefined}
           data-session-item={session.filePath}
-          className="block w-full text-start"
+          {...stylex.props(styles.title)}
         >
           <span
             dir="auto"
-            className="
-              block truncate foreign-line text-sm font-medium text-foreground
-            "
+            {...stylex.props(styles.name)}
           >
             {label}
           </span>
         </button>
-        <span className="
-          flex min-w-0 items-center gap-1 text-body text-muted-foreground
-        "
-        >
-          <span className="truncate">{agentName}</span>
+        <span {...stylex.props(styles.meta)}>
+          <span {...stylex.props(styles.agent)}>{agentName}</span>
           <span aria-hidden="true">·</span>
-          <span className="shrink-0">{t('messageCount', { count: row.messageCount })}</span>
+          <span {...stylex.props(styles.messages)}>{t('messageCount', { count: row.messageCount })}</span>
           {context.projectNames != null && (
             <>
               <span aria-hidden="true">·</span>
               <span
                 dir="auto"
-                className="min-w-0 truncate foreign-line"
+                {...stylex.props(styles.project)}
               >
                 {context.projectNames.get(projectKey) ?? session.projectId}
               </span>
@@ -170,16 +373,12 @@ export const SessionListRow: FC<SessionListRowProps> = ({
           )}
         </span>
       </div>
-      <span className="sidebar-row-end">
-        <span className="
-          sidebar-row-when text-body whitespace-nowrap text-muted-foreground
-          tabular-nums
-        "
-        >
+      <span {...stylex.props(styles.end)}>
+        <span {...stylex.props(styles.when, !selection.active && styles.givesWay)}>
           {formatTimeAgo(session.lastTimestampMs, context.nowMs, i18n.language)}
         </span>
         {!selection.active && (
-          <span className="sidebar-row-bin">
+          <span {...stylex.props(styles.bin)}>
             <IconButton
               size="sm"
               label={t('delete', { ns: 'common' })}
@@ -188,7 +387,7 @@ export const SessionListRow: FC<SessionListRowProps> = ({
                 context.onDelete(row.sessions);
               }}
             >
-              <TrashIcon className="size-3.5" />
+              <TrashIcon {...stylex.props(styles.icon)} />
             </IconButton>
           </span>
         )}

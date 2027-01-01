@@ -2,13 +2,18 @@ import { type FC, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Spinner } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import {
   AnimatePresence,
   motion,
   type Transition,
 } from 'motion/react';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  motion as timing,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import {
   BubblesIcon,
@@ -42,6 +47,70 @@ export interface SessionListProps {
   readonly filtering: boolean;
 }
 
+const styles = stylex.create({
+  list: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    paddingBottom: '0.75rem',
+    paddingInline: '0.5rem',
+    minHeight: 0,
+    overflowY: 'auto',
+  },
+  listUnderBar: {
+    paddingBottom: '5rem',
+  },
+  head: {
+    display: 'flex',
+    gap: '0.625rem',
+    alignItems: 'center',
+    paddingBlockStart: '0.75rem',
+    paddingBlockEnd: '0.3125rem',
+    paddingInline: '0.6875rem',
+  },
+  heading: {
+    display: 'flex',
+    flexBasis: '0%',
+    flexGrow: 1,
+    gap: '0.375rem',
+    alignItems: 'center',
+    color: {
+      'default': colors.mutedForeground,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': colors.foreground,
+      },
+    },
+    fontSize: textSizes.body,
+    fontWeight: 600,
+    minWidth: 0,
+  },
+  chevron: {
+    transitionDuration: timing.fast,
+    transitionProperty: 'rotate',
+    transitionTimingFunction: timing.ease,
+    width: '0.75rem',
+    height: '0.75rem',
+  },
+  chevronShut: {
+    rotate: '-90deg',
+  },
+  count: {
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 400,
+    marginInlineStart: 'auto',
+  },
+  rows: {
+    overflow: 'hidden',
+  },
+  loading: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '1rem',
+  },
+});
+
+const headMarker = stylex.defaultMarker();
+
 const BUCKET_LABEL: Record<RecencyBucket, string> = {
   today: 'recencyToday',
   week: 'recencyWeek',
@@ -72,10 +141,7 @@ export const SessionList: FC<SessionListProps> = ({
   const noneMatch = listed && visible === 0 && (total > 0 || filtering);
 
   return (
-    <ul className={cn('min-h-0 flex-1 overflow-y-auto px-2 pb-3', context.selection.active && `
-      is-selecting pb-20
-    `)}
-    >
+    <ul {...stylex.props(styles.list, context.selection.active && styles.listUnderBar)}>
       {groups
         .map((group) => {
           const shut = collapsedGroups.includes(group.bucket);
@@ -95,8 +161,9 @@ export const SessionList: FC<SessionListProps> = ({
           const inGroup = group.rows.flatMap(sessionsOf);
           return (
             <Fragment key={group.bucket}>
-              <li className="sidebar-group-head">
+              <li {...stylex.props(styles.head, headMarker)}>
                 <TickBox
+                  quiet={!context.selection.active}
                   state={context.selection.stateOf(inGroup)}
                   label={t('selectNamed', { title: t(BUCKET_LABEL[group.bucket]) })}
                   onToggle={() => {
@@ -110,18 +177,11 @@ export const SessionList: FC<SessionListProps> = ({
                   onClick={() => {
                     onToggleGroup(group.bucket);
                   }}
-                  className="
-                    flex min-w-0 flex-1 items-center gap-1.5 text-body
-                    font-semibold text-muted-foreground
-                    hover:text-foreground
-                  "
+                  {...stylex.props(styles.heading)}
                 >
                   {t(BUCKET_LABEL[group.bucket])}
-                  <ChevronDownIcon className={cn('size-3 transition-transform', shut && `
-                    -rotate-90
-                  `)}
-                  />
-                  <span className="ms-auto font-normal tabular-nums">{group.count}</span>
+                  <ChevronDownIcon {...stylex.props(styles.chevron, shut && styles.chevronShut)} />
+                  <span {...stylex.props(styles.count)}>{group.count}</span>
                 </button>
               </li>
               {/* The group opens and shuts on the same disclosure motion as a
@@ -134,7 +194,7 @@ export const SessionList: FC<SessionListProps> = ({
                     animate={animate}
                     exit={exit}
                     transition={collapse}
-                    className="overflow-hidden"
+                    {...stylex.props(styles.rows)}
                   >
                     <ul>
                       {groupThreadRuns(group.rows)
@@ -171,7 +231,7 @@ export const SessionList: FC<SessionListProps> = ({
           );
         })}
       {status === 'loading' && (
-        <li className="flex justify-center py-4">
+        <li {...stylex.props(styles.loading)}>
           <Spinner size="sm" label={t('loading', { ns: 'common' })} />
         </li>
       )}

@@ -800,12 +800,12 @@ describe('SidebarPane agent and mutation actions', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
     const selectedText = screen.getByText('2 selected');
     expect(selectedText).toBeDefined();
-    const sidebarCheckCheckeds = document.querySelectorAll('.sidebar-row .sidebar-check[aria-checked="true"]');
+    const sidebarCheckCheckeds = screen.getAllByRole('checkbox', { name: /(First|Second) session/, checked: true });
     expect(sidebarCheckCheckeds).toHaveLength(2);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all chats' }));
     const secondSelectedText = screen.getByText('Select all chats');
     expect(secondSelectedText).toBeDefined();
-    const emptyBoxes = document.querySelectorAll('.sidebar-row .sidebar-check[aria-checked="false"]');
+    const emptyBoxes = screen.getAllByRole('checkbox', { name: /(First|Second) session/, checked: false });
     expect(emptyBoxes).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', { name: 'First session' }));

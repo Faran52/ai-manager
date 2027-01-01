@@ -28,6 +28,9 @@ test('shows the parts only while the thread is expanded', () => {
 
   const sessionBText = screen.queryByText('Session b');
   expect(sessionBText).toBeNull();
+  const [group] = screen.getAllByRole('listitem');
+  const shut = group?.hasAttribute('data-open-thread');
+  expect(shut).toBe(false);
 
   const secondCollapse = { duration: 0 };
 
@@ -44,4 +47,6 @@ test('shows the parts only while the thread is expanded', () => {
 
   const secondSessionBText = screen.getByText('Session b');
   expect(secondSessionBText).toBeDefined();
+  const open = group?.hasAttribute('data-open-thread');
+  expect(open).toBe(true);
 });

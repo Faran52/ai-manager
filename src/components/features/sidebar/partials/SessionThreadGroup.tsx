@@ -1,10 +1,14 @@
+import * as stylex from '@stylexjs/stylex';
 import {
   AnimatePresence,
   motion,
   type Transition,
 } from 'motion/react';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  radii,
+} from '@styles/tokens.stylex';
 
 import { SessionListRow, type SessionRowContext } from './SessionListRow';
 
@@ -18,6 +22,27 @@ export interface SessionThreadGroupProps {
   // The disclosure timing, already reduced to instant for a reduced-motion reader.
   readonly collapse: Transition;
 }
+
+const styles = stylex.create({
+  group: {
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    marginBlock: '0.125rem',
+    padding: '0.25rem',
+    backgroundColor: colors.card,
+  },
+  parts: {
+    overflow: 'hidden',
+    borderTopColor: colors.border,
+    borderTopStyle: 'solid',
+    borderTopWidth: {
+      'default': 0,
+      ':is([data-open-thread] *)': '1px',
+    },
+  },
+});
 
 /*
  * The ul and head row stay mounted so parts animate into a stable parent. One
@@ -44,7 +69,7 @@ export const SessionThreadGroup: FC<SessionThreadGroupProps> = ({
     opacity: 0,
   };
   return (
-    <li className={cn(open && 'sidebar-thread-group')}>
+    <li data-open-thread={open ? '' : undefined} {...stylex.props(open && styles.group)}>
       <ul>
         <SessionListRow
           row={head}
@@ -59,7 +84,7 @@ export const SessionThreadGroup: FC<SessionThreadGroupProps> = ({
               animate={animate}
               exit={exit}
               transition={collapse}
-              className="overflow-hidden"
+              {...stylex.props(styles.parts)}
             >
               <ul>
                 {parts

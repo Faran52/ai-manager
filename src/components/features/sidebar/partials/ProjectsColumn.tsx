@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 
 import {
   IconButton,
-  Input,
   SectionHeader,
 } from '@burni-ui/react';
 import * as stylex from '@stylexjs/stylex';
@@ -24,6 +23,7 @@ import { buildProjectTree, countProjects } from '../utils/projectTreeUtils';
 
 import { AllProjectsCard } from './AllProjectsCard';
 import { CollapsedStrip, type StripItem } from './CollapsedStrip';
+import { ColumnFilter } from './ColumnFilter';
 import { FoldingColumn } from './FoldingColumn';
 import { FunnelMenu, type FunnelOrder } from './FunnelMenu';
 import { ProjectTree, type ProjectTreeProps } from './ProjectTree';
@@ -62,19 +62,6 @@ const styles = stylex.create({
   icon: {
     width: '0.875rem',
     height: '0.875rem',
-  },
-  tools: {
-    display: 'flex',
-    flexShrink: 0,
-    gap: '0.375rem',
-    alignItems: 'center',
-    paddingBottom: '0.5rem',
-    paddingInline: '0.75rem',
-  },
-  search: {
-    flexBasis: '0%',
-    flexGrow: 1,
-    minWidth: 0,
   },
 });
 
@@ -215,15 +202,11 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
           </IconButton>
         )}
       />
-      <div {...stylex.props(styles.tools)}>
-        <Input
-          value={textFilter}
-          onValueChange={setTextFilter}
-          label={t('filterProjects')}
-          hideLabel
-          placeholder={t('filterProjects')}
-          {...stylex.props(styles.search)}
-        />
+      <ColumnFilter
+        label={t('filterProjects')}
+        value={textFilter}
+        onValueChange={setTextFilter}
+      >
         <FunnelMenu
           label={t('filterAndSortProjects')}
           align="start"
@@ -233,7 +216,7 @@ export const ProjectsColumn: FC<ProjectsColumnProps> = ({
           order={order}
           onOrderChange={setOrder}
         />
-      </div>
+      </ColumnFilter>
       {/* Pinned above the scroller: a scope control that scrolls away with
           the list it scopes has become a list item. */}
       {showAllProjects && (

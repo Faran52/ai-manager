@@ -7,7 +7,6 @@
 @import "../components/ui/agent-mark/AgentPalette.css";
 @import "../components/ui/agent-mark/AgentMark.css";
 @import "../components/features/session-viewer/SessionViewer.css";
-@import "../components/features/sidebar/Sidebar.css";
 @import "./look.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
