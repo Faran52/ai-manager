@@ -5,7 +5,7 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
@@ -33,6 +33,8 @@ import {
   handleSearch,
   parseLoadSessionBody,
 } from './sessionEndpointUtils';
+
+vi.mock('node:os', { spy: true });
 
 stubAgentEnv();
 
@@ -246,7 +248,7 @@ describe('handler fallbacks', () => {
   test('list projects resolves the real claude dir when deps are omitted', async () => {
     const tempDir = tmpdir();
     const apiHomeMkdtemp = await mkdtemp(join(tempDir, 'api-home-'));
-    vi.stubEnv('HOME', apiHomeMkdtemp);
+    vi.mocked(homedir).mockReturnValue(apiHomeMkdtemp);
     const { projects } = await handleListProjects({});
 
     expect(projects).toEqual([]);

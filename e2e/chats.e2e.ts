@@ -2,18 +2,14 @@ import { existsSync } from 'node:fs';
 
 import { expect } from '@playwright/test';
 
-import { test } from './utils/appUtils';
+import { openShop, test } from './utils/appUtils';
 
 const BASKET = 'Add a basket to the shop';
 const CHECKOUT = 'Fix the checkout button';
 const BEDS = 'Plan the spring beds';
 
 test('a project lists its own chats', async ({ main }) => {
-  await main
-    .locator('[data-project-navigator]')
-    .getByRole('button', { name: /^shop/u })
-    .first()
-    .click();
+  await openShop(main);
 
   const chats = main.locator('[data-session-item]');
 
@@ -24,6 +20,8 @@ test('a project lists its own chats', async ({ main }) => {
 });
 
 test('a chat opens with what was said in it', async ({ main }) => {
+  await openShop(main);
+
   await main
     .locator('[data-session-item]')
     .filter({ hasText: BASKET })
@@ -55,6 +53,8 @@ test('search finds a word inside a chat and opens it', async ({ main }) => {
 });
 
 test('deleting a chat removes its file and leaves the others', async ({ home, main }) => {
+  await openShop(main);
+
   const chat = main
     .locator('[data-session-item]')
     .filter({ hasText: CHECKOUT });

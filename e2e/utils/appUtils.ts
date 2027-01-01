@@ -29,6 +29,19 @@ const isMainWindow = (page: Page): boolean => {
     .endsWith('/index.html');
 };
 
+// The app opens on Analytics, which has no chat list.
+export const openShop = async (main: Page): Promise<void> => {
+  await main
+    .locator('[data-nav-destination="sessions"]')
+    .click();
+
+  await main
+    .locator('[data-project-navigator]')
+    .getByRole('button', { name: /^shop/u })
+    .first()
+    .click();
+};
+
 export const test = base.extend<AppFixtures>({
   home: async ({}, provide) => {
     const home = await createHome();

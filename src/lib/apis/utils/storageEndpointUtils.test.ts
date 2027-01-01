@@ -3,7 +3,7 @@ import {
   mkdtemp,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
@@ -19,6 +19,8 @@ import {
 } from '@mocks/endpointRequestFixtures';
 
 import { handleReclaimStorage, handleStorageReport } from './storageEndpointUtils';
+
+vi.mock('node:os', { spy: true });
 
 stubAgentEnv();
 
@@ -96,7 +98,7 @@ describe('storage endpoint', () => {
     const home = await mkdtemp(join(tempDir, 'storage-home-'));
     await mkdir(join(home, '.claude'), { recursive: true });
     await writeFile(join(home, '.claude', 'big.jsonl'), 'x'.repeat(500), 'utf8');
-    vi.stubEnv('HOME', home);
+    vi.mocked(homedir).mockReturnValue(home);
 
     const report = await handleStorageReport({});
 

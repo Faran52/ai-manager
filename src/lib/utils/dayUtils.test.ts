@@ -12,15 +12,16 @@ import {
 } from './dayUtils';
 
 afterEach(() => {
-  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 test('files a late evening under the day of this computer, not of UTC', () => {
   const instant = '2026-07-01T20:30:00.000Z';
+  const offset = vi.spyOn(Date.prototype, 'getTimezoneOffset');
 
-  vi.stubEnv('TZ', 'Asia/Karachi');
+  offset.mockReturnValue(-300);
   const karachi = localDayOf(instant);
-  vi.stubEnv('TZ', 'America/New_York');
+  offset.mockReturnValue(240);
   const newYork = localDayOf(instant);
 
   expect(karachi).toBe('2026-07-02');
