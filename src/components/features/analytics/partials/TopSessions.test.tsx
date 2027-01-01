@@ -17,6 +17,31 @@ const session: SessionTokenTotals = {
   agent: 'claude',
 };
 
+test('keeps the full title of a long one in a title', () => {
+  const title = 'a very long session title '
+    .repeat(20)
+    .trim();
+  const sessions = [{
+    ...session,
+    title,
+  }];
+
+  render(
+    <TopSessions
+      usageRecorded
+      sessions={sessions}
+      onOpenSession={vi.fn()}
+    />,
+  );
+
+  const label = screen.getByTitle(title);
+  expect(label.textContent).toBe(title);
+  const turns = screen.getByText('5 turns');
+  expect(turns).toBeDefined();
+  const tokens = screen.getByText('900');
+  expect(tokens).toBeDefined();
+});
+
 test('opens a ranked session and falls back to its id', async () => {
   const onOpenSession = vi.fn();
 

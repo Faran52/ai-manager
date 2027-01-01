@@ -27,11 +27,12 @@ const styles = stylex.create({
   report: {
     display: 'grid',
     gap: '1.75rem',
+    gridTemplateColumns: 'minmax(0, 1fr)',
   },
   pair: {
     display: 'grid',
     columnGap: '2.25rem',
-    gridTemplateColumns: { 'default': null, '@media (width >= 64rem)': 'repeat(2, minmax(0, 1fr))' },
+    gridTemplateColumns: { 'default': 'minmax(0, 1fr)', '@media (width >= 64rem)': 'repeat(2, minmax(0, 1fr))' },
     rowGap: '1.75rem',
   },
 });

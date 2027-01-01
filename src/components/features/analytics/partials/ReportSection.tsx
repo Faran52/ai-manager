@@ -21,6 +21,7 @@ const styles = stylex.create({
     display: 'grid',
     gap: '0.75rem',
     alignContent: 'start',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     minWidth: 0,
   },
   heading: {

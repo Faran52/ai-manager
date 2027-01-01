@@ -75,6 +75,8 @@ export const TopSessions: FC<TopSessionsProps> = ({
     <ul {...stylex.props(styles.list)} data-top-sessions>
       {sessions
         .map((session) => {
+          const title = session.title ?? session.sessionId;
+
           return (
             <li key={session.sessionId} {...stylex.props(styles.item)}>
               <button
@@ -86,9 +88,10 @@ export const TopSessions: FC<TopSessionsProps> = ({
               >
                 <span
                   dir="auto"
+                  title={title}
                   {...stylex.props(styles.title)}
                 >
-                  {session.title ?? session.sessionId}
+                  {title}
                 </span>
                 <span {...stylex.props(styles.turns)}>
                   {t('turnCount', { count: session.messages })}
