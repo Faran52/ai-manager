@@ -1667,21 +1667,31 @@ describe('SidebarPane view scope', () => {
 });
 
 test('leaves agents and session counts off the project cards when asked, as Health does', () => {
-  const projects: ComponentProps<typeof Pane>['projects'] = [project('p', 'webapp')];
+  const webapp = project('p', 'webapp');
+  const codex: typeof webapp = {
+    ...webapp,
+    agent: 'codex',
+    id: 'p-codex',
+  };
+  const projects: ComponentProps<typeof Pane>['projects'] = [webapp, codex];
+  const pane = {
+    ...base,
+    projects,
+    selectedProject: webapp,
+    sessions: [],
+  };
+  const { rerender } = render(<Pane {...pane} />);
 
-  render(
-    <Pane
-      {...base}
-      projects={projects}
-      sessions={[]}
-      showActivity={false}
-    />,
-  );
+  const list = within(screen.getByRole('list', { name: 'Projects' }));
+  const agents = list.getAllByRole('button', { name: /^webapp, .+ chats?$/u });
+  expect(agents).toHaveLength(2);
+  const counted = list.getByRole('button', { name: /^webapp(?!,).*chats?$/u });
+  expect(counted).toBeDefined();
 
-  const webappText = screen.getByText('webapp');
-  expect(webappText).toBeDefined();
-  const projectNavigatorProject = document.querySelector('[data-project-navigator] .project-provider');
-  expect(projectNavigatorProject).toBeNull();
-  const secondProjectNavigatorProject = document.querySelector('[data-project-navigator] .project-card-total');
-  expect(secondProjectNavigatorProject).toBeNull();
+  rerender(<ToastProvider><Pane {...pane} showActivity={false} /></ToastProvider>);
+
+  const noAgents = list.queryAllByRole('button', { name: /^webapp, /u });
+  expect(noAgents).toHaveLength(0);
+  const plain = list.getByRole('button', { name: /^webapp/u });
+  expect(plain.textContent).not.toMatch(/chat|\d/u);
 });

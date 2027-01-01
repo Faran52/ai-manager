@@ -1,3 +1,4 @@
+export * from './agent-dot/AgentDot';
 export * from './agent-mark/AgentMark';
 export * from './code-block/CodeBlock';
 export * from './code-line/CodeLine';

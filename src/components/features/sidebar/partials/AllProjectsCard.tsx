@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
 import { sumBy } from 'es-toolkit';
 
 import { agentBadgeLabel, type AgentId } from '@config/agents';
 
 import { talliedBy } from '../utils/agentTallyUtils';
 
+import { AgentBranchButton } from './AgentBranchButton';
 import { ScopeRow } from './ScopeRow';
 
 import type { ProjectSummary } from '@services/history/historyService';
@@ -20,6 +22,15 @@ export interface AllProjectsCardProps {
   readonly selectedScope: ReportScope | null;
   readonly onSelectAgent: (agent: AgentId, profile?: string) => void;
 }
+
+const styles = stylex.create({
+  pin: {
+    flexShrink: 0,
+    paddingBottom: '0.5rem',
+    paddingInline: '0.75rem',
+    paddingTop: '0.25rem',
+  },
+});
 
 // Not a project, so it sits outside the scroller and never scrolls away with them.
 export const AllProjectsCard: FC<AllProjectsCardProps> = ({
@@ -36,8 +47,8 @@ export const AllProjectsCard: FC<AllProjectsCardProps> = ({
   });
 
   return (
-    <div className="all-projects-pin">
-      <div className="project-card" data-active={selected}>
+    <div {...stylex.props(styles.pin)}>
+      <div data-active={selected}>
         <ScopeRow
           name={t('allProjects')}
           sessionCount={sessions}
@@ -46,41 +57,30 @@ export const AllProjectsCard: FC<AllProjectsCardProps> = ({
           onSelect={onSelect}
         >
           {tallies.length > 0
-            ? (
-                <div className="project-providers">
-                  {tallies
-                    .map((tally) => {
-                      // An agent id is never undefined, so no scope can never match.
-                      const active = tally.agent === selectedScope?.agent
-                        && tally.profile === selectedScope.profile;
-                      const label = agentBadgeLabel(tally.agent, tally.profile);
+            ? tallies
+                .map((tally) => {
+                  // An agent id is never undefined, so no scope can never match.
+                  const active = tally.agent === selectedScope?.agent
+                    && tally.profile === selectedScope.profile;
+                  const label = agentBadgeLabel(tally.agent, tally.profile);
 
-                      return (
-                        <button
-                          type="button"
-                          key={`${tally.agent}:${tally.profile ?? ''}`}
-                          data-agent={tally.agent}
-                          data-profile={tally.profile}
-                          data-selected={active}
-                          aria-pressed={active}
-                          aria-label={`${label}, ${t('sessionTally', {
-                            count: tally.sessions,
-                          })}`}
-                          onClick={() => {
-                            onSelectAgent(tally.agent, tally.profile);
-                          }}
-                          className="project-provider"
-                        >
-                          <span className="project-provider-dot" aria-hidden />
-                          <span className="project-provider-name">
-                            {label}
-                          </span>
-                          <span className="project-provider-count">{tally.sessions}</span>
-                        </button>
-                      );
-                    })}
-                </div>
-              )
+                  return (
+                    <AgentBranchButton
+                      key={`${tally.agent}:${tally.profile ?? ''}`}
+                      agent={tally.agent}
+                      profile={tally.profile}
+                      label={label}
+                      count={tally.sessions}
+                      selected={active}
+                      spokenName={`${label}, ${t('sessionTally', {
+                        count: tally.sessions,
+                      })}`}
+                      onSelect={() => {
+                        onSelectAgent(tally.agent, tally.profile);
+                      }}
+                    />
+                  );
+                })
             : null}
         </ScopeRow>
       </div>

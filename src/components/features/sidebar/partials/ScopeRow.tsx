@@ -6,6 +6,16 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { DisclosureCard } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
+
+import { ScreenReaderText } from '@ui/index';
 
 export interface ScopeRowProps {
   readonly name: string;
@@ -21,6 +31,96 @@ export interface ScopeRowProps {
   readonly children?: ReactNode;
 }
 
+const styles = stylex.create({
+  surface: {
+    '--burni-surface-ring': colors.border,
+  },
+  activeSurface: {
+    '--burni-surface-ring': `color-mix(in srgb, ${colors.primary} 55%, ${colors.border})`,
+  },
+  // A closed or plain card fills when it is where you are; an open one is told by its agents.
+  filledSurface: {
+    '--burni-surface-tint': colors.accent,
+  },
+  plain: {
+    display: 'flex',
+    gap: '0.5625rem',
+    alignItems: 'center',
+    borderRadius: radii.md,
+    outlineColor: {
+      'default': null,
+      ':focus-visible': colors.ring,
+    },
+    outlineOffset: {
+      'default': null,
+      ':focus-visible': '2px',
+    },
+    outlineStyle: {
+      'default': null,
+      ':focus-visible': 'solid',
+    },
+    outlineWidth: {
+      'default': null,
+      ':focus-visible': '2px',
+    },
+    paddingBlock: '0.5rem',
+    paddingRight: '2.0625rem',
+    paddingLeft: '0.625rem',
+    color: {
+      'default': colors.foreground2,
+      ':hover': colors.foreground,
+    },
+    fontSize: textSizes.body,
+    fontWeight: 500,
+    textAlign: 'start',
+    backgroundColor: `var(--burni-surface-tint, ${colors.muted})`,
+    boxShadow: 'inset 0 0 0 1px var(--burni-surface-ring)',
+    width: '100%',
+  },
+  label: {
+    display: 'grid',
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  name: {
+    overflow: 'hidden',
+    fontSize: textSizes.ui,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  activeName: {
+    color: colors.foreground,
+    fontWeight: 600,
+  },
+  path: {
+    overflow: 'hidden',
+    color: colors.mutedForeground,
+    fontWeight: 400,
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  // The bin of a row that has one takes the count's place, so a row at rest shows one figure.
+  count: {
+    color: colors.mutedForeground,
+    fontFamily: fonts.sans,
+    fontSize: textSizes.body,
+    fontVariantNumeric: 'tabular-nums',
+    fontWeight: 400,
+    visibility: {
+      default: null,
+      [stylex.when.ancestor(':focus-within')]: 'hidden',
+      [stylex.when.ancestor(':hover')]: 'hidden',
+    },
+  },
+  agents: {
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+  },
+});
+
 export const ScopeRow: FC<ScopeRowProps> = ({
   name,
   path,
@@ -34,14 +134,21 @@ export const ScopeRow: FC<ScopeRowProps> = ({
   const { t } = useTranslation('sidebar');
   const [folded, setFolded] = useState(false);
 
+  const open = active && !folded;
+  const surface = [
+    styles.surface,
+    active && styles.activeSurface,
+    active && (children == null || !open) && styles.filledSurface,
+  ];
+
   const label = (
-    <span className="scope-row-label" title={path}>
-      <span className="scope-row-name">{name}</span>
-      {active && <span className="sr-only">{t('selected')}</span>}
+    <span title={path} {...stylex.props(styles.label)}>
+      <span {...stylex.props(styles.name, active && styles.activeName)}>{name}</span>
+      {active && <ScreenReaderText>{t('selected')}</ScreenReaderText>}
       {showPath && path != null && (
         <span
           dir="auto"
-          className="scope-row-path foreign-line"
+          {...stylex.props(styles.path)}
         >
           {path}
         </span>
@@ -51,9 +158,9 @@ export const ScopeRow: FC<ScopeRowProps> = ({
   const count = sessionCount == null
     ? undefined
     : (
-        <span className="scope-row-count">
+        <span {...stylex.props(styles.count)}>
           <span aria-hidden="true">{sessionCount}</span>
-          <span className="sr-only">{t('sessionCount', { count: sessionCount })}</span>
+          <ScreenReaderText>{t('sessionCount', { count: sessionCount })}</ScreenReaderText>
         </span>
       );
 
@@ -61,8 +168,8 @@ export const ScopeRow: FC<ScopeRowProps> = ({
     return (
       <button
         type="button"
-        className="scope-row-plain"
         onClick={onSelect}
+        {...stylex.props(styles.plain, surface)}
       >
         {label}
         {count}
@@ -74,16 +181,17 @@ export const ScopeRow: FC<ScopeRowProps> = ({
     <DisclosureCard
       summary={label}
       meta={count}
-      open={active && !folded}
-      onOpenChange={(open) => {
-        setFolded(settled && !open);
+      open={open}
+      onOpenChange={(opened) => {
+        setFolded(settled && !opened);
 
         if (!settled) {
           onSelect();
         }
       }}
+      {...stylex.props(surface)}
     >
-      {children}
+      <div {...stylex.props(styles.agents)}>{children}</div>
     </DisclosureCard>
   );
 };

@@ -199,6 +199,29 @@ describe('ProjectTree', () => {
     expect(onSelectProject).toHaveBeenCalledWith(twin);
   });
 
+  test('says which project is the one in view', () => {
+    const other: ProjectSummary = {
+      ...PROJECT,
+      id: 'other',
+      name: 'Other',
+      actualPath: '/repo/other',
+    };
+    const both = [PROJECT, other];
+
+    render(
+      <ProjectTree
+        {...base}
+        projects={both}
+        selectedProject={PROJECT}
+      />,
+    );
+
+    const inView = screen.getByRole('button', { name: /^Workspace ?selected/u });
+    expect(inView).toBeDefined();
+    const rest = screen.getByRole('button', { name: /^Other/u });
+    expect(rest.textContent).not.toContain('selected');
+  });
+
   test('lists the agents of the selected project, and only where there is a choice', async () => {
     const codexProject: ProjectSummary = {
       ...PROJECT,
@@ -208,7 +231,7 @@ describe('ProjectTree', () => {
     const both = [PROJECT, codexProject];
     const { rerender } = render(<ProjectTree {...base} projects={both} />);
 
-    const idle = document.querySelector('.project-card [data-open]');
+    const idle = document.querySelector('[data-project-navigator] [data-open]');
     expect(idle).toBeNull();
 
     rerender(
@@ -220,14 +243,25 @@ describe('ProjectTree', () => {
     );
 
     await waitFor(() => {
-      const agents = document.querySelectorAll('.project-card [data-open] .project-provider');
+      const agents = document.querySelectorAll('[data-project-navigator] [data-open] button[aria-pressed]');
       expect(agents).toHaveLength(2);
     });
+
+    const chosen = screen.getByRole('button', {
+      name: /Workspace, Claude Code/u,
+      pressed: true,
+    });
+    expect(chosen).toBeDefined();
+    const other = screen.getByRole('button', {
+      name: /Workspace, Codex CLI/u,
+      pressed: false,
+    });
+    expect(other).toBeDefined();
 
     rerender(<ProjectTree {...base} selectedProject={PROJECT} />);
 
     await waitFor(() => {
-      const single = document.querySelector('.project-provider');
+      const single = document.querySelector('[data-project-navigator] button[aria-pressed]');
       expect(single).toBeNull();
     });
   });

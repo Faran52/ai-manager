@@ -1371,7 +1371,7 @@ describe('HistoryApp settings', () => {
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
     const attribute = screen.getByRole('button', { name: /^All projects/u })
-      .closest('.project-card')
+      .closest('[data-active]')
       ?.getAttribute('data-active');
 
     expect(attribute)
@@ -1396,8 +1396,8 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    const attribute = screen.getByText('alpha', { selector: '.scope-row-name' })
-      .closest('.project-card')
+    const attribute = screen.getByRole('button', { name: /^alpha/u })
+      .closest('[data-active]')
       ?.getAttribute('data-active');
 
     expect(attribute)
@@ -1405,8 +1405,8 @@ describe('HistoryApp settings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /All projects/u }));
 
-    const after = screen.getByText('alpha', { selector: '.scope-row-name' })
-      .closest('.project-card')
+    const after = screen.getByRole('button', { name: /^alpha/u })
+      .closest('[data-active]')
       ?.getAttribute('data-active');
     expect(after).toBe('false');
   });
@@ -1429,8 +1429,8 @@ describe('HistoryApp settings', () => {
     await userEvent.keyboard('1');
     await openProject('alpha');
 
-    const attribute = screen.getByText('alpha', { selector: '.scope-row-name' })
-      .closest('.project-card')
+    const attribute = screen.getByRole('button', { name: /^alpha/u })
+      .closest('[data-active]')
       ?.getAttribute('data-active');
 
     expect(attribute)
@@ -1440,8 +1440,8 @@ describe('HistoryApp settings', () => {
     const claudeCodeSessionsButton = await screen.findByRole('button', { name: 'Claude Code, 2 chats' });
     await userEvent.click(claudeCodeSessionsButton);
 
-    const after = screen.getByText('alpha', { selector: '.scope-row-name' })
-      .closest('.project-card')
+    const after = screen.getByRole('button', { name: /^alpha/u })
+      .closest('[data-active]')
       ?.getAttribute('data-active');
     expect(after).toBe('false');
   });

@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
 import { Menu } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 import { sumBy } from 'es-toolkit';
 
 import { type AgentId, agentOptions } from '@config/agents';
-
-import { cn } from '@utils/cnUtils';
+import { colors } from '@styles/tokens.stylex';
 
 import {
+  AgentDot,
   CalendarIcon,
   FilterIcon,
   type MenuRow,
@@ -46,6 +47,19 @@ export interface FunnelMenuProps {
   readonly order: FunnelOrder;
   readonly onOrderChange: (order: FunnelOrder) => void;
 }
+
+const styles = stylex.create({
+  funnel: {
+    flexShrink: 0,
+  },
+  icon: {
+    width: '0.875rem',
+    height: '0.875rem',
+  },
+  narrowed: {
+    color: colors.primary,
+  },
+});
 
 const ORDERS = [
   {
@@ -110,12 +124,7 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
             const row: MenuRow = {
               value: `agent:${option.id}`,
               label: option.label,
-              icon: (
-                <span
-                  data-agent={option.id}
-                  className="agent-dot size-1.5 shrink-0 rounded-full"
-                />
-              ),
+              icon: <AgentDot agent={option.id} />,
               hint: String(count),
               checked: allAgents || active.includes(option.id),
               disabled: count === 0,
@@ -163,7 +172,7 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
           value: 'agents',
           label: t('agents'),
           hint: allAgents ? t('allAgents') : t('agentCount', { count: active.length }),
-          icon: <PeopleIcon className="size-3.5" />,
+          icon: <PeopleIcon {...stylex.props(styles.icon)} />,
           group: t('filterBy'),
           items: agentRows,
         }]),
@@ -171,7 +180,7 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
       value: 'date',
       label: t('dateFilter'),
       hint: t(DATE_FILTER_LABEL[dateFilter]),
-      icon: <CalendarIcon className="size-3.5" />,
+      icon: <CalendarIcon {...stylex.props(styles.icon)} />,
       group: t('filterBy'),
       items: dateRows,
     },
@@ -179,13 +188,13 @@ export const FunnelMenu: FC<FunnelMenuProps> = ({
   ];
 
   return (
-    <div className="shrink-0" data-funnel>
+    <div data-funnel {...stylex.props(styles.funnel)}>
       <Menu
         align={align}
         label={label}
         data-active={narrowed}
         trigger={(
-          <FilterIcon className={cn('size-3.5', narrowed && 'text-primary')} />
+          <FilterIcon {...stylex.props(styles.icon, narrowed && styles.narrowed)} />
         )}
         items={rows}
         onSelect={(value) => {
