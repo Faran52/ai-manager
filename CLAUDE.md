@@ -4,7 +4,7 @@
 - Read `docs/DESIGN.md` before adding a screen, a component, or any styling.
 - Read `package.json` for exact scripts and dependency versions.
 - Read the documentation before editing, not after a guess fails. burni-ui
-  (`faran52.github.io/burni-ui`), Tailwind (`tailwindcss.com/docs`), Motion
+  (`faran52.github.io/burni-ui`), StyleX (`stylexjs.com/docs`), Motion
   (`motion.dev/docs`) and MDN for anything CSS or DOM. Verify against it: a claim about what a
   library or the platform does needs a quote or a compiled artefact behind it.
 - No workarounds. Fix the layer that owns the behaviour, using the API that owns it. A nudge that

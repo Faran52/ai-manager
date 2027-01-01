@@ -152,7 +152,6 @@ rail (`data-nav-rail`) are panes by their own attribute.
 |-------------------|-----------------------------------------------------------------|
 | `data-app-canvas` | the window's outermost element, which holds the wash             |
 | `glass-pane`      | chrome resting on the canvas. No blur: a blurred gradient is the same gradient |
-| `glass-float`     | a surface above content: menu, tooltip, dialog. This one blurs   |
 
 A reader who asks the system for less transparency gets solid surfaces in either look.
 
@@ -169,7 +168,7 @@ Two families, and the distinction carries meaning: **mono is a literal from a fi
 model id, a token count, a session id) and **sans is the app talking**. Do not use mono for
 emphasis.
 
-Six steps, defined in `@burni-ui/tokens`, mapped in `global.css` and used by name. They are `rem`, never `px`, because
+Six steps, defined in `@burni-ui/tokens`, named in `tokens.stylex.ts` and used by name. They are `rem`, never `px`, because
 `[data-font-size]` sets a root percentage (87.5% compact, 112.5% large) and `rem` scales with it
 while `px` does not.
 
@@ -195,7 +194,7 @@ One scale, named for what a thing is rather than for a size.
 | `--radius-xl`   | 16px | the window frame and the pill chip, off-scale by intent    |
 | `50%`           |      | agent marks and switch thumbs                              |
 
-No arbitrary radius belongs in `src/`. A `rounded-[8px]` is `rounded-md` written out by hand, and it
+No arbitrary radius belongs in `src/`. A `borderRadius: '8px'` is `radii.md` written out by hand, and it
 drifts back in with new components, so it is worth grepping for.
 
 ## Motion
@@ -204,8 +203,8 @@ drifts back in with new components, so it is worth grepping for.
 surface.** There is no acceptable trade of smoothness for convenience. The vocabulary lives in
 `src/components/ui/constants.ts` and nothing outside that file declares a duration or a curve. On
 the CSS side, the kit's `--motion-fast` and `--motion-ease` are the same two facts for hover
-and colour transitions, and Tailwind's default transition timing points at them, so no stylesheet
-and no `duration-*` class writes its own milliseconds.
+and colour transitions, and `motion.fast` and `motion.ease` in `tokens.stylex.ts` point at them, so
+no stylesheet and no StyleX transition writes its own milliseconds.
 
 | Transition           | Use                                         | Bounce |
 |----------------------|---------------------------------------------|--------|
@@ -337,7 +336,12 @@ and its barrel is the list. These stay the app's own, each for a reason that a k
 |-------------------------|------------------------------------------------------------------------|
 | `CodeBlock`, `CodeLine` | thin wrappers that hand the kit its translated copy labels              |
 
-The kit's stylesheet is outside every cascade layer, so it beats a Tailwind class that sets the same
+The app's own parts are styled with StyleX: `stylex.create` in the component's file, values from
+`src/styles/tokens.stylex.ts`, and `{...stylex.props(styles.row)}` on the element. An icon takes its
+styles the same way, through its `className` prop. `reset.css` and the page's base rules sit in the
+`base` layer, below every StyleX style.
+
+The kit's stylesheet is outside every cascade layer, so it beats a StyleX style that sets the same
 property. Lay a kit part out from a wrapper, or through a property it leaves alone.
 
 What a kit does not cover is the point. These are bespoke and no headless library ships them: the
@@ -358,8 +362,9 @@ machinery:
 - **No raw hex outside `tokens.css`**, as a stylelint rule. `stylelint-config-standard` and
   `stylelint-config-recess-order` are configured, and `color-hex-length` already normalises `#111111`
   to `#111`.
-- **No arbitrary type sizes.** `eslint-plugin-better-tailwindcss` is installed and can reject
-  `text-[11px]`. There are currently zero in `src/`.
+- **No arbitrary type sizes.** `propLimits` of `@stylexjs/valid-styles` can reject `fontSize: '11px'`,
+  the way `eslint.config.ts` limits `textAlign`. `src/` still holds literal sizes, so this wants a
+  sweep first.
 - **No arbitrary radius**, the same way, for the same reason.
-- **Logical properties only.** Six locales ship (`en`, `ja`, `ko`, `ar`, `zh-CN`, `zh-TW`) and only
-  four files currently reach for an `rtl:` utility, so this wants a sweep as well as a rule.
+- **Logical properties only.** Six locales ship (`en`, `ja`, `ko`, `ar`, `zh-CN`, `zh-TW`) and a
+  few files still set a physical side (`paddingLeft`, `left`), so this wants a sweep as well as a rule.
