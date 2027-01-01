@@ -1,7 +1,15 @@
-import { OpenExternalIcon } from '@ui/index';
+import * as stylex from '@stylexjs/stylex';
+
+import {
+  colors,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
 
 import { resultUrls } from '../utils/webUtils';
 
+import { CardStack } from './CardStack';
+import { OutsideLinkText } from './OutsideLinkText';
 import { ToolOutput } from './ToolOutput';
 
 import type { FC } from 'react';
@@ -11,36 +19,64 @@ export interface WebOutcomeBodyProps {
   readonly text: string;
 }
 
+const styles = stylex.create({
+  sources: {
+    gap: '0.375rem',
+    display: 'flex',
+    flexWrap: 'wrap',
+  },
+  source: {
+    gap: '0.25rem',
+    paddingBlock: '0.25rem',
+    paddingInline: '0.5rem',
+    borderColor: {
+      'default': colors.border,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': `color-mix(in oklab, ${colors.primary} 40%, transparent)`,
+      },
+    },
+    borderRadius: radii.md,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    alignItems: 'center',
+    backgroundColor: `color-mix(in oklab, ${colors.background} 60%, transparent)`,
+    color: {
+      'default': colors.mutedForeground,
+      ':hover': { 'default': null, '@media (hover: hover)': colors.primary },
+    },
+    display: 'inline-flex',
+    fontSize: textSizes.body,
+    maxWidth: '13rem',
+  },
+});
+
 export const WebOutcomeBody: FC<WebOutcomeBodyProps> = ({ label, text }) => {
   const urls = resultUrls(text);
 
   return (
-    <div className="space-y-2" data-web-outcome>
-      {urls.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {urls
-            .map((url) => {
-              return (
-                <a
-                  key={url.href}
-                  href={url.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="
-                    inline-flex max-w-52 items-center gap-1 rounded-md border
-                    border-border bg-background/60 px-2 py-1 text-body
-                    text-muted-foreground
-                    hover:border-primary/40 hover:text-primary
-                  "
-                >
-                  <span className="truncate">{url.hostname}</span>
-                  <OpenExternalIcon className="size-3 shrink-0" />
-                </a>
-              );
-            })}
-        </div>
-      )}
-      <ToolOutput label={label} text={text} />
+    <div data-web-outcome>
+      <CardStack>
+        {urls.length > 0 && (
+          <div {...stylex.props(styles.sources)}>
+            {urls
+              .map((url) => {
+                return (
+                  <a
+                    key={url.href}
+                    href={url.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    {...stylex.props(styles.source)}
+                  >
+                    <OutsideLinkText text={url.hostname} />
+                  </a>
+                );
+              })}
+          </div>
+        )}
+        <ToolOutput label={label} text={text} />
+      </CardStack>
     </div>
   );
 };
