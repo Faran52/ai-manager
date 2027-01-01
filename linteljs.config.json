@@ -23,7 +23,7 @@
       "libraries": [
         "es-toolkit"
       ],
-      "styling": "tailwind",
+      "styling": "stylex",
       "form": "react-actions",
       "router": "single-page",
       "store": "react-state",

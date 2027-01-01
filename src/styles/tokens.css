@@ -66,7 +66,6 @@
 /* The glass look. The accent washes the canvas and the chrome lets it through. */
 [data-look="glass"] {
   --glass-pane: 54%;
-  --glass-float: 72%;
   --glass-card: rgb(255 255 255 / 62%);
   --glass-edge: rgb(255 255 255 / 70%);
   --glass-wash: 30%;

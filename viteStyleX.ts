@@ -17,11 +17,8 @@ const options = {
   classNamePrefix: 'am-',
   useCSSLayers: {
     before: [
-      'properties',
-      'theme',
       'base',
       'components',
-      'utilities',
     ],
     prefix: 'stylex',
   },

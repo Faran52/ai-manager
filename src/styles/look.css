@@ -17,22 +17,11 @@
   box-shadow: inset 0 1px 0 var(--glass-edge);
 }
 
-[data-look="glass"] .glass-float {
-  background: color-mix(in srgb, var(--popover) var(--glass-float), transparent);
-  box-shadow: inset 0 1px 0 var(--glass-edge), 0 12px 40px rgb(0 0 0 / 34%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-}
-
 @media (prefers-reduced-transparency: reduce) {
   [data-look="glass"] [data-glass-pane],
   [data-look="glass"] [data-nav-rail],
   [data-look="glass"] [data-settings-rail],
   [data-look="glass"] [data-app-header] {
     background: var(--sidebar);
-  }
-
-  [data-look="glass"] .glass-float {
-    background: var(--popover);
-    backdrop-filter: none;
   }
 }

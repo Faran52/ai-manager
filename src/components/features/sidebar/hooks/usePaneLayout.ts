@@ -34,7 +34,7 @@ export const SESSIONS_WIDTH: WidthRange = {
   fallback: 320,
 };
 
-// The width a column folds to: its strip of marks, w-14 in the tailwind scale.
+// The width a column folds to: its strip of marks.
 export const COLLAPSED_WIDTH = '3.5rem';
 
 /*

@@ -1,5 +1,4 @@
 import { linteljs } from '@linteljs/eslint-config';
-import { stylex } from '@linteljs/eslint-config/stylex';
 
 interface StyleOptions {
   readonly propLimits: object;
@@ -9,9 +8,8 @@ const config = await linteljs({
   root: import.meta.dirname,
   framework: 'react',
   testing: 'vitest',
-  styling: 'tailwind',
+  styling: 'stylex',
   html: true,
-  tailwind: { entryPoint: './src/styles/global.css' },
   ignores: [
     'dist/**',
     'coverage/**',
@@ -79,7 +77,7 @@ const isStyleOptions = (value: unknown): value is StyleOptions => {
   return typeof value === 'object' && value !== null && 'propLimits' in value;
 };
 
-const styleRules = stylex()
+const taughtConfig = config
   .map((entry) => {
     const setting = entry.rules?.[VALID_STYLES];
     const options = Array.isArray(setting) ? setting.find(isStyleOptions) : undefined;
@@ -108,8 +106,7 @@ const styleRules = stylex()
   });
 
 const rules = [
-  ...config,
-  ...styleRules,
+  ...taughtConfig,
   placement,
 ];
 

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 
@@ -103,7 +102,6 @@ export default defineConfig({
     plugins: [
       styleX,
       react({ compiler: true }),
-      tailwindcss(),
     ],
     define,
     build: {
@@ -120,7 +118,7 @@ export default defineConfig({
             groups: [
               {
                 name: 'base',
-                test: /node_modules[\\/](?:clsx|react|react-dom|scheduler)[\\/]/,
+                test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
                 priority: 2,
               },
               {

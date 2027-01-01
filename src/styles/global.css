@@ -1,61 +1,14 @@
-@import "tailwindcss" source("..");
-@import "@fontsource-variable/geist/wght.css";
-@import "@fontsource-variable/geist-mono/wght.css";
-@import "@burni-ui/tokens/tokens.css";
-@import "@burni-ui/design/styles.css";
-@import "./tokens.css";
-@import "../components/ui/agent-mark/AgentPalette.css";
-@import "../components/ui/agent-mark/AgentMark.css";
-@import "./look.css";
+@layer base, components;
 
-@custom-variant dark (&:where(.dark, .dark *));
-
-@theme inline {
-  /* transition-colors and friends inherit the same timing as the stylesheets. */
-  --default-transition-duration: var(--motion-fast);
-  --default-transition-timing-function: var(--motion-ease);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --color-background: var(--background);
-  --color-card: var(--card);
-  --color-popover: var(--popover);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-foreground-2: var(--foreground-2);
-  --color-faint: var(--faint);
-  --color-dim: var(--dim);
-  --color-recess: var(--recess);
-  --color-sidebar: var(--sidebar);
-  --color-chrome: var(--chrome);
-  --color-raised: var(--raised);
-  --color-border: var(--border);
-  --color-hair: var(--hair);
-  --color-input: var(--input);
-  --color-accent: var(--accent);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-ring: var(--ring);
-  --color-ok: var(--ok);
-  --color-warn: var(--warn);
-  --color-destructive: var(--destructive);
-
-  /*
-   * Named by role, and in rem so the Compact and Large settings reach them.
-   * [data-font-size] scales the root, which a px size ignores.
-   */
-  --text-eyebrow: var(--text-eyebrow);
-  --text-figure: var(--text-figure);
-  --text-body: var(--text-body);
-  --text-ui: var(--text-ui);
-  --text-value: var(--text-value);
-  --text-metric: var(--text-metric);
-  --radius-xs: var(--radius-xs);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
-}
+@import url("./reset.css");
+@import url("@fontsource-variable/geist/wght.css");
+@import url("@fontsource-variable/geist-mono/wght.css");
+@import url("@burni-ui/tokens/tokens.css");
+@import url("@burni-ui/design/styles.css");
+@import url("./tokens.css");
+@import url("../components/ui/agent-mark/AgentPalette.css");
+@import url("../components/ui/agent-mark/AgentMark.css");
+@import url("./look.css");
 
 @layer base {
   html,
@@ -96,9 +49,4 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-}
-
-/* One line of someone else's text: reads its own way (dir="auto"), sits where the page's lines start. */
-@utility foreign-line {
-  text-align: -webkit-match-parent;
 }
