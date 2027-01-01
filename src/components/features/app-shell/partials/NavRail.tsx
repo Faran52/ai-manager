@@ -39,6 +39,7 @@ interface Destination {
 
 const styles = stylex.create({
   rail: {
+    isolation: 'isolate',
     display: 'flex',
     flexDirection: 'column',
     flexShrink: 0,
@@ -75,20 +76,14 @@ const styles = stylex.create({
     transitionTimingFunction: timing.ease,
   },
   active: {
-    color: {
-      'default': colors.primary,
-      ':hover': {
-        'default': null,
-        '@media (hover: hover)': colors.foreground,
-      },
-    },
+    color: colors.foreground,
   },
   mark: {
     position: 'absolute',
     inset: 0,
     zIndex: -10,
     borderRadius: radii.lg,
-    backgroundColor: colors.accent,
+    backgroundColor: `color-mix(in oklab, ${colors.primary} 28%, transparent)`,
   },
   icon: {
     width: '1rem',
