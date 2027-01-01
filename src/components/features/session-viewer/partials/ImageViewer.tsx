@@ -159,10 +159,12 @@ const styles = stylex.create({
     color: 'color-mix(in oklab, white 55%, transparent)',
     fontFamily: fonts.mono,
     fontSize: textSizes.figure,
-    insetInlineStart: '50%',
+    insetInline: '1rem',
     letterSpacing: '0.025em',
+    marginInline: 'auto',
     position: 'absolute',
-    translate: '-50%',
+    textAlign: 'center',
+    width: 'fit-content',
     zIndex: 20,
   },
 });
@@ -214,6 +216,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
 
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         onClose();
       }
       else if (event.key === '+' || event.key === '=') {
@@ -227,11 +230,12 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
+    // On document, so a listener on window, however old, sees the Escape as handled.
+    document.addEventListener('keydown', onKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [onClose]);
 

@@ -22,9 +22,26 @@ test('closes from the backdrop, the toolbar and Escape', async () => {
 
   await userEvent.click(screen.getAllByLabelText('Close image viewer')[0] ?? document.body);
   await userEvent.click(screen.getAllByLabelText('Close image viewer')[1] ?? document.body);
-  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.keyDown(document, { key: 'Escape' });
 
   expect(onClose).toHaveBeenCalledTimes(3);
+});
+
+test('marks its own Escape as handled for a listener that was there before it', () => {
+  const handled: boolean[] = [];
+
+  const listen = (event: KeyboardEvent): void => {
+    handled.push(event.defaultPrevented);
+  };
+
+  window.addEventListener('keydown', listen);
+  render(<ImageViewer src="https://example.com/a.png" onClose={noop} />);
+
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'a' });
+  window.removeEventListener('keydown', listen);
+
+  expect(handled).toEqual([true, false]);
 });
 
 test('zooms with the toolbar, the keyboard and the wheel, and resets', async () => {
@@ -40,8 +57,8 @@ test('zooms with the toolbar, the keyboard and the wheel, and resets', async () 
   await userEvent.click(screen.getByLabelText('Zoom out'));
   await userEvent.click(screen.getByLabelText('Zoom in'));
 
-  fireEvent.keyDown(window, { key: '+' });
-  fireEvent.keyDown(window, { key: '=' });
+  fireEvent.keyDown(document, { key: '+' });
+  fireEvent.keyDown(document, { key: '=' });
   const secondText = screen.getByText('250%');
   expect(secondText).toBeDefined();
 
@@ -53,11 +70,11 @@ test('zooms with the toolbar, the keyboard and the wheel, and resets', async () 
   const fourthText = screen.getByText('250%');
   expect(fourthText).toBeDefined();
 
-  fireEvent.keyDown(window, { key: '0' });
+  fireEvent.keyDown(document, { key: '0' });
   const fifthText = screen.getByText('100%');
   expect(fifthText).toBeDefined();
 
-  fireEvent.keyDown(window, { key: 'a' });
+  fireEvent.keyDown(document, { key: 'a' });
   const sixthText = screen.getByText('100%');
   expect(sixthText).toBeDefined();
 });
@@ -66,7 +83,7 @@ test('stops at the zoom ceiling and back at the floor', () => {
   render(<ImageViewer src="https://example.com/a.png" onClose={noop} />);
 
   for (let step = 0; step < 9; step += 1) {
-    fireEvent.keyDown(window, { key: '+' });
+    fireEvent.keyDown(document, { key: '+' });
   }
 
   const text = screen.getByText('500%');
@@ -75,7 +92,7 @@ test('stops at the zoom ceiling and back at the floor', () => {
   expect(attribute).toBe('');
 
   for (let step = 0; step < 9; step += 1) {
-    fireEvent.keyDown(window, { key: '-' });
+    fireEvent.keyDown(document, { key: '-' });
   }
 
   const secondText = screen.getByText('100%');
@@ -115,7 +132,7 @@ test('pans only once zoomed in', () => {
 
   expect(placement?.style.getPropertyValue('--picture-transform')).toContain('translate(0px, 0px)');
 
-  fireEvent.keyDown(window, { key: '+' });
+  fireEvent.keyDown(document, { key: '+' });
 
   fireEvent.pointerDown(pan, {
     pointerId: 1,
@@ -139,7 +156,7 @@ test('pans only once zoomed in', () => {
 
   expect(placement?.style.getPropertyValue('--picture-transform')).toContain('translate(30px, 20px)');
 
-  fireEvent.keyDown(window, { key: '0' });
+  fireEvent.keyDown(document, { key: '0' });
   expect(placement?.style.getPropertyValue('--picture-transform')).toContain('translate(0px, 0px)');
 });
 
@@ -152,7 +169,7 @@ test('offers to pan only while zoomed in, and says when it is panning', () => {
 
   expect(pan.dataset.pan).toBeUndefined();
 
-  fireEvent.keyDown(window, { key: '+' });
+  fireEvent.keyDown(document, { key: '+' });
   expect(pan.dataset.pan).toBe('ready');
 
   fireEvent.pointerDown(pan, { pointerId: 1 });
@@ -161,7 +178,7 @@ test('offers to pan only while zoomed in, and says when it is panning', () => {
   fireEvent.pointerUp(pan);
   expect(pan.dataset.pan).toBe('ready');
 
-  fireEvent.keyDown(window, { key: '0' });
+  fireEvent.keyDown(document, { key: '0' });
   expect(pan.dataset.pan).toBeUndefined();
 });
 
