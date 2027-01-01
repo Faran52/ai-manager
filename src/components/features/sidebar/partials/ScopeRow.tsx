@@ -64,8 +64,8 @@ const styles = stylex.create({
       ':focus-visible': '2px',
     },
     paddingBlock: '0.5rem',
-    paddingRight: '2.0625rem',
-    paddingLeft: '0.625rem',
+    paddingInlineStart: '0.625rem',
+    paddingInlineEnd: '2.0625rem',
     color: {
       'default': colors.foreground2,
       ':hover': colors.foreground,
