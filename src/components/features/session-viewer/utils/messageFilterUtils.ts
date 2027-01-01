@@ -49,7 +49,7 @@ export const defaultMessageFilters = (): MessageFilters => {
 };
 
 export const encodeMessageFilters = (filters: MessageFilters): string => {
-  const text: string = [
+  const text = [
     filters.roles.human,
     filters.roles.ai,
     filters.content.text,

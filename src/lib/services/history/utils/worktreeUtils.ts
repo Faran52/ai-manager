@@ -39,7 +39,7 @@ export const repoRootOf = async (projectPath: string): Promise<string | undefine
      * What follows the segment is the worktree's own name, so a further slash means
      * some other path containing the word. What precedes it is the repo's git dir.
      */
-    const text: string | undefined = cut === -1 || gitDir.includes('/', cut + WORKTREE_SEGMENT.length)
+    const text = cut === -1 || gitDir.includes('/', cut + WORKTREE_SEGMENT.length)
       ? undefined
       : dirname(gitDir.slice(0, cut));
     return text;

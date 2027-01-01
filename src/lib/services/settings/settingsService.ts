@@ -55,12 +55,12 @@ const surfacedAgentsWith = (
     });
 };
 
-export const surfacedAgents: readonly AgentId[] = surfacedAgentsWith(() => {
+export const surfacedAgents = surfacedAgentsWith(() => {
   return true;
 });
 
 // The agents whose surfaces include a file inside the project.
-export const projectScopedAgents: readonly AgentId[] = surfacedAgentsWith((specs) => {
+export const projectScopedAgents = surfacedAgentsWith((specs) => {
   return specs
     .some((spec) => {
       return spec.scope !== 'user';

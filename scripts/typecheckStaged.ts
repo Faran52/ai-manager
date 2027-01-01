@@ -56,10 +56,10 @@ catch (error) {
   output = `${error.stdout}\n${error.stderr}`;
 }
 
-const lines: string[] = output.split('\n');
+const lines = output.split('\n');
 
 const errors: string[] = lines
-  .filter((line: string) => {
+  .filter((line) => {
     const normalizedLine = line.replace(ANSI_ESCAPE_GLOBAL, '');
 
     if (!normalizedLine.includes(' - error TS') && !normalizedLine.includes('): error TS')) {
@@ -67,7 +67,7 @@ const errors: string[] = lines
     }
 
     return stagedFiles
-      .some((file: string) => {
+      .some((file) => {
         return normalizedLine.includes(file);
       });
   });

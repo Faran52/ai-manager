@@ -40,7 +40,7 @@ const line = (type: string, payload: object, timestamp = '2026-01-01T00:00:00.00
 };
 
 const history = (id: string, cwd: string): string => {
-  const text: string = [
+  const text = [
     line('session_meta', {
       id,
       cwd,

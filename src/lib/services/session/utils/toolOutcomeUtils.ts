@@ -26,7 +26,7 @@ const resultPartText = (part: RawResultPart): string => {
   }
 
   if (part.url != null) {
-    const text: string = [
+    const text = [
       part.title,
       part.url,
       part.page_age,

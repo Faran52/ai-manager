@@ -332,7 +332,7 @@ const aggregates = new LruCache<CachedAggregate>(MAX_CACHED);
 // A transcript that has neither grown nor been touched cannot have new counters,
 // and every format reports both from its listing without re-reading the file.
 const fingerprintOf = (session: SessionSummary): string => {
-  const text: string = [
+  const text = [
     session.modifiedMs,
     session.sizeBytes,
     session.messageCount,

@@ -118,7 +118,7 @@ const FLOORS: Record<TypeSafety, BannedPattern[]> = {
   relaxed: ALWAYS_BANNED,
 };
 
-const BANNED: BannedPattern[] = FLOORS[TYPE_SAFETY];
+const BANNED = FLOORS[TYPE_SAFETY];
 
 const PROJECT_BANNED: BannedPattern[] = [];
 

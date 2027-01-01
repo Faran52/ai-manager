@@ -80,7 +80,7 @@ const usageTitle = (
     return '';
   }
 
-  const text: string = [
+  const text = [
     label('inTokens', usage.inputTokens),
     label('outTokens', usage.outputTokens),
     usage.cacheReadTokens > 0 ? label('cachedTokens', usage.cacheReadTokens) : '',

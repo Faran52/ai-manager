@@ -138,7 +138,7 @@ export const entriesToMarkdown = (meta: ExportMeta, entries: readonly HistoryEnt
       return entryLines(entry);
     });
 
-  const text: string = [
+  const text = [
     ...header,
     ...body,
     '',
@@ -275,7 +275,7 @@ const entryHtml = (entry: HistoryEntry): string => {
 // One file that opens in a browser with no assets beside it, so a transcript
 // can be read or sent on without the app that produced it.
 export const entriesToHtml = (meta: ExportMeta, entries: readonly HistoryEntry[]): string => {
-  const text: string = [
+  const text = [
     '<!doctype html>',
     '<html lang="en">',
     '<head>',

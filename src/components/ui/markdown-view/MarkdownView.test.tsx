@@ -13,7 +13,7 @@ import { reducedMotion } from '@mocks/reducedMotionFixtures';
 import { MarkdownView } from './MarkdownView';
 
 const codeLine = (): string | undefined => {
-  return document.querySelector('[data-code-line]')?.textContent ?? undefined;
+  return document.querySelector('[data-code-line]')?.textContent;
 };
 
 afterEach(() => {
