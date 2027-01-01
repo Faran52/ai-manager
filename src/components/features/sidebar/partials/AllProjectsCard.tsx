@@ -56,7 +56,7 @@ export const AllProjectsCard: FC<AllProjectsCardProps> = ({
           settled={selected && selectedScope == null}
           onSelect={onSelect}
         >
-          {tallies.length > 0
+          {tallies.length > 1
             ? tallies
                 .map((tally) => {
                   // An agent id is never undefined, so no scope can never match.

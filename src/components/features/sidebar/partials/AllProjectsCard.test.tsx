@@ -155,6 +155,19 @@ describe('AllProjectsCard', () => {
     expect(claudeCodeText).toBeNull();
   });
 
+  test('does not open for a single agent, where there is nothing to choose', () => {
+    renderCard({
+      projects: PROJECTS.slice(0, 1),
+      selected: true,
+    });
+
+    const card = screen.getByRole('button', { name: /^All projects/u });
+    const expandable = card.getAttribute('aria-expanded');
+    expect(expandable).toBeNull();
+    const agents = screen.queryByRole('button', { name: /Claude Code/u });
+    expect(agents).toBeNull();
+  });
+
   test('tallies a same-agent sibling profile as its own chip, not folded into the default', async () => {
     const projects: readonly ProjectSummary[] = [
       ...PROJECTS,

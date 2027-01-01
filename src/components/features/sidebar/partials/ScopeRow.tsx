@@ -5,7 +5,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DisclosureCard } from '@burni-ui/react';
+import { DisclosureCard, Material } from '@burni-ui/react';
 import * as stylex from '@stylexjs/stylex';
 
 import {
@@ -33,10 +33,7 @@ export interface ScopeRowProps {
 
 const styles = stylex.create({
   surface: {
-    '--burni-surface-ring': colors.border,
-  },
-  activeSurface: {
-    '--burni-surface-ring': `color-mix(in srgb, ${colors.primary} 55%, ${colors.border})`,
+    '--burni-surface-ring': 'transparent',
   },
   // A closed or plain card fills when it is where you are; an open one is told by its agents.
   filledSurface: {
@@ -74,7 +71,6 @@ const styles = stylex.create({
     fontWeight: 500,
     textAlign: 'start',
     backgroundColor: `var(--burni-surface-tint, ${colors.muted})`,
-    boxShadow: 'inset 0 0 0 1px var(--burni-surface-ring)',
     width: '100%',
   },
   label: {
@@ -137,7 +133,6 @@ export const ScopeRow: FC<ScopeRowProps> = ({
   const open = active && !folded;
   const surface = [
     styles.surface,
-    active && styles.activeSurface,
     active && (children == null || !open) && styles.filledSurface,
   ];
 
@@ -178,20 +173,22 @@ export const ScopeRow: FC<ScopeRowProps> = ({
   }
 
   return (
-    <DisclosureCard
-      summary={label}
-      meta={count}
-      open={open}
-      onOpenChange={(opened) => {
-        setFolded(settled && !opened);
+    <Material tier="flat">
+      <DisclosureCard
+        summary={label}
+        meta={count}
+        open={open}
+        onOpenChange={(opened) => {
+          setFolded(settled && !opened);
 
-        if (!settled) {
-          onSelect();
-        }
-      }}
-      {...stylex.props(surface)}
-    >
-      <div {...stylex.props(styles.agents)}>{children}</div>
-    </DisclosureCard>
+          if (!settled) {
+            onSelect();
+          }
+        }}
+        {...stylex.props(surface)}
+      >
+        <div {...stylex.props(styles.agents)}>{children}</div>
+      </DisclosureCard>
+    </Material>
   );
 };

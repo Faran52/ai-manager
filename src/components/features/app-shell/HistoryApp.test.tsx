@@ -68,6 +68,22 @@ const projectPayload: ProjectPayload = {
   ],
 };
 
+// The agents are only offered where there is a choice of them.
+const twoAgentPayload: ProjectPayload = {
+  projects: [
+    ...projectPayload.projects,
+    {
+      agent: 'codex',
+      id: 'proj-c',
+      name: 'gamma',
+      actualPath: '/repo/gamma',
+      sessionCount: 1,
+      messageCount: 1,
+      lastActivityMs: Date.UTC(2025, 0, 1),
+    },
+  ],
+};
+
 const sessionsPayload = (name: string, agent = 'claude') => {
   const value = {
     sessions: [
@@ -801,7 +817,7 @@ describe('HistoryApp cross-view flows', () => {
   test("shows a report agent's sessions across every project on the Sessions tab", async () => {
     const fetchMock = vi.fn((name: RequestName, body: object) => {
       if (name === 'projects') {
-        return projectPayload;
+        return twoAgentPayload;
       }
 
       if (name === 'sessions') {
@@ -1581,7 +1597,7 @@ describe('HistoryApp settings', () => {
   test('deselects the previous project once a report agent chip is chosen', async () => {
     stubRequests(vi.fn((name: RequestName) => {
       if (name === 'projects') {
-        return projectPayload;
+        return twoAgentPayload;
       }
 
       const answer = {

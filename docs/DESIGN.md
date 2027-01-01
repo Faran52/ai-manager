@@ -120,7 +120,8 @@ every tone sits on one hue line (red, red plus four, red plus nine).
 
 The drawer being lighter than the canvas is the one place this app departs from its reference. The
 reference holds rows in its drawer; this app holds cards, and a card sharing the drawer's exact
-value disappeared into it, so the card takes the next step up and the border carries the separation.
+value disappeared into it, so the card takes the next step up. The fill alone separates it: a project card has no border, and the
+selected one is told by its accent fill. It opens only where there is more than one agent to choose.
 
 ### The text ramp
 
@@ -151,7 +152,8 @@ rail and the sidebar columns let the wash through, menus and dialogs blur what i
 the transcript, the reports and the settings rows keep an opaque surface because they are read.
 
 `look.css` carries it, and none of it does anything in flat. The title bar (`data-app-header`) and the
-rail (`data-nav-rail`) are panes by their own attribute.
+rail (`data-nav-rail`) are panes by their own attribute. Every window is a canvas, Settings and About
+included, and `AppMaterial` keeps each one in step with the look, accent and text size set in Settings.
 
 | Hook              | Goes on                                                         |
 |-------------------|-----------------------------------------------------------------|
