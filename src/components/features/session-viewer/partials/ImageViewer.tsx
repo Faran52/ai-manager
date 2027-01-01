@@ -9,10 +9,16 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
+import * as stylex from '@stylexjs/stylex';
 import { motion } from 'motion/react';
 
+import {
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
+
 import { PERCENT } from '@lib/utils/formatUtils';
-import { cn } from '@utils/cnUtils';
 
 import {
   CloseIcon,
@@ -40,6 +46,117 @@ interface PanStart extends Point {
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 const ZOOM_STEP = 0.5;
+
+const styles = stylex.create({
+  viewer: {
+    inset: 0,
+    overflow: 'hidden',
+    backdropFilter: 'blur(12px)',
+    backgroundColor: 'color-mix(in oklab, black 90%, transparent)',
+    outlineStyle: 'none',
+    position: 'fixed',
+    zIndex: 70,
+  },
+  backdrop: {
+    inset: 0,
+    cursor: 'default',
+    position: 'absolute',
+  },
+  surface: {
+    inset: 0,
+    overflow: 'hidden',
+    padding: '3rem',
+    placeItems: 'center',
+    cursor: {
+      'default': null,
+      ':is([data-pan="ready"])': 'grab',
+      ':is([data-pan="moving"])': 'grabbing',
+    },
+    display: 'grid',
+    position: 'absolute',
+    touchAction: 'none',
+    userSelect: 'none',
+    zIndex: 10,
+  },
+  toolbar: {
+    padding: '0.25rem',
+    borderColor: 'color-mix(in oklab, currentcolor 10%, transparent)',
+    borderRadius: radii.lg,
+    borderStyle: 'solid',
+    borderWidth: '1px',
+    gap: '0.25rem',
+    alignItems: 'center',
+    backdropFilter: 'blur(12px)',
+    backgroundColor: 'color-mix(in oklab, black 55%, transparent)',
+    boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
+    color: 'white',
+    display: 'flex',
+    insetInlineEnd: '1rem',
+    position: 'absolute',
+    top: '1rem',
+    zIndex: 20,
+  },
+  control: {
+    borderRadius: radii.md,
+    backgroundColor: {
+      'default': null,
+      ':hover': {
+        'default': null,
+        '@media (hover: hover)': 'color-mix(in oklab, currentcolor 10%, transparent)',
+      },
+    },
+    opacity: {
+      'default': null,
+      ':disabled': 0.35,
+    },
+    height: '2rem',
+  },
+  square: {
+    placeItems: 'center',
+    display: 'grid',
+    width: '2rem',
+  },
+  level: {
+    gap: '0.25rem',
+    paddingInline: '0.5rem',
+    alignItems: 'center',
+    display: 'flex',
+    fontFamily: fonts.mono,
+    fontSize: '0.75rem',
+    justifyContent: 'center',
+    lineHeight: '1rem',
+    minWidth: '3.5rem',
+  },
+  icon: {
+    height: '1rem',
+    width: '1rem',
+  },
+  levelIcon: {
+    height: '0.875rem',
+    width: '0.875rem',
+  },
+  separator: {
+    marginInline: '0.25rem',
+    backgroundColor: 'color-mix(in oklab, currentcolor 15%, transparent)',
+    height: '1rem',
+    width: '1px',
+  },
+  hint: {
+    borderRadius: radii.md,
+    paddingBlock: '0.375rem',
+    paddingInline: '0.75rem',
+    backgroundColor: 'color-mix(in oklab, black 45%, transparent)',
+    bottom: '1rem',
+    color: 'color-mix(in oklab, white 55%, transparent)',
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+    insetInlineStart: '50%',
+    letterSpacing: '0.025em',
+    position: 'absolute',
+    translate: '-50%',
+    zIndex: 20,
+  },
+});
 
 const boundedZoom = (value: number): number => {
   const largest = Math.max(MIN_ZOOM, value);
@@ -149,6 +266,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
     changeZoom(event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP);
   };
 
+  const panState = dragging ? 'moving' : 'ready';
   const initial = { opacity: 0 };
   const animate = { opacity: 1 };
   const exit = { opacity: 0 };
@@ -165,17 +283,14 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
       animate={animate}
       exit={exit}
       transition={fadeTransition}
-      className="
-        fixed inset-0 z-70 overflow-hidden bg-black/90 backdrop-blur-md
-        outline-none
-      "
+      {...stylex.props(styles.viewer)}
       data-image-viewer
     >
       <button
         type="button"
         aria-label={t('closeImageViewer')}
         onClick={onClose}
-        className="absolute inset-0 cursor-default"
+        {...stylex.props(styles.backdrop)}
       />
       <div
         role="presentation"
@@ -192,13 +307,8 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
             resetView();
           }
         }}
-        className={cn(
-          `
-            absolute inset-0 z-10 grid touch-none place-items-center
-            overflow-hidden p-12 select-none
-          `,
-          zoom > MIN_ZOOM && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
-        )}
+        data-pan={zoom > MIN_ZOOM ? panState : undefined}
+        {...stylex.props(styles.surface)}
       >
         <img
           src={src}
@@ -211,11 +321,7 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
           style={style}
         />
       </div>
-      <div className="
-        absolute inset-e-4 top-4 z-20 flex items-center gap-1 rounded-lg border
-        border-white/10 bg-black/55 p-1 text-white shadow-xl backdrop-blur-md
-      "
-      >
+      <div {...stylex.props(styles.toolbar)}>
         <button
           type="button"
           onClick={() => {
@@ -224,26 +330,18 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
           disabled={zoom === MIN_ZOOM}
           aria-label={t('zoomOut')}
           title={t('zoomOut')}
-          className="
-            grid size-8 place-items-center rounded-md
-            hover:bg-white/10
-            disabled:opacity-35
-          "
+          {...stylex.props(styles.control, styles.square)}
         >
-          <MinusIcon className="size-4" />
+          <MinusIcon {...stylex.props(styles.icon)} />
         </button>
         <button
           type="button"
           onClick={resetView}
           aria-label={t('resetZoom')}
           title={t('resetZoom')}
-          className="
-            flex h-8 min-w-14 items-center justify-center gap-1 rounded-md px-2
-            font-mono text-xs
-            hover:bg-white/10
-          "
+          {...stylex.props(styles.control, styles.level)}
         >
-          <ExpandIcon className="size-3.5" />
+          <ExpandIcon {...stylex.props(styles.levelIcon)} />
           {`${String(rounded)}%`}
         </button>
         <button
@@ -254,34 +352,22 @@ export const ImageViewer: FC<ImageViewerProps> = ({ src, onClose }) => {
           disabled={zoom === MAX_ZOOM}
           aria-label={t('zoomIn')}
           title={t('zoomIn')}
-          className="
-            grid size-8 place-items-center rounded-md
-            hover:bg-white/10
-            disabled:opacity-35
-          "
+          {...stylex.props(styles.control, styles.square)}
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon {...stylex.props(styles.icon)} />
         </button>
-        <span className="mx-1 h-4 w-px bg-white/15" />
+        <span {...stylex.props(styles.separator)} />
         <button
           type="button"
           onClick={onClose}
           aria-label={t('closeImageViewer')}
           title={t('closeImageViewer')}
-          className="
-            grid size-8 place-items-center rounded-md
-            hover:bg-white/10
-          "
+          {...stylex.props(styles.control, styles.square)}
         >
-          <CloseIcon className="size-4" />
+          <CloseIcon {...stylex.props(styles.icon)} />
         </button>
       </div>
-      <p className="
-        absolute inset-s-1/2 bottom-4 z-20 -translate-x-1/2 rounded-md
-        bg-black/45 px-3 py-1.5 font-mono text-figure tracking-wide
-        text-white/55
-      "
-      >
+      <p {...stylex.props(styles.hint)}>
         {t('imageViewerHint')}
       </p>
     </motion.div>,

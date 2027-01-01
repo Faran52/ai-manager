@@ -143,6 +143,28 @@ test('pans only once zoomed in', () => {
   expect(image.style.transform).toContain('translate(0px, 0px)');
 });
 
+test('offers to pan only while zoomed in, and says when it is panning', () => {
+  render(<ImageViewer src="https://example.com/a.png" onClose={noop} />);
+
+  const pan = surface();
+
+  pan.setPointerCapture = noop;
+
+  expect(pan.dataset.pan).toBeUndefined();
+
+  fireEvent.keyDown(window, { key: '+' });
+  expect(pan.dataset.pan).toBe('ready');
+
+  fireEvent.pointerDown(pan, { pointerId: 1 });
+  expect(pan.dataset.pan).toBe('moving');
+
+  fireEvent.pointerUp(pan);
+  expect(pan.dataset.pan).toBe('ready');
+
+  fireEvent.keyDown(window, { key: '0' });
+  expect(pan.dataset.pan).toBeUndefined();
+});
+
 test('restores the page scroll it locked', () => {
   const { unmount } = render(<ImageViewer src="https://example.com/a.png" onClose={noop} />);
 
