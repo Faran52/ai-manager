@@ -6,6 +6,9 @@ import {
   Diff,
   Spinner,
 } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { useFileHistory } from '../../history-data';
 
@@ -13,6 +16,28 @@ export interface FileDiffPanelProps {
   readonly sessionId: string;
   readonly path: string;
 }
+
+const styles = stylex.create({
+  loading: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '0.75rem',
+  },
+  note: {
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+  },
+  panel: {
+    gap: '0.5rem',
+    display: 'grid',
+  },
+  versions: {
+    gap: '0.25rem',
+    alignItems: 'center',
+    display: 'flex',
+    flexWrap: 'wrap',
+  },
+});
 
 export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
   const { t } = useTranslation('session');
@@ -25,7 +50,7 @@ export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
 
   if (snapshot.status === 'loading') {
     return (
-      <div className="flex justify-center py-3">
+      <div {...stylex.props(styles.loading)}>
         <Spinner size="sm" label={t('loading', { ns: 'common' })} />
       </div>
     );
@@ -36,15 +61,15 @@ export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
 
   if (versions.length === 0) {
     return (
-      <p className="text-body text-muted-foreground" data-file-diff-empty>
+      <p {...stylex.props(styles.note)} data-file-diff-empty>
         {snapshot.status === 'error' ? t('diffFailed') : t('noSnapshots')}
       </p>
     );
   }
 
   return (
-    <div className="grid gap-2" data-file-diff>
-      <div className="flex flex-wrap items-center gap-1">
+    <div {...stylex.props(styles.panel)} data-file-diff>
+      <div {...stylex.props(styles.versions)}>
         {versions
           .map((entry) => {
             const shown = diff?.version === entry.version;
@@ -66,13 +91,13 @@ export const FileDiffPanel: FC<FileDiffPanelProps> = ({ sessionId, path }) => {
       </div>
 
       {diff?.firstRecorded === true && (
-        <p className="text-body text-muted-foreground">{t('firstSnapshot')}</p>
+        <p {...stylex.props(styles.note)}>{t('firstSnapshot')}</p>
       )}
 
       {diff != null && diff.hunks.length > 0
         ? <Diff data-patch-view hunks={diff.hunks} />
         : (
-            <p className="text-body text-muted-foreground" data-file-diff-unchanged>
+            <p {...stylex.props(styles.note)} data-file-diff-unchanged>
               {t('noChangeRecorded')}
             </p>
           )}

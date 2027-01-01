@@ -6,13 +6,21 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Input } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
 import { agentBadgeLabel, type AgentId } from '@config/agents';
+import {
+  colors,
+  fonts,
+  textSizes,
+} from '@styles/tokens.stylex';
 
-import { cn } from '@utils/cnUtils';
+import { AgentDot } from '@ui/index';
 
 import { previewOf } from '../utils/navigatorUtils';
 import { buildTimelineModel } from '../utils/timelineUtils';
+
+import { JumpRow } from './JumpRow';
 
 import type { HistoryEntry } from '@services/history/historyService';
 import type { MessageFilters } from '../utils/messageFilterUtils';
@@ -38,6 +46,79 @@ interface NavigatorEntry {
   readonly key: string;
   readonly preview: string;
 }
+
+const styles = stylex.create({
+  outline: {
+    gap: '0.5rem',
+    display: 'flex',
+    flexBasis: '0%',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  scroller: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    overflowY: 'auto',
+    minHeight: 0,
+    paddingBottom: '0.5rem',
+  },
+  empty: {
+    paddingBlock: '2rem',
+    paddingInline: '0.5rem',
+    color: colors.mutedForeground,
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    textAlign: 'center',
+  },
+  item: {
+    marginBottom: { 'default': '1px', ':last-child': 0 },
+  },
+  count: {
+    flexShrink: 0,
+    color: colors.dim,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+    fontVariantNumeric: 'tabular-nums',
+    marginTop: '1px',
+    width: '1rem',
+  },
+  message: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  role: {
+    gap: '0.375rem',
+    alignItems: 'center',
+    color: colors.mutedForeground,
+    display: 'flex',
+    fontSize: textSizes.eyebrow,
+    fontWeight: 600,
+    letterSpacing: '0.025em',
+    textTransform: 'uppercase',
+    marginBottom: '0.125rem',
+  },
+  dot: {
+    backgroundColor: `color-mix(in oklab, ${colors.primary} 70%, transparent)`,
+    borderRadius: '9999px',
+    flexShrink: 0,
+    height: '0.375rem',
+    width: '0.375rem',
+  },
+  userDot: {
+    backgroundColor: colors.mutedForeground,
+  },
+  preview: {
+    overflow: 'hidden',
+    color: colors.foreground2,
+    display: '-webkit-box',
+    fontSize: textSizes.body,
+    lineHeight: 1.375,
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: 2,
+  },
+});
 
 export const ChatOutline: FC<ChatOutlineProps> = ({
   entries,
@@ -92,7 +173,7 @@ export const ChatOutline: FC<ChatOutlineProps> = ({
         });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2" data-chat-outline>
+    <div {...stylex.props(styles.outline)} data-chat-outline>
       <Input
         value={filter}
         onValueChange={setFilter}
@@ -100,15 +181,15 @@ export const ChatOutline: FC<ChatOutlineProps> = ({
         hideLabel
         placeholder={t('searchMessageNavigator')}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+      <div {...stylex.props(styles.scroller)}>
         {visibleRows.length === 0
           ? (
-              <p className="px-2 py-8 text-center text-xs text-muted-foreground">
+              <p {...stylex.props(styles.empty)}>
                 {t('noNavigatorMessages')}
               </p>
             )
           : (
-              <ol className="space-y-px">
+              <ol>
                 {visibleRows
                   .map((row) => {
                   // The assistant reads by its agent's name and hue, the way the
@@ -118,66 +199,34 @@ export const ChatOutline: FC<ChatOutlineProps> = ({
                       : t(row.kind);
 
                     return (
-                      <li key={row.key}>
-                        <button
-                          type="button"
-                          className="
-                            flex w-full gap-2.5 rounded-md px-2.5 py-1.5
-                            text-start
-                            hover:bg-accent
-                            focus-visible:outline-2 focus-visible:outline-ring
-                          "
-                          aria-label={`${roleLabel} ${String(row.position)}`}
-                          onClick={() => {
+                      <li key={row.key} {...stylex.props(styles.item)}>
+                        <JumpRow
+                          label={`${roleLabel} ${String(row.position)}`}
+                          onJump={() => {
                             onNavigate(row.index);
                           }}
                         >
                           {/* The count in its own column, the way the mock keeps
                             the number small beside a two-line preview. */}
-                          <span className="
-                            mt-px w-4 shrink-0 font-mono text-figure text-dim
-                            tabular-nums
-                          "
-                          >
+                          <span {...stylex.props(styles.count)}>
                             {String(row.position).padStart(2, '0')}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="
-                              mb-0.5 flex items-center gap-1.5 text-eyebrow
-                              font-semibold tracking-wide text-muted-foreground
-                              uppercase
-                            "
-                            >
+                          <span {...stylex.props(styles.message)}>
+                            <span {...stylex.props(styles.role)}>
                               {/* The role reads as colour, the same question the
                                 session list answers with the agent circle. */}
                               {row.kind === 'assistant'
-                                ? (
-                                    <span
-                                      data-agent={agent}
-                                      className="
-                                        agent-dot size-1.5 shrink-0 rounded-full
-                                      "
-                                    />
-                                  )
+                                ? <AgentDot agent={agent} />
                                 : (
-                                    <span className={cn(
-                                      'size-1.5 shrink-0 rounded-full',
-                                      row.kind === 'user'
-                                        ? 'bg-muted-foreground'
-                                        : 'bg-primary/70',
-                                    )}
-                                    />
+                                    <span {...stylex.props(styles.dot, row.kind === 'user' && styles.userDot)} />
                                   )}
                               {roleLabel}
                             </span>
-                            <span className="
-                              line-clamp-2 text-body/snug text-foreground-2
-                            "
-                            >
+                            <span {...stylex.props(styles.preview)}>
                               {row.preview || roleLabel}
                             </span>
                           </span>
-                        </button>
+                        </JumpRow>
                       </li>
                     );
                   })}

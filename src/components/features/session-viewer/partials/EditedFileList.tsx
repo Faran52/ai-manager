@@ -2,8 +2,15 @@ import { type FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Disclosure } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
 
-import { cn } from '@utils/cnUtils';
+import {
+  colors,
+  fonts,
+  radii,
+  textSizes,
+} from '@styles/tokens.stylex';
+
 import { formatTimeAgo } from '@utils/formatUtils';
 
 import { CompareIcon, DocumentIcon } from '@ui/index';
@@ -26,6 +33,122 @@ export interface EditedFileListProps {
     | undefined;
 }
 
+const styles = stylex.create({
+  files: {
+    gap: '1px',
+    display: 'grid',
+  },
+  file: {
+    borderRadius: radii.md,
+    minWidth: 0,
+  },
+  icon: {
+    height: '0.875rem',
+    width: '0.875rem',
+  },
+  document: {
+    flexShrink: 0,
+    color: colors.faint,
+  },
+  path: {
+    display: 'grid',
+    flexBasis: '0%',
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  foreignLine: {
+    overflow: 'hidden',
+    textAlign: '-webkit-match-parent',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  name: {
+    color: colors.foreground,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.body,
+  },
+  directory: {
+    color: colors.dim,
+    fontFamily: fonts.mono,
+    fontSize: textSizes.figure,
+  },
+  edits: {
+    gap: '0.125rem',
+    paddingBlock: '0.5rem',
+    paddingInline: '0.75rem',
+    borderTopColor: colors.border,
+    borderTopStyle: 'solid',
+    borderTopWidth: '1px',
+    display: 'grid',
+  },
+  edit: {
+    gap: '0.25rem',
+    alignItems: 'center',
+    display: 'flex',
+    minWidth: 0,
+  },
+  session: {
+    gap: '0.5rem',
+    borderRadius: radii.md,
+    flexBasis: '0%',
+    flexGrow: 1,
+    paddingBlock: '0.25rem',
+    paddingInline: '0.5rem',
+    alignItems: 'center',
+    display: 'flex',
+    textAlign: 'start',
+    minWidth: 0,
+  },
+  openable: {
+    backgroundColor: {
+      'default': null,
+      ':hover': { 'default': null, '@media (hover: hover)': colors.accent },
+    },
+  },
+  fact: {
+    flexShrink: 0,
+    color: colors.mutedForeground,
+    fontSize: textSizes.figure,
+  },
+  kind: {
+    fontFamily: fonts.mono,
+  },
+  title: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    color: colors.foreground,
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    minWidth: 0,
+  },
+  compare: {
+    padding: '0.25rem',
+    borderRadius: radii.md,
+    flexShrink: 0,
+    backgroundColor: {
+      'default': null,
+      ':hover': { 'default': null, '@media (hover: hover)': colors.accent },
+    },
+    color: {
+      'default': colors.mutedForeground,
+      ':hover': { 'default': null, '@media (hover: hover)': colors.foreground },
+    },
+  },
+  comparing: {
+    color: {
+      'default': colors.primary,
+      ':hover': { 'default': null, '@media (hover: hover)': colors.foreground },
+    },
+  },
+  diff: {
+    paddingBlock: '0.5rem',
+    paddingInline: '0.75rem',
+    borderTopColor: colors.border,
+    borderTopStyle: 'solid',
+    borderTopWidth: '1px',
+  },
+});
+
 export const EditedFileList: FC<EditedFileListProps> = ({
   files,
   projectPath,
@@ -37,14 +160,14 @@ export const EditedFileList: FC<EditedFileListProps> = ({
   const [diffSession, setDiffSession] = useState<string>();
 
   return (
-    <ul className="grid gap-px" data-edited-files>
+    <ul {...stylex.props(styles.files)} data-edited-files>
       {files
         .map((file) => {
           const open = file.path === openPath;
           const { name, directory } = splitPath(file.path, projectPath);
 
           return (
-            <li key={file.path} className="min-w-0 rounded-md">
+            <li key={file.path} {...stylex.props(styles.file)}>
               <Disclosure
                 lazy
                 size="sm"
@@ -55,23 +178,18 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                 }}
                 summary={(
                   <>
-                    <DocumentIcon className="size-3.5 shrink-0 text-faint" />
-                    <span className="grid min-w-0 flex-1" title={file.path}>
+                    <DocumentIcon {...stylex.props(styles.icon, styles.document)} />
+                    <span {...stylex.props(styles.path)} title={file.path}>
                       <span
                         dir="auto"
-                        className="
-                          truncate foreign-line font-mono text-body
-                          text-foreground
-                        "
+                        {...stylex.props(styles.foreignLine, styles.name)}
                       >
                         {name}
                       </span>
                       {directory !== '' && (
                         <span
                           dir="auto"
-                          className="
-                            truncate foreign-line font-mono text-figure text-dim
-                          "
+                          {...stylex.props(styles.foreignLine, styles.directory)}
                         >
                           {directory}
                         </span>
@@ -89,13 +207,13 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                   </>
                 )}
               >
-                <ul className="grid gap-0.5 border-t border-border px-3 py-2">
+                <ul {...stylex.props(styles.edits)}>
                   {file.recent
                     .map((edit) => {
                       return (
                         <li
                           key={`${edit.sessionId}-${String(edit.timestampMs)}`}
-                          className="flex min-w-0 items-center gap-1"
+                          {...stylex.props(styles.edit)}
                         >
                           <button
                             type="button"
@@ -103,32 +221,18 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                             onClick={() => {
                               onOpenEdit?.(edit);
                             }}
-                            className="
-                              flex min-w-0 flex-1 items-center gap-2 rounded-md
-                              px-2 py-1 text-start
-                              enabled:hover:bg-accent
-                            "
+                            {...stylex.props(styles.session, onOpenEdit != null && styles.openable)}
                           >
-                            <span className="
-                              shrink-0 font-mono text-figure
-                              text-muted-foreground
-                            "
-                            >
+                            <span {...stylex.props(styles.fact, styles.kind)}>
                               {t(edit.kind === 'write' ? 'written' : 'edited')}
                             </span>
                             <span
                               dir="auto"
-                              className="
-                                min-w-0 flex-1 truncate foreign-line text-xs
-                                text-foreground
-                              "
+                              {...stylex.props(styles.foreignLine, styles.title)}
                             >
                               {edit.sessionTitle}
                             </span>
-                            <span className="
-                              shrink-0 text-figure text-muted-foreground
-                            "
-                            >
+                            <span {...stylex.props(styles.fact)}>
                               {formatTimeAgo(edit.timestampMs, nowMs)}
                             </span>
                           </button>
@@ -142,12 +246,9 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                                 ? undefined
                                 : edit.sessionId);
                             }}
-                            className={cn(`
-                              shrink-0 rounded-md p-1 text-muted-foreground
-                              hover:bg-accent hover:text-foreground
-                            `, diffSession === edit.sessionId && 'text-primary')}
+                            {...stylex.props(styles.compare, diffSession === edit.sessionId && styles.comparing)}
                           >
-                            <CompareIcon className="size-3.5" />
+                            <CompareIcon {...stylex.props(styles.icon)} />
                           </button>
                         </li>
                       );
@@ -158,7 +259,7 @@ export const EditedFileList: FC<EditedFileListProps> = ({
                 then a tall PatchView, and a height-animated parent would clip
                 the growth. */}
               {open && diffSession != null && (
-                <div className="border-t border-border px-3 py-2">
+                <div {...stylex.props(styles.diff)}>
                   <FileDiffPanel sessionId={diffSession} path={file.path} />
                 </div>
               )}

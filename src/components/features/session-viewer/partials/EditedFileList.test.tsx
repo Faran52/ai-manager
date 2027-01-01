@@ -103,9 +103,13 @@ test('expands to the sessions that touched it, then collapses', async () => {
 
   const loginFixText = screen.queryByText('Login fix');
   expect(loginFixText).toBeNull();
+  const closedRow = screen.getByRole('button', { expanded: false });
+  expect(closedRow).toBeDefined();
 
   await userEvent.click(screen.getByText('a.ts'));
 
+  const openRow = screen.getByRole('button', { expanded: true });
+  expect(openRow).toBeDefined();
   const secondLoginFixText = screen.getByText('Login fix');
   expect(secondLoginFixText).toBeDefined();
   const firstDraftText = screen.getByText('First draft');
@@ -135,9 +139,28 @@ test('opens the session an edit came from', async () => {
   );
 
   await userEvent.click(screen.getByText('a.ts'));
-  await userEvent.click(screen.getByText('Login fix'));
+  const sessionButton = screen.getByRole('button', { name: /Login fix/v });
+  expect(sessionButton).toHaveProperty('disabled', false);
+  await userEvent.click(sessionButton);
 
   expect(onOpenEdit).toHaveBeenCalledWith(file.recent[0]);
+});
+
+test('offers no jump to a session when there is none to make', async () => {
+  const files = [file];
+
+  render(
+    <EditedFileList
+      files={files}
+      projectPath="/repo"
+      nowMs={NOW}
+    />,
+  );
+
+  await userEvent.click(screen.getByText('a.ts'));
+
+  const sessionButton = screen.getByRole('button', { name: /Login fix/v });
+  expect(sessionButton).toHaveProperty('disabled', true);
 });
 
 test('opens the stored changes for the session that made them', async () => {
@@ -193,6 +216,17 @@ test('opens the stored changes for the session that made them', async () => {
   });
 
   expect(asked).toMatchObject({ sessionId: 's1' });
+
+  const pickedButtons = screen.getAllByRole('button', {
+    name: 'Show changes',
+    pressed: true,
+  });
+  expect(pickedButtons).toHaveLength(1);
+  const otherButtons = screen.getAllByRole('button', {
+    name: 'Show changes',
+    pressed: false,
+  });
+  expect(otherButtons).toHaveLength(1);
 
   await userEvent.click(screen.getAllByLabelText('Show changes')[0] ?? document.body);
 

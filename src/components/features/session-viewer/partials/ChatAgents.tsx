@@ -2,9 +2,14 @@ import { type FC, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Switch } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { subagentsOf } from '../utils/subagentUtils';
 import { buildTimelineModel } from '../utils/timelineUtils';
+
+import { JumpRow } from './JumpRow';
 
 import type { HistoryEntry } from '@services/history/historyService';
 import type { MessageFilters } from '../utils/messageFilterUtils';
@@ -18,6 +23,42 @@ export interface ChatAgentsProps {
     | undefined;
   readonly onNavigate: (index: number) => void;
 }
+
+const styles = stylex.create({
+  agents: {
+    gap: '0.5rem',
+    display: 'flex',
+    flexBasis: '0%',
+    flexDirection: 'column',
+    flexGrow: 1,
+    minHeight: 0,
+  },
+  empty: {
+    paddingBlock: '0.5rem',
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+  },
+  list: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    overflowY: 'auto',
+    minHeight: 0,
+    paddingBottom: '0.5rem',
+  },
+  line: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  name: {
+    color: colors.foreground2,
+    fontSize: textSizes.ui,
+  },
+  type: {
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+  },
+});
 
 export const ChatAgents: FC<ChatAgentsProps> = ({
   entries,
@@ -33,7 +74,7 @@ export const ChatAgents: FC<ChatAgentsProps> = ({
   }, [entries, filters]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2" data-chat-agents>
+    <div {...stylex.props(styles.agents)} data-chat-agents>
       {onToggleSidechain != null && (
         <Switch
           checked={includeSidechain}
@@ -42,34 +83,24 @@ export const ChatAgents: FC<ChatAgentsProps> = ({
         />
       )}
       {subagents.length === 0
-        ? <p className="py-2 text-body text-muted-foreground">{t('noSubagents')}</p>
+        ? <p {...stylex.props(styles.empty)}>{t('noSubagents')}</p>
         : (
-            <ul className="min-h-0 flex-1 overflow-y-auto pb-2">
+            <ul {...stylex.props(styles.list)}>
               {subagents
                 .map((subagent) => {
                   return (
                     <li key={subagent.key}>
-                      <button
-                        type="button"
-                        className="
-                          grid w-full rounded-md px-2.5 py-1.5 text-start
-                          hover:bg-accent
-                          focus-visible:outline-2 focus-visible:outline-ring
-                        "
-                        onClick={() => {
+                      <JumpRow
+                        stacked
+                        onJump={() => {
                           onNavigate(subagent.index);
                         }}
                       >
-                        <span className="truncate text-ui text-foreground-2">{subagent.name}</span>
+                        <span {...stylex.props(styles.line, styles.name)}>{subagent.name}</span>
                         {subagent.type != null && (
-                          <span className="
-                            truncate text-body text-muted-foreground
-                          "
-                          >
-                            {subagent.type}
-                          </span>
+                          <span {...stylex.props(styles.line, styles.type)}>{subagent.type}</span>
                         )}
-                      </button>
+                      </JumpRow>
                     </li>
                   );
                 })}

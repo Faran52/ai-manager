@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 import { Alert, Spinner } from '@burni-ui/react';
+import * as stylex from '@stylexjs/stylex';
+
+import { colors, textSizes } from '@styles/tokens.stylex';
 
 import { EditedFileList } from './EditedFileList';
 
@@ -19,6 +22,26 @@ export interface ChatFilesProps {
   readonly error?: string | undefined;
 }
 
+const styles = stylex.create({
+  files: {
+    flexBasis: '0%',
+    flexGrow: 1,
+    overflowY: 'auto',
+    minHeight: 0,
+    paddingBottom: '0.5rem',
+  },
+  loading: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingBlock: '1rem',
+  },
+  empty: {
+    padding: '0.5rem',
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+  },
+});
+
 // The edits sit beside the conversation that made them. Swapping the transcript
 // out for them, which the tab strip did, breaks the one relationship worth showing.
 export const ChatFiles: FC<ChatFilesProps> = ({
@@ -32,9 +55,9 @@ export const ChatFiles: FC<ChatFilesProps> = ({
   const { t } = useTranslation('session');
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto pb-2" data-chat-files>
+    <div {...stylex.props(styles.files)} data-chat-files>
       {status === 'loading' && (
-        <div className="flex justify-center py-4" data-edits-loading>
+        <div {...stylex.props(styles.loading)} data-edits-loading>
           <Spinner size="sm" label={t('loading', { ns: 'common' })} />
         </div>
       )}
@@ -44,7 +67,7 @@ export const ChatFiles: FC<ChatFilesProps> = ({
       )}
 
       {status === 'ready' && files.length === 0 && (
-        <p className="p-2 text-body text-muted-foreground">{t('noFileEdits')}</p>
+        <p {...stylex.props(styles.empty)}>{t('noFileEdits')}</p>
       )}
 
       {files.length > 0 && (
