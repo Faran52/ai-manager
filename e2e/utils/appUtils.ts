@@ -29,16 +29,16 @@ const isMainWindow = (page: Page): boolean => {
     .endsWith('/index.html');
 };
 
-// The app opens on Analytics, which has no chat list.
+// Picked on Analytics, where the app opens: a small window folds the projects away beside the chats.
 export const openShop = async (main: Page): Promise<void> => {
-  await main
-    .locator('[data-nav-destination="sessions"]')
-    .click();
-
   await main
     .locator('[data-project-navigator]')
     .getByRole('button', { name: /^shop/u })
     .first()
+    .click();
+
+  await main
+    .locator('[data-nav-destination="sessions"]')
     .click();
 };
 
