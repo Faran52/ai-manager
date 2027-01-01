@@ -34,6 +34,8 @@
   "stderr": "stderr",
   "output": "output",
   "result": "result",
+  "prompt": "prompt",
+  "startedInBackground": "Started in the background. Its report comes later in the chat.",
   "participants": "Participants",
   "contentHeading": "Content",
   "itemsShown": "{{visible}} of {{total}} items shown",

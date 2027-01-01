@@ -56,18 +56,12 @@ const styles = stylex.create({
     height: '0.875rem',
   },
   context: {
-    borderColor: colors.border,
     borderRadius: radii.lg,
-    borderStyle: 'solid',
-    borderWidth: '1px',
     backgroundColor: `color-mix(in oklab, ${colors.muted} 40%, transparent)`,
   },
   contextBody: {
     paddingBlock: '0.5rem',
     paddingInline: '0.75rem',
-    borderTopColor: colors.border,
-    borderTopStyle: 'solid',
-    borderTopWidth: '1px',
   },
 });
 

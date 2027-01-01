@@ -38,6 +38,8 @@
   "stderr": "stderr",
   "output": "المخرجات",
   "result": "النتيجة",
+  "prompt": "التعليمات",
+  "startedInBackground": "بدأ في الخلفية، ويصل تقريره لاحقًا في المحادثة.",
   "participants": "المشاركون",
   "contentHeading": "المحتوى",
   "itemsShown": "يُعرض {{visible}} من {{total}}",

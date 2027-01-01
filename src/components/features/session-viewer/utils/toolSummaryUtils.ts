@@ -4,7 +4,7 @@ import type { ToolCall, ToolOutcome } from '@services/history/historyService';
 
 // The colour family a card wears. A transcript is mostly tool calls, so the
 // eye needs to sort them by shape before reading a word of the header.
-export type ToolTone = 'code' | 'search' | 'shell' | 'web' | 'plug' | 'plain';
+export type ToolTone = 'code' | 'search' | 'shell' | 'web' | 'plug' | 'agent' | 'plain';
 
 export interface ToolSummary {
   // The tool's own name, shown verbatim, because that is what the user typed or read.
@@ -178,8 +178,8 @@ export const toolSummary = (call: ToolCall, outcome?: ToolOutcome): ToolSummary 
     case 'task': {
       const summary: ToolSummary = {
         label: call.name,
-        detail: detailOf(input.agentType ?? input.description ?? ''),
-        tone: 'plain',
+        detail: detailOf(input.description ?? '', input.agentType ?? ''),
+        tone: 'agent',
       };
       return summary;
     }

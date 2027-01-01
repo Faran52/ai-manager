@@ -24,11 +24,7 @@ const styles = stylex.create({
   },
   body: {
     color: colors.mutedForeground,
-    borderInlineStartColor: colors.border,
-    borderInlineStartStyle: 'solid',
-    borderInlineStartWidth: '1px',
-    marginInlineStart: '0.375rem',
-    paddingInlineStart: '0.75rem',
+    paddingInlineStart: '0.5rem',
   },
 });
 

@@ -302,9 +302,8 @@ describe('ToolExecutionCard input rows and image fallbacks', () => {
     expect(screen.getAllByText('weather').length).toBeGreaterThan(1);
     const httpsXDevText = screen.getByText('https://x.dev');
     expect(httpsXDevText).toBeDefined();
-    expect(screen.getAllByText('scout').length).toBeGreaterThan(1);
-    const exploreText = screen.getByText('explore');
-    expect(exploreText).toBeDefined();
+    const promptText = screen.getByText(/^prompt · 2/u);
+    expect(promptText).toBeDefined();
 
     const details = [...document.querySelectorAll('[data-tool-detail]')]
       .map((node) => {
@@ -316,7 +315,7 @@ describe('ToolExecutionCard input rows and image fallbacks', () => {
       'todo · src',
       'weather',
       'x.dev',
-      'scout',
+      'explore · scout',
     ]);
   });
 
@@ -482,8 +481,40 @@ describe('optional-field arms on row tools', () => {
       await userEvent.click(button);
     }
 
-    const agentText = screen.queryByText('agent');
-    expect(agentText).toBeNull();
+    const promptText = screen.queryByText(/^prompt/u);
+    expect(promptText).toBeNull();
+  });
+
+  test('a background agent says so instead of showing the note meant for the model', async () => {
+    const call: ComponentProps<typeof ToolExecutionCard>['call'] = {
+      id: 'k2',
+      name: 'Agent',
+      input: {
+        kind: 'task',
+        description: 'explore',
+        prompt: 'go',
+      },
+    };
+    const outcome: ComponentProps<typeof ToolExecutionCard>['outcome'] = {
+      toolUseId: 'k2',
+      status: 'ok',
+      images: [],
+      text: 'Async agent launched successfully. agentId: a1',
+    };
+
+    render(
+      <ToolExecutionCard
+        call={call}
+        outcome={outcome}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button'));
+
+    const started = screen.getByText(/^Started in the background/u);
+    expect(started).toBeDefined();
+    const note = screen.queryByText(/agentId/u);
+    expect(note).toBeNull();
   });
 
   test('keeps images visible alongside textual output', async () => {

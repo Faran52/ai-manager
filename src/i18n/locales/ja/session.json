@@ -34,6 +34,8 @@
   "stderr": "stderr",
   "output": "出力",
   "result": "結果",
+  "prompt": "プロンプト",
+  "startedInBackground": "バックグラウンドで開始しました。報告はチャットの後半に届きます。",
   "participants": "参加者",
   "contentHeading": "内容",
   "itemsShown": "{{total}} 件中 {{visible}} 件を表示",

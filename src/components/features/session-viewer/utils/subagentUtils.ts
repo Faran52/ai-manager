@@ -9,6 +9,13 @@ export interface Subagent {
   readonly type: string | undefined;
 }
 
+const BACKGROUND_LAUNCH = 'Async agent launched successfully';
+
+// Claude Code answers a background agent's call with a note to the model, not with the agent's report.
+export const isBackgroundLaunch = (text: string | undefined): boolean => {
+  return text?.startsWith(BACKGROUND_LAUNCH) === true;
+};
+
 export const subagentsOf = (rows: readonly TimelineRow[]): readonly Subagent[] => {
   return rows
     .flatMap((row, index) => {

@@ -60,32 +60,6 @@ describe('inputRows', () => {
     expect(webFetchRows).toEqual(['url: https://x.y']);
   });
 
-  test('omits absent task fields and truncates long prompts', () => {
-    const minimal = rowsOf({ kind: 'task' });
-
-    expect(minimal).toEqual([]);
-
-    const full = inputRows({
-      kind: 'task',
-      agentType: 'explore',
-      description: 'look around',
-      prompt: 'p'.repeat(400),
-    });
-
-    const mapped = full
-      .map((row) => {
-        return row.label;
-      });
-
-    expect(mapped).toEqual([
-      'agent',
-      'task',
-      'prompt',
-    ]);
-
-    expect(full[2]?.value).toHaveLength(300);
-  });
-
   test('rows a skill by its name and the prompt it was handed', () => {
     const rows = rowsOf({
       kind: 'skill',

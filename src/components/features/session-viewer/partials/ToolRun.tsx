@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Disclosure } from '@burni-ui/react';
 import * as stylex from '@stylexjs/stylex';
 
-import { colors } from '@styles/tokens.stylex';
-
 import { runSteps } from '../utils/runSummaryUtils';
 
 import { ToolExecutionCard } from './ToolExecutionCard';
@@ -28,11 +26,7 @@ const styles = stylex.create({
     minWidth: 0,
   },
   cards: {
-    borderInlineStartColor: colors.border,
-    borderInlineStartStyle: 'solid',
-    borderInlineStartWidth: '1px',
-    marginInlineStart: '0.375rem',
-    paddingInlineStart: '0.75rem',
+    paddingInlineStart: '0.5rem',
   },
 });
 

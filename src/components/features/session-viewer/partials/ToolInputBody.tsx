@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import { mcpToolIdentity } from '../utils/mcpToolUtils';
 import { inputRows } from '../utils/toolInputUtils';
 
@@ -6,6 +8,7 @@ import { FileChangeBody } from './FileChangeBody';
 import { McpToolBody } from './McpToolBody';
 import { RowsList } from './RowsList';
 import { TodoList } from './TodoList';
+import { ToolOutput } from './ToolOutput';
 import { WebToolBody } from './WebToolBody';
 
 import type { ToolCall } from '@services/history/historyService';
@@ -19,6 +22,7 @@ export interface ToolInputBodyProps {
 }
 
 export const ToolInputBody: FC<ToolInputBodyProps> = ({ call, changeRecorded = false }) => {
+  const { t } = useTranslation('session');
   const mcpIdentity = mcpToolIdentity(call);
 
   if (mcpIdentity != null) {
@@ -34,13 +38,14 @@ export const ToolInputBody: FC<ToolInputBodyProps> = ({ call, changeRecorded = f
       return changeRecorded ? null : <FileChangeBody input={call.input} />;
     case 'todo-write':
       return <TodoList todos={call.input.todos} />;
+    case 'task':
+      return call.input.prompt == null ? null : <ToolOutput label={t('prompt')} text={call.input.prompt} />;
     case 'web-search':
     case 'web-fetch':
       return <WebToolBody input={call.input} />;
     case 'generic':
     case 'file-read':
     case 'search-files':
-    case 'task':
     case 'skill':
       return <RowsList rows={inputRows(call.input)} />;
   }

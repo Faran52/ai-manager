@@ -34,6 +34,8 @@
   "stderr": "stderr",
   "output": "輸出",
   "result": "結果",
+  "prompt": "提示詞",
+  "startedInBackground": "已在背景啟動，報告會在聊天稍後出現。",
   "participants": "參與者",
   "contentHeading": "內容",
   "itemsShown": "顯示 {{total}} 項中的 {{visible}} 項",

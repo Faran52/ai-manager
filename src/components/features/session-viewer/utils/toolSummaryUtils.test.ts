@@ -218,13 +218,13 @@ test('shows a query for a search and a host for a fetch', () => {
   expect(toolSummary(secondCall).detail).toBe('not a url');
 });
 
-test('prefers an agent type over a description, and falls back to neither', () => {
+test('names the task of a subagent before its type, and falls back to neither', () => {
   const taskCall = call('Task', {
     kind: 'task',
     agentType: 'scout',
     description: 'explore',
   });
-  expect(toolSummary(taskCall).detail).toBe('scout');
+  expect(toolSummary(taskCall).detail).toBe('explore · scout');
 
   const secondCall = call('Task', {
     kind: 'task',

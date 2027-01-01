@@ -9,7 +9,7 @@ import {
 
 interface RowedInputDiscriminator {
   readonly kind: 'file-read' | 'search-files' | 'web-search'
-    | 'web-fetch' | 'task' | 'skill' | 'generic';
+    | 'web-fetch' | 'skill' | 'generic';
 }
 
 export type RowedInput = Extract<ToolCall['input'], RowedInputDiscriminator>;
@@ -57,30 +57,6 @@ export const inputRows = (input: RowedInput): readonly ToolInputRow[] => {
         label: 'url',
         value: input.url,
       }];
-      return toolInputRows;
-    }
-
-    case 'task': {
-      const toolInputRows: readonly ToolInputRow[] = [
-        ...(input.agentType != null
-          ? [{
-              label: 'agent',
-              value: input.agentType,
-            }]
-          : []),
-        ...(input.description != null
-          ? [{
-              label: 'task',
-              value: input.description,
-            }]
-          : []),
-        ...(input.prompt != null
-          ? [{
-              label: 'prompt',
-              value: input.prompt.slice(0, PROMPT_PREVIEW),
-            }]
-          : []),
-      ];
       return toolInputRows;
     }
 

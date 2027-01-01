@@ -34,6 +34,8 @@
   "stderr": "stderr",
   "output": "출력",
   "result": "결과",
+  "prompt": "프롬프트",
+  "startedInBackground": "백그라운드에서 시작했습니다. 보고는 채팅 뒷부분에 나옵니다.",
   "participants": "참여자",
   "contentHeading": "내용",
   "itemsShown": "{{total}}개 중 {{visible}}개 표시",

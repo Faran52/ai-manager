@@ -18,6 +18,7 @@ import {
 import {
   CodeIcon,
   GlobeIcon,
+  PeopleIcon,
   PluginIcon,
   SearchIcon,
   TerminalIcon,
@@ -26,6 +27,7 @@ import {
 } from '@ui/index';
 
 import { mcpToolIdentity } from '../utils/mcpToolUtils';
+import { isBackgroundLaunch } from '../utils/subagentUtils';
 import { toolSummary, type ToolTone } from '../utils/toolSummaryUtils';
 
 import { CardStack } from './CardStack';
@@ -48,11 +50,8 @@ const styles = stylex.create({
   card: {
     borderRadius: radii.md,
   },
-  // The only step with a box of its own, so a failure is found at a glance.
+  // The only step with a fill of its own, so a failure is found at a glance.
   failed: {
-    borderColor: `color-mix(in oklab, ${colors.destructive} 40%, transparent)`,
-    borderStyle: 'solid',
-    borderWidth: '1px',
     backgroundColor: `color-mix(in oklab, ${colors.destructive} 7%, transparent)`,
   },
   icon: {
@@ -85,6 +84,13 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
     minWidth: 0,
   },
+  prose: {
+    fontFamily: fonts.sans,
+  },
+  background: {
+    color: colors.mutedForeground,
+    fontSize: textSizes.body,
+  },
   silent: {
     gap: '0.25rem',
     alignItems: 'center',
@@ -99,6 +105,7 @@ const TONE_ICONS: Record<ToolTone, ReactNode> = {
   search: <SearchIcon {...stylex.props(styles.icon)} />,
   shell: <TerminalIcon {...stylex.props(styles.icon)} />,
   web: <GlobeIcon {...stylex.props(styles.icon)} />,
+  agent: <PeopleIcon {...stylex.props(styles.icon)} />,
   plug: <PluginIcon {...stylex.props(styles.icon)} />,
   plain: <WrenchIcon {...stylex.props(styles.icon)} />,
 };
@@ -122,6 +129,7 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
     outcomeKind = call.input.kind;
   }
 
+  const inBackground = call.input.kind === 'task' && isBackgroundLaunch(outcome?.text);
   const silentFailure = failed && outcome?.text == null && outcome?.patch == null;
 
   return (
@@ -148,7 +156,7 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
               dir="auto"
               title={summary.detail}
               data-tool-detail
-              {...stylex.props(styles.detail)}
+              {...stylex.props(styles.detail, call.input.kind === 'task' && styles.prose)}
             >
               {summary.detail}
             </span>
@@ -162,7 +170,10 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
               apply_patch as a generic call, not a file-edit, but still hands its
               patch to the outcome. */}
           {showOutcome && outcome.patch != null && <Diff data-patch-view hunks={outcome.patch} />}
-          {showOutcome && outcome.patch == null && <OutcomeBody outcome={outcome} kind={outcomeKind} />}
+          {showOutcome && outcome.patch == null && !inBackground && (
+            <OutcomeBody outcome={outcome} kind={outcomeKind} />
+          )}
+          {inBackground && <p {...stylex.props(styles.background)}>{t('startedInBackground')}</p>}
           {showOutcome && silentFailure && (
             <p {...stylex.props(styles.silent)}>
               <WarningIcon {...stylex.props(styles.icon)} />
