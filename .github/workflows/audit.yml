@@ -1,0 +1,66 @@
+name: audit
+
+# Breaks the code on purpose and lists every break no test notices. Hours long, so it runs by hand only.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit
+  cancel-in-progress: false
+
+jobs:
+  mutants:
+    name: mutants, ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        # The parts of stryker.config.mjs.
+        part: [history, agents-session, lib, viewer-partials, viewer, sidebar, shell-data, settings-setup, rest]
+    env:
+      STRYKER_PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.8.1
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm mutation --concurrency 3
+
+      - name: List the mutants not killed
+        if: '!cancelled()'
+        run: |
+          jq --raw-output '
+            .files | to_entries[] | .key as $file | .value.mutants[]
+            | select(.status | IN("Survived", "NoCoverage", "Timeout"))
+            | "\(.status) \($file):\(.location.start.line) \(.mutatorName) -> \(.replacement // "" | tojson)"
+          ' reports/mutation/mutation.json > unkilled.txt
+          count=$(wc -l < unkilled.txt)
+          {
+            echo "### $STRYKER_PART: $count not killed"
+            echo '```'
+            head --lines 2000 unkilled.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat unkilled.txt
+          test "$count" -eq 0
+
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: audit-${{ matrix.part }}
+          path: |
+            unkilled.txt
+            reports/mutation/mutation.json
+          retention-days: 30

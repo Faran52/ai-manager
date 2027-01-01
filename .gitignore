@@ -27,3 +27,10 @@ coverage/
 
 # desktop packaging output
 release/
+
+# mutation audit
+reports/mutation
+.stryker-tmp
+
+# end-to-end traces
+test-results/
