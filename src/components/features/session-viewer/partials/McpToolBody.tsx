@@ -63,9 +63,9 @@ export const McpToolBody: FC<McpToolBodyProps> = ({ call, identity }) => {
           <IconTile size="small">
             <PluginIcon {...stylex.props(styles.icon)} />
           </IconTile>
-          <span {...stylex.props(styles.name, styles.server)}>{identity.server}</span>
+          <span title={identity.server} {...stylex.props(styles.name, styles.server)}>{identity.server}</span>
           <span {...stylex.props(styles.separator)}>/</span>
-          <span {...stylex.props(styles.name, styles.tool)}>{identity.tool}</span>
+          <span title={identity.tool} {...stylex.props(styles.name, styles.tool)}>{identity.tool}</span>
         </div>
         {rows.length > 0 && <RowsList rows={rows} />}
       </CardStack>

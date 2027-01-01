@@ -35,6 +35,7 @@ test('links a fetched url by host and shows the prompt', () => {
 
   const attribute = link.getAttribute('href');
   expect(attribute).toBe('https://example.com/docs');
+  expect(link.title).toBe('https://example.com/docs');
   const exampleComText = screen.getByText('example.com');
   expect(exampleComText).toBeDefined();
   const summariseItText = screen.getByText('summarise it');

@@ -77,6 +77,7 @@ const styles = stylex.create({
     color: colors.mutedForeground,
     fontSize: textSizes.body,
     borderInlineStartWidth: '1px',
+    overflowWrap: 'anywhere',
     paddingInlineStart: '0.5rem',
   },
 });
@@ -116,6 +117,7 @@ export const WebToolBody: FC<WebToolBodyProps> = ({ input }) => {
               : (
                   <a
                     href={url.href}
+                    title={input.url}
                     target="_blank"
                     rel="noreferrer"
                     {...stylex.props(styles.link)}

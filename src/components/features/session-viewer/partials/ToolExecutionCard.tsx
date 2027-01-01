@@ -66,7 +66,11 @@ const styles = stylex.create({
   label: {
     color: colors.foreground2,
     flexShrink: 0,
+    overflow: 'hidden',
     fontSize: textSizes.body,
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    maxWidth: '60%',
   },
   detail: {
     flexBasis: '0%',
@@ -137,7 +141,7 @@ export const ToolExecutionCard: FC<ToolExecutionCardProps> = ({ call, outcome })
             <span data-tool-tone={summary.tone} {...stylex.props(styles.tone)}>
               {TONE_ICONS[summary.tone]}
             </span>
-            <span {...stylex.props(styles.label)}>
+            <span title={summary.label} {...stylex.props(styles.label)}>
               {summary.label}
             </span>
             <span

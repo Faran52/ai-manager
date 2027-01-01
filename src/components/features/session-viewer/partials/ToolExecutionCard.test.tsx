@@ -609,6 +609,9 @@ describe('mcp calls', () => {
       />,
     );
 
+    const label = screen.getByTitle('search');
+    expect(label.textContent).toBe('search');
+
     const button = screen.getAllByRole<HTMLButtonElement>('button').at(-1);
 
     if (button != null) {

@@ -30,6 +30,8 @@ test('names the server and tool and lists generic input rows', () => {
   expect(linearText).toBeDefined();
   const searchText = screen.getByText('search');
   expect(searchText).toBeDefined();
+  expect(linearText.title).toBe('linear');
+  expect(searchText.title).toBe('search');
   const openBugsText = screen.getByText('open bugs');
   expect(openBugsText).toBeDefined();
 });
