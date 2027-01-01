@@ -3,17 +3,34 @@ import { declareValuePlugin, PluginKind } from '@stryker-mutator/api/plugin';
 
 const COMPILED = /^(?:create|createTheme|defineConsts|defineMarker|defineVars|keyframes|positionTry)$/u;
 
-const shouldIgnore = (path) => {
+const isStyleXCall = (path) => {
   if (!path.isCallExpression()) {
-    return undefined;
+    return false;
   }
 
   const { callee } = path.node;
-  const isStyleX = callee.type === 'MemberExpression'
+
+  return callee.type === 'MemberExpression'
     && callee.object.name === 'stylex'
     && COMPILED.test(callee.property.name);
+};
 
-  return isStyleX ? 'StyleX compiles it away.' : undefined;
+// A constant that only styles read is compiled away with them.
+const isStyleConstant = (path) => {
+  if (!path.isVariableDeclarator() || path.node.id.type !== 'Identifier') {
+    return false;
+  }
+
+  const references = path.scope.getBinding(path.node.id.name)?.referencePaths ?? [];
+
+  return references.length > 0 && references
+    .every((reference) => {
+      return reference.findParent(isStyleXCall) !== null;
+    });
+};
+
+const shouldIgnore = (path) => {
+  return isStyleXCall(path) || isStyleConstant(path) ? 'StyleX compiles it away.' : undefined;
 };
 
 export const strykerPlugins = [declareValuePlugin(PluginKind.Ignore, 'stylex', { shouldIgnore })];
