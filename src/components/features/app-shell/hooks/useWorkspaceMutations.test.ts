@@ -10,7 +10,7 @@ import { failWith, stubRequests } from '@mocks/desktopBindings';
 import { useWorkspaceMutations } from './useWorkspaceMutations';
 import { useWorkspaceSelection } from './useWorkspaceSelection';
 
-import type { SessionSummary } from '@services/history/historyService';
+import type { ProjectSummary, SessionSummary } from '@services/history/historyService';
 
 const sessionOf = (id: string): SessionSummary => {
   const session: SessionSummary = {
@@ -112,4 +112,39 @@ test('rereads the lists and keeps the open chat when a deletion fails', async ()
   expect(reloadProjects).toHaveBeenCalledTimes(1);
   expect(reloadSessions).toHaveBeenCalledTimes(1);
   expect(result.current.workspace.selectedFilePath).toBe(open.filePath);
+});
+
+const PROJECT: ProjectSummary = {
+  agent: 'codex',
+  id: 'p',
+  name: 'p',
+  sessionCount: 1,
+  messageCount: 1,
+  lastActivityMs: 0,
+};
+
+test.each([
+  'goes',
+  'stops halfway',
+])('rereads the chats and the projects when a project deletion %s', async (ending) => {
+  const goes = ending === 'goes';
+  const done = { ok: true };
+
+  stubRequests(() => {
+    return goes ? done : failWith('denied');
+  });
+
+  const {
+    result,
+    reloadProjects,
+    reloadSessions,
+  } = setup();
+
+  const [outcome] = await act(() => {
+    return Promise.allSettled([result.current.mutations.onDeleteProject(PROJECT)]);
+  });
+
+  expect(outcome.status).toBe(goes ? 'fulfilled' : 'rejected');
+  expect(reloadSessions).toHaveBeenCalledTimes(1);
+  expect(reloadProjects).toHaveBeenCalledTimes(1);
 });

@@ -30,19 +30,25 @@ export const useWorkspaceMutations = (
   const onDeleteProject = useCallback(async (project: ProjectSummary) => {
     const wasSelected = selectedProject?.id === project.id && selectedProject.agent === project.agent;
 
-    await deleteProject({
-      agent: project.agent,
-      projectId: project.id,
-    });
+    try {
+      await deleteProject({
+        agent: project.agent,
+        projectId: project.id,
+      });
 
-    if (wasSelected) {
-      setSelectedProject(null);
-      setSelectedFilePath(null);
+      if (wasSelected) {
+        setSelectedProject(null);
+        setSelectedFilePath(null);
+      }
     }
-
-    reloadProjects();
+    finally {
+      // A deletion that stops halfway has still taken some of the chats.
+      reloadSessions();
+      reloadProjects();
+    }
   }, [
     reloadProjects,
+    reloadSessions,
     selectedProject,
     setSelectedFilePath,
     setSelectedProject,

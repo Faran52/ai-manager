@@ -280,6 +280,11 @@ const deleteSessionFiles = async (
   target: SessionMutationTarget,
   home?: string,
 ): Promise<void> => {
+  // Deleted from elsewhere since the window listed it, which is what was asked for.
+  if (!existsSync(target.filePath)) {
+    return;
+  }
+
   if (agentOption(target.agent).artifact !== 'file') {
     const sessionDirectory = await safeSessionDirectory(roots, target);
     await rm(sessionDirectory, { recursive: true });

@@ -214,11 +214,14 @@ describe('session rename', () => {
     );
     await expect(secondSession).rejects.toThrow('outside');
 
+    const picture = claudeFile.replace('.jsonl', '.png');
+    await writeFile(picture, '');
+
     const thirdSession = deleteSession(
       roots,
       {
         agent: 'claude',
-        filePath: claudeFile.replace('.jsonl', '.png'),
+        filePath: picture,
         actualSessionId: 's',
       },
     );
@@ -346,6 +349,26 @@ test('takes the subagents of an oh-my-pi session with it and leaves its neighbou
   const thirdStat = (await stat(neighbour));
   const secondFile = thirdStat.isFile();
   expect(secondFile).toBe(true);
+});
+
+test('passes over a chat whose file is already gone and deletes the rest', async () => {
+  const { roots, claudeFile } = await rootsWithFiles();
+  const folder = dirname(claudeFile);
+  const gone = {
+    agent: 'claude',
+    filePath: join(folder, 'gone.jsonl'),
+    actualSessionId: 'gone',
+  } as const;
+  const left = {
+    agent: 'claude',
+    filePath: claudeFile,
+    actualSessionId: 's',
+  } as const;
+
+  await deleteSessions(roots, [gone, left]);
+
+  const file = readFile(claudeFile);
+  await expect(file).rejects.toThrow();
 });
 
 describe('project deletion', () => {
