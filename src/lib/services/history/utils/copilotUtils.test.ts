@@ -2,6 +2,7 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -1747,6 +1748,9 @@ describe('copilot remaining edge paths', () => {
 
     for (const [index, name] of entries) {
       const workspace = join(root, `hash-${name}`);
+      const sessionFile = join(workspace, 'chatSessions', 'session.jsonl');
+      const activeMs = STAMP + index * 1000;
+      const activeAt = new Date(activeMs);
 
       await mkdir(join(workspace, 'chatSessions'), { recursive: true });
 
@@ -1757,18 +1761,20 @@ describe('copilot remaining edge paths', () => {
       );
 
       await writeFile(
-        join(workspace, 'chatSessions', 'session.jsonl'),
+        sessionFile,
         snapshot({
           sessionId: `session-${name}`,
           requests: [{
             requestId: 'r0',
-            timestamp: STAMP + index * 1000,
+            timestamp: activeMs,
             message: { text: 'Prompt' },
             response: [{ value: 'Reply' }],
           }],
         }),
         'utf8',
       );
+
+      await utimes(sessionFile, activeAt, activeAt);
     }
 
     await mkdir(join(root, 'hash-alpha', 'chatSessions', 'broken.jsonl'), { recursive: true });

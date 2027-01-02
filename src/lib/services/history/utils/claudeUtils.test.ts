@@ -2,6 +2,7 @@ import {
   mkdir,
   mkdtemp,
   symlink,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -19,6 +20,8 @@ import type { RawHistoryLine } from './claudeRawUtils';
 
 type FixtureLine = RawHistoryLine | string;
 
+const FIXTURE_MODIFIED_AT = new Date('2020-01-01T00:00:00Z');
+
 const newDir = async (): Promise<string> => {
   const path = join(tmpdir(), 'reader-');
   return mkdtemp(path);
@@ -31,9 +34,11 @@ const writeSession = async (
   content: string,
 ): Promise<void> => {
   const projectDir = join(dir, 'projects', projectId);
+  const filePath = join(projectDir, fileName);
 
   await mkdir(projectDir, { recursive: true });
-  await writeFile(join(projectDir, fileName), content, 'utf8');
+  await writeFile(filePath, content, 'utf8');
+  await utimes(filePath, FIXTURE_MODIFIED_AT, FIXTURE_MODIFIED_AT);
 };
 
 const jsonl = (lines: readonly FixtureLine[]): string => {
