@@ -1,5 +1,6 @@
 # LintelJS project
 
+- Open work is in this repo's own ledger: `led -p ai-manager`.
 - Follow the `linteljs` skill (from the linteljs plugin) for project structure, types, state, and tests.
 - Read `docs/DESIGN.md` before adding a screen, a component, or any styling.
 - Read `package.json` for exact scripts and dependency versions.
