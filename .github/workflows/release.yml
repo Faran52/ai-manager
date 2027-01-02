@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 env:
-  NODE_VERSION: 26.8.1
+  NODE_VERSION: 26.15.1
 
 jobs:
   guard:
